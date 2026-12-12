@@ -1,5 +1,9 @@
 <div align="center">
 
+  <p>
+    <strong>🇬🇧 English</strong> · <a href="README.fr.md">🇫🇷 Français</a>
+  </p>
+
   <a href="https://github.com/thierryvm/cliche/releases/latest">
     <img src="docs/assets/hero-banner.svg" alt="Cliché Studio — Zero-network Windows screenshot studio for developers and AI workflows" width="100%" />
   </a>
