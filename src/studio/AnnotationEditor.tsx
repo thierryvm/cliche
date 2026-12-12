@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 
 import { Glyph, ICON } from '../design/Glyph';
@@ -19,6 +19,12 @@ import {
   undoHistory,
 } from './annotations';
 import type { Annotation, CropBox, EditorHistory, Point2D, ToolKind } from './annotations';
+import {
+  computeAnchoredScroll,
+  nextStepZoom,
+  nextWheelZoom,
+  type ZoomAnchor,
+} from './zoom';
 
 import './studio.css';
 
@@ -60,8 +66,18 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [tool, setTool] = useState<ToolKind>('arrow');
   const [color, setColor] = useState<string>(ANNOTATION_COLORS[0].value);
   const [strokeWidth, setStrokeWidth] = useState<number>(STROKE_WEIGHTS[1].width);
-  // `null` = fit inside stage; numeric = explicit zoom multiplier (0.25 .. 4.0)
+  // `null` = fit inside stage; numeric = explicit zoom multiplier (0.25 .. 6.0)
   const [zoom, setZoom] = useState<number | null>(null);
+  const [spacePressed, setSpacePressed] = useState(false);
+  const [isPanning, setIsPanning] = useState(false);
+  const pendingZoomAnchorRef = useRef<ZoomAnchor | null>(null);
+  const panRef = useRef<{
+    readonly pointerId: number;
+    readonly startX: number;
+    readonly startY: number;
+    readonly startScrollLeft: number;
+    readonly startScrollTop: number;
+  } | null>(null);
 
   const [history, setHistory] = useState<EditorHistory>(() => createHistory());
   const [draft, setDraft] = useState<Annotation | null>(null);
@@ -145,6 +161,109 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     );
   }, [bitmap, history.present, draft, selectedId, cropBox]);
 
+  // Returns the real rendered zoom factor even when in "Fit" (`zoom === null`) mode.
+  const getCurrentEffectiveZoom = useCallback((): number => {
+    if (zoom !== null) return zoom;
+    const canvas = canvasRef.current;
+    if (canvas && bitmap && bitmap.width > 0) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0) return rect.width / bitmap.width;
+    }
+    return 1;
+  }, [zoom, bitmap]);
+
+  // Anchors a zoom transition to a specific screen point (mouse cursor or stage center).
+  const zoomAroundClientPoint = useCallback(
+    (nextZoomValue: number, clientX: number, clientY: number) => {
+      const stage = stageRef.current;
+      const canvas = canvasRef.current;
+      if (stage && canvas && bitmap && bitmap.width > 0 && bitmap.height > 0) {
+        const stageRect = stage.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+        if (canvasRect.width > 0 && canvasRect.height > 0) {
+          const imgX = Math.max(
+            0,
+            Math.min(bitmap.width, ((clientX - canvasRect.left) / canvasRect.width) * bitmap.width),
+          );
+          const imgY = Math.max(
+            0,
+            Math.min(
+              bitmap.height,
+              ((clientY - canvasRect.top) / canvasRect.height) * bitmap.height,
+            ),
+          );
+          pendingZoomAnchorRef.current = {
+            imgX,
+            imgY,
+            pointerInStageX: clientX - stageRect.left,
+            pointerInStageY: clientY - stageRect.top,
+          };
+        }
+      }
+      setZoom(nextZoomValue);
+    },
+    [bitmap],
+  );
+
+  const zoomByStepCentered = useCallback(
+    (direction: 1 | -1) => {
+      const current = getCurrentEffectiveZoom();
+      const next = nextStepZoom(current, direction);
+      const stage = stageRef.current;
+      if (stage) {
+        const rect = stage.getBoundingClientRect();
+        zoomAroundClientPoint(next, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      } else {
+        setZoom(next);
+      }
+    },
+    [getCurrentEffectiveZoom, zoomAroundClientPoint],
+  );
+
+  // Apply cursor-centered scroll synchronously before paint so the pixel under the cursor never jumps.
+  useLayoutEffect(() => {
+    const anchor = pendingZoomAnchorRef.current;
+    if (!anchor || zoom === null) return;
+    pendingZoomAnchorRef.current = null;
+
+    const stage = stageRef.current;
+    const canvas = canvasRef.current;
+    if (!stage || !canvas || !bitmap) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const canvasOffsetLeftInScroll = canvasRect.left - stageRect.left + stage.scrollLeft;
+    const canvasOffsetTopInScroll = canvasRect.top - stageRect.top + stage.scrollTop;
+
+    const { scrollLeft, scrollTop } = computeAnchoredScroll({
+      anchor,
+      bitmapWidth: bitmap.width,
+      bitmapHeight: bitmap.height,
+      canvasOffsetLeftInScroll,
+      canvasOffsetTopInScroll,
+      newCanvasWidth: canvasRect.width,
+      newCanvasHeight: canvasRect.height,
+    });
+
+    stage.scrollLeft = scrollLeft;
+    stage.scrollTop = scrollTop;
+  }, [zoom, bitmap]);
+
+  // Native non-passive Ctrl+Wheel listener so WebView2 never triggers page zoom and zoom centers on cursor.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onNativeWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const current = getCurrentEffectiveZoom();
+      const next = nextWheelZoom(current, event.deltaY);
+      zoomAroundClientPoint(next, event.clientX, event.clientY);
+    };
+    stage.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onNativeWheel);
+  }, [getCurrentEffectiveZoom, zoomAroundClientPoint]);
+
   const toImagePoint = (clientX: number, clientY: number): Point2D | null => {
     const canvas = canvasRef.current;
     if (!canvas || !bitmap) return null;
@@ -177,7 +296,48 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     setPendingText(null);
   };
 
+  const handleStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    // Middle-click OR Space + Left-click pans the zoomed stage smoothly (Figma/Photoshop style).
+    const wantsPan = event.button === 1 || (spacePressed && event.button === 0);
+    if (!wantsPan) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stage.setPointerCapture(event.pointerId);
+    panRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startScrollLeft: stage.scrollLeft,
+      startScrollTop: stage.scrollTop,
+    };
+    setIsPanning(true);
+  };
+
+  const handleStagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current;
+    if (!pan) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.scrollLeft = pan.startScrollLeft - (event.clientX - pan.startX);
+    stage.scrollTop = pan.startScrollTop - (event.clientY - pan.startY);
+  };
+
+  const handleStagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    panRef.current = null;
+    setIsPanning(false);
+    try {
+      stageRef.current?.releasePointerCapture(event.pointerId);
+    } catch {
+      // ignore if already released
+    }
+  };
+
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (spacePressed || event.button === 1) return;
     if (event.button !== 0 || !bitmap) return;
     if (pendingText) {
       commitTextPopover();
@@ -431,12 +591,12 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         }
         if (event.key === '+' || event.key === '=') {
           event.preventDefault();
-          setZoom((prev) => Math.min(4, Math.round(((prev ?? 1) + 0.25) * 100) / 100));
+          zoomByStepCentered(1);
           return;
         }
         if (event.key === '-') {
           event.preventDefault();
-          setZoom((prev) => Math.max(0.25, Math.round(((prev ?? 1) - 0.25) * 100) / 100));
+          zoomByStepCentered(-1);
           return;
         }
         if (event.key === '0') {
@@ -447,12 +607,18 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         return;
       }
 
+      if (event.code === 'Space') {
+        event.preventDefault();
+        setSpacePressed(true);
+        return;
+      }
+
       if (event.key === '+' || event.key === '=') {
-        setZoom((prev) => Math.min(4, Math.round(((prev ?? 1) + 0.25) * 100) / 100));
+        zoomByStepCentered(1);
         return;
       }
       if (event.key === '-') {
-        setZoom((prev) => Math.max(0.25, Math.round(((prev ?? 1) - 0.25) * 100) / 100));
+        zoomByStepCentered(-1);
         return;
       }
       if (event.key === '0') {
@@ -490,9 +656,26 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       }
     };
 
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === 'Space') {
+        setSpacePressed(false);
+      }
+    };
+    const onBlur = () => {
+      setSpacePressed(false);
+      panRef.current = null;
+      setIsPanning(false);
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pendingText, cropBox, selectedId, onClose, handleSave]);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [pendingText, cropBox, selectedId, onClose, handleSave, zoomByStepCentered]);
 
   return (
     <section className="s-editor" aria-label="Éditeur d'annotations">
@@ -629,18 +812,16 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           <button
             type="button"
             className="s-tool-btn"
-            title="Dézoomer (- ou Ctrl+Molette)"
+            title="Dézoomer (- ou Ctrl+Molette sur le point visé)"
             aria-label="Dézoomer"
-            onClick={() =>
-              setZoom((prev) => Math.max(0.25, Math.round(((prev ?? 1) - 0.25) * 100) / 100))
-            }
+            onClick={() => zoomByStepCentered(-1)}
           >
             <ZoomOut size={15} strokeWidth={2} aria-hidden="true" />
           </button>
           <button
             type="button"
             className="s-tool-btn s-zoom-readout"
-            title="Basculer entre 100 % et ajusté à la fenêtre (0)"
+            title="Basculer entre 100 % et ajusté à la fenêtre (0) · Espace+Glisser pour déplacer"
             onClick={() => setZoom((prev) => (prev === null ? 1 : null))}
           >
             {zoom === null ? 'Ajuster' : `${Math.round(zoom * 100)} %`}
@@ -648,11 +829,9 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           <button
             type="button"
             className="s-tool-btn"
-            title="Zoomer (+ ou Ctrl+Molette)"
+            title="Zoomer (+ ou Ctrl+Molette sur le point visé)"
             aria-label="Zoomer"
-            onClick={() =>
-              setZoom((prev) => Math.min(4, Math.round(((prev ?? 1) + 0.25) * 100) / 100))
-            }
+            onClick={() => zoomByStepCentered(1)}
           >
             <ZoomIn size={15} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -684,14 +863,17 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           zoom !== null ? 's-editor__stage s-editor__stage--zoomed' : 's-editor__stage'
         }
         ref={stageRef}
-        onWheel={(event) => {
-          if (!event.ctrlKey) return;
-          event.preventDefault();
-          const delta = event.deltaY < 0 ? 0.25 : -0.25;
-          setZoom((prev) =>
-            Math.max(0.25, Math.min(4, Math.round(((prev ?? 1) + delta) * 100) / 100)),
-          );
-        }}
+        style={
+          isPanning
+            ? { cursor: 'grabbing' }
+            : spacePressed
+              ? { cursor: 'grab' }
+              : undefined
+        }
+        onPointerDown={handleStagePointerDown}
+        onPointerMove={handleStagePointerMove}
+        onPointerUp={handleStagePointerUp}
+        onPointerCancel={handleStagePointerUp}
       >
         {!bitmap && loadError === null && (
           <p className="c-hint">Chargement de la capture haute définition…</p>
@@ -701,12 +883,15 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           ref={canvasRef}
           className="s-editor__canvas"
           style={{
-            cursor:
-              tool === 'select'
-                ? 'default'
-                : tool === 'text'
-                  ? 'text'
-                  : 'crosshair',
+            cursor: isPanning
+              ? 'grabbing'
+              : spacePressed
+                ? 'grab'
+                : tool === 'select'
+                  ? 'default'
+                  : tool === 'text'
+                    ? 'text'
+                    : 'crosshair',
             ...(zoom !== null && bitmap
               ? {
                   width: `${Math.round(bitmap.width * zoom)}px`,
