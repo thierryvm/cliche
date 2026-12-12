@@ -121,18 +121,18 @@ const MODIFIER_TOKENS = [
  */
 function endsACombination(code: string): boolean {
   return (
-    /^Digit[0-9]$/.test(code) || /^Key[A-Z]$/.test(code) || /^F([1-9]|1[0-9]|2[0-4])$/.test(code)
+    code === 'PrintScreen' ||
+    code === 'Insert' ||
+    /^Digit[0-9]$/.test(code) ||
+    /^Key[A-Z]$/.test(code) ||
+    /^F([1-9]|1[0-9]|2[0-4])$/.test(code)
   );
 }
 
-/**
- * What one key press means to a recorder that is listening.
- *
- * The refusal that matters is `shortcutNeedsModifier`. A bare key registered
- * globally is taken from every other application on the machine - the user could
- * no longer type that character anywhere - and Windows allows it without a
- * word. Rust refuses it too; this is only what lets the screen say so at once.
- */
+function isFunctionKeyCode(code: string): boolean {
+  return /^F([1-9]|1[0-9]|2[0-4])$/.test(code);
+}
+
 export function record(press: RecorderPress): Recorded {
   if (MODIFIER_CODES.some((code) => code === press.code)) {
     return { kind: 'holding' };
@@ -143,7 +143,33 @@ export function record(press: RecorderPress): Recorded {
 
   const modifiers = MODIFIER_TOKENS.filter(([flag]) => press[flag]).map(([, token]) => token);
 
-  if (modifiers.length === 0) {
+  if (modifiers.length === 0 && press.code !== 'PrintScreen') {
+    return { kind: 'refused', why: 'shortcutNeedsModifier' };
+  }
+  if (!endsACombination(press.code)) {
+    return { kind: 'refused', why: 'shortcutKeyUnsupported' };
+  }
+
+  return { kind: 'combination', accelerator: [...modifiers, press.code].join('+') };
+}
+
+/**
+ * Flexible recorder used for Studio extra global shortcuts: accepts
+ * `PrintScreen` and function keys (`F1`–`F24`) standalone as well as any
+ * modified combination.
+ */
+export function recordFlexible(press: RecorderPress): Recorded {
+  if (MODIFIER_CODES.some((code) => code === press.code)) {
+    return { kind: 'holding' };
+  }
+  if (press.code === 'Escape') {
+    return { kind: 'cancelled' };
+  }
+
+  const modifiers = MODIFIER_TOKENS.filter(([flag]) => press[flag]).map(([, token]) => token);
+  const standaloneAllowed = press.code === 'PrintScreen' || isFunctionKeyCode(press.code);
+
+  if (modifiers.length === 0 && !standaloneAllowed) {
     return { kind: 'refused', why: 'shortcutNeedsModifier' };
   }
   if (!endsACombination(press.code)) {

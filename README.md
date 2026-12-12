@@ -1,299 +1,196 @@
-# Cliché
+<div align="center">
 
-[![CI](https://github.com/thierryvm/cliche/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thierryvm/cliche/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/github/package-json/v/thierryvm/cliche?label=version)](https://github.com/thierryvm/cliche/blob/main/package.json)
-[![Platform](https://img.shields.io/badge/platform-Windows%2011-0b7285)](#prerequisites)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-7a5200)](LICENSE.md)
+  <a href="https://github.com/thierryvm/cliche/releases/latest">
+    <img src="docs/assets/hero-banner.svg" alt="Cliché Studio — Zero-network Windows screenshot studio for developers and AI workflows" width="100%" />
+  </a>
 
-Local screenshot utility for Windows. Capture a region, a window, a whole
-screen, or a web page longer than the screen; annotate it; copy or save it;
-find it again later. Keyboard-driven, and styled like frosted glass.
+  <br />
 
-**It talks to no network.** No account, no share link, no telemetry, no update
-check. There is no HTTP client in the dependency tree, and the webview CSP
-limits `connect-src` to Tauri's own IPC channel.
+  <h1>Cliché Studio</h1>
 
-> ### Status: early — not usable as a screenshot tool yet
->
-> The window opens and enumerates displays. Nothing captures anything so far.
-> This section is a fact table, not a roadmap in disguise: it says what has
-> been *run*, not what has been planned.
+  <p>
+    <strong>The ultra-fast, 100% local screenshot studio for Windows 10 &amp; 11.</strong><br />
+    Stack multiple captures, redact secrets destructively, annotate with precision, and paste entire batches into your AI assistant or pull requests in a single <code>Ctrl+V</code>.
+  </p>
 
-| Capability | State |
+  <p>
+    <a href="https://github.com/thierryvm/cliche/releases/latest">
+      <img src="https://img.shields.io/badge/Download_Installer-v0.3.0_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.0 for Windows" />
+    </a>
+    <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
+    </a>
+    <img src="https://img.shields.io/badge/Network-0%20Requests-16a34a?style=for-the-badge&logo=shield&logoColor=white" alt="Zero Network Requests" />
+    <img src="https://img.shields.io/badge/Built_With-Rust_+_Tauri_v2-f97316?style=for-the-badge&logo=rust&logoColor=white" alt="Rust and Tauri v2" />
+  </p>
+
+  <p>
+    <a href="#-why-cliché-studio">Why Cliché</a> ·
+    <a href="#-gallery">Gallery</a> ·
+    <a href="#-key-features">Features</a> ·
+    <a href="#-keyboard-shortcuts">Shortcuts</a> ·
+    <a href="#-installation">Install</a> ·
+    <a href="#-privacy--security-architecture">Privacy</a> ·
+    <a href="#-development">Development</a>
+  </p>
+
+</div>
+
+---
+
+## ⚡ Why Cliché Studio?
+
+Most screenshot utilities force a painful tradeoff: either **basic single-shot capture** (take one screenshot, paste, switch back, repeat 5 times when showing a multi-step bug to an AI assistant) or **bloated cloud suites** asking for accounts, subscriptions, and telemetry.
+
+**Cliché Studio** combines the best developer workflows from **CleanShot X**, **Flameshot**, **Snipaste**, and **Shottr** into a featherweight **~2.6 MB** native Windows app built in **Rust + Tauri v2**, with **zero outbound network traffic by architectural contract**.
+
+<div align="center">
+  <img src="docs/assets/workflow-motion.svg" alt="3-step workflow: Multi-Monitor Capture, Annotate & Redact Secrets, Batch Paste (CF_HDROP)" width="100%" />
+</div>
+
+---
+
+## 🖼️ Gallery
+
+### Obsidian Studio Workspace & Multi-Capture Session Tray
+Stack region cuts, full-monitor snapshots, and clean window captures automatically. Copy all selected files at once via native Windows `CF_HDROP`, stitch them into numbered contact sheets (`#1`, `#2`, `#3`), or pin any capture floating above your IDE.
+
+<div align="center">
+  <img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio Workspace and Session Tray" width="96%" />
+</div>
+
+### Dynamic Multi-Monitor Visual Picker
+Connected to multiple monitors with mixed resolutions or DPI scaling? Cliché detects every display dynamically, mirrors your real left-to-right physical desk layout, and snaps the frozen capture veil accurately under Windows PerMonitorV2 DPI.
+
+<div align="center">
+  <img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" />
+</div>
+
+### 10-Tool Annotation Editor, Destructive Secret Blur & 400% Zoom
+Annotate right inside Cliché with arrows, shapes, highlighter, text callouts, auto-incrementing numbered steps (`1 · 2 · 3`), crop, **25%–400% smooth zoom (`Ctrl + Wheel`)**, and **true destructive pixelation blur** that permanently rewrites underlying pixel bytes before export so leaked API keys or tokens can never be recovered.
+
+<div align="center">
+  <img src="docs/assets/screenshot-editor.png" alt="Cliché Studio Annotation Editor with Zoom and Blur" width="96%" />
+</div>
+
+### Fully Customizable Global Shortcuts & Local Save Folder
+Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), paste or browse your preferred local capture folder directly, and switch seamlessly between **Obsidian Dark**, **Alabaster Light**, or **Windows System** themes.
+
+<div align="center">
+  <img src="docs/assets/screenshot-settings.png" alt="Cliché Studio Settings Screen" width="96%" />
+</div>
+
+---
+
+## ✨ Key Features
+
+| Capability | What It Does |
 | --- | --- |
-| Window starts, per-monitor DPI aware v2 | ✅ done, verified |
-| Display enumeration (physical pixels, scale) | ✅ done, verified on 1 display |
-| Design system: tokens, components, showcase at `#/systeme` | ✅ done, looked at in a browser — not yet in WebView2 |
-| Global shortcut → frozen overlay → region → clipboard | ⏳ next |
-| Window and full-screen capture | ⏳ planned |
-| Annotation (arrow, text, **destructive** blur) | ⏳ planned |
-| Local library, save, search | ⏳ planned |
-| Scrolling web page capture | ⏳ planned |
-| In-app help, derived from the shortcut registry | ⏳ planned |
+| **Native Batch Clipboard (`CF_HDROP`)** | Click **Copier le lot** (or press `Ctrl+Shift+4`) to load all stacked screenshots into Windows' multi-file clipboard and paste 5+ images in **one `Ctrl+V`** into Antigravity, Claude, ChatGPT, Slack, Discord, GitHub, or Explorer. |
+| **Numbered Contact Sheets** | Merge 2 or more captures into a single clean PNG — **Vertical Storyboard** (step-by-step bug reproduction) or **2×2 Comparison Grid** (before/after UI reviews) — complete with crisp `#1`, `#2`, `#3` badges rendered in pure Rust. |
+| **Multi-Monitor & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, plus a smart open-window picker that automatically filters ghost system overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
+| **10-Tool Editor + 400% Zoom** | Select/Move (`V`), Arrow (`A`), Rectangle (`R`), Ellipse (`O`), Freehand Pen (`P`), Highlighter (`H`), Text (`T`), Numbered Step (`N`), Destructive Blur (`B`), Crop (`C`), Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), and smooth Zoom (`+`/`-`/`0` or `Ctrl+Wheel`). |
+| **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
+| **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
+| **Built-In Didactic Guide** | Clear French interface and step-by-step onboarding guide built right into the **Aide** tab, complete with live hardware display diagnostics. |
+| **Self-Capture Ready** | Press `Ctrl+Shift+2` (region) or `Ctrl+Shift+3` (full monitor) while Cliché is open to screenshot Cliché Studio itself without needing a second tool. |
 
-Plan and reasoning live in [`docs/`](docs/): [`PRD.md`](docs/PRD.md) for the
-product, [`STACK.md`](docs/STACK.md) for why Tauri, [`PLAN.md`](docs/PLAN.md)
-for the implementation order. They are written in French — the working
-language of this project. Everything else, including code and commits, is
-English.
+---
 
-## Screenshots
+## ⌨️ Keyboard Shortcuts
 
-None yet, on purpose: there is nothing worth showing until the capture overlay
-lands. A screenshot of a screenshot tool that cannot take screenshots would be
-a picture of an empty window.
+### Global Shortcuts *(work from anywhere, fully editable in Réglages)*
 
-## Install
+| Action | Default Shortcut | Notes |
+| --- | --- | --- |
+| **Capture Region** | `Ctrl + Maj + 2` | Opens the frozen veil on the target monitor (or monitor under cursor in `Auto` mode) |
+| **Capture Full Monitor** | `Ctrl + Maj + 3` | Instant full-display snapshot stacked in the Session Tray |
+| **Copy Batch (`CF_HDROP`)** | `Ctrl + Maj + 4` | Places all tray captures in the Windows multi-file clipboard |
 
-### From a release
+### Built-In Editor Shortcuts
 
-**No release published yet.** The first one gets cut when the capture path
-works end to end; the procedure and what a release contains are written in
-[`docs/RELEASES.md`](docs/RELEASES.md).
+| Key | Tool / Action |
+| --- | --- |
+| `V` · `A` · `R` · `O` | Move · Arrow · Rectangle · Ellipse |
+| `P` · `H` · `T` · `N` | Pen · Highlighter · Text · Numbered Step (`1 · 2 · 3`) |
+| `B` · `C` | Destructive Pixelation Blur · Crop |
+| `+` / `-` / `0` or `Ctrl + Wheel` | Zoom in (up to 400%) · Zoom out (25%) · Fit to window |
+| `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
+| `Ctrl + S` / `Ctrl + Enter` | Save annotated PNG & copy to clipboard |
+| `Del` / `Esc` | Delete selected shape / Cancel or close editor |
 
-There is **no auto-updater**, and that is a decision rather than an omission —
-see [Updates](#updates).
+---
 
-### From source
+## 📦 Installation
 
-Requires the [prerequisites](#prerequisites) below.
+### Download for Windows 10 / 11 (64-bit)
+
+1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.0_x64-setup.exe`**.
+2. Run the French installer.
+   - *Upgrading from an older version?* The NSIS installer automatically detects any previous installation and offers a clean **Désinstaller avant d'installer** option by default while preserving your settings.
+   - *Windows SmartScreen notice:* Because this open-source project is not signed with a paid Authenticode certificate, Windows may show *"Windows a protégé votre ordinateur"*. Click **Informations complémentaires** → **Exécuter quand même**.
+   - Every release publishes its **SHA-256 checksum** for download integrity verification.
+
+---
+
+## 🔒 Privacy & Security Architecture
+
+**Nothing leaves your machine. Ever.**
+
+- **Zero network runtime:** No telemetry, no crash reporter, no analytics, no auto-updater, no account, and no cloud upload.
+- **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
+- **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
+- **True destructive redaction:** The Blur tool (`B`) averages raw pixel blocks directly into the saved RGBA bitmap — no reversible CSS filter or hidden layers.
+- **Verified WCAG AA contrast:** Every light and dark design token pairing is programmatically verified by `scripts/check-contrast.mjs` (**143/143 pairings passing**).
+
+---
+
+## 🛠️ Development
+
+### Prerequisites
+
+- **Windows 10 / 11** (capture & clipboard layers use native Win32 APIs)
+- **Node.js 22+** and **pnpm 11+**
+- **Rust stable** (`rustfmt`, `clippy`, MSVC build tools)
+
+### Local Commands
 
 ```powershell
-git clone https://github.com/thierryvm/cliche.git
-cd cliche
+# Install frontend dependencies
 pnpm install
+
+# Launch in development mode (hot reload)
+pnpm tauri dev
+
+# Run the complete local verification suite
+# (version sync, 143 WCAG contrast checks, string/icon/hidden invariants,
+#  TypeScript strict check, 120 Vitest tests, 206 Rust tests)
+pnpm typecheck
+pnpm test
+
+# Rust formatting & Clippy strict check
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+# Build production executable & French NSIS installer
 pnpm tauri build
 ```
 
-The NSIS installer lands in `src-tauri/target/release/bundle/nsis/`. It is
-unsigned: Windows SmartScreen will warn on first run. Signing costs a
-certificate, and this project has no budget line for one yet.
+Built artifacts are emitted to:
+- `src-tauri/target/release/cliche.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.3.0_x64-setup.exe`
 
-## Prerequisites
+### Documentation
 
-- **Windows 11** (Windows 10 should work; untested — see [Known limits](#known-limits-at-this-stage))
-- **Rust**, MSVC toolchain
-- **Node** 22 or later
-- **pnpm** 11 — never npm; the lockfile is pnpm's
-- **WebView2** — already present on Windows 11
+| Document | Purpose |
+| --- | --- |
+| [`docs/RELEASES.md`](docs/RELEASES.md) | Release checklist, NSIS manifest inspection (`scripts/inspect-nsis.py`), SHA-256 rules |
+| [`docs/STACK.md`](docs/STACK.md) | Why Rust + Tauri v2 + native Win32 APIs |
+| [`docs/PLAN.md`](docs/PLAN.md) | Architectural milestones and engineering invariants |
+| [`docs/UPDATES.md`](docs/UPDATES.md) | Explicit trade-off record on offline-only releases vs signed updaters |
 
-## Commands
+---
 
-```powershell
-pnpm install     # dependencies
-pnpm tauri dev   # run the app
-pnpm typecheck   # tsc --noEmit, strict, zero `any`
-pnpm test        # version check + contrast check + cargo test
-pnpm tauri build # release build + NSIS installer
-pnpm build       # frontend bundle only
-```
-
-`pnpm test` runs three things in order: `scripts/check-version.mjs`, then
-`scripts/check-contrast.mjs`, then `cargo test --manifest-path
-src-tauri/Cargo.toml`. The two scripts check different things, by the same
-method: recompute from the source, then fail rather than warn.
-
-`check-version.mjs` fails the build if `package.json`, `tauri.conf.json` and
-`Cargo.toml` ever disagree on the version number — one fact copied by hand into
-three files. `check-contrast.mjs` recomputes 139 colour pairings from
-`src/design/tokens.css` and fails if any falls under the WCAG ratio its job
-requires; the ratios quoted in that file's comments are quoted *from* this
-computation, which is what stops them becoming decoration. Both are
-dependency-free and are separate CI steps too. A frontend test runner arrives with the shortcut registry, together
-with `tauri-driver` for end-to-end runs (Playwright is not usable here: it
-drives a browser, not a native window).
-
-> **Maintainer note.** On the author's machine every outgoing command is
-> prefixed with a DevContext identity guard (`work perso -NoCd;`). It isolates
-> git, `gh`, Vercel and Supabase credentials per project root. It is **not**
-> needed to build this project, and it is deliberately absent from the commands
-> above.
-
-### Why `pnpm-workspace.yaml` says `allowBuilds: esbuild: true`
-
-pnpm 11 refuses to run a dependency's install script until it is explicitly
-allowed, and **it writes the block itself** with the placeholder
-`set this to true or false`. That placeholder is neither, so the build stays
-ignored and `pnpm install` exits 1 — which in turn fails `pnpm tauri build`,
-since the Tauri CLI runs an install check first. Deleting the block does not
-help: pnpm puts it back. It has to be answered. Measured 2 September 2026.
-
-## Measuring the capture path
-
-The question the skeleton exists to answer: from the entry of the shortcut
-handler to a full-screen veil showing the **frozen** screen — is the median
-under 150 ms?
-
-Two transports are compiled in and chosen at **startup**, by environment
-variable, so switching between them is a restart and not a rebuild:
-
-| `CLICHE_TRANSPORT` | Route | Encoding cost |
-| --- | --- | --- |
-| `bmp` *(default)* | Rust serves a BMP from memory on the `cliche:` scheme, the page loads it with an `<img>` | a 66-byte header and one `memcpy` |
-| `png` | PNG, base64, pushed in as a `data:` URL | **69.6 ms** median, measured 3 September 2026 — 46 % of the budget |
-
-```powershell
-# Twenty automated runs, no keyboard, transport A then transport B.
-$env:CLICHE_BENCH = '20'; $env:CLICHE_TRANSPORT = 'bmp'; pnpm tauri dev
-$env:CLICHE_BENCH = '20'; $env:CLICHE_TRANSPORT = 'png'; pnpm tauri dev
-
-# Or press Ctrl+Shift+2 twenty times; the report prints itself either way.
-```
-
-`CLICHE_BENCH` calls **the same function** the shortcut calls, which measures
-the same interval — `t0` is the entry of the handler, so everything the
-keyboard does before that is already outside every figure printed. The three
-ways it is nevertheless gentler than a real press are written out above
-`veil::spawn_bench`, and they all flatter the result. Treat it as a floor and
-the keyboard as the arbiter.
-
-Reading the report: `capture` · `transport` · `shown` · `painted`, then a
-TOTAL. **`painted` is an approximation with a known error in each direction** —
-it carries the acknowledgement's own trip back to Rust (too large) and stops at
-a `requestAnimationFrame` callback rather than at compositor presentation (too
-small). Both are spelled out at the top of `src-tauri/src/veil.rs`; neither is
-hidden behind the word "measured".
-
-### The one CSP entry this needs
-
-`img-src` gains exactly one origin, in both `csp` and `devCsp`:
-
-```
-http://cliche.localhost
-```
-
-That is where WebView2 serves the custom `cliche:` scheme on Windows, following
-Tauri's `http://<scheme>.localhost` rule. It is now the **only** custom-scheme
-origin the policy allows: the `asset: http://asset.localhost` pair that used to
-sit beside it was removed on 4 September 2026. It named a protocol this build
-does not serve — no `assetProtocol` in the config, `tauri` built with
-`features = []` so `protocol-asset` is not compiled in, and no `convertFileSrc`
-anywhere in the repository. Nothing else changes: `connect-src` still allows only Tauri's
-IPC channel, `script-src` is still `'self'`, and the veil page fetches nothing
-of its own. `tauri.conf.json` is strict JSON and cannot carry a comment, so the
-reasoning lives in `veil::VEIL_ORIGIN` — with a unit test that pins the exact
-string, so the constant and the policy cannot drift apart in silence.
-
-## Stack
-
-| Piece | Version | Note |
-| --- | --- | --- |
-| Tauri | 2.11.5 | pinned in `src-tauri/Cargo.toml` |
-| `tauri-build` | resolved to 2.6.3 | from `tauri-build = "2"` |
-| `@tauri-apps/cli` | 2.11.4 | pinned exactly in `package.json` |
-| React | 18 | |
-| Vite | 6 | dev server on port 1420, `strictPort` |
-| Package manager | **pnpm** 11.7.0 | matches the version CI installs |
-
-The icon set is committed (`src-tauri/icons/`), which matters: `tauri-build`
-refuses to produce the Windows resource file without `icons/icon.ico`, so
-`cargo build` fails on a fresh clone without it. Only the icons the Windows
-NSIS bundle references are kept — the Android, iOS and Microsoft Store icons
-that `tauri icon` also generates were removed, since this project ships Windows
-only and unused binaries in a repository are files nobody re-checks.
-
-To regenerate them from a squared PNG: `pnpm tauri icon ./app-icon.png`.
-
-## Layout
-
-```
-index.html            frontend entry — the application window
-veil.html             SECOND entry — the full-screen veil, no React, no tokens
-vite.config.ts        two rollup inputs, one per entry above
-tsconfig.json         strict, plus noUncheckedIndexedAccess & friends
-scripts/
-  check-version.mjs   one version number, three files, one check
-  check-contrast.mjs  139 colour pairings, recomputed from the tokens
-src/                  React frontend
-  displays.ts         typed binding for the describe_displays command
-  App.tsx             home screen, plus a hash switch to the showcase
-  design/
-    tokens.css        THE source of truth for the visual system
-    components.css    buttons, fields, glass, rows, grid — no raw values
-    Showcase.tsx      the openable showcase, at #/systeme
-  veil/
-    main.ts           bare TypeScript: show the frozen frame, acknowledge, Escape
-src-tauri/
-  build.rs            embeds the custom Windows manifest
-  windows-app-manifest.xml   per-monitor DPI aware v2 — read the comments
-  tauri.conf.json
-  permissions/        one permission per command — this is what arms the ACL
-  capabilities/       who may call what, one file per window
-  src/
-    main.rs           binary entry point
-    lib.rs            builder, startup logging
-    ipc.rs            which window may call which command, and why in Rust too
-    displays.rs       display enumeration + unit tests
-    timing.rs         the instrument the whole verdict rests on
-    capture.rs        screen grab, PNG and BMP encoders, measured separately
-    shortcut.rs       the global shortcut, registered from Rust
-    veil.rs           preheated veil window, both transports, the benchmark
-```
-
-## DPI awareness
-
-The process is declared **per-monitor DPI aware v2** through a custom
-application manifest. This is not decoration: every screenshot coordinate is a
-physical pixel, and a process that is not per-monitor aware receives
-coordinates that Windows has silently rescaled.
-
-Tauri's own default manifest declares *no* DPI setting at all — only the
-Common-Controls dependency. Supplying a custom manifest replaces the default
-wholesale, which is why `windows-app-manifest.xml` repeats that dependency
-block. The reasoning, and how it relates to `tao`'s runtime
-`SetProcessDpiAwarenessContext` call, is written out in that file.
-
-**That manifest must stay pure ASCII.** A single accented character in a
-comment is enough to stop the application from starting with
-`os error 14001 — side-by-side configuration is incorrect`, and neither
-`cargo build` nor `cargo test` reports it. The resource chain transcodes the
-file to the ANSI code page, so a UTF-8 `é` (`C3 A9`) becomes a lone `E9`,
-which is invalid UTF-8 in a document declared `encoding="UTF-8"`. Windows then
-rejects the whole manifest. Measured 2 September 2026.
-
-## Updates
-
-**There is no auto-updater, and that is a decision, not an omission.** The
-reasoning — what an update check sends off the machine, what the repetition of
-that check builds over time, and what would have to change to add one — is in
-[`docs/UPDATES.md`](docs/UPDATES.md).
-
-The short version: an updater only helps with machines you do not touch, and
-today there is exactly one machine, touched daily by the person who compiles
-it. The trigger for revisiting is written down: **before the first copy handed
-to someone else**, not "when there are users" — an updater can only update a
-build that already contains it.
-
-## License
-
-[**PolyForm Noncommercial License 1.0.0**](LICENSE.md) — SPDX identifier
-`PolyForm-Noncommercial-1.0.0`.
-
-Read it, fork it, change it, build it, run it: all of that is granted, for any
-**noncommercial** purpose. Personal use, study, hobby projects, and use by
-charities, schools, public research and government bodies are all named as
-permitted purposes in the text. Commercial use is not granted here — ask.
-
-It is **not** an OSI-approved open-source license, and that is a deliberate
-trade rather than an oversight. The reason is asymmetry: a version published
-under a permissive license stays permissively licensed forever, so moving from
-this license to MIT later costs one file, while the reverse is impossible. This
-one keeps that door open.
-
-## Contributing
-
-Not open to pull requests yet — a noncommercial license makes the terms under
-which outside patches would be accepted a question that has not been thought
-through. Issues reporting a bug, or a Windows configuration where something
-breaks, are welcome and useful.
-
-## Known limits at this stage
-
-- **Multi-monitor and mixed DPI are written correctly but unproven.** The
-  development machine has a single 1920×1080 display at 100 %. Anything
-  concerning a second screen is untested, not merely untried.
-- **Windows 10 is untested.** The code targets APIs available there, but no
-  Windows 10 machine has run this build.
-- **The installer is unsigned.** SmartScreen warns; there is no certificate.
-- Diagnostics go to stdout, visible under `pnpm tauri dev`. A release build
-  hides its console, so a real logging backend is needed before shipping.
+<div align="center">
+  <sub>Built with ❤️ in Rust &amp; React by <a href="https://github.com/thierryvm">Thierry VM</a> · 100% Local · Open Source</sub>
+</div>

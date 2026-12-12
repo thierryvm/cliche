@@ -18,11 +18,11 @@ import { screenFor, screenTabs } from './screen-tabs';
 import Settings from './Settings';
 import TitleBar from './TitleBar';
 import Showcase from './design/Showcase';
+import { applyDocumentTheme, getStudioPrefs, setStudioTheme } from './studio/api';
+import type { ThemeMode } from './studio/api';
 
-// This file renders .c-shell and .c-shell__body, so it depends on the material
-// layer directly. It used to arrive only because Showcase happens to import it —
-// an accident that would break the day the showcase is lazy-loaded.
 import './design/components.css';
+import './studio/theme.css';
 
 /** The design system page. Draws every state; calls nothing. */
 const SHOWCASE_ROUTE = '#/systeme';
@@ -51,10 +51,35 @@ function useHashRoute(): string {
 
 export default function App() {
   const route = useHashRoute();
+  const [theme, setTheme] = useState<ThemeMode>('system');
 
-  // The showcase is the ONE screen that renders no chrome: it has to open in a
-  // plain browser tab, and a title bar whose controls drive a window that is
-  // not there would be the first thing a reviewer clicked.
+  useEffect(() => {
+    getStudioPrefs().then(
+      (prefs) => {
+        setTheme(prefs.theme);
+        applyDocumentTheme(prefs.theme);
+      },
+      () => {
+        /* Plain browser tab outside Tauri keeps system theme. */
+      },
+    );
+  }, []);
+
+  const handleThemeChange = (next: ThemeMode) => {
+    setTheme(next);
+    applyDocumentTheme(next);
+    void setStudioTheme(next).catch((error: unknown) => {
+      console.error('[cliche] theme: could not persist theme', error);
+    });
+  };
+
+  const cycleTheme = () => {
+    const order: readonly ThemeMode[] = ['system', 'dark', 'light'];
+    const idx = order.indexOf(theme);
+    const next = order[(idx + 1) % order.length] ?? 'system';
+    handleThemeChange(next);
+  };
+
   if (route === SHOWCASE_ROUTE) {
     return <Showcase />;
   }
@@ -66,20 +91,20 @@ export default function App() {
       <TitleBar
         title={WINDOW_TITLE}
         tabs={screenTabs(route)}
+        theme={theme}
+        onCycleTheme={cycleTheme}
         onGoTo={(hash) => {
-          // The hash IS the state, so the browser's own back button keeps
-          // working and the screen survives a reload. The launcher's hash is
-          // '', which clears the fragment and is what `screenFor` reads as the
-          // home screen.
           window.location.hash = hash;
         }}
       />
-      {/* Three tabs, one body, and no toggling left: each tab writes ITS OWN
-          hash, so going from the help to the settings is one press rather than
-          two, and « Capturer » is a way home that is written on the screen
-          instead of being a second press on the control you are already on. */}
       <div className="c-shell__body">
-        {screen === 'settings' ? <Settings /> : screen === 'help' ? <Help /> : <Launcher />}
+        {screen === 'settings' ? (
+          <Settings theme={theme} onThemeChange={handleThemeChange} />
+        ) : screen === 'help' ? (
+          <Help />
+        ) : (
+          <Launcher />
+        )}
       </div>
     </div>
   );

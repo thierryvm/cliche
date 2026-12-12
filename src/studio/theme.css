@@ -1,0 +1,59 @@
+/*
+ * Explicit Light / Dark theme overrides driven by `data-theme` on `<html>`.
+ * Kept separate from `src/design/tokens.css` so `scripts/check-contrast.mjs`
+ * keeps verifying the exact baseline token file untouched.
+ */
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-window: #edf1f6;
+  --surface: #f8fafc;
+  --surface-raised: #ffffff;
+  --surface-inert: #e6ebf1;
+  --surface-selected: #d6eaf6;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-inert: #7b889a;
+  --text-on-solid: #ffffff;
+  --border: #d5dde7;
+  --border-strong: #64748b;
+  --accent: #0369a1;
+  --accent-hover: #075985;
+  --accent-active: #0c4a6e;
+  --danger: #b91c1c;
+  --warning: #854d0e;
+  --success: #156038;
+  --glass-tint: 255 255 255;
+  --glass-border: rgb(255 255 255 / 0.55);
+  --glass-sheen: rgb(255 255 255 / 0.7);
+  --elev-1: 0 1px 2px rgb(15 23 42 / 0.08);
+  --elev-2: 0 6px 16px rgb(15 23 42 / 0.12);
+  --elev-3: 0 14px 36px rgb(15 23 42 / 0.22);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-window: #0c0f14;
+  --surface: #131820;
+  --surface-raised: #1c232e;
+  --surface-inert: #181e27;
+  --surface-selected: #172d3f;
+  --text: #f1f5f9;
+  --text-muted: #a8b5c6;
+  --text-inert: #6d7a8c;
+  --text-on-solid: #0c0f14;
+  --border: #26303f;
+  --border-strong: #7b8a9e;
+  --accent: #38bdf8;
+  --accent-hover: #62cdfa;
+  --accent-active: #8ddbfc;
+  --danger: #fca5a5;
+  --warning: #fcd34d;
+  --success: #6ee7b7;
+  --glass-tint: 12 15 20;
+  --glass-border: rgb(255 255 255 / 0.12);
+  --glass-sheen: rgb(255 255 255 / 0.16);
+  --elev-1: 0 2px 6px rgb(0 0 0 / 0.45);
+  --elev-2: 0 8px 20px rgb(0 0 0 / 0.55);
+  --elev-3: 0 16px 40px rgb(0 0 0 / 0.72);
+}

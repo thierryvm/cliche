@@ -1,0 +1,55 @@
+import { getCurrentWindow } from '@tauri-apps/api/window';
+
+const params = new URLSearchParams(window.location.search);
+const id = params.get('id') ?? '';
+const v = params.get('v') ?? '1';
+
+const img = document.getElementById('pin-img') as HTMLImageElement | null;
+const stage = document.getElementById('pin-stage');
+const closeBtn = document.getElementById('pin-close');
+const opacityEl = document.getElementById('pin-opacity');
+
+if (img && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
+  img.src = `http://cliche.localhost/pin/${id}.png?v=${encodeURIComponent(v)}`;
+}
+
+let opacity = 1;
+const applyOpacity = (next: number) => {
+  opacity = Math.max(0.25, Math.min(1, Math.round(next * 20) / 20));
+  if (img) img.style.opacity = String(opacity);
+  if (opacityEl) opacityEl.textContent = `${Math.round(opacity * 100)}%`;
+};
+
+const closePin = () => {
+  void getCurrentWindow()
+    .close()
+    .catch((error: unknown) => {
+      console.error('[cliche] pin: close failed', error);
+    });
+};
+
+closeBtn?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  closePin();
+});
+
+stage?.addEventListener('dblclick', () => {
+  closePin();
+});
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closePin();
+  }
+});
+
+window.addEventListener(
+  'wheel',
+  (event) => {
+    if (event.ctrlKey) {
+      event.preventDefault();
+      applyOpacity(opacity + (event.deltaY < 0 ? 0.05 : -0.05));
+    }
+  },
+  { passive: false },
+);

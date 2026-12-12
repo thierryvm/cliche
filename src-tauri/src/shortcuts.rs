@@ -213,6 +213,8 @@ fn cap(code: Code) -> Option<String> {
 
     match name.as_str() {
         "Escape" => Some("Échap".to_owned()),
+        "PrintScreen" => Some("Imp. écran".to_owned()),
+        "Insert" => Some("Inser".to_owned()),
         _ if is_function_key => Some(name),
         _ => None,
     }
@@ -248,7 +250,7 @@ fn cap(code: Code) -> Option<String> {
 pub fn accept(input: &str) -> Result<Combination, String> {
     let shortcut = parse(input)?;
 
-    if shortcut.mods.is_empty() {
+    if shortcut.mods.is_empty() && shortcut.key != Code::PrintScreen {
         return Err(format!(
             "`{input}` carries no modifier. Registered globally, that key would be taken from \
              every other application on this machine"

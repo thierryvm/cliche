@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cliché · Épinglé</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d0f12;
+        font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+        user-select: none;
+      }
+      .pin-stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgb(56 189 248 / 0.45);
+        cursor: grab;
+      }
+      .pin-stage:active {
+        cursor: grabbing;
+      }
+      #pin-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        pointer-events: none;
+      }
+      .pin-bar {
+        position: fixed;
+        top: 8px;
+        right: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 6px;
+        border-radius: 999px;
+        background: rgb(13 15 18 / 0.86);
+        border: 1px solid rgb(255 255 255 / 0.16);
+        color: #f3f5f8;
+        font-size: 12px;
+        opacity: 0;
+        transition: opacity 140ms ease-out;
+        -webkit-app-region: no-drag;
+      }
+      .pin-stage:hover .pin-bar,
+      .pin-bar:focus-within {
+        opacity: 1;
+      }
+      .pin-opacity {
+        font-family: 'Cascadia Mono', Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        padding-inline: 6px;
+        color: #9da7b4;
+      }
+      .pin-close {
+        appearance: none;
+        border: 0;
+        background: rgb(255 255 255 / 0.08);
+        color: #f3f5f8;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1;
+      }
+      .pin-close:hover {
+        background: #ef4444;
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pin-stage" id="pin-stage" data-tauri-drag-region="deep">
+      <img id="pin-img" alt="Capture épinglée" />
+      <div class="pin-bar">
+        <span class="pin-opacity" id="pin-opacity">100%</span>
+        <button type="button" class="pin-close" id="pin-close" aria-label="Fermer">×</button>
+      </div>
+    </div>
+    <script type="module" src="/src/pin/main.ts"></script>
+  </body>
+</html>

@@ -56,8 +56,9 @@
 //!   behaviour; it has NOT been measured on this machine.
 
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
-use image::{ExtendedColorType, ImageEncoder, RgbaImage};
-use xcap::Monitor;
+use image::{ExtendedColorType, ImageEncoder, ImageFormat, RgbaImage};
+use serde::Serialize;
+use xcap::{Monitor, Window as XcapWindow};
 
 use crate::geometry::PhysicalRect;
 use crate::timing::Timings;
@@ -534,6 +535,281 @@ pub fn capture_and_encode(timings: &Timings) -> Result<Shot, String> {
     timings.mark(MARK_ENCODE_PNG);
 
     Ok(Shot { frame, png })
+}
+
+/// Decodes PNG bytes in memory into a validated RGBA8 [`Frame`].
+pub fn decode_png(bytes: &[u8]) -> Result<Frame, String> {
+    let dynamic = image::load_from_memory_with_format(bytes, ImageFormat::Png)
+        .map_err(|error| format!("impossible de décoder le PNG : {error}"))?;
+    Frame::from_rgba_image(dynamic.to_rgba8())
+}
+
+/// A connected display eligible for full-screen or region capture.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonitorCandidate {
+    pub id: u32,
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub x: i32,
+    pub y: i32,
+    pub scale_factor: f32,
+    pub is_primary: bool,
+}
+
+/// Lists all detected displays in a clean, deterministic order (primary first).
+pub fn list_capturable_monitors() -> Result<Vec<MonitorCandidate>, String> {
+    let monitors =
+        Monitor::all().map_err(|error| format!("impossible de lister les écrans : {error}"))?;
+
+    let mut out = Vec::new();
+    for (index, monitor) in monitors.into_iter().enumerate() {
+        let id = monitor.id().unwrap_or((index + 1) as u32);
+        let raw_name = monitor.name().unwrap_or_default();
+        let is_primary = monitor.is_primary().unwrap_or(false);
+        let name = clean_monitor_name(&raw_name, index + 1);
+        let width = monitor.width().unwrap_or(0);
+        let height = monitor.height().unwrap_or(0);
+        if width == 0 || height == 0 {
+            continue;
+        }
+        out.push(MonitorCandidate {
+            id,
+            name,
+            width,
+            height,
+            x: monitor.x().unwrap_or(0),
+            y: monitor.y().unwrap_or(0),
+            scale_factor: monitor.scale_factor().unwrap_or(1.0),
+            is_primary,
+        });
+    }
+
+    out.sort_by_key(|m| (!m.is_primary, m.x, m.y));
+    Ok(out)
+}
+
+fn clean_monitor_name(raw: &str, ordinal: usize) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return format!("Écran {ordinal}");
+    }
+    if let Some(rest) = trimmed.strip_prefix("\\\\.\\DISPLAY") {
+        if !rest.is_empty() {
+            return format!("Écran {rest}");
+        }
+    }
+    trimmed.to_owned()
+}
+
+#[cfg(windows)]
+fn cursor_position() -> Option<(i32, i32)> {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    let mut pt = POINT::default();
+    // SAFETY: `pt` is a valid mutable POINT struct.
+    if unsafe { GetCursorPos(&mut pt) }.is_ok() {
+        Some((pt.x, pt.y))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(windows))]
+fn cursor_position() -> Option<(i32, i32)> {
+    None
+}
+
+/// Resolves a target monitor: explicit `monitor_id` first, else the monitor
+/// currently under the cursor, else the primary monitor.
+pub fn resolve_monitor(monitor_id: Option<u32>) -> Result<(Monitor, MonitorCandidate), String> {
+    let monitors =
+        Monitor::all().map_err(|error| format!("impossible de lister les écrans : {error}"))?;
+    if monitors.is_empty() {
+        return Err("aucun écran détecté".to_owned());
+    }
+
+    let make_candidate = |m: &Monitor, idx: usize| MonitorCandidate {
+        id: m.id().unwrap_or((idx + 1) as u32),
+        name: clean_monitor_name(&m.name().unwrap_or_default(), idx + 1),
+        width: m.width().unwrap_or(0),
+        height: m.height().unwrap_or(0),
+        x: m.x().unwrap_or(0),
+        y: m.y().unwrap_or(0),
+        scale_factor: m.scale_factor().unwrap_or(1.0),
+        is_primary: m.is_primary().unwrap_or(false),
+    };
+
+    if let Some(wanted) = monitor_id {
+        for (idx, m) in monitors.iter().enumerate() {
+            if m.id().ok() == Some(wanted) {
+                let info = make_candidate(m, idx);
+                return Ok((m.clone(), info));
+            }
+        }
+    }
+
+    if let Some((cx, cy)) = cursor_position() {
+        for (idx, m) in monitors.iter().enumerate() {
+            let x = m.x().unwrap_or(0);
+            let y = m.y().unwrap_or(0);
+            let w = m.width().unwrap_or(0) as i32;
+            let h = m.height().unwrap_or(0) as i32;
+            if cx >= x && cx < x + w && cy >= y && cy < y + h {
+                let info = make_candidate(m, idx);
+                return Ok((m.clone(), info));
+            }
+        }
+    }
+
+    for (idx, m) in monitors.iter().enumerate() {
+        if m.is_primary().unwrap_or(false) {
+            let info = make_candidate(m, idx);
+            return Ok((m.clone(), info));
+        }
+    }
+
+    let first = monitors
+        .into_iter()
+        .next()
+        .ok_or_else(|| "aucun écran détecté".to_owned())?;
+    let info = make_candidate(&first, 0);
+    Ok((first, info))
+}
+
+/// Captures a specific monitor (or cursor/primary monitor when `monitor_id` is `None`).
+pub fn capture_monitor(monitor_id: Option<u32>) -> Result<(Frame, MonitorCandidate), String> {
+    let (monitor, info) = resolve_monitor(monitor_id)?;
+    let image = monitor
+        .capture_image()
+        .map_err(|error| format!("capture de l'écran {} impossible : {error}", info.name))?;
+    let frame = Frame::from_rgba_image(image)?;
+    Ok((frame, info))
+}
+
+/// A visible desktop window eligible for direct window capture.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowCandidate {
+    pub id: u32,
+    pub title: String,
+    pub app_name: String,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// System/overlay ghost windows that are technically "visible" to Win32 but
+/// render solid black or have no user content.
+const IGNORED_WINDOW_TITLES: &[&str] = &[
+    "NVIDIA GeForce Overlay",
+    "NVIDIA Overlay",
+    "Program Manager",
+    "Windows Input Experience",
+    "Microsoft Text Input Application",
+    "Default IME",
+    "MSCTFIME UI",
+    "CiceroUIWndFrame",
+    "Task Switching",
+    "GDI+ Window",
+];
+
+fn is_ghost_window(title: &str, app_name: &str) -> bool {
+    let lower_title = title.to_ascii_lowercase();
+    let lower_app = app_name.to_ascii_lowercase();
+
+    if IGNORED_WINDOW_TITLES
+        .iter()
+        .any(|ignored| lower_title == ignored.to_ascii_lowercase())
+    {
+        return true;
+    }
+    if lower_title.contains("geforce overlay")
+        || lower_title.contains("nvidia overlay")
+        || lower_app.contains("nvidia overlay")
+        || lower_app == "textinputhost"
+    {
+        return true;
+    }
+    false
+}
+
+/// Turns a raw executable path like `C:\...\SnippingTool.exe` into `SnippingTool`.
+fn clean_app_name(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let candidate = trimmed.rsplit(['\\', '/']).next().unwrap_or(trimmed);
+    candidate
+        .strip_suffix(".exe")
+        .or_else(|| candidate.strip_suffix(".EXE"))
+        .unwrap_or(candidate)
+        .to_owned()
+}
+
+/// Lists visible, non-minimized desktop windows (excluding Cliché itself,
+/// tiny helper windows, and invisible GPU/OS overlays like NVIDIA GeForce Overlay).
+pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
+    let windows = XcapWindow::all()
+        .map_err(|error| format!("impossible de lister les fenêtres ouvertes : {error}"))?;
+
+    let mut out = Vec::new();
+    for window in windows {
+        if window.is_minimized().unwrap_or(true) {
+            continue;
+        }
+        let width = window.width().unwrap_or(0);
+        let height = window.height().unwrap_or(0);
+        if width < 80 || height < 80 {
+            continue;
+        }
+        let title = window.title().unwrap_or_default().trim().to_owned();
+        if title.is_empty() || title == "Cliché" || title.starts_with("Cliché · ") {
+            continue;
+        }
+        let app_name = clean_app_name(&window.app_name().unwrap_or_default());
+        if is_ghost_window(&title, &app_name) {
+            continue;
+        }
+        let Ok(id) = window.id() else {
+            continue;
+        };
+        out.push(WindowCandidate {
+            id,
+            title,
+            app_name,
+            width,
+            height,
+        });
+    }
+
+    Ok(out)
+}
+
+/// Captures a specific desktop window by its `xcap` window id.
+pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
+    let windows = XcapWindow::all()
+        .map_err(|error| format!("impossible de lister les fenêtres : {error}"))?;
+
+    for window in windows {
+        if window.id().ok() == Some(window_id) {
+            let title = window
+                .title()
+                .ok()
+                .map(|t| t.trim().to_owned())
+                .filter(|t| !t.is_empty())
+                .unwrap_or_else(|| "Fenêtre".to_owned());
+            let image = window
+                .capture_image()
+                .map_err(|error| format!("capture de la fenêtre impossible : {error}"))?;
+            let frame = Frame::from_rgba_image(image)?;
+            return Ok((frame, title));
+        }
+    }
+
+    Err("la fenêtre choisie n'est plus disponible".to_owned())
 }
 
 #[cfg(test)]

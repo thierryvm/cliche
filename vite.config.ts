@@ -38,6 +38,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         veil: 'veil.html',
+        pin: 'pin.html',
       },
     },
   },

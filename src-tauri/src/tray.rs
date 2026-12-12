@@ -1,0 +1,1269 @@
+//! Local multi-capture session tray, contact-sheet stitching, and native
+//! Windows `CF_HDROP` batch clipboard support.
+//!
+//! Zero network: every PNG stays on disk inside the application's local data
+//! directory, and deleting an item or clearing the tray removes the PNG file
+//! from disk immediately.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use image::{Rgba, RgbaImage};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, Webview};
+
+use crate::capture::{self, Frame};
+use crate::clipboard;
+use crate::ipc;
+
+/// Event emitted to the main window whenever the tray contents change.
+pub const TRAY_UPDATED_EVENT: &str = "cliche://tray-updated";
+
+/// Maximum number of screenshots retained in the active session tray.
+const MAX_TRAY_ITEMS: usize = 60;
+
+/// Metadata for a single capture stored in the local session tray.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrayItem {
+    pub id: String,
+    pub filename: String,
+    pub path: String,
+    pub width: u32,
+    pub height: u32,
+    pub bytes: usize,
+    pub created_at_ms: u64,
+    pub source: String,
+    pub label: String,
+    pub revision: u64,
+}
+
+/// Snapshot returned to the main window when listing the session tray.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TraySnapshot {
+    pub items: Vec<TrayItem>,
+    pub tray_dir: String,
+}
+
+/// Result of copying multiple tray captures to the Windows clipboard via `CF_HDROP`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchCopyResult {
+    pub count: usize,
+    pub paths: Vec<String>,
+}
+
+/// Result of exporting a capture to the user's Pictures/Cliche folder.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub path: String,
+    pub filename: String,
+}
+
+/// Contact sheet layout when merging multiple captures into one numbered image.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StitchLayout {
+    Vertical,
+    Grid,
+}
+
+impl StitchLayout {
+    pub fn parse(raw: &str) -> Self {
+        if raw.eq_ignore_ascii_case("grid") {
+            Self::Grid
+        } else {
+            Self::Vertical
+        }
+    }
+}
+
+/// Managed session tray state (supports switching the save folder at runtime).
+pub struct Tray {
+    dir: Mutex<PathBuf>,
+    items: Mutex<Vec<TrayItem>>,
+    sequence: AtomicU64,
+}
+
+impl Tray {
+    /// Initialises the tray in `dir` and reloads surviving captures from the
+    /// local TSV index (dropping any row whose PNG is no longer on disk).
+    pub fn open_in(dir: PathBuf) -> Result<Self, String> {
+        fs::create_dir_all(&dir)
+            .map_err(|error| format!("could not create tray directory: {error}"))?;
+
+        let items = load_index(&dir);
+        let max_seq = items
+            .iter()
+            .filter_map(|item| item.id.rsplit('-').next()?.parse::<u64>().ok())
+            .max()
+            .unwrap_or(0);
+
+        Ok(Self {
+            dir: Mutex::new(dir),
+            items: Mutex::new(items),
+            sequence: AtomicU64::new(max_seq),
+        })
+    }
+
+    /// Resolves the default local tray directory under `app_local_data_dir`.
+    pub fn default_dir(app: &AppHandle) -> Result<PathBuf, String> {
+        let base = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|error| format!("could not resolve local data directory: {error}"))?;
+        Ok(base.join("tray"))
+    }
+
+    pub fn dir(&self) -> PathBuf {
+        self.dir
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    /// Switches the active storage folder (creating it if needed) and reloads
+    /// any existing captures already indexed there.
+    pub fn switch_dir(&self, app: &AppHandle, new_dir: PathBuf) -> Result<(), String> {
+        fs::create_dir_all(&new_dir)
+            .map_err(|error| format!("impossible de créer le dossier choisi : {error}"))?;
+        let reloaded = load_index(&new_dir);
+        let max_seq = reloaded
+            .iter()
+            .filter_map(|item| item.id.rsplit('-').next()?.parse::<u64>().ok())
+            .max()
+            .unwrap_or(0);
+
+        {
+            let mut dir_guard = self
+                .dir
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            *dir_guard = new_dir;
+        }
+        {
+            let mut items_guard = self.lock_items();
+            *items_guard = reloaded;
+        }
+        self.sequence.fetch_max(max_seq, Ordering::Relaxed);
+        emit_updated(app);
+        Ok(())
+    }
+
+    fn lock_items(&self) -> std::sync::MutexGuard<'_, Vec<TrayItem>> {
+        self.items
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub fn snapshot(&self) -> TraySnapshot {
+        let items = self.lock_items().clone();
+        TraySnapshot {
+            items,
+            tray_dir: self.dir().to_string_lossy().into_owned(),
+        }
+    }
+
+    pub fn find(&self, id: &str) -> Option<TrayItem> {
+        if !is_safe_id(id) {
+            return None;
+        }
+        self.lock_items().iter().find(|item| item.id == id).cloned()
+    }
+
+    /// Saves a freshly captured `Frame` as PNG into the tray and emits an update event.
+    pub fn push_frame(
+        &self,
+        app: &AppHandle,
+        frame: &Frame,
+        source: &str,
+        label: &str,
+    ) -> Result<TrayItem, String> {
+        let png = capture::encode_png(frame)?;
+        self.push_png_bytes(app, frame.width(), frame.height(), &png, source, label)
+    }
+
+    fn push_png_bytes(
+        &self,
+        app: &AppHandle,
+        width: u32,
+        height: u32,
+        png: &[u8],
+        source: &str,
+        label: &str,
+    ) -> Result<TrayItem, String> {
+        let created_at_ms = now_ms();
+        let seq = self.sequence.fetch_add(1, Ordering::Relaxed) + 1;
+        let id = format!("cap-{created_at_ms}-{seq}");
+        let filename = format!("{id}.png");
+        let dir = self.dir();
+        let path = dir.join(&filename);
+
+        fs::write(&path, png)
+            .map_err(|error| format!("could not write capture PNG to tray: {error}"))?;
+
+        let item = TrayItem {
+            id,
+            filename,
+            path: path.to_string_lossy().into_owned(),
+            width,
+            height,
+            bytes: png.len(),
+            created_at_ms,
+            source: sanitize_field(source),
+            label: sanitize_field(label),
+            revision: 1,
+        };
+
+        {
+            let mut guard = self.lock_items();
+            guard.insert(0, item.clone());
+
+            while guard.len() > MAX_TRAY_ITEMS {
+                if let Some(evicted) = guard.pop() {
+                    let _ = fs::remove_file(&evicted.path);
+                }
+            }
+            save_index(&dir, &guard);
+        }
+
+        emit_updated(app);
+        Ok(item)
+    }
+
+    fn replace_png_bytes(
+        &self,
+        app: &AppHandle,
+        id: &str,
+        width: u32,
+        height: u32,
+        png: &[u8],
+    ) -> Result<TrayItem, String> {
+        if !is_safe_id(id) {
+            return Err("invalid capture identifier".to_owned());
+        }
+
+        let updated = {
+            let mut guard = self.lock_items();
+            let Some(item) = guard.iter_mut().find(|candidate| candidate.id == id) else {
+                return Err(format!("capture `{id}` not found in tray"));
+            };
+
+            fs::write(&item.path, png)
+                .map_err(|error| format!("could not overwrite capture PNG: {error}"))?;
+
+            item.width = width;
+            item.height = height;
+            item.bytes = png.len();
+            item.revision = item.revision.saturating_add(1);
+            if !item.label.ends_with(" (annotée)") {
+                item.label = sanitize_field(&format!("{} (annotée)", item.label));
+            }
+            let dir = self.dir();
+            let cloned = item.clone();
+            save_index(&dir, &guard);
+            cloned
+        };
+
+        emit_updated(app);
+        Ok(updated)
+    }
+
+    pub fn delete(&self, app: &AppHandle, id: &str) -> Result<bool, String> {
+        if !is_safe_id(id) {
+            return Err("invalid capture identifier".to_owned());
+        }
+
+        let removed = {
+            let mut guard = self.lock_items();
+            let before = guard.len();
+            let mut removed_paths = Vec::new();
+            guard.retain(|item| {
+                if item.id == id {
+                    removed_paths.push(item.path.clone());
+                    false
+                } else {
+                    true
+                }
+            });
+            for path in removed_paths {
+                let _ = fs::remove_file(path);
+            }
+            let dir = self.dir();
+            let changed = guard.len() != before;
+            if changed {
+                save_index(&dir, &guard);
+            }
+            changed
+        };
+
+        if removed {
+            emit_updated(app);
+        }
+        Ok(removed)
+    }
+
+    pub fn clear(&self, app: &AppHandle) -> Result<usize, String> {
+        let dir = self.dir();
+        let count = {
+            let mut guard = self.lock_items();
+            let count = guard.len();
+            for item in guard.drain(..) {
+                let _ = fs::remove_file(&item.path);
+            }
+            save_index(&dir, &guard);
+            count
+        };
+
+        // Also sweep any orphaned PNGs in the tray directory.
+        if let Ok(entries) = fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|ext| ext.to_str()) == Some("png") {
+                    let _ = fs::remove_file(path);
+                }
+            }
+        }
+
+        emit_updated(app);
+        Ok(count)
+    }
+}
+
+/// Copies all current tray items to the Windows clipboard via `CF_HDROP`
+/// (used by the global batch-copy shortcut).
+pub fn copy_all_to_batch_clipboard(app: &AppHandle) -> Result<usize, String> {
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let paths: Vec<PathBuf> = tray
+        .snapshot()
+        .items
+        .into_iter()
+        .map(|item| PathBuf::from(item.path))
+        .filter(|pb| pb.is_file())
+        .collect();
+    if paths.is_empty() {
+        return Err("le bac de session est vide".to_owned());
+    }
+    write_hdrop_clipboard(&paths)?;
+    Ok(paths.len())
+}
+
+/// Records a freshly captured frame into the managed tray, printing any error
+/// without failing the caller.
+pub fn record_capture(
+    app: &AppHandle,
+    frame: &Frame,
+    source: &str,
+    label: &str,
+) -> Option<TrayItem> {
+    let Some(tray) = app.try_state::<Tray>() else {
+        eprintln!("[cliche] tray: no tray state is managed; capture not recorded");
+        return None;
+    };
+
+    match tray.push_frame(app, frame, source, label) {
+        Ok(item) => Some(item),
+        Err(error) => {
+            eprintln!("[cliche] tray: could not record capture: {error}");
+            None
+        }
+    }
+}
+
+fn emit_updated(app: &AppHandle) {
+    if let Err(error) = app.emit(TRAY_UPDATED_EVENT, ()) {
+        eprintln!("[cliche] tray: could not emit update event: {error}");
+    }
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Strict identifier check so URI paths and disk lookups cannot traverse directories.
+pub fn is_safe_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+fn sanitize_field(value: &str) -> String {
+    let cleaned: String = value
+        .chars()
+        .map(|ch| match ch {
+            '\t' | '\r' | '\n' => ' ',
+            other => other,
+        })
+        .collect();
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        "Capture".to_owned()
+    } else if trimmed.chars().count() > 80 {
+        trimmed.chars().take(80).collect()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+const INDEX_FILE: &str = "tray.tsv";
+
+fn render_index(items: &[TrayItem]) -> String {
+    let mut out = String::new();
+    for item in items {
+        out.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            item.id,
+            item.filename,
+            item.width,
+            item.height,
+            item.bytes,
+            item.created_at_ms,
+            item.source,
+            item.revision,
+            item.label
+        ));
+    }
+    out
+}
+
+fn parse_index(dir: &Path, text: &str) -> Vec<TrayItem> {
+    let mut items = Vec::new();
+    for line in text.lines() {
+        let mut parts = line.splitn(9, '\t');
+        let (
+            Some(id),
+            Some(filename),
+            Some(width),
+            Some(height),
+            Some(bytes),
+            Some(created_at_ms),
+            Some(source),
+            Some(revision),
+            Some(label),
+        ) = (
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+        )
+        else {
+            continue;
+        };
+
+        if !is_safe_id(id) || filename != format!("{id}.png") {
+            continue;
+        }
+        let path = dir.join(filename);
+        if !path.is_file() {
+            continue;
+        }
+        let (Ok(width), Ok(height), Ok(bytes), Ok(created_at_ms), Ok(revision)) = (
+            width.parse::<u32>(),
+            height.parse::<u32>(),
+            bytes.parse::<usize>(),
+            created_at_ms.parse::<u64>(),
+            revision.parse::<u64>(),
+        ) else {
+            continue;
+        };
+
+        items.push(TrayItem {
+            id: id.to_owned(),
+            filename: filename.to_owned(),
+            path: path.to_string_lossy().into_owned(),
+            width,
+            height,
+            bytes,
+            created_at_ms,
+            source: source.to_owned(),
+            label: label.to_owned(),
+            revision,
+        });
+    }
+    items
+}
+
+fn load_index(dir: &Path) -> Vec<TrayItem> {
+    let index_path = dir.join(INDEX_FILE);
+    let Ok(text) = fs::read_to_string(&index_path) else {
+        return Vec::new();
+    };
+    parse_index(dir, &text)
+}
+
+fn save_index(dir: &Path, items: &[TrayItem]) {
+    let index_path = dir.join(INDEX_FILE);
+    let content = render_index(items);
+    if let Err(error) = fs::write(&index_path, content) {
+        eprintln!("[cliche] tray: could not persist tray index: {error}");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Custom URI scheme serving for `/tray/<id>.png` (main window) and
+// `/pin/<id>.png` (pin-* windows).
+// ---------------------------------------------------------------------------
+
+/// Parses `/tray/<id>.png` or `/pin/<id>.png` (ignoring optional query string).
+pub fn parse_asset_path(path: &str) -> Option<(&'static str, &str)> {
+    let clean = path.split('?').next().unwrap_or(path);
+    if let Some(rest) = clean.strip_prefix("/tray/") {
+        let id = rest.strip_suffix(".png")?;
+        if is_safe_id(id) {
+            return Some(("tray", id));
+        }
+    }
+    if let Some(rest) = clean.strip_prefix("/pin/") {
+        let id = rest.strip_suffix(".png")?;
+        if is_safe_id(id) {
+            return Some(("pin", id));
+        }
+    }
+    None
+}
+
+/// Serves a PNG stored in the tray over `cliche:` to authorized windows only.
+pub fn serve_asset(
+    app: &AppHandle,
+    caller: &str,
+    kind: &str,
+    id: &str,
+) -> tauri::http::Response<Vec<u8>> {
+    let allowed = match kind {
+        "tray" => ipc::is_from(caller, ipc::MAIN_WINDOW_LABEL),
+        "pin" => caller.starts_with("pin-") || ipc::is_from(caller, ipc::MAIN_WINDOW_LABEL),
+        _ => false,
+    };
+
+    if !allowed {
+        return http_response(403, "text/plain", b"forbidden".to_vec());
+    }
+
+    let Some(tray) = app.try_state::<Tray>() else {
+        return http_response(503, "text/plain", b"tray not ready".to_vec());
+    };
+
+    let Some(item) = tray.find(id) else {
+        return http_response(404, "text/plain", b"capture not found".to_vec());
+    };
+
+    match fs::read(&item.path) {
+        Ok(bytes) => http_response(200, "image/png", bytes),
+        Err(_) => http_response(404, "text/plain", b"capture file missing".to_vec()),
+    }
+}
+
+fn http_response(status: u16, content_type: &str, body: Vec<u8>) -> tauri::http::Response<Vec<u8>> {
+    tauri::http::Response::builder()
+        .status(status)
+        .header("Content-Type", content_type)
+        .header("Cache-Control", "no-store")
+        .body(body)
+        .unwrap_or_else(|_| {
+            let mut fallback = tauri::http::Response::new(Vec::new());
+            *fallback.status_mut() = tauri::http::StatusCode::INTERNAL_SERVER_ERROR;
+            fallback
+        })
+}
+
+// ---------------------------------------------------------------------------
+// Native Windows CF_HDROP multi-file clipboard (paste N images in ONE Ctrl+V!)
+// ---------------------------------------------------------------------------
+
+/// Builds the exact Win32 `DROPFILES` + UTF-16LE double-NUL buffer for `CF_HDROP`.
+///
+/// Layout (Microsoft Win32 `DROPFILES` struct, 20 bytes):
+///   - `pFiles: u32 = 20` (byte offset to first wide path)
+///   - `pt.x: i32 = 0`, `pt.y: i32 = 0`
+///   - `fNC: i32 = 0`
+///   - `fWide: i32 = 1` (UTF-16LE paths)
+///   - each path encoded as UTF-16LE + `0x0000`
+///   - final terminating `0x0000`
+pub fn build_hdrop_bytes(paths: &[PathBuf]) -> Result<Vec<u8>, String> {
+    if paths.is_empty() {
+        return Err("aucune capture sélectionnée à copier".to_owned());
+    }
+
+    let mut wide_units: Vec<u16> = Vec::new();
+    for path in paths {
+        let text = path.to_string_lossy();
+        if text.is_empty() {
+            return Err("un chemin de capture est vide".to_owned());
+        }
+        wide_units.extend(text.encode_utf16());
+        wide_units.push(0);
+    }
+    wide_units.push(0);
+
+    let header_size: u32 = 20;
+    let mut buffer = Vec::with_capacity(header_size as usize + wide_units.len() * 2);
+    buffer.extend_from_slice(&header_size.to_le_bytes()); // pFiles
+    buffer.extend_from_slice(&0i32.to_le_bytes()); // pt.x
+    buffer.extend_from_slice(&0i32.to_le_bytes()); // pt.y
+    buffer.extend_from_slice(&0i32.to_le_bytes()); // fNC
+    buffer.extend_from_slice(&1i32.to_le_bytes()); // fWide = TRUE
+
+    for unit in wide_units {
+        buffer.extend_from_slice(&unit.to_le_bytes());
+    }
+
+    Ok(buffer)
+}
+
+#[cfg(windows)]
+pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
+    use std::ptr::copy_nonoverlapping;
+    use std::thread::sleep;
+    use std::time::Duration;
+
+    use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+    };
+    use windows::Win32::System::Memory::{
+        GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE, GMEM_ZEROINIT,
+    };
+
+    const CF_HDROP: u32 = 15;
+
+    let payload = build_hdrop_bytes(paths)?;
+
+    // Retry opening the clipboard briefly in case another Windows app holds it.
+    let mut opened = false;
+    for _ in 0..5 {
+        // SAFETY: passing None opens the clipboard associated with the current task.
+        if unsafe { OpenClipboard(None) }.is_ok() {
+            opened = true;
+            break;
+        }
+        sleep(Duration::from_millis(20));
+    }
+    if !opened {
+        return Err("le presse-papiers Windows est occupé par une autre application".to_owned());
+    }
+
+    struct ClipboardGuard;
+    impl Drop for ClipboardGuard {
+        fn drop(&mut self) {
+            // SAFETY: only constructed after OpenClipboard succeeded.
+            let _ = unsafe { CloseClipboard() };
+        }
+    }
+    let _guard = ClipboardGuard;
+
+    // SAFETY: clipboard is open and owned by this thread.
+    unsafe { EmptyClipboard() }
+        .map_err(|error| format!("impossible de vider le presse-papiers : {error}"))?;
+
+    // SAFETY: allocating movable global memory for SetClipboardData.
+    let hglobal: HGLOBAL = unsafe { GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, payload.len()) }
+        .map_err(|error| format!("allocation mémoire presse-papiers échouée : {error}"))?;
+
+    // SAFETY: locking the freshly allocated HGLOBAL of length `payload.len()`.
+    let ptr = unsafe { GlobalLock(hglobal) } as *mut u8;
+    if ptr.is_null() {
+        // SAFETY: transfer never happened, so we own hglobal and must free it.
+        let _ = unsafe { GlobalFree(Some(hglobal)) };
+        return Err("verrouillage mémoire presse-papiers échoué".to_owned());
+    }
+
+    // SAFETY: `ptr` points to `payload.len()` writable bytes, non-overlapping with `payload`.
+    unsafe {
+        copy_nonoverlapping(payload.as_ptr(), ptr, payload.len());
+        let _ = GlobalUnlock(hglobal);
+    }
+
+    // SAFETY: on success, Windows takes ownership of `hglobal`.
+    let handle = HANDLE(hglobal.0);
+    if let Err(error) = unsafe { SetClipboardData(CF_HDROP, Some(handle)) } {
+        // SAFETY: SetClipboardData failed, so we still own `hglobal`.
+        let _ = unsafe { GlobalFree(Some(hglobal)) };
+        return Err(format!("écriture CF_HDROP échouée : {error}"));
+    }
+
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn write_hdrop_clipboard(_paths: &[PathBuf]) -> Result<(), String> {
+    Err("la copie par lot CF_HDROP n'est prise en charge que sous Windows".to_owned())
+}
+
+// ---------------------------------------------------------------------------
+// Pure Rust Contact Sheet Stitcher (combines N screenshots with #1, #2, #3...)
+// ---------------------------------------------------------------------------
+
+/// Combines multiple frames into a single numbered contact sheet PNG frame.
+pub fn stitch_frames(frames: &[Frame], layout: StitchLayout) -> Result<Frame, String> {
+    if frames.is_empty() {
+        return Err("sélectionnez au moins une capture à assembler".to_owned());
+    }
+
+    const PAD: u32 = 24;
+    const GAP: u32 = 20;
+    const HEADER_H: u32 = 34;
+    const BG: Rgba<u8> = Rgba([20, 23, 28, 255]);
+    const CARD_BG: Rgba<u8> = Rgba([28, 32, 40, 255]);
+    const BORDER: Rgba<u8> = Rgba([56, 65, 80, 255]);
+    const BADGE_BG: Rgba<u8> = Rgba([14, 165, 233, 255]);
+    const BADGE_FG: Rgba<u8> = Rgba([13, 15, 18, 255]);
+    const TEXT_FG: Rgba<u8> = Rgba([226, 232, 240, 255]);
+
+    // Determine cell positions.
+    struct Placed {
+        x: u32,
+        y: u32,
+        w: u32,
+        h: u32,
+        index: usize,
+    }
+
+    let mut placed = Vec::with_capacity(frames.len());
+    let (total_w, total_h) = match layout {
+        StitchLayout::Vertical => {
+            let max_w = frames.iter().map(Frame::width).max().unwrap_or(1);
+            let mut y = PAD;
+            for (idx, frame) in frames.iter().enumerate() {
+                placed.push(Placed {
+                    x: PAD,
+                    y,
+                    w: frame.width(),
+                    h: frame.height(),
+                    index: idx,
+                });
+                y = y
+                    .saturating_add(HEADER_H)
+                    .saturating_add(frame.height())
+                    .saturating_add(GAP);
+            }
+            let total_h = y.saturating_sub(GAP).saturating_add(PAD);
+            let total_w = max_w.saturating_add(PAD * 2);
+            (total_w, total_h)
+        }
+        StitchLayout::Grid => {
+            let cols = if frames.len() <= 1 { 1 } else { 2 };
+            let mut col_widths = vec![0u32; cols];
+            for (idx, frame) in frames.iter().enumerate() {
+                let col = idx % cols;
+                col_widths[col] = col_widths[col].max(frame.width());
+            }
+            let rows = frames.len().div_ceil(cols);
+            let mut row_heights = vec![0u32; rows];
+            for (idx, frame) in frames.iter().enumerate() {
+                let row = idx / cols;
+                row_heights[row] = row_heights[row].max(frame.height());
+            }
+
+            let mut y = PAD;
+            for (row, &row_height) in row_heights.iter().enumerate() {
+                let mut x = PAD;
+                for (col, &col_width) in col_widths.iter().enumerate() {
+                    let idx = row * cols + col;
+                    if let Some(frame) = frames.get(idx) {
+                        placed.push(Placed {
+                            x,
+                            y,
+                            w: frame.width(),
+                            h: frame.height(),
+                            index: idx,
+                        });
+                    }
+                    x = x.saturating_add(col_width).saturating_add(GAP);
+                }
+                y = y
+                    .saturating_add(HEADER_H)
+                    .saturating_add(row_height)
+                    .saturating_add(GAP);
+            }
+
+            let total_w = col_widths
+                .iter()
+                .copied()
+                .sum::<u32>()
+                .saturating_add(GAP * (cols as u32 - 1))
+                .saturating_add(PAD * 2);
+            let total_h = y.saturating_sub(GAP).saturating_add(PAD);
+            (total_w, total_h)
+        }
+    };
+
+    if total_w > 16_000 || total_h > 32_000 {
+        return Err(format!(
+            "la planche assemblée ({total_w}×{total_h} px) dépasse la limite de sécurité mémoire"
+        ));
+    }
+
+    let mut canvas = RgbaImage::from_pixel(total_w, total_h, BG);
+
+    for item in placed {
+        let frame = &frames[item.index];
+        let card_x = item.x;
+        let card_y = item.y;
+        let card_w = item.w;
+        let card_h = item.h + HEADER_H;
+
+        // Card header background + outer hairline border.
+        fill_rect(&mut canvas, card_x, card_y, card_w, HEADER_H, CARD_BG);
+        stroke_rect(
+            &mut canvas,
+            card_x.saturating_sub(1),
+            card_y.saturating_sub(1),
+            card_w + 2,
+            card_h + 2,
+            BORDER,
+        );
+
+        // Numbered badge `#1`, `#2`, ...
+        let badge_text = format!("#{}", item.index + 1);
+        let badge_w = (badge_text.len() as u32) * 12 + 16;
+        fill_rect(&mut canvas, card_x + 8, card_y + 5, badge_w, 24, BADGE_BG);
+        draw_text(
+            &mut canvas,
+            card_x + 16,
+            card_y + 10,
+            &badge_text,
+            BADGE_FG,
+            2,
+        );
+
+        // Dimension readout next to badge: e.g. `1280x720`
+        let dim_text = format!("{}x{}", frame.width(), frame.height());
+        let dim_x = card_x + 8 + badge_w + 12;
+        if dim_x + (dim_text.len() as u32) * 12 < card_x + card_w {
+            draw_text(&mut canvas, dim_x, card_y + 10, &dim_text, TEXT_FG, 2);
+        }
+
+        // Blit screenshot pixels cleanly below header.
+        let dst_y0 = card_y + HEADER_H;
+        let src = frame.pixels();
+        let fw = frame.width() as usize;
+        for row in 0..frame.height() as usize {
+            let src_start = row * fw * 4;
+            let dst_y = dst_y0 + row as u32;
+            for col in 0..fw {
+                let offset = src_start + col * 4;
+                let px = Rgba([
+                    src[offset],
+                    src[offset + 1],
+                    src[offset + 2],
+                    src[offset + 3],
+                ]);
+                canvas.put_pixel(card_x + col as u32, dst_y, px);
+            }
+        }
+    }
+
+    Frame::new(total_w, total_h, canvas.into_raw())
+}
+
+fn fill_rect(img: &mut RgbaImage, x: u32, y: u32, w: u32, h: u32, color: Rgba<u8>) {
+    let x1 = x.saturating_add(w).min(img.width());
+    let y1 = y.saturating_add(h).min(img.height());
+    for py in y..y1 {
+        for px in x..x1 {
+            img.put_pixel(px, py, color);
+        }
+    }
+}
+
+fn stroke_rect(img: &mut RgbaImage, x: u32, y: u32, w: u32, h: u32, color: Rgba<u8>) {
+    if w == 0 || h == 0 {
+        return;
+    }
+    let x1 = x.saturating_add(w - 1).min(img.width().saturating_sub(1));
+    let y1 = y.saturating_add(h - 1).min(img.height().saturating_sub(1));
+    for px in x..=x1 {
+        img.put_pixel(px, y.min(y1), color);
+        img.put_pixel(px, y1, color);
+    }
+    for py in y..=y1 {
+        img.put_pixel(x.min(x1), py, color);
+        img.put_pixel(x1, py, color);
+    }
+}
+
+/// Minimal crisp 5x7 bitmap font for `#`, digits `0-9`, and `x`.
+fn glyph_5x7(ch: char) -> [u8; 7] {
+    match ch {
+        '0' => [
+            0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110,
+        ],
+        '1' => [
+            0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110,
+        ],
+        '2' => [
+            0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111,
+        ],
+        '3' => [
+            0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110,
+        ],
+        '4' => [
+            0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010,
+        ],
+        '5' => [
+            0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110,
+        ],
+        '6' => [
+            0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110,
+        ],
+        '7' => [
+            0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000,
+        ],
+        '8' => [
+            0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110,
+        ],
+        '9' => [
+            0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100,
+        ],
+        '#' => [
+            0b01010, 0b01010, 0b11111, 0b01010, 0b11111, 0b01010, 0b01010,
+        ],
+        'x' => [
+            0b00000, 0b00000, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001,
+        ],
+        _ => [0; 7],
+    }
+}
+
+fn draw_text(img: &mut RgbaImage, x: u32, y: u32, text: &str, color: Rgba<u8>, scale: u32) {
+    let mut cursor_x = x;
+    for ch in text.chars() {
+        let rows = glyph_5x7(ch);
+        for (ry, bits) in rows.iter().enumerate() {
+            for rx in 0..5u32 {
+                if (bits >> (4 - rx)) & 1 == 1 {
+                    fill_rect(
+                        img,
+                        cursor_x + rx * scale,
+                        y + (ry as u32) * scale,
+                        scale,
+                        scale,
+                        color,
+                    );
+                }
+            }
+        }
+        cursor_x = cursor_x.saturating_add(6 * scale);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tauri commands — strictly `main` window only
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn list_tray(app: AppHandle, webview: Webview) -> Result<TraySnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "list_tray")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    Ok(tray.snapshot())
+}
+
+#[tauri::command]
+pub fn read_tray_png(
+    app: AppHandle,
+    webview: Webview,
+    id: String,
+) -> Result<tauri::ipc::Response, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "read_tray_png")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let item = tray
+        .find(&id)
+        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+    let bytes =
+        fs::read(&item.path).map_err(|error| format!("impossible de lire la capture : {error}"))?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub fn copy_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "copy_tray_item")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let item = tray
+        .find(&id)
+        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+    let bytes =
+        fs::read(&item.path).map_err(|error| format!("impossible de lire la capture : {error}"))?;
+    let frame = capture::decode_png(&bytes)?;
+    clipboard::copy_selection(&app, &frame)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn copy_tray_batch(
+    app: AppHandle,
+    webview: Webview,
+    ids: Vec<String>,
+) -> Result<BatchCopyResult, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "copy_tray_batch")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+
+    let mut paths = Vec::new();
+    let mut path_strings = Vec::new();
+    for id in &ids {
+        let Some(item) = tray.find(id) else {
+            continue;
+        };
+        let pb = PathBuf::from(&item.path);
+        if pb.is_file() {
+            path_strings.push(item.path);
+            paths.push(pb);
+        }
+    }
+
+    if paths.is_empty() {
+        return Err("aucun fichier de capture valide sélectionné".to_owned());
+    }
+
+    write_hdrop_clipboard(&paths)?;
+    Ok(BatchCopyResult {
+        count: paths.len(),
+        paths: path_strings,
+    })
+}
+
+#[tauri::command]
+pub fn stitch_tray_items(
+    app: AppHandle,
+    webview: Webview,
+    ids: Vec<String>,
+    layout: String,
+) -> Result<TrayItem, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "stitch_tray_items")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+
+    let mut frames = Vec::new();
+    for id in &ids {
+        let Some(item) = tray.find(id) else {
+            continue;
+        };
+        let bytes = fs::read(&item.path)
+            .map_err(|error| format!("impossible de lire une capture à assembler : {error}"))?;
+        frames.push(capture::decode_png(&bytes)?);
+    }
+
+    if frames.is_empty() {
+        return Err("sélectionnez au moins une capture à assembler".to_owned());
+    }
+
+    let stitched = stitch_frames(&frames, StitchLayout::parse(&layout))?;
+    let label = format!("Planche ({})", frames.len());
+    let item = tray.push_frame(&app, &stitched, "sheet", &label)?;
+    clipboard::copy_selection(&app, &stitched)?;
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn save_edited_item(
+    app: AppHandle,
+    webview: Webview,
+    id: String,
+    png_bytes: Vec<u8>,
+    as_copy: bool,
+    also_copy: bool,
+) -> Result<TrayItem, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "save_edited_item")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+
+    // Validate the PNG and decode RGBA so we know exact dimensions and can copy to clipboard.
+    let frame = capture::decode_png(&png_bytes)?;
+
+    let item = if as_copy {
+        let base_label = tray
+            .find(&id)
+            .map(|existing| existing.label)
+            .unwrap_or_else(|| "Capture".to_owned());
+        tray.push_png_bytes(
+            &app,
+            frame.width(),
+            frame.height(),
+            &png_bytes,
+            "edited",
+            &format!("{base_label} (copie)"),
+        )?
+    } else {
+        tray.replace_png_bytes(&app, &id, frame.width(), frame.height(), &png_bytes)?
+    };
+
+    if also_copy {
+        clipboard::copy_selection(&app, &frame)?;
+    }
+
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn delete_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<bool, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "delete_tray_item")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    tray.delete(&app, &id)
+}
+
+#[tauri::command]
+pub fn clear_tray(app: AppHandle, webview: Webview) -> Result<usize, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "clear_tray")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    tray.clear(&app)
+}
+
+#[tauri::command]
+pub fn export_tray_item(
+    app: AppHandle,
+    webview: Webview,
+    id: String,
+) -> Result<ExportResult, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "export_tray_item")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let item = tray
+        .find(&id)
+        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+
+    let export_dir = app
+        .path()
+        .picture_dir()
+        .or_else(|_| app.path().desktop_dir())
+        .map_err(|error| format!("dossier Images introuvable : {error}"))?
+        .join("Cliche");
+
+    fs::create_dir_all(&export_dir)
+        .map_err(|error| format!("impossible de créer le dossier d'export : {error}"))?;
+
+    let filename = format!("cliche-{}.png", item.created_at_ms);
+    let dest = export_dir.join(&filename);
+    fs::copy(&item.path, &dest).map_err(|error| format!("export PNG échoué : {error}"))?;
+
+    Ok(ExportResult {
+        path: dest.to_string_lossy().into_owned(),
+        filename,
+    })
+}
+
+#[tauri::command]
+pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "open_tray_folder")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+
+    #[cfg(windows)]
+    {
+        std::process::Command::new("explorer.exe")
+            .arg(tray.dir())
+            .spawn()
+            .map_err(|error| format!("impossible d'ouvrir l'Explorateur Windows : {error}"))?;
+        Ok(())
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = tray;
+        Err("ouverture du dossier prise en charge sous Windows".to_owned())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_id_rejects_traversal_and_empty() {
+        assert!(is_safe_id("cap-1733587200-1"));
+        assert!(is_safe_id("abc_123"));
+        assert!(!is_safe_id(""));
+        assert!(!is_safe_id("../secret"));
+        assert!(!is_safe_id("a/b"));
+        assert!(!is_safe_id("a\\b"));
+        assert!(!is_safe_id("cap.png"));
+    }
+
+    #[test]
+    fn parse_asset_path_handles_query_strings_and_rejects_traversal() {
+        assert_eq!(
+            parse_asset_path("/tray/cap-1-2.png?v=3"),
+            Some(("tray", "cap-1-2"))
+        );
+        assert_eq!(
+            parse_asset_path("/pin/cap-1-2.png"),
+            Some(("pin", "cap-1-2"))
+        );
+        assert_eq!(parse_asset_path("/tray/../etc.png"), None);
+        assert_eq!(parse_asset_path("/frame/1.bmp"), None);
+    }
+
+    #[test]
+    fn build_hdrop_bytes_produces_valid_utf16_dropfiles_structure() {
+        let paths = vec![
+            PathBuf::from("C:\\tmp\\a.png"),
+            PathBuf::from("C:\\tmp\\b.png"),
+        ];
+        let bytes = build_hdrop_bytes(&paths).expect("valid hdrop payload");
+        // Header: pFiles=20, pt=(0,0), fNC=0, fWide=1
+        assert_eq!(u32::from_le_bytes(bytes[0..4].try_into().unwrap()), 20);
+        assert_eq!(i32::from_le_bytes(bytes[16..20].try_into().unwrap()), 1);
+
+        let units: Vec<u16> = bytes[20..]
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
+        let mut expected: Vec<u16> = "C:\\tmp\\a.png".encode_utf16().collect();
+        expected.push(0);
+        expected.extend("C:\\tmp\\b.png".encode_utf16());
+        expected.push(0);
+        expected.push(0);
+        assert_eq!(units, expected);
+    }
+
+    #[test]
+    fn build_hdrop_bytes_refuses_empty_list() {
+        assert!(build_hdrop_bytes(&[]).is_err());
+    }
+
+    #[test]
+    fn stitch_frames_combines_vertical_and_grid_cleanly() {
+        let a = Frame::new(100, 60, vec![255; 100 * 60 * 4]).unwrap();
+        let b = Frame::new(120, 80, vec![128; 120 * 80 * 4]).unwrap();
+
+        let vertical = stitch_frames(&[a, b], StitchLayout::Vertical).unwrap();
+        assert_eq!(vertical.width(), 120 + 48);
+        assert_eq!(vertical.height(), 24 + 34 + 60 + 20 + 34 + 80 + 24);
+
+        let a2 = Frame::new(100, 60, vec![255; 100 * 60 * 4]).unwrap();
+        let b2 = Frame::new(120, 80, vec![128; 120 * 80 * 4]).unwrap();
+        let grid = stitch_frames(&[a2, b2], StitchLayout::Grid).unwrap();
+        assert_eq!(grid.width(), 24 + 100 + 20 + 120 + 24);
+        assert_eq!(grid.height(), 24 + 34 + 80 + 24);
+    }
+}

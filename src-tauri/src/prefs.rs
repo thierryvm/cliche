@@ -1,0 +1,811 @@
+//! Studio preferences, custom save folder, multi-monitor selection, theme
+//! preference, extra editable global shortcuts (full-screen capture & batch
+//! CF_HDROP copy), and native Windows folder picker dialog.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::str::FromStr;
+use std::sync::Mutex;
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager, Webview};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+use crate::capture;
+use crate::clipboard;
+use crate::ipc;
+use crate::shortcuts::Combination;
+use crate::tray::{self, Tray};
+
+const PREFS_FILE: &str = "studio-prefs.tsv";
+
+pub const EXTRA_FULLSCREEN_ID: &str = "capture-fullscreen";
+pub const EXTRA_BATCH_COPY_ID: &str = "copy-batch";
+
+pub const DEFAULT_FULLSCREEN_ACCEL: &str = "Ctrl+Shift+Digit3";
+pub const DEFAULT_BATCH_COPY_ACCEL: &str = "Ctrl+Shift+Digit4";
+
+/// Status of one extra editable global shortcut.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtraShortcutState {
+    pub id: String,
+    pub label: String,
+    pub accelerator: String,
+    pub keys: Vec<String>,
+    pub registered: bool,
+    pub error: Option<String>,
+}
+
+/// Snapshot of all Studio preferences handed to the main window.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudioPrefsSnapshot {
+    pub theme: String,
+    pub custom_save_dir: Option<String>,
+    pub effective_save_dir: String,
+    pub open_editor_after_capture: bool,
+    pub selected_monitor_id: Option<u32>,
+    pub extra_shortcuts: Vec<ExtraShortcutState>,
+}
+
+#[derive(Debug, Clone)]
+struct PersistedPrefs {
+    theme: String,
+    custom_save_dir: Option<String>,
+    open_editor_after_capture: bool,
+    selected_monitor_id: Option<u32>,
+    fullscreen_accel: String,
+    batch_accel: String,
+}
+
+impl Default for PersistedPrefs {
+    fn default() -> Self {
+        Self {
+            theme: "system".to_owned(),
+            custom_save_dir: None,
+            open_editor_after_capture: false,
+            selected_monitor_id: None,
+            fullscreen_accel: DEFAULT_FULLSCREEN_ACCEL.to_owned(),
+            batch_accel: DEFAULT_BATCH_COPY_ACCEL.to_owned(),
+        }
+    }
+}
+
+/// Managed runtime state for Studio preferences and extra global shortcuts.
+pub struct StudioPrefs {
+    config_path: PathBuf,
+    default_tray_dir: PathBuf,
+    inner: Mutex<PrefsInner>,
+}
+
+struct PrefsInner {
+    persisted: PersistedPrefs,
+    fullscreen_registered: bool,
+    fullscreen_error: Option<String>,
+    batch_registered: bool,
+    batch_error: Option<String>,
+}
+
+const MODS_TABLE: [(Modifiers, &str, &str); 4] = [
+    (Modifiers::CONTROL, "Ctrl", "Ctrl"),
+    (Modifiers::SHIFT, "Shift", "Maj"),
+    (Modifiers::ALT, "Alt", "Alt"),
+    (Modifiers::SUPER, "Super", "Windows"),
+];
+
+fn key_cap_flexible(code: Code) -> Option<String> {
+    let name = code.to_string();
+    for prefix in ["Digit", "Key"] {
+        if let Some(rest) = name.strip_prefix(prefix) {
+            let mut chars = rest.chars();
+            return match (chars.next(), chars.next()) {
+                (Some(single), None) if single.is_ascii_alphanumeric() => Some(single.to_string()),
+                _ => None,
+            };
+        }
+    }
+
+    let is_fn =
+        name.starts_with('F') && name.len() > 1 && name[1..].chars().all(|ch| ch.is_ascii_digit());
+
+    match name.as_str() {
+        "PrintScreen" => Some("Imp. écran".to_owned()),
+        "Insert" => Some("Inser".to_owned()),
+        "Pause" => Some("Pause".to_owned()),
+        "ScrollLock" => Some("Arrêt déf.".to_owned()),
+        _ if is_fn => Some(name),
+        _ => None,
+    }
+}
+
+fn is_standalone_allowed(code: Code) -> bool {
+    let name = code.to_string();
+    name == "PrintScreen"
+        || (name.starts_with('F')
+            && name.len() > 1
+            && name[1..].chars().all(|ch| ch.is_ascii_digit()))
+}
+
+/// Validates and canonicalises a shortcut string for Studio actions.
+/// Unlike the strict single-key guard on letters/digits, dedicated keys
+/// (`PrintScreen` and `F1`–`F24`) are also allowed standalone.
+pub fn accept_flexible(input: &str) -> Result<Combination, String> {
+    let shortcut = Shortcut::from_str(input)
+        .map_err(|error| format!("`{input}` n'est pas une combinaison valide : {error}"))?;
+
+    if shortcut.mods.is_empty() && !is_standalone_allowed(shortcut.key) {
+        return Err(
+            "Ajoutez un modificateur (Ctrl, Maj, Alt, Windows), ou utilisez Imp. écran / F1–F12."
+                .to_owned(),
+        );
+    }
+
+    let known = MODS_TABLE
+        .iter()
+        .fold(Modifiers::empty(), |all, (m, _, _)| all | *m);
+    if !shortcut.mods.difference(known).is_empty() {
+        return Err("Modificateur non pris en charge.".to_owned());
+    }
+
+    let Some(cap) = key_cap_flexible(shortcut.key) else {
+        return Err(format!(
+            "La touche `{}` ne peut pas servir de raccourci.",
+            shortcut.key
+        ));
+    };
+
+    let mut accelerator = String::new();
+    let mut keys = Vec::new();
+    for (modifier, token, label) in MODS_TABLE {
+        if shortcut.mods.contains(modifier) {
+            accelerator.push_str(token);
+            accelerator.push('+');
+            keys.push(label.to_owned());
+        }
+    }
+    accelerator.push_str(&shortcut.key.to_string());
+    keys.push(cap);
+
+    Ok(Combination { accelerator, keys })
+}
+
+fn parse_prefs(text: &str) -> PersistedPrefs {
+    let mut prefs = PersistedPrefs::default();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('\t') else {
+            continue;
+        };
+        let value = value.trim();
+        match key.trim() {
+            "theme" if matches!(value, "system" | "dark" | "light") => {
+                prefs.theme = value.to_owned();
+            }
+            "custom_save_dir" if !value.is_empty() => {
+                prefs.custom_save_dir = Some(value.to_owned());
+            }
+            "open_editor_after_capture" => {
+                prefs.open_editor_after_capture = value == "true";
+            }
+            "selected_monitor_id" => {
+                prefs.selected_monitor_id = value.parse::<u32>().ok();
+            }
+            "fullscreen_accel" if accept_flexible(value).is_ok() => {
+                prefs.fullscreen_accel = value.to_owned();
+            }
+            "batch_accel" if accept_flexible(value).is_ok() => {
+                prefs.batch_accel = value.to_owned();
+            }
+            _ => {}
+        }
+    }
+    prefs
+}
+
+fn render_prefs(prefs: &PersistedPrefs) -> String {
+    let mut lines = vec![
+        format!("theme\t{}", prefs.theme),
+        format!(
+            "open_editor_after_capture\t{}",
+            if prefs.open_editor_after_capture {
+                "true"
+            } else {
+                "false"
+            }
+        ),
+        format!("fullscreen_accel\t{}", prefs.fullscreen_accel),
+        format!("batch_accel\t{}", prefs.batch_accel),
+    ];
+    if let Some(dir) = &prefs.custom_save_dir {
+        lines.push(format!(
+            "custom_save_dir\t{}",
+            dir.replace(['\t', '\r', '\n'], "")
+        ));
+    }
+    if let Some(id) = prefs.selected_monitor_id {
+        lines.push(format!("selected_monitor_id\t{id}"));
+    }
+    lines.join("\n") + "\n"
+}
+
+impl StudioPrefs {
+    pub fn load(app: &AppHandle, default_tray_dir: PathBuf) -> Self {
+        let config_path = app
+            .path()
+            .app_config_dir()
+            .unwrap_or_else(|_| default_tray_dir.clone())
+            .join(PREFS_FILE);
+
+        let persisted = fs::read_to_string(&config_path)
+            .map(|text| parse_prefs(&text))
+            .unwrap_or_default();
+
+        Self {
+            config_path,
+            default_tray_dir,
+            inner: Mutex::new(PrefsInner {
+                persisted,
+                fullscreen_registered: false,
+                fullscreen_error: None,
+                batch_registered: false,
+                batch_error: None,
+            }),
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, PrefsInner> {
+        self.inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn save_locked(&self, persisted: &PersistedPrefs) -> Result<(), String> {
+        if let Some(parent) = self.config_path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|error| format!("impossible de créer le dossier de config : {error}"))?;
+        }
+        fs::write(&self.config_path, render_prefs(persisted))
+            .map_err(|error| format!("impossible d'enregistrer les préférences : {error}"))
+    }
+
+    /// Returns the active save directory (custom if set and valid, else default).
+    pub fn effective_save_dir(&self) -> PathBuf {
+        let guard = self.lock();
+        guard
+            .persisted
+            .custom_save_dir
+            .as_deref()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.default_tray_dir.clone())
+    }
+
+    pub fn selected_monitor_id(&self) -> Option<u32> {
+        self.lock().persisted.selected_monitor_id
+    }
+
+    /// Registers the two extra global shortcuts after `shortcut::install` has loaded the plugin.
+    pub fn install_extra_shortcuts(&self, app: &AppHandle) {
+        let (fs_accel, batch_accel) = {
+            let guard = self.lock();
+            (
+                guard.persisted.fullscreen_accel.clone(),
+                guard.persisted.batch_accel.clone(),
+            )
+        };
+
+        let fs_res = register_extra_handler(app, EXTRA_FULLSCREEN_ID, &fs_accel);
+        let batch_res = register_extra_handler(app, EXTRA_BATCH_COPY_ID, &batch_accel);
+
+        let mut guard = self.lock();
+        match fs_res {
+            Ok(()) => {
+                guard.fullscreen_registered = true;
+                guard.fullscreen_error = None;
+            }
+            Err(err) => {
+                guard.fullscreen_registered = false;
+                guard.fullscreen_error = Some(err);
+            }
+        }
+        match batch_res {
+            Ok(()) => {
+                guard.batch_registered = true;
+                guard.batch_error = None;
+            }
+            Err(err) => {
+                guard.batch_registered = false;
+                guard.batch_error = Some(err);
+            }
+        }
+    }
+
+    pub fn snapshot(&self) -> StudioPrefsSnapshot {
+        let guard = self.lock();
+        let effective = guard
+            .persisted
+            .custom_save_dir
+            .clone()
+            .unwrap_or_else(|| self.default_tray_dir.to_string_lossy().into_owned());
+
+        let fs_keys = accept_flexible(&guard.persisted.fullscreen_accel)
+            .map(|c| c.keys)
+            .unwrap_or_else(|_| vec!["Ctrl".into(), "Maj".into(), "3".into()]);
+        let batch_keys = accept_flexible(&guard.persisted.batch_accel)
+            .map(|c| c.keys)
+            .unwrap_or_else(|_| vec!["Ctrl".into(), "Maj".into(), "4".into()]);
+
+        StudioPrefsSnapshot {
+            theme: guard.persisted.theme.clone(),
+            custom_save_dir: guard.persisted.custom_save_dir.clone(),
+            effective_save_dir: effective,
+            open_editor_after_capture: guard.persisted.open_editor_after_capture,
+            selected_monitor_id: guard.persisted.selected_monitor_id,
+            extra_shortcuts: vec![
+                ExtraShortcutState {
+                    id: EXTRA_FULLSCREEN_ID.to_owned(),
+                    label: "Capturer tout l'écran".to_owned(),
+                    accelerator: guard.persisted.fullscreen_accel.clone(),
+                    keys: fs_keys,
+                    registered: guard.fullscreen_registered,
+                    error: guard.fullscreen_error.clone(),
+                },
+                ExtraShortcutState {
+                    id: EXTRA_BATCH_COPY_ID.to_owned(),
+                    label: "Copier tout le bac (lot IA · Ctrl+V)".to_owned(),
+                    accelerator: guard.persisted.batch_accel.clone(),
+                    keys: batch_keys,
+                    registered: guard.batch_registered,
+                    error: guard.batch_error.clone(),
+                },
+            ],
+        }
+    }
+}
+
+fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Result<(), String> {
+    let kind = id.to_owned();
+    app.global_shortcut()
+        .on_shortcut(accelerator, move |handle, _shortcut, event| {
+            if event.state != ShortcutState::Pressed {
+                return;
+            }
+            if kind == EXTRA_FULLSCREEN_ID {
+                let handle = handle.clone();
+                std::thread::spawn(move || {
+                    let monitor_id = handle
+                        .try_state::<StudioPrefs>()
+                        .and_then(|prefs| prefs.selected_monitor_id());
+                    match capture::capture_monitor(monitor_id) {
+                        Ok((frame, monitor)) => {
+                            let _ = clipboard::copy_selection(&handle, &frame);
+                            let label = format!("Écran · {}", monitor.name);
+                            let _ = tray::record_capture(&handle, &frame, "screen", &label);
+                        }
+                        Err(error) => {
+                            eprintln!("[cliche] shortcut fullscreen capture failed: {error}");
+                        }
+                    }
+                });
+            } else if kind == EXTRA_BATCH_COPY_ID {
+                if let Err(error) = tray::copy_all_to_batch_clipboard(handle) {
+                    eprintln!("[cliche] shortcut batch copy failed: {error}");
+                }
+            }
+        })
+        .map_err(|error| error.to_string())
+}
+
+// ---------------------------------------------------------------------------
+// Native Windows 11 Folder Picker (`IFileOpenDialog` + `FOS_PICKFOLDERS`)
+// ---------------------------------------------------------------------------
+
+#[cfg(windows)]
+fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, String> {
+    use windows::core::{HSTRING, PWSTR};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
+        COINIT_APARTMENTTHREADED,
+    };
+    use windows::Win32::UI::Shell::{
+        FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName,
+        FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
+    };
+
+    unsafe {
+        let hr_init = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let should_uninit = hr_init.is_ok();
+
+        struct ComGuard(bool);
+        impl Drop for ComGuard {
+            fn drop(&mut self) {
+                if self.0 {
+                    unsafe { CoUninitialize() };
+                }
+            }
+        }
+        let _guard = ComGuard(should_uninit);
+
+        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
+            .map_err(|e| format!("impossible d'ouvrir le sélecteur de dossier : {e}"))?;
+
+        let opts = dialog
+            .GetOptions()
+            .map_err(|e| format!("options dialogue illisibles : {e}"))?;
+        dialog
+            .SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)
+            .map_err(|e| format!("configuration dialogue échouée : {e}"))?;
+
+        let title = HSTRING::from("Choisir le dossier des captures Cliché");
+        let _ = dialog.SetTitle(&title);
+
+        if let Some(dir) = initial {
+            if dir.is_dir() {
+                let hpath = HSTRING::from(dir.as_os_str());
+                if let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(&hpath, None) {
+                    let _ = dialog.SetFolder(&item);
+                }
+            }
+        }
+
+        match dialog.Show(None) {
+            Ok(()) => {
+                let item = dialog
+                    .GetResult()
+                    .map_err(|e| format!("lecture du dossier choisi échouée : {e}"))?;
+                let raw: PWSTR = item
+                    .GetDisplayName(SIGDN_FILESYSPATH)
+                    .map_err(|e| format!("chemin du dossier illisible : {e}"))?;
+                let chosen = raw.to_string().unwrap_or_default();
+                CoTaskMemFree(Some(raw.0 as *const _));
+                if chosen.is_empty() {
+                    Ok(None)
+                } else {
+                    Ok(Some(chosen))
+                }
+            }
+            Err(_) => Ok(None), // Cancelled by user
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn open_windows_folder_dialog(_initial: Option<&Path>) -> Result<Option<String>, String> {
+    Err("sélecteur natif disponible sous Windows uniquement".to_owned())
+}
+
+// ---------------------------------------------------------------------------
+// Tauri commands (strictly `main` window only)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn get_studio_prefs(app: AppHandle, webview: Webview) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "get_studio_prefs")?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_studio_theme(
+    app: AppHandle,
+    webview: Webview,
+    theme: String,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_studio_theme")?;
+    if !matches!(theme.as_str(), "system" | "dark" | "light") {
+        return Err("thème inconnu (attendu : system, dark ou light)".to_owned());
+    }
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.theme = theme;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_open_editor_after_capture(
+    app: AppHandle,
+    webview: Webview,
+    enabled: bool,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_open_editor_after_capture",
+    )?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.open_editor_after_capture = enabled;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_selected_monitor(
+    app: AppHandle,
+    webview: Webview,
+    monitor_id: Option<u32>,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_selected_monitor",
+    )?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.selected_monitor_id = monitor_id;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+fn paths_same_folder(a: &Path, b: &Path) -> bool {
+    let norm = |p: &Path| {
+        let s = p
+            .to_string_lossy()
+            .replace('/', "\\")
+            .trim_end_matches('\\')
+            .to_owned();
+        if cfg!(windows) {
+            s.to_ascii_lowercase()
+        } else {
+            s
+        }
+    };
+    norm(a) == norm(b)
+}
+
+fn normalize_save_dir(raw: &str, default_dir: &Path) -> Result<Option<PathBuf>, String> {
+    let trimmed = raw.trim().trim_matches(|ch| ch == '"' || ch == '\'').trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+
+    let pb = PathBuf::from(trimmed);
+    if !pb.is_absolute() {
+        return Err("indiquez un chemin complet (ex. C:\\Users\\...\\Captures)".to_owned());
+    }
+    if paths_same_folder(&pb, default_dir) {
+        return Ok(None);
+    }
+    Ok(Some(pb))
+}
+
+#[tauri::command]
+pub fn set_save_dir(
+    app: AppHandle,
+    webview: Webview,
+    dir: Option<String>,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_save_dir")?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+
+    let normalized = match dir {
+        Some(raw) => normalize_save_dir(&raw, &prefs.default_tray_dir)?,
+        None => None,
+    };
+
+    let (target_dir, stored) = match normalized {
+        Some(pb) => {
+            fs::create_dir_all(&pb)
+                .map_err(|error| format!("impossible d'utiliser ce dossier : {error}"))?;
+            let display = pb.to_string_lossy().into_owned();
+            (pb, Some(display))
+        }
+        None => (prefs.default_tray_dir.clone(), None),
+    };
+
+    if let Some(tray_state) = app.try_state::<Tray>() {
+        tray_state.switch_dir(&app, target_dir)?;
+    }
+
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.custom_save_dir = stored;
+        prefs.save_locked(&guard.persisted)?;
+    }
+
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub async fn pick_save_folder(
+    app: AppHandle,
+    webview: Webview,
+) -> Result<Option<StudioPrefsSnapshot>, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pick_save_folder")?;
+    let initial = app
+        .try_state::<StudioPrefs>()
+        .map(|prefs| prefs.effective_save_dir());
+
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        open_windows_folder_dialog(initial.as_deref())
+    })
+    .await
+    .map_err(|error| format!("dialogue interrompu : {error}"))??;
+
+    let Some(folder) = chosen else {
+        return Ok(None);
+    };
+
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let normalized = normalize_save_dir(&folder, &prefs.default_tray_dir)?;
+    let (target_dir, stored) = match normalized {
+        Some(pb) => {
+            fs::create_dir_all(&pb)
+                .map_err(|error| format!("impossible d'accéder au dossier choisi : {error}"))?;
+            let display = pb.to_string_lossy().into_owned();
+            (pb, Some(display))
+        }
+        None => (prefs.default_tray_dir.clone(), None),
+    };
+
+    if let Some(tray_state) = app.try_state::<Tray>() {
+        tray_state.switch_dir(&app, target_dir)?;
+    }
+
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.custom_save_dir = stored;
+        prefs.save_locked(&guard.persisted)?;
+    }
+
+    Ok(Some(prefs.snapshot()))
+}
+
+#[tauri::command]
+pub fn set_extra_shortcut(
+    app: AppHandle,
+    webview: Webview,
+    id: String,
+    accelerator: String,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_extra_shortcut",
+    )?;
+    if id != EXTRA_FULLSCREEN_ID && id != EXTRA_BATCH_COPY_ID {
+        return Err(format!("raccourci `{id}` inconnu"));
+    }
+
+    let wanted = accept_flexible(&accelerator)?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+
+    let previous = {
+        let guard = prefs.lock();
+        if id == EXTRA_FULLSCREEN_ID {
+            guard.persisted.fullscreen_accel.clone()
+        } else {
+            guard.persisted.batch_accel.clone()
+        }
+    };
+
+    if previous != wanted.accelerator {
+        let _ = app.global_shortcut().unregister(previous.as_str());
+        if let Err(_err) = register_extra_handler(&app, &id, &wanted.accelerator) {
+            // Rollback to previous shortcut cleanly!
+            let rollback_ok = register_extra_handler(&app, &id, &previous).is_ok();
+            let mut guard = prefs.lock();
+            if id == EXTRA_FULLSCREEN_ID {
+                guard.fullscreen_registered = rollback_ok;
+                guard.fullscreen_error = Some(format!(
+                    "{} est déjà utilisé par une autre application.",
+                    wanted.keys.join(" + ")
+                ));
+            } else {
+                guard.batch_registered = rollback_ok;
+                guard.batch_error = Some(format!(
+                    "{} est déjà utilisé par une autre application.",
+                    wanted.keys.join(" + ")
+                ));
+            }
+            return Ok(prefs.snapshot());
+        }
+    }
+
+    {
+        let mut guard = prefs.lock();
+        if id == EXTRA_FULLSCREEN_ID {
+            guard.persisted.fullscreen_accel = wanted.accelerator;
+            guard.fullscreen_registered = true;
+            guard.fullscreen_error = None;
+        } else {
+            guard.persisted.batch_accel = wanted.accelerator;
+            guard.batch_registered = true;
+            guard.batch_error = None;
+        }
+        prefs.save_locked(&guard.persisted)?;
+    }
+
+    Ok(prefs.snapshot())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accept_flexible_supports_printscreen_and_bare_function_keys() {
+        let prt = accept_flexible("PrintScreen").expect("PrintScreen standalone must work");
+        assert_eq!(prt.keys, vec!["Imp. écran"]);
+
+        let f9 = accept_flexible("F9").expect("bare F9 must work");
+        assert_eq!(f9.keys, vec!["F9"]);
+
+        let combo = accept_flexible("Shift+Ctrl+PrintScreen").expect("combo with PrintScreen");
+        assert_eq!(combo.accelerator, "Ctrl+Shift+PrintScreen");
+        assert_eq!(combo.keys, vec!["Ctrl", "Maj", "Imp. écran"]);
+
+        assert!(accept_flexible("KeyA").is_err());
+        assert!(accept_flexible("Digit2").is_err());
+    }
+
+    #[test]
+    fn prefs_tsv_round_trip() {
+        let initial = PersistedPrefs {
+            theme: "dark".to_owned(),
+            custom_save_dir: Some("D:\\Captures\\Dev".to_owned()),
+            open_editor_after_capture: true,
+            selected_monitor_id: Some(2),
+            fullscreen_accel: "PrintScreen".to_owned(),
+            batch_accel: "Ctrl+Shift+KeyC".to_owned(),
+        };
+        let rendered = render_prefs(&initial);
+        let parsed = parse_prefs(&rendered);
+        assert_eq!(parsed.theme, "dark");
+        assert_eq!(parsed.custom_save_dir.as_deref(), Some("D:\\Captures\\Dev"));
+        assert!(parsed.open_editor_after_capture);
+        assert_eq!(parsed.selected_monitor_id, Some(2));
+        assert_eq!(parsed.fullscreen_accel, "PrintScreen");
+        assert_eq!(parsed.batch_accel, "Ctrl+Shift+KeyC");
+    }
+
+    #[test]
+    fn normalize_save_dir_strips_quotes_detects_default_and_rejects_relative() {
+        let default = if cfg!(windows) {
+            PathBuf::from(r"C:\Users\demo\AppData\Local\dev.thierryvm.cliche\tray")
+        } else {
+            PathBuf::from("/tmp/cliche/tray")
+        };
+
+        assert_eq!(normalize_save_dir("   ", &default).unwrap(), None);
+        assert!(normalize_save_dir("relative/folder", &default).is_err());
+
+        let same = format!("\"{}\\\\\"", default.display());
+        assert_eq!(normalize_save_dir(&same, &default).unwrap(), None);
+
+        let custom = if cfg!(windows) {
+            r#"  "D:\Captures\Cliche"  "#
+        } else {
+            r#"  "/tmp/captures/cliche"  "#
+        };
+        let expected = if cfg!(windows) {
+            PathBuf::from(r"D:\Captures\Cliche")
+        } else {
+            PathBuf::from("/tmp/captures/cliche")
+        };
+        assert_eq!(
+            normalize_save_dir(custom, &default).unwrap(),
+            Some(expected)
+        );
+    }
+}
