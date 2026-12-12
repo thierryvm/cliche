@@ -13,18 +13,21 @@ export interface ZoomAnchor {
   readonly pointerInStageY: number;
 }
 
-export function clampZoom(value: number): number {
-  const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+export function clampZoom(value: number, minZoom: number = MIN_ZOOM): number {
+  const floor = Math.min(MIN_ZOOM, minZoom);
+  const clamped = Math.max(floor, Math.min(MAX_ZOOM, value));
   return Math.round(clamped * 1000) / 1000;
 }
 
 export function nextWheelZoom(currentZoom: number, deltaY: number): number {
+  if (deltaY === 0) return currentZoom;
   const factor = deltaY < 0 ? WHEEL_ZOOM_FACTOR : 1 / WHEEL_ZOOM_FACTOR;
-  return clampZoom(currentZoom * factor);
+  return clampZoom(currentZoom * factor, currentZoom);
 }
 
 export function nextStepZoom(currentZoom: number, direction: 1 | -1): number {
-  return clampZoom(currentZoom + direction * 0.25);
+  const target = direction > 0 ? currentZoom + 0.25 : currentZoom - 0.25;
+  return clampZoom(target, currentZoom);
 }
 
 /**

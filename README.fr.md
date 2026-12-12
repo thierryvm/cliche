@@ -170,7 +170,7 @@ pnpm tauri dev
 
 # Lancer la suite complète de vérifications locales
 # (synchro version, 143 vérifications contraste WCAG, invariants textes/icônes,
-#  TypeScript strict, 124 tests Vitest, 210 tests Rust)
+#  TypeScript strict, 126 tests Vitest, 210 tests Rust)
 pnpm typecheck
 pnpm test
 

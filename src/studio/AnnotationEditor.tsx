@@ -71,6 +71,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [spacePressed, setSpacePressed] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const pendingZoomAnchorRef = useRef<ZoomAnchor | null>(null);
+  const pendingZoomRef = useRef<number | null>(null);
   const panRef = useRef<{
     readonly pointerId: number;
     readonly startX: number;
@@ -163,6 +164,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
   // Returns the real rendered zoom factor even when in "Fit" (`zoom === null`) mode.
   const getCurrentEffectiveZoom = useCallback((): number => {
+    if (pendingZoomRef.current !== null) return pendingZoomRef.current;
     if (zoom !== null) return zoom;
     const canvas = canvasRef.current;
     if (canvas && bitmap && bitmap.width > 0) {
@@ -175,23 +177,22 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   // Anchors a zoom transition to a specific screen point (mouse cursor or stage center).
   const zoomAroundClientPoint = useCallback(
     (nextZoomValue: number, clientX: number, clientY: number) => {
+      if (pendingText) return;
+      const currentEffective = getCurrentEffectiveZoom();
+      if (Math.abs(nextZoomValue - currentEffective) < 0.0005) {
+        pendingZoomAnchorRef.current = null;
+        return;
+      }
       const stage = stageRef.current;
       const canvas = canvasRef.current;
       if (stage && canvas && bitmap && bitmap.width > 0 && bitmap.height > 0) {
         const stageRect = stage.getBoundingClientRect();
         const canvasRect = canvas.getBoundingClientRect();
         if (canvasRect.width > 0 && canvasRect.height > 0) {
-          const imgX = Math.max(
-            0,
-            Math.min(bitmap.width, ((clientX - canvasRect.left) / canvasRect.width) * bitmap.width),
-          );
-          const imgY = Math.max(
-            0,
-            Math.min(
-              bitmap.height,
-              ((clientY - canvasRect.top) / canvasRect.height) * bitmap.height,
-            ),
-          );
+          // Use unclamped image-space coordinates so zooming over stage margins
+          // scales around the cursor without pulling the image edge to the cursor.
+          const imgX = ((clientX - canvasRect.left) / canvasRect.width) * bitmap.width;
+          const imgY = ((clientY - canvasRect.top) / canvasRect.height) * bitmap.height;
           pendingZoomAnchorRef.current = {
             imgX,
             imgY,
@@ -200,9 +201,10 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           };
         }
       }
+      pendingZoomRef.current = nextZoomValue;
       setZoom(nextZoomValue);
     },
-    [bitmap],
+    [bitmap, getCurrentEffectiveZoom, pendingText],
   );
 
   const zoomByStepCentered = useCallback(
@@ -214,6 +216,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         const rect = stage.getBoundingClientRect();
         zoomAroundClientPoint(next, rect.left + rect.width / 2, rect.top + rect.height / 2);
       } else {
+        pendingZoomRef.current = next;
         setZoom(next);
       }
     },
@@ -222,9 +225,10 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
   // Apply cursor-centered scroll synchronously before paint so the pixel under the cursor never jumps.
   useLayoutEffect(() => {
+    pendingZoomRef.current = zoom;
     const anchor = pendingZoomAnchorRef.current;
-    if (!anchor || zoom === null) return;
     pendingZoomAnchorRef.current = null;
+    if (!anchor || zoom === null) return;
 
     const stage = stageRef.current;
     const canvas = canvasRef.current;
@@ -255,6 +259,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     if (!stage) return;
     const onNativeWheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
+      if (event.deltaY === 0) return;
       event.preventDefault();
       const current = getCurrentEffectiveZoom();
       const next = nextWheelZoom(current, event.deltaY);
@@ -608,6 +613,10 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       }
 
       if (event.code === 'Space') {
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
+          return;
+        }
         event.preventDefault();
         setSpacePressed(true);
         return;

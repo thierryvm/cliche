@@ -51,4 +51,13 @@ describe('editor cursor-centered zoom math', () => {
     expect(nextStepZoom(1, 1)).toBe(1.25);
     expect(nextStepZoom(1, -1)).toBe(0.75);
   });
+
+  it('ignores zero vertical wheel delta so horizontal scroll never zooms', () => {
+    expect(nextWheelZoom(1.5, 0)).toBe(1.5);
+  });
+
+  it('never enlarges a large screenshot whose Fit scale is below MIN_ZOOM', () => {
+    expect(nextWheelZoom(0.15, 100)).toBeLessThanOrEqual(0.15);
+    expect(nextStepZoom(0.15, -1)).toBeLessThanOrEqual(0.15);
+  });
 });
