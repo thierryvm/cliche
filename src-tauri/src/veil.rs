@@ -263,6 +263,10 @@ pub struct Veil {
     /// `SystemTime`, for the reason `timing.rs`'s header gives: a wall clock
     /// jumps.
     started: Instant,
+    /// Target monitor bounds `(x, y, width, height)` in physical pixels for the
+    /// active capture run so cross-monitor PerMonitorV2 DPI moves snap cleanly
+    /// both before decode and right before `show()`.
+    target_bounds: Mutex<Option<(i32, i32, u32, u32)>>,
 }
 
 impl Veil {
@@ -275,7 +279,22 @@ impl Veil {
             shown: AtomicU64::new(0),
             painted: AtomicUsize::new(0),
             started: Instant::now(),
+            target_bounds: Mutex::new(None),
         }
+    }
+
+    fn set_target_bounds(&self, bounds: (i32, i32, u32, u32)) {
+        *self
+            .target_bounds
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(bounds);
+    }
+
+    fn get_target_bounds(&self) -> Option<(i32, i32, u32, u32)> {
+        *self
+            .target_bounds
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     pub fn transport(&self) -> Transport {
@@ -644,6 +663,30 @@ const DECODE_P95_MEASURED: Duration = Duration::from_micros(94_300);
 /// Takes no `Result`: every failure is printed and abandons the run, because a
 /// failed run that was counted as a fast one would poison the median.
 pub fn perform_capture(app: &AppHandle) {
+    let monitor_id = app
+        .try_state::<crate::prefs::StudioPrefs>()
+        .and_then(|prefs| prefs.selected_monitor_id());
+    perform_capture_on(app, monitor_id);
+}
+
+/// Snaps the veil window onto a monitor's exact physical bounds.
+///
+/// Called twice (move -> size -> move -> size) so Windows PerMonitorV2 DPI
+/// transitions between displays with different scale factors settle onto the
+/// destination monitor's DPI before the final size is applied.
+fn apply_monitor_bounds(window: &WebviewWindow, x: i32, y: i32, width: u32, height: u32) {
+    let pos = PhysicalPosition::new(x, y);
+    let size = PhysicalSize::new(width, height);
+    let _ = window.set_position(pos);
+    let _ = window.set_size(size);
+    let _ = window.set_position(pos);
+    let _ = window.set_size(size);
+}
+
+/// Captures a region on the target monitor (explicit id, or monitor under cursor
+/// / primary monitor when `None`), repositioning the preheated veil cleanly to
+/// that monitor's physical bounds.
+pub fn perform_capture_on(app: &AppHandle, monitor_id: Option<u32>) {
     // `try_state`, never `state`: `state` panics when the type was never
     // managed, and a panic on the hotkey thread ends the application.
     let Some(timings) = app.try_state::<Timings>() else {
@@ -665,20 +708,20 @@ pub fn perform_capture(app: &AppHandle) {
     // is therefore outside every figure printed. Unknown is not zero.
     timings.begin_run();
 
-    let frame = match capture::capture_primary() {
-        Ok(frame) => frame,
+    let (frame, monitor) = match capture::capture_monitor(monitor_id) {
+        Ok(result) => result,
         Err(error) => {
             eprintln!("[cliche] veil: capture failed: {error}");
             timings.abandon_run();
-            // No veil will ever be shown for this run, so nothing downstream
-            // would put the main window back. On the tile path it is off the
-            // screen RIGHT NOW: without this line, a failed capture is an
-            // application that vanished. `hide_veil` is not called here because
-            // there is nothing to hide - the veil was never touched.
             crate::launch::restore_main_window(app);
             return;
         }
     };
+    // Position and size the preheated veil onto the exact target monitor so
+    // multi-monitor setups (e.g. primary 1080p + secondary 1440p with mixed DPI)
+    // snap cleanly without Windows WM_DPICHANGED drift.
+    veil.set_target_bounds((monitor.x, monitor.y, monitor.width, monitor.height));
+    apply_monitor_bounds(&window, monitor.x, monitor.y, monitor.width, monitor.height);
     timings.mark(MARK_CAPTURE);
 
     let run = veil.next_run();
@@ -883,6 +926,9 @@ fn arm_show_fallback(app: &AppHandle, run: u64) {
             return;
         };
 
+        if let Some((x, y, w, h)) = veil.get_target_bounds() {
+            apply_monitor_bounds(&window, x, y, w, h);
+        }
         if let Err(error) = window.show() {
             eprintln!("[cliche] veil: fallback could not show the veil: {error}");
             if let Some(timings) = app.try_state::<Timings>() {
@@ -1261,6 +1307,9 @@ pub fn veil_decoded(app: AppHandle, webview: Webview, run: u64) {
         timings.mark(MARK_DECODED);
     }
 
+    if let Some((x, y, w, h)) = veil.get_target_bounds() {
+        apply_monitor_bounds(&window, x, y, w, h);
+    }
     if let Err(error) = window.show() {
         eprintln!("[cliche] veil: could not show the veil: {error}");
         if let Some(timings) = &timings {
@@ -1539,6 +1588,10 @@ pub fn veil_selected(
             }
         }
     }
+
+    // Record this region capture in the local session tray so multi-capture
+    // batch pasting (CF_HDROP) and annotation editing work immediately.
+    let _ = crate::tray::record_capture(&app, &cut, "region", "Zone");
 
     // `cut` is dropped here, its bytes now owned by the clipboard. Its two
     // dimensions travel back first, because the confirmation NAMES them.

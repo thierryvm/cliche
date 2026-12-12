@@ -11,10 +11,14 @@ pub mod geometry;
 pub mod ipc;
 mod launch;
 mod lifecycle;
+pub mod pin;
+pub mod prefs;
 mod settings;
 mod shortcut;
 mod shortcuts;
 pub mod timing;
+pub mod tray;
+pub mod updater;
 pub mod veil;
 
 pub use displays::{collect_displays, describe_displays, summarize, DisplayInfo};
@@ -118,7 +122,11 @@ pub fn run() {
         // so no capability is ever consulted for it. That label check is the
         // only protection this route has.
         .register_uri_scheme_protocol(veil::VEIL_SCHEME, |ctx, request| {
-            veil::serve(ctx.app_handle(), ctx.webview_label(), request.uri().path())
+            let path = request.uri().path();
+            if let Some((kind, id)) = tray::parse_asset_path(path) {
+                return tray::serve_asset(ctx.app_handle(), ctx.webview_label(), kind, id);
+            }
+            veil::serve(ctx.app_handle(), ctx.webview_label(), path)
         })
         .invoke_handler(tauri::generate_handler![
             displays::describe_displays,
@@ -126,6 +134,31 @@ pub fn run() {
             shortcuts::describe_shortcut_status,
             shortcuts::set_capture_shortcut,
             launch::capture_region,
+            launch::capture_region_delayed,
+            launch::list_capture_monitors,
+            launch::capture_fullscreen,
+            launch::list_capture_windows,
+            launch::capture_window,
+            tray::list_tray,
+            tray::read_tray_png,
+            tray::copy_tray_item,
+            tray::copy_tray_batch,
+            tray::stitch_tray_items,
+            tray::save_edited_item,
+            tray::delete_tray_item,
+            tray::clear_tray,
+            tray::export_tray_item,
+            tray::open_tray_folder,
+            pin::pin_tray_item,
+            prefs::get_studio_prefs,
+            prefs::set_studio_theme,
+            prefs::set_open_editor_after_capture,
+            prefs::set_selected_monitor,
+            prefs::set_save_dir,
+            prefs::pick_save_folder,
+            prefs::set_extra_shortcut,
+            updater::check_for_update,
+            updater::download_and_install_update,
             veil::veil_ready,
             veil::veil_decoded,
             veil::veil_painted,
@@ -172,6 +205,24 @@ pub fn run() {
             match collect_displays(app.handle()) {
                 Ok(found) => print_displays("startup", &found),
                 Err(error) => eprintln!("[cliche] startup: {error}"),
+            }
+
+            // Managed Studio preferences + local session tray (respecting custom save folder).
+            let default_tray_dir = tray::Tray::default_dir(app.handle())
+                .unwrap_or_else(|_| std::env::temp_dir().join("cliche-tray"));
+            let studio_prefs = prefs::StudioPrefs::load(app.handle(), default_tray_dir.clone());
+            let effective_dir = studio_prefs.effective_save_dir();
+            app.manage(studio_prefs);
+
+            match tray::Tray::open_in(effective_dir)
+                .or_else(|_| tray::Tray::open_in(default_tray_dir))
+            {
+                Ok(session_tray) => {
+                    app.manage(session_tray);
+                }
+                Err(error) => {
+                    eprintln!("[cliche] tray: could not initialise local tray: {error}");
+                }
             }
 
             // Managed BEFORE the shortcut is bound: the handler looks the
@@ -284,6 +335,12 @@ pub fn run() {
                      cannot reach the launcher. The first instruction of `setup` in \
                      src-tauri/src/lib.rs is what manages it, and it has gone."
                 ),
+            }
+
+            // Register extra Studio global shortcuts (full-screen capture & batch CF_HDROP copy)
+            // now that `shortcut::install` has initialised the global-shortcut plugin.
+            if let Some(studio_prefs) = app.try_state::<prefs::StudioPrefs>() {
+                studio_prefs.install_extra_shortcuts(app.handle());
             }
 
             // Measuring without touching the keyboard. `CLICHE_BENCH=20` runs

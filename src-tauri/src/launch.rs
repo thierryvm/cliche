@@ -82,8 +82,11 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, Webview};
 
+use crate::capture;
+use crate::clipboard;
 use crate::compositor;
 use crate::ipc;
+use crate::tray::{self, TrayItem};
 use crate::veil;
 
 /// How long Windows is given to repaint the desktop WITHOUT Cliche in it,
@@ -397,6 +400,142 @@ pub fn capture_region(app: AppHandle, webview: Webview) -> Result<(), String> {
     });
 
     Ok(())
+}
+
+/// Maximum user-selectable capture countdown delay (10 seconds).
+const MAX_DELAY_MS: u64 = 10_000;
+
+fn clamp_delay(delay_ms: u64) -> Duration {
+    Duration::from_millis(delay_ms.min(MAX_DELAY_MS))
+}
+
+/// Starts a region capture on the selected monitor after an optional countdown delay.
+#[tauri::command]
+pub fn capture_region_delayed(
+    app: AppHandle,
+    webview: Webview,
+    delay_ms: u64,
+    monitor_id: Option<u32>,
+) -> Result<(), String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "capture_region_delayed",
+    )?;
+    let extra = clamp_delay(delay_ms);
+
+    std::thread::spawn(move || {
+        let hidden = hide_main_window(&app);
+        if !extra.is_zero() {
+            std::thread::sleep(extra);
+        }
+        if hidden {
+            let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+        }
+        veil::perform_capture_on(&app, monitor_id);
+    });
+
+    Ok(())
+}
+
+/// Lists all connected displays for multi-monitor capture selection.
+#[tauri::command]
+pub fn list_capture_monitors(webview: Webview) -> Result<Vec<capture::MonitorCandidate>, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "list_capture_monitors",
+    )?;
+    capture::list_capturable_monitors()
+}
+
+/// Captures the selected display (or cursor/primary display when `None`),
+/// copies it to clipboard, and records it in the tray.
+#[tauri::command]
+pub async fn capture_fullscreen(
+    app: AppHandle,
+    webview: Webview,
+    delay_ms: u64,
+    monitor_id: Option<u32>,
+) -> Result<TrayItem, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "capture_fullscreen",
+    )?;
+    let extra = clamp_delay(delay_ms);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let hidden = hide_main_window(&app);
+        if !extra.is_zero() {
+            std::thread::sleep(extra);
+        }
+        if hidden {
+            let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+        }
+
+        let result = (|| -> Result<TrayItem, String> {
+            let (frame, monitor) = capture::capture_monitor(monitor_id)?;
+            clipboard::copy_selection(&app, &frame)?;
+            let tray = app
+                .try_state::<tray::Tray>()
+                .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+            let label = format!("Écran · {}", monitor.name);
+            tray.push_frame(&app, &frame, "screen", &label)
+        })();
+
+        restore_main_window(&app);
+        result
+    })
+    .await
+    .map_err(|error| format!("la capture plein écran a été interrompue : {error}"))?
+}
+
+/// Lists visible desktop windows for the window picker.
+#[tauri::command]
+pub fn list_capture_windows(webview: Webview) -> Result<Vec<capture::WindowCandidate>, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "list_capture_windows",
+    )?;
+    capture::list_capturable_windows()
+}
+
+/// Captures a specific desktop window by id, copies it to clipboard, and adds it to the tray.
+#[tauri::command]
+pub async fn capture_window(
+    app: AppHandle,
+    webview: Webview,
+    window_id: u32,
+    delay_ms: u64,
+) -> Result<TrayItem, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "capture_window")?;
+    let extra = clamp_delay(delay_ms);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let hidden = hide_main_window(&app);
+        if !extra.is_zero() {
+            std::thread::sleep(extra);
+        }
+        if hidden {
+            let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+        }
+
+        let result = (|| -> Result<TrayItem, String> {
+            let (frame, title) = capture::capture_window(window_id)?;
+            clipboard::copy_selection(&app, &frame)?;
+            let tray = app
+                .try_state::<tray::Tray>()
+                .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+            tray.push_frame(&app, &frame, "window", &title)
+        })();
+
+        restore_main_window(&app);
+        result
+    })
+    .await
+    .map_err(|error| format!("la capture de fenêtre a été interrompue : {error}"))?
 }
 
 #[cfg(test)]

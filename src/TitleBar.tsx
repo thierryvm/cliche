@@ -43,12 +43,17 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Window as TauriWindow } from '@tauri-apps/api/window';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 
+import { BookOpen, Camera, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+
 import { Glyph, ICON } from './design/Glyph';
-import type { ScreenTab } from './screen-tabs';
+import type { ScreenKey, ScreenTab } from './screen-tabs';
 import { UI_STRINGS } from './strings';
+import BrandLogo from './studio/BrandLogo';
+import type { ThemeMode } from './studio/api';
 import { maximiseControl } from './window-controls';
 
 import './design/components.css';
+import './studio/studio.css';
 
 /**
  * Runs something on the window this document is drawn in.
@@ -81,15 +86,34 @@ function report(what: string): (error: unknown) => void {
 
 type TitleBarProps = {
   readonly title: string;
-  /**
-   * The three screens, with the one being shown marked. Built by `screenTabs`
-   * in `src/screen-tabs.ts`, which is where the "exactly one pressed" invariant
-   * lives and is tested.
-   */
   readonly tabs: readonly ScreenTab[];
-  /** Asked to show a screen. The argument is the hash that shows it. */
   readonly onGoTo: (hash: string) => void;
+  readonly theme: ThemeMode;
+  readonly onCycleTheme: () => void;
 };
+
+function TabIcon({ screen }: { readonly screen: ScreenKey }) {
+  switch (screen) {
+    case 'capture':
+      return <Camera size={15} strokeWidth={2} aria-hidden="true" />;
+    case 'help':
+      return <BookOpen size={15} strokeWidth={2} aria-hidden="true" />;
+    case 'settings':
+      return <SlidersHorizontal size={15} strokeWidth={2} aria-hidden="true" />;
+  }
+}
+
+function ThemeIcon({ theme }: { readonly theme: ThemeMode }) {
+  if (theme === 'dark') return <Moon size={15} strokeWidth={2} aria-hidden="true" />;
+  if (theme === 'light') return <Sun size={15} strokeWidth={2} aria-hidden="true" />;
+  return <Monitor size={15} strokeWidth={2} aria-hidden="true" />;
+}
+
+function themeLabel(theme: ThemeMode): string {
+  if (theme === 'dark') return 'Thème sombre (cliquer pour basculer)';
+  if (theme === 'light') return 'Thème clair (cliquer pour basculer)';
+  return 'Thème système (cliquer pour basculer)';
+}
 
 /**
  * The window's chrome: its name, the three screens, and the three controls a
@@ -127,7 +151,7 @@ type TitleBarProps = {
  * order - what this window DOES before what is done TO this window - and it
  * leaves the close button at the end, where a hand looking for it already goes.
  */
-export default function TitleBar({ title, tabs, onGoTo }: TitleBarProps) {
+export default function TitleBar({ title, tabs, onGoTo, theme, onCycleTheme }: TitleBarProps) {
   // Starts at `false` and is corrected by the first probe below. The starting
   // value is a guess and is treated as one - it is why the effect probes on
   // mount rather than only on the first resize.
@@ -172,28 +196,38 @@ export default function TitleBar({ title, tabs, onGoTo }: TitleBarProps) {
   const control = maximiseControl(maximised);
 
   return (
-    <div className="c-titlebar" data-tauri-drag-region="deep">
-      <p className="c-titlebar__title">{title}</p>
-      {/* The title is `flex: 1 1 auto` and ellipsises; the tabs and the
-          controls are `flex: none`. That is the whole width policy at 480 px,
-          and the arithmetic behind it is in components.css above
-          `.c-titlebar__tabs` - the title is what gives, on purpose. */}
-      <div className="c-titlebar__tabs">
+    <div className="c-titlebar s-titlebar" data-tauri-drag-region="deep">
+      <div className="s-brand" data-tauri-drag-region="deep">
+        <BrandLogo size={24} />
+        <p className="c-titlebar__title s-brand__name">{title}</p>
+        <span className="s-brand__tag">Studio</span>
+      </div>
+      <div className="c-titlebar__tabs s-titlebar__tabs">
         {tabs.map((tab) => (
           <button
             key={tab.screen}
             type="button"
-            className="c-btn c-titlebar__tab"
+            className="c-btn c-titlebar__tab s-titlebar__tab"
             aria-pressed={tab.pressed}
             onClick={() => {
               onGoTo(tab.hash);
             }}
           >
-            {UI_STRINGS[tab.labelKey]}
+            <TabIcon screen={tab.screen} />
+            <span>{UI_STRINGS[tab.labelKey]}</span>
           </button>
         ))}
       </div>
       <div className="c-titlebar__controls">
+        <button
+          type="button"
+          className="c-btn c-btn--ghost c-btn--icon c-winbtn"
+          aria-label={themeLabel(theme)}
+          title={themeLabel(theme)}
+          onClick={onCycleTheme}
+        >
+          <ThemeIcon theme={theme} />
+        </button>
         <button
           type="button"
           className="c-btn c-btn--ghost c-btn--icon c-winbtn"

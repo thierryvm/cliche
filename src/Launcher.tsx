@@ -1,280 +1,873 @@
 /*
- * The home screen: three capture actions, and what the shortcut is doing.
- *
- * The markup is `LauncherBody` in `src/design/Showcase.tsx`, class for class.
- * Two things differ, and both are written down rather than left to be noticed:
- *
- *   1. The screen name is an `<h1>` and not an `<h3>`. In the showcase this
- *      block sits under that page's own `h1` and `h2`; here it is the first
- *      heading of a window, and a document whose outline starts at level 3 is
- *      a document a screen reader cannot walk. `.c-screen__name` is unchanged,
- *      so nothing about the look moves.
- *   2. The loading keycap holds a non-breaking space instead of the drawn
- *      combination. The showcase may print « Ctrl + Maj + 2 » because it is a
- *      DRAWING; this file may not, because the combination belongs to the Rust
- *      registry (`src-tauri/src/shortcuts.rs`) and is not known before the
- *      round trip that is still in flight. The box is therefore narrower than
- *      the one the maquette reserves - the honest cost of not inventing a
- *      shortcut, and the reasoning is in `src/shortcut-hint.ts`.
- *
- * WHAT THE PRIMARY TILE DOES, SINCE 6 SEPTEMBER 2026: it starts a capture, by
- * the same `veil::perform_capture` the global shortcut runs - `capture_region`
- * in `src-tauri/src/launch.rs`, granted to this window by
- * `capabilities/default.json`. It used to reach nothing at all, which this
- * header called a defect rather than a detail; it is one no longer.
- *
- * AND SINCE THE SAME DAY IT HIDES THIS WINDOW FIRST. The frame used to be
- * frozen with Cliche in it - glass, title bar, and the tile still lit by the
- * pointer over whatever the user actually wanted. `launch.rs` now hides the
- * window, waits for Windows to repaint the desktop without it, captures, and
- * puts the window back when the veil ends. None of that is visible from here:
- * `captureRegion()` resolves before any of it has happened.
- *
- * WHAT CHANGED ON 7 SEPTEMBER 2026, and it is the defect this screen shipped
- * with. On the installed v0.1.0 this launcher drew a red note at startup - « le
- * registre des raccourcis n'a pas pu être lu » - over a shortcut that worked.
- * Tauri builds this window BEFORE it runs `setup`, so React boots and asks while
- * the backend is still building the veil; the call came back an error and this
- * file drew it as a failure. Rust now answers `starting` while it is deciding,
- * and the two halves of the answer on this side are:
- *
- *   1. `starting` is drawn as « en cours », never as an échec - that decision is
- *      `hintFor`'s, in `src/shortcut-hint.ts`;
- *   2. the read ASKS AGAIN while that is the answer, a bounded number of times,
- *      and gives up saying so - that decision is `src/shortcut-probe.ts`, which
- *      also holds the two numbers and the reasoning for them.
- *
- * Neither of the two is in this file, and that is the point: what is left in the
- * effect below is the timer this screen owns and the flag that says it has gone
- * - and since a review of the same day, those are ONE object (`waiting`), not
- * two locals. Holding them apart left a cleanup able to cancel a timer that had
- * not been armed yet, while the answer still in flight armed one afterwards.
- *
- * ONE THING THAT IS STILL NOT DONE, said here because a screen that looks
- * finished is where an unfinished thing hides:
- *
- *   - A `capture_region` that REJECTS - only ever a misconfigured ACL, since a
- *     failure inside the pipeline never comes back this way - is written to the
- *     console and to nothing else. The maquette has no wording for it, and this
- *     file may not invent any: every sentence on this screen comes from
- *     `src/strings.ts`, and every value there is the showcase's.
+ * Cliché Studio v0.3 — main workspace:
+ * - Instant capture strip (region, full screen, window picker, multi-monitor
+ *   selector, 0s / 3s / 5s countdown)
+ * - Multi-capture session tray with visible individual delete, crisp 2-line
+ *   metadata, native Windows CF_HDROP batch paste, numbered contact-sheet
+ *   stitching, floating pin windows, and built-in annotation editor.
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  AppWindow,
+  Check,
+  CheckSquare,
+  Columns2,
+  Copy,
+  Crop,
+  Download,
+  FolderOpen,
+  Grid2x2,
+  Layers,
+  Monitor,
+  Pencil,
+  Pin,
+  RefreshCw,
+  Timer,
+  Trash2,
+  X,
+} from 'lucide-react';
 
 import Keys from './Keys';
-import { Glyph, ICON } from './design/Glyph';
-import { captureRegion } from './launch';
 import { hintFor } from './shortcut-hint';
 import type { RegistryRead } from './shortcut-hint';
 import { readRegistry, waiting } from './shortcut-probe';
 import { describeShortcuts, describeShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
+import AnnotationEditor from './studio/AnnotationEditor';
+import MonitorPicker from './studio/MonitorPicker';
+import WindowPicker from './studio/WindowPicker';
+import {
+  captureFullscreen,
+  captureRegionDelayed,
+  captureWindowById,
+  clearTray,
+  copyTrayBatch,
+  copyTrayItem,
+  deleteTrayItem,
+  exportTrayItem,
+  formatBytes,
+  formatTime,
+  getStudioPrefs,
+  listCaptureMonitors,
+  listTray,
+  onTrayUpdated,
+  openTrayFolder,
+  pinTrayItem,
+  setSelectedMonitor,
+  stitchTrayItems,
+  trayImageUrl,
+} from './studio/api';
+import type { MonitorCandidate, StitchLayout, TrayItem } from './studio/api';
 
 import './design/components.css';
+import './studio/studio.css';
 
-/** The gap between the launcher's blocks, as the maquette spends it. */
-const BLOCK_GAP = { marginBlockStart: 'var(--space-5)' } as const;
-
-/**
- * What the reserved keycap holds while the registry is being read.
- *
- * U+00A0 and not a plain space: `.c-kbd.c-skeleton` paints its text out but
- * still measures it, and an ordinary whitespace child would collapse, leaving
- * a chip with no line box.
- *
- * It is the LITERAL character below, and it is invisible in this file. Rewriting
- * this file on 6 September 2026 replaced it with an ordinary space in passing,
- * and nothing in the suite could have said so - the chip would simply have lost
- * its line box on a screen nobody was looking at. Checked from the outside, and
- * this is the check to repeat after any edit of this line:
- *   rg "RESERVED_CAP = '\x{00A0}';" src/Launcher.tsx
- */
 const RESERVED_CAP = ' ';
+const DELAY_OPTIONS = [0, 3000, 5000] as const;
 
-/**
- * The combination as the refusal note writes it: one string, not chips.
- *
- * The maquette draws it inside `.c-num` rather than with `Keys` there
- * (`Showcase.tsx`, the `refused` branch) - a run of keycaps inside a sentence
- * would break the line where the sentence should not break.
- */
 function drawn(keys: readonly string[]): string {
   return keys.join(' + ');
 }
 
+function sourceBadgeLabel(source: string): string {
+  switch (source) {
+    case 'region':
+      return 'Zone';
+    case 'screen':
+      return 'Plein';
+    case 'window':
+      return 'Fenêtre';
+    case 'sheet':
+      return 'Planche';
+    case 'edited':
+      return 'Annotée';
+    default:
+      return 'PNG';
+  }
+}
+
 export default function Launcher() {
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
+  const [items, setItems] = useState<readonly TrayItem[]>([]);
+  const [monitors, setMonitors] = useState<readonly MonitorCandidate[]>([]);
+  const [selectedMonitorId, setSelectedMonitorId] = useState<number | null>(null);
+  const [openEditorAfter, setOpenEditorAfter] = useState(false);
+
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [delayMs, setDelayMs] = useState<number>(0);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [windowPickerOpen, setWindowPickerOpen] = useState(false);
+  const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | null>(null);
+  const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
+  const [toast, setToast] = useState<{
+    readonly tone: 'success' | 'danger';
+    readonly text: string;
+  } | null>(null);
+
+  const showToast = useCallback((tone: 'success' | 'danger', text: string) => {
+    setToast({ tone, text });
+  }, []);
 
   useEffect(() => {
-    // StrictMode runs effects twice in development, so the whole read happens
-    // twice there. That is the dev double-render, not a bug.
-    // THE FLAG AND THE TIMER ARE ONE THING, and `waiting` is what makes them
-    // one. Holding them separately here left a hole: a cleanup that ran before
-    // the first ask answered cancelled nothing, and the answer then armed a
-    // timer nobody would ever cancel. `waiting`'s own header has the ordering.
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  const refreshTray = useCallback(() => {
+    listTray().then(
+      (snapshot) => {
+        setItems(snapshot.items);
+        setSelectedIds((prev) => {
+          const valid = new Set(snapshot.items.map((item) => item.id));
+          return prev.filter((id) => valid.has(id));
+        });
+      },
+      (error: unknown) => {
+        console.error('[cliche] studio: could not load session tray', error);
+      },
+    );
+  }, []);
+
+  useEffect(() => {
+    refreshTray();
+
+    listCaptureMonitors().then(
+      (found) => setMonitors(found),
+      () => {
+        /* Plain browser tab fallback */
+      },
+    );
+
+    getStudioPrefs().then(
+      (prefs) => {
+        setSelectedMonitorId(prefs.selectedMonitorId);
+        setOpenEditorAfter(prefs.openEditorAfterCapture);
+      },
+      () => {
+        /* Plain browser tab fallback */
+      },
+    );
+
+    let unlisten: (() => void) | undefined;
+    let abandoned = false;
+
+    onTrayUpdated(() => {
+      refreshTray();
+    }).then(
+      (stop) => {
+        if (abandoned) stop();
+        else unlisten = stop;
+      },
+      (error: unknown) => {
+        console.error('[cliche] studio: tray event listener failed', error);
+      },
+    );
+
+    return () => {
+      abandoned = true;
+      unlisten?.();
+    };
+  }, [refreshTray]);
+
+  useEffect(() => {
     const wait = waiting({
-      // `window.setTimeout` and `number`, like the veil's confirmation timer in
-      // `src/veil/main.ts`. Wrapped rather than passed bare: an unbound method
-      // handed across a call is a `this` waiting to be lost.
       set: (run, inMs) => window.setTimeout(run, inMs),
       clear: (handle) => window.clearTimeout(handle),
     });
 
-    // WHAT IS ASKED, AND WHEN IT IS ASKED AGAIN, are both in
-    // `src/shortcut-probe.ts`, where they are functions of their arguments and
-    // have tests.
-    //
-    // Both commands on every ask, never one: the reminder is drawn from the two
-    // together - what this application asked for, and what the system answered
-    // - and until `setup` has finished the first of them publishes the
-    // combination the SOURCE ships with.
     readRegistry(
       () => Promise.all([describeShortcuts(), describeShortcutStatus()]),
       wait.later,
     ).then((settled) => {
       if (wait.abandoned()) return;
-
-      if (settled.status === 'unreadable') {
-        // What the user needs to know is on the screen, in French. This is the
-        // same sentence for a developer with only the webview open, next to
-        // whatever the terminal already holds from Rust.
-        console.error(
-          '[cliche] launcher: the shortcut registry could not be read',
-          settled.reason,
-        );
-      } else if (
-        settled.registration.status !== 'accepted' &&
-        // `starting` cannot reach here - the read settles on a decided answer
-        // or gives up - but the TYPE still carries it, and narrowing it away is
-        // cheaper than a claim in a comment.
-        settled.registration.status !== 'starting'
-      ) {
-        // The reason is the operating system's own words, or this
-        // application's: English, technical, and useful to exactly one reader.
-        console.warn(
-          `[cliche] launcher: the capture shortcut is ${settled.registration.status}`,
-          settled.registration.reason,
-        );
-      }
-
       setRead(settled);
     });
 
-    // A timer still in flight would ask the backend again for a screen nobody
-    // is looking at, and answer into a component that is gone. `stop` also
-    // shuts the door on an arm requested after this line runs.
     return () => wait.stop();
   }, []);
 
   const hint = hintFor(read);
 
+  const activeBatchIds =
+    selectedIds.length > 0 ? selectedIds : items.map((item) => item.id);
+
+  const refreshMonitors = useCallback(async () => {
+    try {
+      const found = await listCaptureMonitors();
+      setMonitors(found);
+      return found;
+    } catch {
+      return monitors;
+    }
+  }, [monitors]);
+
+  const handleSelectMonitor = (monitorId: number | null) => {
+    setSelectedMonitorId(monitorId);
+    void setSelectedMonitor(monitorId).catch((error: unknown) => {
+      console.error('[cliche] studio: could not persist monitor selection', error);
+    });
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((existing) => existing !== id) : [...prev, id],
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === items.length && items.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(items.map((item) => item.id));
+    }
+  };
+
+  const runRegionOnMonitor = (monitorId: number | null) => {
+    captureRegionDelayed(delayMs, monitorId).catch((error: unknown) => {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    });
+  };
+
+  const runFullscreenOnMonitor = async (monitorId: number | null) => {
+    if (busy !== null) return;
+    setBusy('screen');
+    try {
+      const created = await captureFullscreen(delayMs, monitorId);
+      showToast(
+        'success',
+        `${created.label} (${created.width}×${created.height}) ${UI_STRINGS.copied}`,
+      );
+      if (openEditorAfter) {
+        setEditingItem(created);
+      }
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleCaptureRegion = async () => {
+    const currentMonitors = await refreshMonitors();
+    if (currentMonitors.length > 1 && selectedMonitorId === null) {
+      setMonitorPickerMode('region');
+      return;
+    }
+    runRegionOnMonitor(selectedMonitorId);
+  };
+
+  const handleCaptureFullscreen = async () => {
+    const currentMonitors = await refreshMonitors();
+    if (currentMonitors.length > 1 && selectedMonitorId === null) {
+      setMonitorPickerMode('screen');
+      return;
+    }
+    await runFullscreenOnMonitor(selectedMonitorId);
+  };
+
+  const handleMonitorPicked = (monitorId: number, rememberAsDefault: boolean) => {
+    const mode = monitorPickerMode;
+    setMonitorPickerMode(null);
+    if (rememberAsDefault) {
+      handleSelectMonitor(monitorId);
+    }
+    if (mode === 'screen') {
+      void runFullscreenOnMonitor(monitorId);
+    } else if (mode === 'region') {
+      runRegionOnMonitor(monitorId);
+    }
+  };
+
+  const handleCaptureWindow = async (windowId: number) => {
+    setWindowPickerOpen(false);
+    if (busy !== null) return;
+    setBusy('window');
+    try {
+      const created = await captureWindowById(windowId, delayMs);
+      showToast('success', `Fenêtre ${created.width}×${created.height} ajoutée au bac`);
+      if (openEditorAfter) {
+        setEditingItem(created);
+      }
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleBatchCopy = async () => {
+    if (activeBatchIds.length === 0) return;
+    try {
+      const result = await copyTrayBatch(activeBatchIds);
+      showToast(
+        'success',
+        `${result.count} fichier${result.count > 1 ? 's' : ''} prêts — faites Ctrl+V dans votre IA`,
+      );
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleStitch = async (layout: StitchLayout) => {
+    if (activeBatchIds.length < 2) {
+      showToast('danger', 'Prenez ou cochez au moins 2 vues pour créer une planche.');
+      return;
+    }
+    setBusy('stitch');
+    try {
+      const sheet = await stitchTrayItems(activeBatchIds, layout);
+      showToast(
+        'success',
+        `${sheet.label} créée (${sheet.width}×${sheet.height}) et copiée`,
+      );
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleCopyOne = async (item: TrayItem) => {
+    try {
+      await copyTrayItem(item.id);
+      showToast('success', `${item.width}×${item.height} ${UI_STRINGS.copied}`);
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handlePinOne = async (item: TrayItem) => {
+    try {
+      await pinTrayItem(item.id);
+      showToast('success', 'Image épinglée au-dessus du bureau');
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleExportOne = async (item: TrayItem) => {
+    try {
+      const res = await exportTrayItem(item.id);
+      showToast('success', `Exporté : Images\\Cliche\\${res.filename}`);
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleDeleteOne = async (item: TrayItem) => {
+    try {
+      await deleteTrayItem(item.id);
+      setSelectedIds((prev) => prev.filter((id) => id !== item.id));
+      showToast('success', 'Vue supprimée définitivement du disque');
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleClearTray = async () => {
+    if (items.length === 0) return;
+    try {
+      const count = await clearTray();
+      setSelectedIds([]);
+      showToast('success', `${count} fichier${count > 1 ? 's' : ''} supprimés du disque`);
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const activeMonitor = monitors.find((m) => m.id === selectedMonitorId);
+
+  if (editingItem) {
+    return (
+      <AnnotationEditor
+        item={editingItem}
+        onSaved={(_updated, msg) => {
+          setEditingItem(null);
+          refreshTray();
+          showToast('success', msg);
+        }}
+        onClose={() => setEditingItem(null)}
+      />
+    );
+  }
+
   return (
-    <>
-      <h1 className="c-screen__name">{UI_STRINGS.capture}</h1>
+    <div className="s-workspace">
+      {/* HERO CAPTURE BAR */}
+      <section className="s-hero" aria-label={UI_STRINGS.captureActions}>
+        <div className="s-hero__top">
+          <div className="s-hero__title-row">
+            <h1 className="c-screen__name">{UI_STRINGS.capture}</h1>
+            <span className="s-badge">
+              <span className="s-badge__dot" aria-hidden="true" />
+              100 % local · zéro réseau
+            </span>
+          </div>
 
-      <div
-        className="c-launch"
-        role="group"
-        aria-label={UI_STRINGS.captureActions}
-        style={BLOCK_GAP}
-      >
-        <button
-          type="button"
-          className="c-launch__item c-launch__item--primary"
-          onClick={() => {
-            // Not awaited: resolving means a capture was STARTED, and the veil
-            // takes the screen from here. Nothing on this screen changes on the
-            // way back, so there is no state to guard against a stale answer.
-            captureRegion().catch((error: unknown) => {
-              console.error('[cliche] launcher: the capture could not be started', error);
-            });
+          <div className="s-hero__controls">
+            {/* Multi-monitor selector (shown whenever 2+ monitors are connected) */}
+            {monitors.length > 1 && (
+              <div className="s-segmented" role="group" aria-label="Écran cible">
+                <span className="s-segmented__label">
+                  <Monitor size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Écran cible</span>
+                </span>
+                <button
+                  type="button"
+                  className="s-segmented__btn"
+                  aria-pressed={selectedMonitorId === null}
+                  title="Demande quel moniteur utiliser au clic, ou suit le curseur au raccourci clavier"
+                  onClick={() => handleSelectMonitor(null)}
+                >
+                  Auto
+                </button>
+                {monitors.map((mon) => (
+                  <button
+                    key={mon.id}
+                    type="button"
+                    className="s-segmented__btn"
+                    aria-pressed={selectedMonitorId === mon.id}
+                    title={`${mon.name}${mon.isPrimary ? ' (Principal)' : ''} · ${mon.width}×${mon.height}`}
+                    onClick={() => handleSelectMonitor(mon.id)}
+                  >
+                    {mon.name} ({mon.width}×{mon.height})
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="s-segmented__btn"
+                  title="Re-détecter les moniteurs branchés"
+                  aria-label="Actualiser les moniteurs"
+                  onClick={() => {
+                    void refreshMonitors().then((found) => {
+                      showToast('success', `${found.length} moniteurs détectés`);
+                    });
+                  }}
+                >
+                  <RefreshCw size={12} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            <div className="s-segmented" role="group" aria-label="Retardateur">
+              <span className="s-segmented__label">
+                <Timer size={14} strokeWidth={2} aria-hidden="true" />
+                <span>Délai</span>
+              </span>
+              {DELAY_OPTIONS.map((ms) => (
+                <button
+                  key={ms}
+                  type="button"
+                  className="s-segmented__btn"
+                  aria-pressed={delayMs === ms}
+                  onClick={() => setDelayMs(ms)}
+                >
+                  {ms === 0 ? '0 s' : `${ms / 1000} s`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="s-capture-grid">
+          <button
+            type="button"
+            className="s-capture-card s-capture-card--primary"
+            disabled={busy !== null}
+            onClick={() => {
+              void handleCaptureRegion();
+            }}
+          >
+            <span className="s-capture-card__icon">
+              <Crop size={20} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="s-capture-card__body">
+              <span className="s-capture-card__title">{UI_STRINGS.captureRegion}</span>
+              <span className="s-capture-card__sub">
+                {activeMonitor
+                  ? `Zone sur ${activeMonitor.name} (${activeMonitor.width}×${activeMonitor.height})`
+                  : monitors.length > 1
+                    ? 'Choisir le moniteur puis découper'
+                    : 'Zone ajustable + ajout au bac'}
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="s-capture-card"
+            disabled={busy !== null}
+            onClick={() => {
+              void handleCaptureFullscreen();
+            }}
+          >
+            <span className="s-capture-card__icon">
+              <Monitor size={20} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="s-capture-card__body">
+              <span className="s-capture-card__title">
+                {busy === 'screen' ? 'Prise en cours…' : UI_STRINGS.captureFullScreen}
+              </span>
+              <span className="s-capture-card__sub">
+                {activeMonitor
+                  ? `${activeMonitor.name} · ${activeMonitor.width}×${activeMonitor.height}`
+                  : monitors.length > 1
+                    ? 'Choisir parmi vos moniteurs'
+                    : 'Moniteur actif'}
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="s-capture-card"
+            disabled={busy !== null}
+            onClick={() => setWindowPickerOpen(true)}
+          >
+            <span className="s-capture-card__icon">
+              <AppWindow size={20} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="s-capture-card__body">
+              <span className="s-capture-card__title">
+                {busy === 'window' ? 'Prise en cours…' : UI_STRINGS.captureWindow}
+              </span>
+              <span className="s-capture-card__sub">Choisir une fenêtre ouverte</span>
+            </span>
+          </button>
+        </div>
+
+        <div className="s-hero__footer">
+          {hint.state === 'loading' && (
+            <p className="c-hint" aria-busy="true">
+              <kbd className="c-kbd c-skeleton" aria-hidden="true">
+                {RESERVED_CAP}
+              </kbd>
+              <span>{UI_STRINGS.shortcutLoading}</span>
+            </p>
+          )}
+
+          {hint.state === 'ready' && (
+            <p className="c-hint">
+              <Keys keys={hint.keys} />
+              <span>{UI_STRINGS.shortcutHint}</span>
+            </p>
+          )}
+
+          {hint.state === 'refused' && (
+            <div className="c-note c-note--danger" role="alert">
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+              <span>
+                <strong>{UI_STRINGS.shortcutRefused}</strong> —{' '}
+                <span className="c-num">{drawn(hint.keys)}</span>{' '}
+                {UI_STRINGS.shortcutHeldByAnother} {UI_STRINGS.shortcutMouseStillWorks}
+              </span>
+            </div>
+          )}
+
+          {hint.state === 'unavailable' && (
+            <div className="c-note c-note--danger" role="alert">
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+              <span>
+                <strong>{UI_STRINGS.shortcutRefused}</strong> —{' '}
+                {UI_STRINGS.shortcutMouseStillWorks}
+              </span>
+            </div>
+          )}
+
+          {hint.state === 'unreadable' && (
+            <div className="c-note c-note--danger" role="alert">
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+              <span>
+                <strong>{UI_STRINGS.failure}</strong> — {UI_STRINGS[hint.sentenceKey]}
+                {hint.quotation !== '' && (
+                  <>
+                    {' '}
+                    <span className="c-num">{hint.quotation}</span>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* SESSION STAGING TRAY */}
+      <section className="s-tray" aria-label="Bac de session">
+        <div className="s-tray__header">
+          <div className="s-tray__heading">
+            <h2 className="s-heading">Bac de session</h2>
+            <span className="s-badge s-badge--accent">
+              {items.length} {items.length > 1 ? 'vues' : 'vue'}
+            </span>
+            {selectedIds.length > 0 && (
+              <span className="s-badge">
+                {selectedIds.length} {selectedIds.length > 1 ? 'cochées' : 'cochée'}
+              </span>
+            )}
+          </div>
+
+          {items.length > 0 && (
+            <div className="s-batch-bar__group">
+              <button type="button" className="s-btn-compact" onClick={toggleSelectAll}>
+                <CheckSquare size={15} strokeWidth={2} aria-hidden="true" />
+                <span>
+                  {selectedIds.length === items.length ? 'Tout décocher' : 'Tout cocher'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="s-btn-compact"
+                title="Ouvrir le dossier local dans l'Explorateur Windows"
+                onClick={() => {
+                  void openTrayFolder().catch((error: unknown) => {
+                    showToast('danger', error instanceof Error ? error.message : String(error));
+                  });
+                }}
+              >
+                <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Dossier</span>
+              </button>
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--danger"
+                title="Supprimer toutes les vues du bac"
+                onClick={() => {
+                  void handleClearTray();
+                }}
+              >
+                <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Tout vider</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {items.length > 0 && (
+          <div className="s-batch-bar" role="toolbar" aria-label="Actions groupées">
+            <div className="s-batch-bar__group">
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--primary"
+                onClick={() => {
+                  void handleBatchCopy();
+                }}
+              >
+                <Layers size={15} strokeWidth={2} aria-hidden="true" />
+                <span>
+                  Copier le lot ({activeBatchIds.length}) · Ctrl+V IA
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="s-btn-compact"
+                disabled={activeBatchIds.length < 2 || busy !== null}
+                title="Fusionner en une image verticale numérotée #1, #2… (scénario étape par étape)"
+                onClick={() => {
+                  void handleStitch('vertical');
+                }}
+              >
+                <Columns2 size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Planche verticale</span>
+              </button>
+
+              <button
+                type="button"
+                className="s-btn-compact"
+                disabled={activeBatchIds.length < 2 || busy !== null}
+                title="Fusionner en grille 2 colonnes numérotée #1, #2… (comparaison Avant/Après)"
+                onClick={() => {
+                  void handleStitch('grid');
+                }}
+              >
+                <Grid2x2 size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Planche grille</span>
+              </button>
+            </div>
+
+            <span className="s-batch-bar__spacer" />
+
+            <span className="s-card__dims">
+              Cliquez une vignette pour annoter · flou destructif inclus
+            </span>
+          </div>
+        )}
+
+        {items.length === 0 ? (
+          <div className="s-empty">
+            <span className="s-empty__icon">
+              <Layers size={28} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <h3 className="s-empty__title">Votre bac de session est prêt</h3>
+            <p className="s-empty__copy">
+              Enchaînez plusieurs vues (zone, fenêtre ou moniteur complet) : elles s&apos;empilent
+              ici automatiquement. Annotez-les en un clic, puis utilisez « Copier le lot » pour
+              tout coller d&apos;un seul Ctrl+V dans votre IA.
+            </p>
+          </div>
+        ) : (
+          <div className="s-grid">
+            {items.map((item) => {
+              const selIndex = selectedIds.indexOf(item.id);
+              const isSelected = selIndex !== -1;
+              return (
+                <article
+                  key={item.id}
+                  className={isSelected ? 's-card s-card--selected' : 's-card'}
+                >
+                  <div className="s-card__overlay-top">
+                    <button
+                      type="button"
+                      className="s-card__select"
+                      aria-pressed={isSelected}
+                      aria-label={isSelected ? 'Retirer du lot' : 'Ajouter au lot'}
+                      onClick={() => toggleSelect(item.id)}
+                    >
+                      {isSelected ? `#${selIndex + 1}` : '○'}
+                    </button>
+
+                    <div className="s-card__overlay-right">
+                      <span className="s-card__source">{sourceBadgeLabel(item.source)}</span>
+                      <button
+                        type="button"
+                        className="s-card__quick-del"
+                        title="Supprimer cette vue"
+                        aria-label="Supprimer cette vue"
+                        onClick={() => {
+                          void handleDeleteOne(item);
+                        }}
+                      >
+                        <X size={13} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="s-card__media"
+                    title="Ouvrir dans l'éditeur d'annotations"
+                    onClick={() => setEditingItem(item)}
+                  >
+                    <img
+                      className="s-card__img"
+                      src={trayImageUrl(item)}
+                      alt={item.label}
+                      loading="lazy"
+                    />
+                  </button>
+
+                  <div className="s-card__body">
+                    <div className="s-card__meta">
+                      <span className="s-card__label" title={item.label}>
+                        {item.label}
+                      </span>
+                      <span className="s-card__dims">
+                        {item.width}×{item.height} · {formatBytes(item.bytes)} ·{' '}
+                        {formatTime(item.createdAtMs)}
+                      </span>
+                    </div>
+
+                    <div className="s-card__actions">
+                      <button
+                        type="button"
+                        className="s-card__action s-card__action--grow"
+                        onClick={() => setEditingItem(item)}
+                      >
+                        <Pencil size={14} strokeWidth={2} aria-hidden="true" />
+                        <span>Annoter</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="s-card__action"
+                        title="Copier l'image seule"
+                        aria-label="Copier l'image"
+                        onClick={() => {
+                          void handleCopyOne(item);
+                        }}
+                      >
+                        <Copy size={14} strokeWidth={2} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="s-card__action"
+                        title="Épingler au-dessus du bureau"
+                        aria-label="Épingler"
+                        onClick={() => {
+                          void handlePinOne(item);
+                        }}
+                      >
+                        <Pin size={14} strokeWidth={2} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="s-card__action"
+                        title="Exporter dans Images\Cliche"
+                        aria-label="Exporter PNG"
+                        onClick={() => {
+                          void handleExportOne(item);
+                        }}
+                      >
+                        <Download size={14} strokeWidth={2} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="s-card__action s-card__action--danger"
+                        title="Supprimer définitivement du disque"
+                        aria-label="Supprimer"
+                        onClick={() => {
+                          void handleDeleteOne(item);
+                        }}
+                      >
+                        <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {monitorPickerMode !== null && (
+        <MonitorPicker
+          mode={monitorPickerMode}
+          initialMonitors={monitors}
+          onSelect={handleMonitorPicked}
+          onMonitorsUpdated={setMonitors}
+          onClose={() => setMonitorPickerMode(null)}
+        />
+      )}
+
+      {windowPickerOpen && (
+        <WindowPicker
+          onSelect={(windowId) => {
+            void handleCaptureWindow(windowId);
           }}
+          onClose={() => setWindowPickerOpen(false)}
+        />
+      )}
+
+      {toast && (
+        <div
+          className={`s-toast s-toast--${toast.tone}`}
+          role={toast.tone === 'danger' ? 'alert' : 'status'}
         >
-          <Glyph d={ICON.capture} />
-          <span className="c-launch__name">{UI_STRINGS.captureRegion}</span>
-        </button>
-
-        {/* aria-disabled and not `disabled`: it announces, it does not block,
-            and keeping the tile focusable is how a keyboard user learns the two
-            actions exist at all (PRD A1). There is no handler to stop the click
-            in, because there is nothing for it to reach. */}
-        <button type="button" className="c-launch__item c-launch__item--soon" aria-disabled="true">
-          <Glyph d={ICON.window} />
-          <span className="c-launch__name">{UI_STRINGS.captureWindow}</span>
-          <span className="c-badge">{UI_STRINGS.comingSoon}</span>
-        </button>
-
-        <button type="button" className="c-launch__item c-launch__item--soon" aria-disabled="true">
-          <Glyph d={ICON.screen} />
-          <span className="c-launch__name">{UI_STRINGS.captureFullScreen}</span>
-          <span className="c-badge">{UI_STRINGS.comingSoon}</span>
-        </button>
-      </div>
-
-      {hint.state === 'ready' && (
-        <p className="c-hint" style={BLOCK_GAP}>
-          <Keys keys={hint.keys} />
-          <span>{UI_STRINGS.shortcutHint}</span>
-        </p>
-      )}
-
-      {hint.state === 'loading' && (
-        <p className="c-hint" style={BLOCK_GAP} aria-busy="true">
-          <span className="c-kbd c-skeleton" aria-hidden="true">
-            {RESERVED_CAP}
-          </span>
-          <span>{UI_STRINGS.shortcutLoading}</span>
-        </p>
-      )}
-
-      {/* The maquette's own note, word for word: the combination is NAMED, and
-          what the user can still do is said (PRD R4). It is drawn only when
-          Windows really refused - `shortcut-hint.ts` is what holds that line. */}
-      {hint.state === 'refused' && (
-        <div className="c-note c-note--danger" role="alert" style={BLOCK_GAP}>
-          <Glyph d={ICON.alert} />
-          <span>
-            <strong>{UI_STRINGS.shortcutRefused}</strong>
-            {' — '}
-            <span className="c-num">{drawn(hint.keys)}</span> {UI_STRINGS.shortcutHeldByAnother}{' '}
-            {UI_STRINGS.shortcutMouseStillWorks}
-          </span>
+          {toast.tone === 'danger' ? (
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <Check size={16} strokeWidth={2} aria-hidden="true" />
+          )}
+          <span>{toast.text}</span>
         </div>
       )}
-
-      {/* No shortcut, and no combination anyone may be told was refused. The
-          second half of the note above is the half that is still true. */}
-      {hint.state === 'unavailable' && (
-        <div className="c-note c-note--danger" role="alert" style={BLOCK_GAP}>
-          <Glyph d={ICON.alert} />
-          <span>
-            <strong>{UI_STRINGS.shortcutUnavailable}</strong>
-            {' — '}
-            {UI_STRINGS.shortcutMouseStillWorks}
-          </span>
-        </div>
-      )}
-
-      {/* The note that claims nothing, and QUOTES what stopped the read since
-          7 September 2026. Thierry decided the shape that day: a French
-          sentence, then the technical reason as it arrived. Which of the two
-          forms of the sentence is drawn, and whether there is anything to
-          quote at all, are `hintFor`'s - a component that chose here would be
-          a second place the note is decided. The quotation is in English
-          because it is a quotation: `src/veil/confirmation.ts` has the long
-          version. */}
-      {hint.state === 'unreadable' && (
-        <div className="c-note c-note--danger" role="alert" style={BLOCK_GAP}>
-          <Glyph d={ICON.alert} />
-          <span>
-            <strong>{UI_STRINGS.failure}</strong>
-            {' — '}
-            {UI_STRINGS[hint.sentenceKey]}
-            {hint.quotation}
-          </span>
-        </div>
-      )}
-    </>
+    </div>
   );
 }

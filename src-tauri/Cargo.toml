@@ -1,6 +1,6 @@
 [package]
 name = "cliche"
-version = "0.1.0"
+version = "0.3.0"
 description = "Local screenshot utility for Windows"
 edition = "2021"
 rust-version = "1.77.2"
@@ -28,6 +28,7 @@ tauri = { version = "2.11.5", features = [] }
 # Required for #[derive(Serialize)] on the command's return type. Tauri depends
 # on serde already; declaring it here is what lets us use the derive macro.
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 # --- Lot 1: the skeleton that MEASURES ---
 # Versions checked against the crates.io API on 3 September 2026.
@@ -104,7 +105,16 @@ image = { version = "0.25.10", default-features = false, features = ["png"] }
 # take is declared - is named here rather than hoped for. Features are additive
 # across the graph, so naming one Tauri may already enable costs nothing.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Networking_WinHttp",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 # The SAME crate and version, with `bmp` added FOR TESTS ONLY.

@@ -79,4 +79,24 @@ export const ICON = {
      sits in the title bar, next to them, and anything characterful there reads
      as the wrong button. */
   settings: 'M4 8h9M17 8h3M15 5.5v5M4 16h3M11 16h9M9 13.5v5',
+
+  /* Studio & Annotation Editor icons */
+  arrow: 'M5 19L19 5M19 5h-7M19 5v7',
+  rect: 'M4 6h16v12H4z',
+  ellipse: 'M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14z',
+  highlighter: 'M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4',
+  text: 'M4 6h16M12 6v13M9 19h6',
+  step: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 9v6M10.5 10.5L12 9',
+  crop: 'M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2',
+  pin: 'M12 17v5M9 4h6l-1 6 3 3H7l3-3-1-6z',
+  layers: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z',
+  download: 'M12 4v11M7 11l5 5 5-5M4 20h16',
+  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+  timer: 'M10 2h4M12 14l3-3M12 6a8 8 0 1 0 0 16a8 8 0 1 0 0-16z',
+  refresh: 'M20 11a8 8 0 1 0-2 5.3M20 4v7h-7',
+  select: 'M5 3l14 9-6 1.5L10.5 20L5 3z',
+  checkSquare: 'M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5zM8 12l3 3 5-6',
 } as const;

@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Cliché Studio — Zero-network Windows screenshot studio for developers and AI workflows">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07090f"/>
+      <stop offset="55%" stop-color="#0c1220"/>
+      <stop offset="100%" stop-color="#081624"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="22%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="82%" cy="68%" r="46%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#172033"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <style>
+      @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes pulseDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+      @keyframes scanCrop {
+        0%, 12% { width: 110px; height: 74px; opacity: 0.85; }
+        42%, 68% { width: 220px; height: 126px; opacity: 1; }
+        82%, 100% { width: 110px; height: 74px; opacity: 0.85; }
+      }
+      @keyframes flashSnap {
+        0%, 40%, 54%, 100% { opacity: 0; }
+        46% { opacity: 0.28; }
+      }
+      @keyframes stackCard1 {
+        0%, 100% { transform: translate(0px, 0px); }
+        50% { transform: translate(0px, -4px); }
+      }
+      @keyframes stackCard2 {
+        0%, 100% { transform: translate(0px, 0px); }
+        50% { transform: translate(0px, -7px); }
+      }
+      @keyframes stackCard3 {
+        0%, 100% { transform: translate(0px, 0px); }
+        50% { transform: translate(0px, -10px); }
+      }
+      @keyframes dashFlow {
+        to { stroke-dashoffset: -36; }
+      }
+      .float-slow { animation: floatSlow 5.5s ease-in-out infinite; }
+      .pulse-dot { animation: pulseDot 2.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+      .scan-crop { animation: scanCrop 6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+      .flash-snap { animation: flashSnap 6s ease-out infinite; }
+      .card-1 { animation: stackCard1 4.6s ease-in-out infinite; }
+      .card-2 { animation: stackCard2 4.6s ease-in-out 0.35s infinite; }
+      .card-3 { animation: stackCard3 4.6s ease-in-out 0.7s infinite; }
+      .dash-flow { stroke-dasharray: 6 6; animation: dashFlow 1.8s linear infinite; }
+      .title { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 800; fill: #f8fafc; }
+      .sub { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 400; fill: #94a3b8; }
+      .mono { font-family: 'Cascadia Code', 'Consolas', monospace; font-weight: 600; }
+      .pill { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 600; font-size: 12px; }
+    </style>
+  </defs>
+
+  <!-- Canvas & Grid -->
+  <rect width="1200" height="420" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="420" rx="22" fill="url(#grid)"/>
+  <rect width="1200" height="420" rx="22" fill="url(#glow1)"/>
+  <rect width="1200" height="420" rx="22" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="1198" height="418" rx="21" fill="none" stroke="#38bdf8" stroke-opacity="0.2"/>
+
+  <!-- LEFT: Brand Identity & Value Proposition -->
+  <g transform="translate(64, 62)">
+    <!-- Squircle Logo -->
+    <g filter="url(#shadow)">
+      <rect x="0" y="0" width="64" height="64" rx="16" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+      <path d="M16 24V16H24 M40 16H48V24 M48 40V48H40 M24 48H16V40" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="32" cy="32" r="9" fill="url(#accent)"/>
+      <circle cx="32" cy="32" r="3.2" fill="#07090f"/>
+    </g>
+
+    <!-- Live Local Badge -->
+    <g transform="translate(82, 14)">
+      <rect x="0" y="0" width="218" height="28" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.35"/>
+      <circle cx="16" cy="14" r="4.5" fill="#22c55e" class="pulse-dot"/>
+      <text x="30" y="18.5" class="pill" fill="#e2e8f0">v0.3.0 · 100% Local · Zero Network</text>
+    </g>
+
+    <!-- Headline -->
+    <text x="0" y="122" class="title" font-size="52" letter-spacing="-1.2">Cliché <tspan fill="#38bdf8">Studio</tspan></text>
+    <text x="0" y="160" class="sub" font-size="19">The native Rust + Tauri screenshot studio engineered for</text>
+    <text x="0" y="187" class="sub" font-size="19">developers, bug reports, and multi-image AI workflows.</text>
+
+    <!-- Feature Pills -->
+    <g transform="translate(0, 222)">
+      <rect x="0" y="0" width="154" height="32" rx="10" fill="#111c30" stroke="#334155"/>
+      <text x="16" y="20.5" class="pill" fill="#38bdf8">Multi-Monitor Picker</text>
+
+      <rect x="164" y="0" width="164" height="32" rx="10" fill="#111c30" stroke="#334155"/>
+      <text x="180" y="20.5" class="pill" fill="#f8fafc">CF_HDROP Batch Paste</text>
+
+      <rect x="338" y="0" width="168" height="32" rx="10" fill="#111c30" stroke="#334155"/>
+      <text x="354" y="20.5" class="pill" fill="#a78bfa">Destructive Secret Blur</text>
+    </g>
+
+    <g transform="translate(0, 266)">
+      <rect x="0" y="0" width="186" height="32" rx="10" fill="#111c30" stroke="#334155"/>
+      <text x="16" y="20.5" class="pill" fill="#f8fafc">10-Tool Editor + 400% Zoom</text>
+
+      <rect x="196" y="0" width="144" height="32" rx="10" fill="#111c30" stroke="#334155"/>
+      <text x="212" y="20.5" class="pill" fill="#fbbf24">Contact Sheets #1–#N</text>
+
+      <rect x="350" y="0" width="128" height="32" rx="10" fill="#111c30" stroke="#334155"/>
+      <text x="366" y="20.5" class="pill" fill="#34d399">Floating Pins</text>
+    </g>
+  </g>
+
+  <!-- RIGHT: Animated Studio Mockup & Stacking Tray -->
+  <g transform="translate(625, 44)" filter="url(#shadow)" class="float-slow">
+    <!-- App Window Frame -->
+    <rect x="0" y="0" width="515" height="332" rx="16" fill="url(#cardGrad)" stroke="#334155" stroke-width="1.2"/>
+    <!-- Custom Title Bar -->
+    <path d="M 16 0 H 499 A 16 16 0 0 1 515 16 V 36 H 0 V 16 A 16 16 0 0 1 16 0 Z" fill="#0b1120"/>
+    <circle cx="20" cy="18" r="4.5" fill="#38bdf8"/>
+    <text x="34" y="22" class="pill" fill="#e2e8f0">Cliché Studio</text>
+    <rect x="136" y="9" width="52" height="18" rx="9" fill="#0ea5e9" fill-opacity="0.18"/>
+    <text x="147" y="21.5" class="mono" font-size="10" fill="#38bdf8">v0.3.0</text>
+    <!-- Window controls -->
+    <circle cx="468" cy="18" r="4" fill="#334155"/>
+    <circle cx="484" cy="18" r="4" fill="#334155"/>
+    <circle cx="500" cy="18" r="4" fill="#ef4444" fill-opacity="0.8"/>
+
+    <!-- Live Capture Canvas Area -->
+    <rect x="18" y="50" width="318" height="178" rx="10" fill="#090d16" stroke="#1e293b"/>
+    <!-- Fake code lines inside preview -->
+    <rect x="34" y="68" width="110" height="7" rx="3.5" fill="#38bdf8" fill-opacity="0.55"/>
+    <rect x="34" y="84" width="180" height="6" rx="3" fill="#64748b" fill-opacity="0.45"/>
+    <rect x="34" y="98" width="142" height="6" rx="3" fill="#64748b" fill-opacity="0.45"/>
+    <!-- Redacted secret mosaic block -->
+    <rect x="34" y="116" width="168" height="22" rx="4" fill="#1e293b"/>
+    <g fill="#475569" opacity="0.85">
+      <rect x="38" y="120" width="10" height="6" rx="1"/>
+      <rect x="50" y="120" width="10" height="6" rx="1" fill="#334155"/>
+      <rect x="62" y="120" width="10" height="6" rx="1"/>
+      <rect x="74" y="120" width="10" height="6" rx="1" fill="#64748b"/>
+      <rect x="86" y="120" width="10" height="6" rx="1" fill="#334155"/>
+      <rect x="98" y="120" width="10" height="6" rx="1"/>
+      <rect x="110" y="120" width="10" height="6" rx="1" fill="#64748b"/>
+      <rect x="122" y="120" width="10" height="6" rx="1" fill="#334155"/>
+      <rect x="134" y="120" width="10" height="6" rx="1"/>
+      <rect x="146" y="120" width="10" height="6" rx="1" fill="#64748b"/>
+      <rect x="38" y="128" width="10" height="6" rx="1" fill="#334155"/>
+      <rect x="50" y="128" width="10" height="6" rx="1" fill="#64748b"/>
+      <rect x="62" y="128" width="10" height="6" rx="1" fill="#334155"/>
+      <rect x="74" y="128" width="10" height="6" rx="1"/>
+      <rect x="86" y="128" width="10" height="6" rx="1" fill="#64748b"/>
+      <rect x="98" y="128" width="10" height="6" rx="1" fill="#334155"/>
+      <rect x="110" y="128" width="10" height="6" rx="1"/>
+      <rect x="122" y="128" width="10" height="6" rx="1" fill="#64748b"/>
+      <rect x="134" y="128" width="10" height="6" rx="1" fill="#334155"/>
+      <rect x="146" y="128" width="10" height="6" rx="1"/>
+    </g>
+    <text x="208" y="131" class="mono" font-size="9.5" fill="#a78bfa">BLURRED</text>
+
+    <!-- Numbered Callout #1 + Arrow -->
+    <circle cx="244" cy="86" r="11" fill="#ef4444"/>
+    <text x="240.5" y="90" class="mono" font-size="11" fill="#ffffff">1</text>
+    <path d="M 232 92 L 204 102" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Animated Viewfinder Crop Box -->
+    <rect x="28" y="60" width="220" height="126" rx="6" fill="#38bdf8" fill-opacity="0.06" stroke="#38bdf8" stroke-width="1.8" class="scan-crop dash-flow"/>
+    <rect x="18" y="50" width="318" height="178" rx="10" fill="#ffffff" class="flash-snap"/>
+
+    <!-- RIGHT SIDEBAR: Stacking Session Tray -->
+    <text x="352" y="64" class="mono" font-size="10.5" fill="#94a3b8">SESSION TRAY (3)</text>
+
+    <g class="card-1">
+      <rect x="350" y="74" width="148" height="44" rx="8" fill="#131c2e" stroke="#38bdf8" stroke-opacity="0.5"/>
+      <rect x="358" y="82" width="38" height="28" rx="4" fill="#1e293b"/>
+      <circle cx="377" cy="96" r="5" fill="#ef4444"/>
+      <text x="404" y="93" class="pill" font-size="11" fill="#f8fafc">Zone #1</text>
+      <text x="404" y="108" class="mono" font-size="9.5" fill="#64748b">1280×720</text>
+    </g>
+
+    <g class="card-2">
+      <rect x="350" y="126" width="148" height="44" rx="8" fill="#131c2e" stroke="#334155"/>
+      <rect x="358" y="134" width="38" height="28" rx="4" fill="#1e293b"/>
+      <rect x="364" y="143" width="26" height="10" rx="2" fill="#38bdf8" fill-opacity="0.6"/>
+      <text x="404" y="145" class="pill" font-size="11" fill="#f8fafc">Écran 2</text>
+      <text x="404" y="160" class="mono" font-size="9.5" fill="#64748b">2560×1440</text>
+    </g>
+
+    <g class="card-3">
+      <rect x="350" y="178" width="148" height="44" rx="8" fill="#131c2e" stroke="#334155"/>
+      <rect x="358" y="186" width="38" height="28" rx="4" fill="#1e293b"/>
+      <rect x="364" y="194" width="26" height="12" rx="2" fill="#a78bfa" fill-opacity="0.65"/>
+      <text x="404" y="197" class="pill" font-size="11" fill="#f8fafc">Annotée</text>
+      <text x="404" y="212" class="mono" font-size="9.5" fill="#64748b">1042×618</text>
+    </g>
+
+    <!-- Bottom Batch Action Bar -->
+    <rect x="18" y="244" width="480" height="70" rx="12" fill="#0b1120" stroke="#1e293b"/>
+    <rect x="32" y="259" width="224" height="40" rx="10" fill="url(#accent)"/>
+    <text x="52" y="283.5" class="pill" font-size="13" fill="#07090f">Copier le lot (3) · Ctrl+V → IA</text>
+
+    <rect x="268" y="259" width="106" height="40" rx="10" fill="#172033" stroke="#334155"/>
+    <text x="284" y="283" class="pill" font-size="12" fill="#e2e8f0">Planche V</text>
+
+    <rect x="384" y="259" width="102" height="40" rx="10" fill="#172033" stroke="#334155"/>
+    <text x="404" y="283" class="pill" font-size="12" fill="#e2e8f0">Grille 2×2</text>
+  </g>
+</svg>

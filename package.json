@@ -1,6 +1,6 @@
 {
   "name": "cliche",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Local screenshot utility for Windows. Talks to no network.",
@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",
+    "lucide-react": "^1.90.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

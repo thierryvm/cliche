@@ -1,0 +1,128 @@
+# Application permissions for Cliché Studio (multi-capture tray, window &
+# full-screen capture, CF_HDROP batch clipboard, contact sheet, annotation
+# editor persistence, and floating pin windows). All granted strictly to `main`.
+
+[[permission]]
+identifier = "allow-capture-region-delayed"
+description = "Starts a region capture from the main window after a countdown delay."
+commands.allow = ["capture_region_delayed"]
+
+[[permission]]
+identifier = "allow-capture-fullscreen"
+description = "Captures the full primary monitor into the clipboard and session tray."
+commands.allow = ["capture_fullscreen"]
+
+[[permission]]
+identifier = "allow-list-capture-windows"
+description = "Lists visible open desktop windows for direct window capture."
+commands.allow = ["list_capture_windows"]
+
+[[permission]]
+identifier = "allow-capture-window"
+description = "Captures a selected desktop window into the clipboard and session tray."
+commands.allow = ["capture_window"]
+
+[[permission]]
+identifier = "allow-list-tray"
+description = "Lists captures stored in the local session tray."
+commands.allow = ["list_tray"]
+
+[[permission]]
+identifier = "allow-read-tray-png"
+description = "Reads raw PNG bytes of a tray capture over binary IPC for the local annotation editor."
+commands.allow = ["read_tray_png"]
+
+[[permission]]
+identifier = "allow-copy-tray-item"
+description = "Copies one tray capture as an image to the system clipboard."
+commands.allow = ["copy_tray_item"]
+
+[[permission]]
+identifier = "allow-copy-tray-batch"
+description = "Copies multiple tray captures as CF_HDROP file paths to the Windows clipboard."
+commands.allow = ["copy_tray_batch"]
+
+[[permission]]
+identifier = "allow-stitch-tray-items"
+description = "Stitches selected tray captures into a numbered contact sheet PNG."
+commands.allow = ["stitch_tray_items"]
+
+[[permission]]
+identifier = "allow-save-edited-item"
+description = "Persists flattened annotated PNG bytes from the editor to the local tray."
+commands.allow = ["save_edited_item"]
+
+[[permission]]
+identifier = "allow-delete-tray-item"
+description = "Deletes one capture and its PNG file from the local tray."
+commands.allow = ["delete_tray_item"]
+
+[[permission]]
+identifier = "allow-clear-tray"
+description = "Deletes all captures and PNG files from the local tray."
+commands.allow = ["clear_tray"]
+
+[[permission]]
+identifier = "allow-export-tray-item"
+description = "Exports a tray capture PNG to the user's local Pictures/Cliche folder."
+commands.allow = ["export_tray_item"]
+
+[[permission]]
+identifier = "allow-open-tray-folder"
+description = "Opens the local tray folder in Windows Explorer."
+commands.allow = ["open_tray_folder"]
+
+[[permission]]
+identifier = "allow-pin-tray-item"
+description = "Opens an always-on-top floating pin window for a tray capture."
+commands.allow = ["pin_tray_item"]
+
+[[permission]]
+identifier = "allow-list-capture-monitors"
+description = "Lists all connected displays for multi-monitor capture selection."
+commands.allow = ["list_capture_monitors"]
+
+[[permission]]
+identifier = "allow-get-studio-prefs"
+description = "Reads Studio preferences (theme, custom save folder, extra shortcuts, selected monitor)."
+commands.allow = ["get_studio_prefs"]
+
+[[permission]]
+identifier = "allow-set-studio-theme"
+description = "Persists the preferred UI theme (system, dark, or light)."
+commands.allow = ["set_studio_theme"]
+
+[[permission]]
+identifier = "allow-set-open-editor-after-capture"
+description = "Toggles whether new captures open immediately in the annotation editor."
+commands.allow = ["set_open_editor_after_capture"]
+
+[[permission]]
+identifier = "allow-set-selected-monitor"
+description = "Persists the target monitor for multi-monitor captures."
+commands.allow = ["set_selected_monitor"]
+
+[[permission]]
+identifier = "allow-set-save-dir"
+description = "Sets or resets the custom local save directory for all captures."
+commands.allow = ["set_save_dir"]
+
+[[permission]]
+identifier = "allow-pick-save-folder"
+description = "Opens the native Windows folder picker dialog to choose the save directory."
+commands.allow = ["pick_save_folder"]
+
+[[permission]]
+identifier = "allow-set-extra-shortcut"
+description = "Rebinds one of the extra Studio global shortcuts (full screen or batch copy)."
+commands.allow = ["set_extra_shortcut"]
+
+[[permission]]
+identifier = "allow-check-for-update"
+description = "Checks GitHub Releases on explicit user click to see if a newer version of Cliché Studio exists."
+commands.allow = ["check_for_update"]
+
+[[permission]]
+identifier = "allow-download-and-install-update"
+description = "Downloads a verified GitHub Release installer over HTTPS, checks SHA-256, and launches the upgrade."
+commands.allow = ["download_and_install_update"]

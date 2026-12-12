@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pin",
+  "description": "Minimal permissions for floating always-on-top pin windows (`pin-*`): drag and close only. Zero application commands.",
+  "local": true,
+  "windows": ["pin-*"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-close"
+  ]
+}

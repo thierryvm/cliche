@@ -1,151 +1,82 @@
 /*
- * The settings screen: the capture combination, and the one control that changes
- * it.
- *
- * # NOT ONE DECISION IS MADE IN THIS FILE
- *
- * Two modules already hold the two decisions, and both are functions of their
- * arguments with tests of their own:
- *
- *   - `record` (src/shortcut-recorder.ts) turns ONE key press into a
- *     combination, or into the reason it cannot be one. What a modifier press
- *     means, what Escape means, which keys may end a combination: all there.
- *   - `outcomeOf` (same file) turns the backend's answer into what the field
- *     must now show and say — including the row this whole lot exists for, a
- *     refused combination with the previous one registered again.
- *
- * The startup read is the same shape: `hintFor` (src/shortcut-hint.ts) already
- * decides, from the registry and from what Windows answered, whether a
- * combination may honestly be drawn. This screen asks the same two commands the
- * launcher asks, and reads the same answer.
- *
- * Since 7 September 2026 it also asks them the same WAY: `readRegistry`
- * (src/shortcut-probe.ts) is what asks again while the backend answers that it
- * has not decided yet, and what gives up rather than loading for ever. This
- * screen meets that answer far less often than the launcher - the window opens
- * on the launcher, so `setup` has long finished by the time anybody presses this
- * tab - but a second policy for one backend is how two screens come to disagree.
- *
- * # THE MARKUP IS THE MAQUETTE'S, class for class
- *
- * `src/design/Showcase.tsx`, section `s-recorder`: a `.c-field` holding a
- * `.c-field__label`, a `button.c-btn.c-btn--secondary.c-recorder`, and a
- * `.c-field__message` under it. Same two deliberate differences the other
- * screens carry, plus one addition:
- *
- *   1. The screen name is an `<h1>`, not the showcase's `<h2>`: it is the first
- *      heading of a window, and a document whose outline starts at level 2 is a
- *      document a screen reader cannot walk. `.c-screen__name` is unchanged.
- *   2. `aria-describedby` is drawn for EVERY message, where the showcase draws
- *      it only for the error specimens. The specimens are separate drawings with
- *      ids of their own; here there is one message box, and « Échap annule. » is
- *      exactly the sentence a user who cannot see the field needs.
- *   3. `aria-labelledby` names the label AND the button itself, so the control
- *      announces « Raccourci de capture, Ctrl + Maj + 2, Modifier » instead of
- *      « Modifier » alone. The label is a `<span>` in the maquette and stays
- *      one — a `<label>` would be pointing at a button, which is not a form
- *      control.
- *
- * `aria-invalid` follows the maquette exactly, and the interesting case is the
- * one where it is ABSENT: « pris, mais pas écrit » describes a combination that
- * works and a file that could not be written. The value is not invalid; the
- * message says what happened, and the control does not claim otherwise.
- *
- * # THREE THINGS THIS SCREEN DOES NOT DO, said here because a screen that looks
- * # finished is where an unfinished thing hides
- *
- *   - A `set_capture_shortcut` that REJECTS is written to the console and to
- *     nothing else, and the field goes back to what it was showing. Rust rejects
- *     only for a combination `record` has already ruled out, or for a refused
- *     ACL; the maquette has no wording for either, and this file may not invent
- *     any — every sentence on this screen comes from `src/strings.ts`, and every
- *     value there is the showcase's. Same rule, and same gap, as the launcher's
- *     `capture_region`.
- *   - The combination that is CURRENTLY registered still reaches the operating
- *     system while the recorder is listening. `preventDefault` stops the webview
- *     from acting on a press; it cannot stop a global hotkey Windows itself owns.
- *     Pressing the active combination while recording therefore starts a capture.
- *     Freeing it for the duration would take a backend command that does not
- *     exist. NOT OBSERVED IN A RUNNING WINDOW - it follows from what a global
- *     shortcut is, and it is written as the expectation it is.
- *   - While the recorder listens, every key press belongs to it, Tab included.
- *     Escape gives the keyboard back, which is what the message says.
+ * Cliché Studio v0.3 — Settings screen:
+ * - Three editable global shortcuts (region, full monitor, batch CF_HDROP copy)
+ *   with live recording, PrintScreen & F1–F12 support, and 1-click reset
+ * - Custom local save directory with native Windows 11 folder picker
+ * - Appearance theme switcher (System / Dark / Light)
+ * - Auto-open editor toggle after capture
  */
 
+import { getVersion } from '@tauri-apps/api/app';
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Download,
+  FolderOpen,
+  Keyboard,
+  Monitor,
+  Moon,
+  Palette,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sun,
+} from 'lucide-react';
 
 import Keys from './Keys';
-import { Glyph, ICON } from './design/Glyph';
 import { hintFor } from './shortcut-hint';
 import type { ShortcutHint } from './shortcut-hint';
 import { readRegistry, waiting } from './shortcut-probe';
-import { drawn, outcomeOf, record } from './shortcut-recorder';
+import { drawn, outcomeOf, record, recordFlexible } from './shortcut-recorder';
 import type { RecorderNote, RefusalKey } from './shortcut-recorder';
 import { describeShortcutStatus, describeShortcuts, setCaptureShortcut } from './shortcuts';
 import { UI_STRINGS } from './strings';
+import {
+  checkForUpdate,
+  downloadAndInstallUpdate,
+  formatBytes,
+  getStudioPrefs,
+  onUpdateProgress,
+  openTrayFolder,
+  pickSaveFolder,
+  setExtraShortcut,
+  setOpenEditorAfterCapture,
+  setSaveDir,
+} from './studio/api';
+import type {
+  ExtraShortcutState,
+  StudioPrefsSnapshot,
+  ThemeMode,
+  UpdateCheckResult,
+  UpdateProgressEvent,
+} from './studio/api';
 
 import './design/components.css';
+import './studio/studio.css';
 
-/** The gap between the screen's blocks, as the maquette spends it. */
-const BLOCK_GAP = { marginBlockStart: 'var(--space-5)' } as const;
+interface SettingsProps {
+  readonly theme: ThemeMode;
+  readonly onThemeChange: (next: ThemeMode) => void;
+}
 
-/* The three ids the field is wired with. The button names ITSELF as well as its
-   label, which is the documented way to keep the combination in the accessible
-   name instead of replacing it with the label. */
-const LABEL_ID = 'capture-shortcut-label';
-const BUTTON_ID = 'capture-shortcut';
-const MESSAGE_ID = 'capture-shortcut-message';
-const RECORDER_LABELLING = `${LABEL_ID} ${BUTTON_ID}`;
-
-/**
- * What the field says, at rest.
- *
- * `RecorderNote` is the answer to a change. `none` is the one state no change
- * can produce: this application never got a combination registered at all, so
- * there is nothing to name as the one that was refused.
- */
 type Note = RecorderNote | { readonly state: 'none' };
-
-/** The combination that answers today, or `undefined` when none does. */
 type Active = readonly string[] | undefined;
 
-/**
- * Where the recorder stands.
- *
- * Flat and discriminated on `phase`, so that a field cannot be both listening
- * and waiting for an answer, and so that a note cannot be carried by a state
- * that has nothing to report yet.
- */
 type Field =
-  /** The startup read is in flight. The field reserves its box. */
   | { readonly phase: 'reading' }
-  /** Nothing could be read, so nothing is claimed and nothing can be set. */
   | { readonly phase: 'unreadable' }
-  /** At rest: what answers today, and what last happened. */
   | { readonly phase: 'idle'; readonly active: Active; readonly note: Note }
-  /** Armed: the next press is read as a combination. */
   | {
       readonly phase: 'listening';
       readonly active: Active;
-      /** The last press this application refused on its own, if there was one. */
       readonly refusal: RefusalKey | undefined;
     }
-  /** A combination has been offered to the system; its answer is in flight. */
   | { readonly phase: 'offering'; readonly active: Active };
 
-/**
- * The field the startup read leaves behind.
- *
- * `refused` becomes the `stranded` note on purpose: Windows turned the
- * combination down, nothing is registered, and both halves of that sentence are
- * already catalogued. `unavailable` becomes `none` because there is no
- * combination anyone may be told was refused.
- *
- * THIS IS THE ONE DERIVATION THIS FILE MAKES, and it is the one that ought to
- * live in `shortcut-recorder.ts` next to a test. It is here because this run was
- * to add no test, and an untested function in that file would quietly break the
- * rule its header states.
- */
 function fieldFrom(hint: ShortcutHint): Field {
   switch (hint.state) {
     case 'ready':
@@ -155,93 +86,92 @@ function fieldFrom(hint: ShortcutHint): Field {
     case 'unavailable':
       return { phase: 'idle', active: undefined, note: { state: 'none' } };
     case 'unreadable':
-      // The REASON the hint now carries is not drawn here. The maquette's field
-      // message is the sentence alone (`src/design/Showcase.tsx`, section
-      // s-recorder, specimen « indisponible »), and the quotation belongs to
-      // the launcher's note, which is the one that was published with it. The
-      // console below has it either way.
       return { phase: 'unreadable' };
-    // `loading` cannot arrive here: `readRegistry` hands over a read that has
-    // SETTLED - a decided status, or a failure - and `hintFor` returns
-    // `loading` only for one still in flight. It is named rather than left to a
-    // `default`, so the day a sixth state is added this switch stops compiling.
-    // It reserves the box rather than claiming the registry could not be read:
-    // an unreachable branch that lies is still a lie in the type.
     case 'loading':
       return { phase: 'reading' };
   }
 }
 
-export default function Settings() {
+const DEFAULT_EXTRA: Record<string, string> = {
+  'capture-fullscreen': 'Ctrl+Shift+Digit3',
+  'copy-batch': 'Ctrl+Shift+Digit4',
+};
+
+export default function Settings({ theme, onThemeChange }: SettingsProps) {
+  const [appVersion, setAppVersion] = useState('0.3.0');
   const [field, setField] = useState<Field>({ phase: 'reading' });
+  const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
+  const [saveDirDraft, setSaveDirDraft] = useState('');
+  const [savingDir, setSavingDir] = useState(false);
+  const [listeningExtraId, setListeningExtraId] = useState<string | null>(null);
+  const [extraRefusal, setExtraRefusal] = useState<string | null>(null);
+  const [updateState, setUpdateState] = useState<
+    | { readonly kind: 'idle' }
+    | { readonly kind: 'checking' }
+    | { readonly kind: 'checked'; readonly info: UpdateCheckResult; readonly checkedAt: string }
+    | { readonly kind: 'downloading'; readonly info: UpdateCheckResult; readonly progress: UpdateProgressEvent | null }
+    | { readonly kind: 'error'; readonly message: string }
+  >({ kind: 'idle' });
+  const [feedback, setFeedback] = useState<{
+    readonly tone: 'success' | 'danger';
+    readonly text: string;
+  } | null>(null);
+
+  const notify = (tone: 'success' | 'danger', text: string) => {
+    setFeedback({ tone, text });
+  };
 
   useEffect(() => {
-    // StrictMode runs effects twice in development, so the whole read happens
-    // twice there. That is the dev double-render, not a bug.
-    // One thing, not two: see `waiting`'s header for the ordering that made a
-    // separate flag and timer insufficient.
+    if (!feedback) return;
+    const id = window.setTimeout(() => setFeedback(null), 3200);
+    return () => window.clearTimeout(id);
+  }, [feedback]);
+
+  useEffect(() => {
+    getVersion().then(
+      (ver) => setAppVersion(ver),
+      () => {
+        /* Fallback in plain browser preview */
+      },
+    );
+
+    getStudioPrefs().then(
+      (loaded) => {
+        setPrefs(loaded);
+        setSaveDirDraft(loaded.effectiveSaveDir);
+      },
+      (error: unknown) => {
+        console.error('[cliche] settings: could not load studio prefs', error);
+      },
+    );
+
     const wait = waiting({
       set: (run, inMs) => window.setTimeout(run, inMs),
       clear: (handle) => window.clearTimeout(handle),
     });
 
-    // The same read as the launcher's, and the SAME `src/shortcut-probe.ts`:
-    // both commands on every ask, and a bounded set of asks while the backend
-    // answers that it has not decided. This screen reaches `starting` far less
-    // often - the window opens on the launcher, so `setup` has long finished by
-    // the time anybody presses this tab - but a second policy for the same
-    // question is how two screens come to disagree about one backend.
     readRegistry(
       () => Promise.all([describeShortcuts(), describeShortcutStatus()]),
       wait.later,
     ).then((settled) => {
       if (wait.abandoned()) return;
-
-      if (settled.status === 'unreadable') {
-        console.error(
-          '[cliche] settings: the shortcut registry could not be read',
-          settled.reason,
-        );
-      } else if (
-        settled.registration.status !== 'accepted' &&
-        // `starting` cannot reach here; the type still carries it. Same
-        // narrowing, same reason, as the launcher's.
-        settled.registration.status !== 'starting'
-      ) {
-        // The operating system's own words, or this application's: English,
-        // technical, and useful to exactly one reader. The screen says what
-        // the user can act on; this puts the rest where it belongs.
-        console.warn(
-          `[cliche] settings: the capture shortcut is ${settled.registration.status}`,
-          settled.registration.reason,
-        );
-      }
-
       setField(fieldFrom(hintFor(settled)));
     });
 
     return () => wait.stop();
   }, []);
 
-  const listening = field.phase === 'listening';
+  // Recorder listener for the primary region-capture shortcut
+  const listeningPrimary = field.phase === 'listening';
 
   useEffect(() => {
-    if (!listening) return undefined;
+    if (!listeningPrimary) return undefined;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      // Every press belongs to the recorder while it is armed, Tab and Space
-      // included: a Space that reached the button would re-fire the click that
-      // armed it, and a Tab would take the keyboard away mid-recording.
       event.preventDefault();
-
       const press = record(event);
 
-      if (press.kind === 'holding') {
-        // Modifiers on the way to a combination. Not a refusal, and not a
-        // reason to clear one either: the message stands until a real press
-        // replaces it.
-        return;
-      }
+      if (press.kind === 'holding') return;
 
       if (press.kind === 'cancelled') {
         setField((current) =>
@@ -266,20 +196,17 @@ export default function Settings() {
       setCaptureShortcut(press.accelerator).then(
         (change) => {
           const outcome = outcomeOf(change);
-          // Guarded on the phase rather than on a flag: the user may have armed
-          // the recorder again while this was in flight, and an answer about the
-          // press before theirs must not overwrite what they are doing now.
           setField((current) =>
             current.phase === 'offering'
               ? { phase: 'idle', active: outcome.active, note: outcome.note }
               : current,
           );
+          if (outcome.note.state === 'settled') {
+            notify('success', 'Raccourci de zone mis à jour');
+          }
         },
         (error: unknown) => {
-          // The header says why nothing is drawn for this: there is no wording
-          // for it, and this file may not invent one. The field goes back to the
-          // combination that was answering before the press.
-          console.error('[cliche] settings: the combination could not be offered', error);
+          notify('danger', error instanceof Error ? error.message : String(error));
           setField((current) =>
             current.phase === 'offering'
               ? { phase: 'idle', active: current.active, note: { state: 'settled' } }
@@ -290,146 +217,658 @@ export default function Settings() {
     };
 
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [listeningPrimary]);
+
+  // Recorder listener for the extra Studio global shortcuts (fullscreen & batch copy)
+  useEffect(() => {
+    if (!listeningExtraId) return undefined;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      const press = recordFlexible(event);
+      if (press.kind === 'holding') return;
+
+      if (press.kind === 'cancelled') {
+        setListeningExtraId(null);
+        setExtraRefusal(null);
+        return;
+      }
+
+      if (press.kind === 'refused') {
+        setExtraRefusal(UI_STRINGS[press.why]);
+        return;
+      }
+
+      const targetId = listeningExtraId;
+      setListeningExtraId(null);
+      setExtraRefusal(null);
+
+      setExtraShortcut(targetId, press.accelerator).then(
+        (updated) => {
+          setPrefs(updated);
+          const item = updated.extraShortcuts.find((s) => s.id === targetId);
+          if (item?.error) {
+            notify('danger', item.error);
+          } else {
+            notify('success', 'Raccourci global mis à jour');
+          }
+        },
+        (error: unknown) => {
+          notify('danger', error instanceof Error ? error.message : String(error));
+        },
+      );
     };
-  }, [listening]);
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [listeningExtraId]);
+
+  const handleResetPrimary = () => {
+    setCaptureShortcut('Ctrl+Shift+Digit2').then(
+      (change) => {
+        const outcome = outcomeOf(change);
+        setField({ phase: 'idle', active: outcome.active, note: outcome.note });
+        notify('success', 'Raccourci de zone réinitialisé (Ctrl + Maj + 2)');
+      },
+      (error: unknown) => {
+        notify('danger', error instanceof Error ? error.message : String(error));
+      },
+    );
+  };
+
+  const handleResetExtra = (shortcut: ExtraShortcutState) => {
+    const fallback = DEFAULT_EXTRA[shortcut.id];
+    if (!fallback) return;
+    setExtraShortcut(shortcut.id, fallback).then(
+      (updated) => {
+        setPrefs(updated);
+        notify('success', 'Raccourci réinitialisé par défaut');
+      },
+      (error: unknown) => {
+        notify('danger', error instanceof Error ? error.message : String(error));
+      },
+    );
+  };
+
+  const handlePickFolder = async () => {
+    try {
+      const updated = await pickSaveFolder();
+      if (updated) {
+        setPrefs(updated);
+        setSaveDirDraft(updated.effectiveSaveDir);
+        notify('success', 'Dossier de sauvegarde mis à jour');
+      }
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleApplyFolderDraft = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const cleaned = saveDirDraft.trim();
+    setSavingDir(true);
+    try {
+      const updated = await setSaveDir(cleaned.length > 0 ? cleaned : null);
+      setPrefs(updated);
+      setSaveDirDraft(updated.effectiveSaveDir);
+      notify(
+        'success',
+        updated.customSaveDir
+          ? 'Dossier de sauvegarde mis à jour'
+          : 'Dossier par défaut rétabli',
+      );
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setSavingDir(false);
+    }
+  };
+
+  const handleResetFolder = async () => {
+    try {
+      const updated = await setSaveDir(null);
+      setPrefs(updated);
+      setSaveDirDraft(updated.effectiveSaveDir);
+      notify('success', 'Dossier par défaut rétabli');
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleToggleAutoEditor = async () => {
+    if (!prefs) return;
+    try {
+      const updated = await setOpenEditorAfterCapture(!prefs.openEditorAfterCapture);
+      setPrefs(updated);
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let abandoned = false;
+    onUpdateProgress((progress) => {
+      setUpdateState((current) =>
+        current.kind === 'downloading' ? { ...current, progress } : current,
+      );
+    }).then(
+      (unlisten) => {
+        if (abandoned) unlisten();
+        else stop = unlisten;
+      },
+      () => {
+        /* Browser preview fallback */
+      },
+    );
+    return () => {
+      abandoned = true;
+      stop?.();
+    };
+  }, []);
+
+  const handleCheckUpdate = async () => {
+    setUpdateState({ kind: 'checking' });
+    try {
+      const info = await checkForUpdate();
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const checkedAt = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      setUpdateState({ kind: 'checked', info, checkedAt });
+    } catch (error: unknown) {
+      setUpdateState({
+        kind: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  const handleInstallUpdate = async (info: UpdateCheckResult) => {
+    if (!info.downloadUrl || !info.installerName) {
+      setUpdateState({
+        kind: 'error',
+        message: 'Aucun installeur Windows (.exe) trouvé dans cette release.',
+      });
+      return;
+    }
+    setUpdateState({ kind: 'downloading', info, progress: null });
+    try {
+      await downloadAndInstallUpdate(info.downloadUrl, info.installerName, info.expectedSha256);
+    } catch (error: unknown) {
+      setUpdateState({
+        kind: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
 
   const active =
     field.phase === 'reading' || field.phase === 'unreadable' ? undefined : field.active;
   const note = field.phase === 'idle' ? field.note : undefined;
   const refusal = field.phase === 'listening' ? field.refusal : undefined;
 
-  /* A message is drawn in every state but one: at rest with nothing to report. */
-  const described =
-    listening || field.phase === 'unreadable' || (note !== undefined && note.state !== 'settled');
-
-  /* `unsaved` and `none` are deliberately NOT invalid: the first describes a
-     combination that works, the second describes no combination at all. Only a
-     press this application refused, or one the system did, is a value the
-     control is holding wrongly. */
-  const invalid =
-    refusal !== undefined ||
-    (note !== undefined && (note.state === 'kept' || note.state === 'stranded'));
-
   return (
-    /* `.c-screen` is the measure, added 7 September 2026, for the reason the
-       help screen carries the same wrapper: ONE field floating in the middle of
-       a 900 px window reads as a screen nobody finished. --c-screen-max in
-       components.css holds the arithmetic, including why it changes nothing at
-       the window's 480 px minimum. */
-    <div className="c-screen">
-      <h1 className="c-screen__name">{UI_STRINGS.settingsTitle}</h1>
-      {/* The perimeter, in one line: what is here today and what is coming to
-          THIS screen. Published in the showcase under the same name, section
-          s-recorder. */}
-      <p className="c-screen__lede">{UI_STRINGS.settingsLede}</p>
+    <div className="s-page">
+      <header className="s-page__hero">
+        <div className="s-page__hero-left">
+          <SlidersHorizontal size={26} strokeWidth={1.8} aria-hidden="true" />
+          <div>
+            <h1 className="c-screen__name">{UI_STRINGS.settingsTitle}</h1>
+            <p className="s-page__lede">
+              Personnalisez tous vos raccourcis clavier globaux, votre dossier de sauvegarde local
+              et le thème visuel de Cliché Studio.
+            </p>
+          </div>
+        </div>
+      </header>
 
-      <div className="c-field" style={BLOCK_GAP}>
-        <span className="c-field__label" id={LABEL_ID}>
-          {UI_STRINGS.shortcutFieldLabel}
-        </span>
+      {/* SECTION 1: ALL GLOBAL SHORTCUTS */}
+      <section className="s-panel" aria-label="Raccourcis clavier globaux">
+        <div className="s-panel__header">
+          <div className="s-panel__title-row">
+            <Keyboard size={18} strokeWidth={2} aria-hidden="true" />
+            <h2 className="s-heading">Raccourcis clavier globaux</h2>
+          </div>
+          <span className="s-badge">PrintScreen et touches F1–F12 acceptés</span>
+        </div>
+        <p className="s-panel__sub">
+          Cliquez sur un raccourci puis appuyez sur la combinaison voulue (Échap annule). Les
+          modifications prennent effet immédiatement, même en arrière-plan.
+        </p>
 
-        <button
-          type="button"
-          id={BUTTON_ID}
-          className="c-btn c-btn--secondary c-recorder"
-          aria-labelledby={RECORDER_LABELLING}
-          aria-describedby={described ? MESSAGE_ID : undefined}
-          aria-pressed={listening}
-          aria-invalid={invalid}
-          aria-busy={field.phase === 'reading' || field.phase === 'offering'}
-          disabled={field.phase === 'unreadable'}
-          onClick={() => {
-            setField((current) => {
-              if (current.phase === 'listening') {
-                return { phase: 'idle', active: current.active, note: { state: 'settled' } };
-              }
-              if (current.phase === 'idle') {
-                return { phase: 'listening', active: current.active, refusal: undefined };
-              }
-              // `reading` and `offering` are round trips in flight, `unreadable`
-              // is disabled: none of the three has anything to arm.
-              return current;
-            });
-          }}
-        >
-          {listening ? (
-            <span>{UI_STRINGS.shortcutListening}</span>
-          ) : field.phase === 'reading' ? (
-            /* The reserved keycap, as on the launcher: the box is held while the
-               round trip is in flight, and it is held EMPTY. The combination
-               belongs to the Rust registry and is not known yet, and drawing one
-               here would be inventing it. `&nbsp;` and not a plain space -
-               `.c-kbd.c-skeleton` paints its text out but still measures it, and
-               ordinary whitespace would collapse and leave a chip with no line
-               box. Written as the entity so the character is VISIBLE in this
-               file; JSX decodes it the way it decodes the showcase's `&apos;`. */
-            <>
-              <span className="c-kbd c-skeleton" aria-hidden="true">
-                &nbsp;
-              </span>
-              <span>{UI_STRINGS.shortcutChange}</span>
-            </>
-          ) : active === undefined ? (
-            <span>{UI_STRINGS.shortcutUnavailable}</span>
-          ) : (
-            <>
-              <Keys keys={active} />
-              <span>{UI_STRINGS.shortcutChange}</span>
-            </>
-          )}
-        </button>
-
-        {listening && refusal === undefined && (
-          <span className="c-field__message" id={MESSAGE_ID}>
-            {UI_STRINGS.shortcutEscapeCancels}
-          </span>
-        )}
+        {/* Primary shortcut: Region */}
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">{UI_STRINGS.captureRegion}</span>
+            <span className="s-setting-row__desc">
+              Ouvre le voile gelé pour découper une zone précise et l&apos;ajouter au bac.
+            </span>
+          </div>
+          <div className="s-setting-row__actions">
+            <button
+              type="button"
+              className="s-btn-compact"
+              aria-pressed={listeningPrimary}
+              disabled={field.phase === 'unreadable'}
+              onClick={() => {
+                setListeningExtraId(null);
+                setField((current) => {
+                  if (current.phase === 'listening') {
+                    return { phase: 'idle', active: current.active, note: { state: 'settled' } };
+                  }
+                  if (current.phase === 'idle') {
+                    return { phase: 'listening', active: current.active, refusal: undefined };
+                  }
+                  return current;
+                });
+              }}
+            >
+              {listeningPrimary ? (
+                <span>{UI_STRINGS.shortcutListening}</span>
+              ) : active ? (
+                <>
+                  <Keys keys={active} />
+                  <span>{UI_STRINGS.shortcutChange}</span>
+                </>
+              ) : (
+                <span>{UI_STRINGS.shortcutUnavailable}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              className="s-btn-compact s-btn-compact--icon"
+              title="Réinitialiser (Ctrl + Maj + 2)"
+              aria-label="Réinitialiser le raccourci de zone"
+              onClick={handleResetPrimary}
+            >
+              <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
 
         {refusal !== undefined && (
-          <span className="c-field__message c-field__message--error" id={MESSAGE_ID}>
-            <Glyph d={ICON.alert} />
-            {UI_STRINGS[refusal]}
-          </span>
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{UI_STRINGS[refusal]}</span>
+          </div>
         )}
 
-        {/* The maquette draws this one WITHOUT the error colour and without a
-            glyph: nothing was refused, the screen simply has nothing to read. */}
-        {field.phase === 'unreadable' && (
-          <span className="c-field__message" id={MESSAGE_ID}>
-            {UI_STRINGS.shortcutRegistryUnreadable}
-          </span>
-        )}
-
-        {note !== undefined && note.state === 'unsaved' && (
-          <span className="c-field__message c-field__message--error" id={MESSAGE_ID}>
-            <Glyph d={ICON.alert} />
-            {UI_STRINGS.shortcutNotSaved}
-          </span>
-        )}
-
-        {/* `kept` and `stranded` share their first half - the combination that
-            was refused, named - and differ only on what is left. Drawn as one
-            branch because the difference is exactly `active`: the combination
-            that answers now, or none. */}
         {note !== undefined && (note.state === 'kept' || note.state === 'stranded') && (
-          <span className="c-field__message c-field__message--error" id={MESSAGE_ID}>
-            <Glyph d={ICON.alert} />
-            {drawn(note.refused)} {UI_STRINGS.shortcutAlreadyTaken}{' '}
-            {active === undefined
-              ? UI_STRINGS.shortcutNoneActive
-              : `${drawn(active)} ${UI_STRINGS.shortcutPreviousStillActive}`}
-          </span>
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>
+              {drawn(note.refused)} {UI_STRINGS.shortcutAlreadyTaken}{' '}
+              {active === undefined
+                ? UI_STRINGS.shortcutNoneActive
+                : `${drawn(active)} ${UI_STRINGS.shortcutPreviousStillActive}`}
+            </span>
+          </div>
         )}
 
-        {note !== undefined && note.state === 'none' && (
-          <span className="c-field__message c-field__message--error" id={MESSAGE_ID}>
-            <Glyph d={ICON.alert} />
-            {UI_STRINGS.shortcutNoneActive}
-          </span>
+        {/* Extra global shortcuts: Fullscreen & Batch CF_HDROP Copy */}
+        {prefs?.extraShortcuts.map((shortcut) => {
+          const isListening = listeningExtraId === shortcut.id;
+          return (
+            <div key={shortcut.id} className="s-setting-row">
+              <div className="s-setting-row__info">
+                <span className="s-setting-row__label">{shortcut.label}</span>
+                <span className="s-setting-row__desc">
+                  {shortcut.error ? (
+                    <span style={{ color: 'var(--danger)' }}>{shortcut.error}</span>
+                  ) : shortcut.id === 'capture-fullscreen' ? (
+                    'Photographie instantanément le moniteur choisi et l’empile dans le bac.'
+                  ) : (
+                    'Place toutes les vues du bac dans le presse-papiers Windows (CF_HDROP).'
+                  )}
+                </span>
+              </div>
+              <div className="s-setting-row__actions">
+                <button
+                  type="button"
+                  className="s-btn-compact"
+                  aria-pressed={isListening}
+                  onClick={() => {
+                    setField((cur) =>
+                      cur.phase === 'listening'
+                        ? { phase: 'idle', active: cur.active, note: { state: 'settled' } }
+                        : cur,
+                    );
+                    setExtraRefusal(null);
+                    setListeningExtraId(isListening ? null : shortcut.id);
+                  }}
+                >
+                  {isListening ? (
+                    <span>{UI_STRINGS.shortcutListening}</span>
+                  ) : (
+                    <>
+                      <Keys keys={shortcut.keys} />
+                      <span>{UI_STRINGS.shortcutChange}</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="s-btn-compact s-btn-compact--icon"
+                  title="Réinitialiser par défaut"
+                  aria-label="Réinitialiser ce raccourci"
+                  onClick={() => handleResetExtra(shortcut)}
+                >
+                  <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+
+        {extraRefusal && (
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{extraRefusal}</span>
+          </div>
         )}
-      </div>
+      </section>
+
+      {/* SECTION 2: CUSTOM SAVE DIRECTORY */}
+      <section className="s-panel" aria-label="Dossier d'enregistrement">
+        <div className="s-panel__header">
+          <div className="s-panel__title-row">
+            <FolderOpen size={18} strokeWidth={2} aria-hidden="true" />
+            <h2 className="s-heading">Dossier d&apos;enregistrement</h2>
+          </div>
+          {prefs?.customSaveDir && <span className="s-badge s-badge--accent">Personnalisé</span>}
+        </div>
+        <p className="s-panel__sub">
+          Toutes vos nouvelles images (zone, fenêtre, moniteur complet ou planche) sont stockées
+          localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec
+          Appliquer (ou Entrée), ou parcourez vos dossiers.
+        </p>
+
+        <form
+          className="s-path-form"
+          onSubmit={(event) => {
+            void handleApplyFolderDraft(event);
+          }}
+        >
+          <input
+            type="text"
+            className="s-path-input"
+            value={saveDirDraft}
+            onChange={(event) => setSaveDirDraft(event.target.value)}
+            placeholder="Ex. C:\Users\...\Images\Cliche"
+            aria-label="Chemin du dossier d'enregistrement"
+            spellCheck={false}
+          />
+          <button
+            type="submit"
+            className="s-btn-compact s-btn-compact--primary"
+            disabled={
+              savingDir ||
+              !prefs ||
+              saveDirDraft.trim() === prefs.effectiveSaveDir.trim()
+            }
+          >
+            <Check size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Appliquer</span>
+          </button>
+        </form>
+
+        <div className="s-setting-row__actions">
+          <button
+            type="button"
+            className="s-btn-compact"
+            onClick={() => {
+              void handlePickFolder();
+            }}
+          >
+            <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Choisir un dossier…</span>
+          </button>
+
+          <button
+            type="button"
+            className="s-btn-compact"
+            onClick={() => {
+              void openTrayFolder().catch((err: unknown) => {
+                notify('danger', err instanceof Error ? err.message : String(err));
+              });
+            }}
+          >
+            <span>Ouvrir dans l&apos;Explorateur</span>
+          </button>
+
+          {prefs?.customSaveDir && (
+            <button
+              type="button"
+              className="s-btn-compact"
+              onClick={() => {
+                void handleResetFolder();
+              }}
+            >
+              <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Dossier par défaut</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* SECTION 3: APPEARANCE & WORKFLOW */}
+      <section className="s-panel" aria-label="Apparence et flux de travail">
+        <div className="s-panel__header">
+          <div className="s-panel__title-row">
+            <Palette size={18} strokeWidth={2} aria-hidden="true" />
+            <h2 className="s-heading">Apparence et flux de travail</h2>
+          </div>
+        </div>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">Thème de l&apos;interface</span>
+            <span className="s-setting-row__desc">
+              Basculez entre le mode sombre Obsidian Studio, le mode clair ou le réglage Windows.
+            </span>
+          </div>
+          <div className="s-segmented" role="group" aria-label="Choix du thème">
+            <button
+              type="button"
+              className="s-segmented__btn"
+              aria-pressed={theme === 'system'}
+              onClick={() => onThemeChange('system')}
+            >
+              <Monitor size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Système</span>
+            </button>
+            <button
+              type="button"
+              className="s-segmented__btn"
+              aria-pressed={theme === 'dark'}
+              onClick={() => onThemeChange('dark')}
+            >
+              <Moon size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Sombre</span>
+            </button>
+            <button
+              type="button"
+              className="s-segmented__btn"
+              aria-pressed={theme === 'light'}
+              onClick={() => onThemeChange('light')}
+            >
+              <Sun size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Clair</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">
+              Ouvrir l&apos;éditeur automatiquement après une prise
+            </span>
+            <span className="s-setting-row__desc">
+              Pratique si vous annotez ou floutez systématiquement chaque image prise depuis
+              l&apos;application.
+            </span>
+          </div>
+          <button
+            type="button"
+            className={
+              prefs?.openEditorAfterCapture
+                ? 's-btn-compact s-btn-compact--primary'
+                : 's-btn-compact'
+            }
+            aria-pressed={prefs?.openEditorAfterCapture ?? false}
+            onClick={() => {
+              void handleToggleAutoEditor();
+            }}
+          >
+            {prefs?.openEditorAfterCapture ? 'Activé' : 'Désactivé'}
+          </button>
+        </div>
+      </section>
+
+      {/* SECTION 4: OPT-IN IN-APP UPDATES */}
+      <section className="s-panel" aria-label="Mises à jour de Cliché Studio">
+        <div className="s-panel__header">
+          <div className="s-panel__title-row">
+            <Download size={18} strokeWidth={2} aria-hidden="true" />
+            <h2 className="s-heading">Mises à jour</h2>
+          </div>
+          <span className="s-badge">
+            <ShieldCheck size={13} strokeWidth={2} aria-hidden="true" />
+            <span>À la demande · HTTPS + SHA-256</span>
+          </span>
+        </div>
+
+        <p className="s-panel__sub">
+          Aucune requête réseau ne part au démarrage ni en arrière-plan. Cliquez ci-dessous pour
+          vérifier sur GitHub Releases si une version plus récente est disponible et l&apos;installer
+          en un clic.
+        </p>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">Version installée : v{appVersion}</span>
+            <span className="s-setting-row__desc">
+              {updateState.kind === 'idle' &&
+                'Prêt à vérifier les nouvelles versions sur thierryvm/cliche.'}
+              {updateState.kind === 'checking' &&
+                'Interrogation de GitHub Releases en cours…'}
+              {updateState.kind === 'checked' &&
+                !updateState.info.updateAvailable &&
+                `Cliché Studio v${updateState.info.currentVersion} est déjà à jour (vérifié à ${updateState.checkedAt}).`}
+              {updateState.kind === 'checked' &&
+                updateState.info.updateAvailable &&
+                `Nouvelle version v${updateState.info.latestVersion} prête à installer${updateState.info.installerSize ? ` (${formatBytes(updateState.info.installerSize)})` : ''}.`}
+              {updateState.kind === 'downloading' &&
+                (updateState.progress?.stage === 'verifying'
+                  ? 'Vérification de la somme cryptographique SHA-256…'
+                  : updateState.progress?.stage === 'launching'
+                    ? 'Lancement de l’installeur Cliché Studio…'
+                    : `Téléchargement de ${updateState.info.installerName ?? 'la mise à jour'}…`)}
+              {updateState.kind === 'error' && updateState.message}
+            </span>
+          </div>
+
+          <div className="s-setting-row__actions">
+            <button
+              type="button"
+              className="s-btn-compact"
+              disabled={updateState.kind === 'checking' || updateState.kind === 'downloading'}
+              onClick={() => {
+                void handleCheckUpdate();
+              }}
+            >
+              <RefreshCw
+                size={15}
+                strokeWidth={2}
+                aria-hidden="true"
+                className={updateState.kind === 'checking' ? 's-spin' : undefined}
+              />
+              <span>
+                {updateState.kind === 'checking'
+                  ? 'Vérification…'
+                  : 'Vérifier les mises à jour'}
+              </span>
+            </button>
+
+            {updateState.kind === 'checked' && updateState.info.updateAvailable && (
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--primary"
+                onClick={() => {
+                  void handleInstallUpdate(updateState.info);
+                }}
+              >
+                <Download size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Télécharger et installer v{updateState.info.latestVersion}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {updateState.kind === 'checked' && !updateState.info.updateAvailable && (
+          <div className="s-update-banner s-update-banner--ok" role="status">
+            <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+            <span>
+              Vous utilisez la dernière version publiée (v{updateState.info.latestVersion}).
+            </span>
+          </div>
+        )}
+
+        {updateState.kind === 'checked' && updateState.info.updateAvailable && (
+          <div className="s-update-card">
+            <div className="s-update-card__head">
+              <strong>{updateState.info.releaseTitle}</strong>
+              {updateState.info.expectedSha256 && (
+                <span className="s-badge s-badge--accent">SHA-256 vérifié</span>
+              )}
+            </div>
+            {updateState.info.releaseNotes && (
+              <pre className="s-update-card__notes">{updateState.info.releaseNotes}</pre>
+            )}
+          </div>
+        )}
+
+        {updateState.kind === 'downloading' && (
+          <div className="s-update-progress" role="status">
+            <div className="s-update-progress__track">
+              <div
+                className="s-update-progress__fill"
+                style={{ width: `${updateState.progress?.percent ?? 15}%` }}
+              />
+            </div>
+            <span className="s-update-progress__meta">
+              {updateState.progress?.percent != null
+                ? `${updateState.progress.percent} %`
+                : 'En cours…'}
+              {updateState.progress
+                ? ` · ${formatBytes(updateState.progress.downloaded)}${updateState.progress.total ? ` / ${formatBytes(updateState.progress.total)}` : ''}`
+                : ''}
+            </span>
+          </div>
+        )}
+
+        {updateState.kind === 'error' && (
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{updateState.message}</span>
+          </div>
+        )}
+      </section>
+
+      {feedback && (
+        <div
+          className={`s-toast s-toast--${feedback.tone}`}
+          role={feedback.tone === 'danger' ? 'alert' : 'status'}
+        >
+          {feedback.tone === 'danger' ? (
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <Check size={16} strokeWidth={2} aria-hidden="true" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
     </div>
   );
 }
