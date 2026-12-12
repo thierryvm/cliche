@@ -20,7 +20,7 @@
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
     </a>
-    <img src="https://img.shields.io/badge/Network-0%20Requests-16a34a?style=for-the-badge&logo=shield&logoColor=white" alt="Zero Network Requests" />
+    <img src="https://img.shields.io/badge/Network-Opt--In_Updates_Only-16a34a?style=for-the-badge&logo=shield&logoColor=white" alt="Zero Background Network Traffic" />
     <img src="https://img.shields.io/badge/Built_With-Rust_+_Tauri_v2-f97316?style=for-the-badge&logo=rust&logoColor=white" alt="Rust and Tauri v2" />
   </p>
 
@@ -92,6 +92,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 | **10-Tool Editor + 400% Zoom** | Select/Move (`V`), Arrow (`A`), Rectangle (`R`), Ellipse (`O`), Freehand Pen (`P`), Highlighter (`H`), Text (`T`), Numbered Step (`N`), Destructive Blur (`B`), Crop (`C`), Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), and smooth Zoom (`+`/`-`/`0` or `Ctrl+Wheel`). |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
+| **Built-In Opt-In Updater** | Check for new GitHub Releases on demand right inside **Réglages**, with live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation (zero background checks). |
 | **Built-In Didactic Guide** | Clear French interface and step-by-step onboarding guide built right into the **Aide** tab, complete with live hardware display diagnostics. |
 | **Self-Capture Ready** | Press `Ctrl+Shift+2` (region) or `Ctrl+Shift+3` (full monitor) while Cliché is open to screenshot Cliché Studio itself without needing a second tool. |
 
@@ -135,9 +136,9 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ## 🔒 Privacy & Security Architecture
 
-**Nothing leaves your machine. Ever.**
+**Your screenshots never leave your machine. Ever.**
 
-- **Zero network runtime:** No telemetry, no crash reporter, no analytics, no auto-updater, no account, and no cloud upload.
+- **Zero background network traffic:** No telemetry, no crash reporter, no analytics, no account, and no startup phone-home. The *only* outbound HTTPS connection is the optional **Vérifier les mises à jour** button in Settings, triggered solely on explicit click against public GitHub Releases (`api.github.com` / `github.com`), with native Windows WinHTTP TLS and pure-Rust **SHA-256** verification before running any installer.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
 - **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
 - **True destructive redaction:** The Blur tool (`B`) averages raw pixel blocks directly into the saved RGBA bitmap — no reversible CSS filter or hidden layers.

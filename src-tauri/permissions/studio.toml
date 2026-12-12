@@ -116,3 +116,13 @@ commands.allow = ["pick_save_folder"]
 identifier = "allow-set-extra-shortcut"
 description = "Rebinds one of the extra Studio global shortcuts (full screen or batch copy)."
 commands.allow = ["set_extra_shortcut"]
+
+[[permission]]
+identifier = "allow-check-for-update"
+description = "Checks GitHub Releases on explicit user click to see if a newer version of Cliché Studio exists."
+commands.allow = ["check_for_update"]
+
+[[permission]]
+identifier = "allow-download-and-install-update"
+description = "Downloads a verified GitHub Release installer over HTTPS, checks SHA-256, and launches the upgrade."
+commands.allow = ["download_and_install_update"]

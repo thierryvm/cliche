@@ -207,6 +207,51 @@ export function setExtraShortcut(
   return invoke<StudioPrefsSnapshot>('set_extra_shortcut', { id, accelerator });
 }
 
+export interface UpdateCheckResult {
+  readonly currentVersion: string;
+  readonly latestVersion: string;
+  readonly updateAvailable: boolean;
+  readonly releaseTitle: string;
+  readonly releaseNotes: string;
+  readonly releaseUrl: string;
+  readonly publishedAt: string | null;
+  readonly installerName: string | null;
+  readonly downloadUrl: string | null;
+  readonly installerSize: number | null;
+  readonly expectedSha256: string | null;
+}
+
+export interface UpdateProgressEvent {
+  readonly downloaded: number;
+  readonly total: number | null;
+  readonly percent: number | null;
+  readonly stage: 'downloading' | 'verifying' | 'launching';
+}
+
+export function checkForUpdate(): Promise<UpdateCheckResult> {
+  return invoke<UpdateCheckResult>('check_for_update');
+}
+
+export function downloadAndInstallUpdate(
+  downloadUrl: string,
+  installerName: string,
+  expectedSha256: string | null,
+): Promise<void> {
+  return invoke<void>('download_and_install_update', {
+    downloadUrl,
+    installerName,
+    expectedSha256,
+  });
+}
+
+export function onUpdateProgress(
+  callback: (progress: UpdateProgressEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<UpdateProgressEvent>('studio://update-progress', (event) => {
+    callback(event.payload);
+  });
+}
+
 export function onTrayUpdated(callback: () => void): Promise<UnlistenFn> {
   return listen('cliche://tray-updated', () => {
     callback();

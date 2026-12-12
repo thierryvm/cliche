@@ -7,17 +7,22 @@
  * - Auto-open editor toggle after capture
  */
 
+import { getVersion } from '@tauri-apps/api/app';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  Download,
   FolderOpen,
   Keyboard,
   Monitor,
   Moon,
   Palette,
+  RefreshCw,
   RotateCcw,
+  ShieldCheck,
   SlidersHorizontal,
   Sun,
 } from 'lucide-react';
@@ -31,14 +36,24 @@ import type { RecorderNote, RefusalKey } from './shortcut-recorder';
 import { describeShortcutStatus, describeShortcuts, setCaptureShortcut } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import {
+  checkForUpdate,
+  downloadAndInstallUpdate,
+  formatBytes,
   getStudioPrefs,
+  onUpdateProgress,
   openTrayFolder,
   pickSaveFolder,
   setExtraShortcut,
   setOpenEditorAfterCapture,
   setSaveDir,
 } from './studio/api';
-import type { ExtraShortcutState, StudioPrefsSnapshot, ThemeMode } from './studio/api';
+import type {
+  ExtraShortcutState,
+  StudioPrefsSnapshot,
+  ThemeMode,
+  UpdateCheckResult,
+  UpdateProgressEvent,
+} from './studio/api';
 
 import './design/components.css';
 import './studio/studio.css';
@@ -83,12 +98,20 @@ const DEFAULT_EXTRA: Record<string, string> = {
 };
 
 export default function Settings({ theme, onThemeChange }: SettingsProps) {
+  const [appVersion, setAppVersion] = useState('0.3.0');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
   const [savingDir, setSavingDir] = useState(false);
   const [listeningExtraId, setListeningExtraId] = useState<string | null>(null);
   const [extraRefusal, setExtraRefusal] = useState<string | null>(null);
+  const [updateState, setUpdateState] = useState<
+    | { readonly kind: 'idle' }
+    | { readonly kind: 'checking' }
+    | { readonly kind: 'checked'; readonly info: UpdateCheckResult; readonly checkedAt: string }
+    | { readonly kind: 'downloading'; readonly info: UpdateCheckResult; readonly progress: UpdateProgressEvent | null }
+    | { readonly kind: 'error'; readonly message: string }
+  >({ kind: 'idle' });
   const [feedback, setFeedback] = useState<{
     readonly tone: 'success' | 'danger';
     readonly text: string;
@@ -105,6 +128,13 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
   }, [feedback]);
 
   useEffect(() => {
+    getVersion().then(
+      (ver) => setAppVersion(ver),
+      () => {
+        /* Fallback in plain browser preview */
+      },
+    );
+
     getStudioPrefs().then(
       (loaded) => {
         setPrefs(loaded);
@@ -313,6 +343,63 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
       setPrefs(updated);
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let abandoned = false;
+    onUpdateProgress((progress) => {
+      setUpdateState((current) =>
+        current.kind === 'downloading' ? { ...current, progress } : current,
+      );
+    }).then(
+      (unlisten) => {
+        if (abandoned) unlisten();
+        else stop = unlisten;
+      },
+      () => {
+        /* Browser preview fallback */
+      },
+    );
+    return () => {
+      abandoned = true;
+      stop?.();
+    };
+  }, []);
+
+  const handleCheckUpdate = async () => {
+    setUpdateState({ kind: 'checking' });
+    try {
+      const info = await checkForUpdate();
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const checkedAt = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      setUpdateState({ kind: 'checked', info, checkedAt });
+    } catch (error: unknown) {
+      setUpdateState({
+        kind: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  const handleInstallUpdate = async (info: UpdateCheckResult) => {
+    if (!info.downloadUrl || !info.installerName) {
+      setUpdateState({
+        kind: 'error',
+        message: 'Aucun installeur Windows (.exe) trouvé dans cette release.',
+      });
+      return;
+    }
+    setUpdateState({ kind: 'downloading', info, progress: null });
+    try {
+      await downloadAndInstallUpdate(info.downloadUrl, info.installerName, info.expectedSha256);
+    } catch (error: unknown) {
+      setUpdateState({
+        kind: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
     }
   };
 
@@ -637,6 +724,136 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
             {prefs?.openEditorAfterCapture ? 'Activé' : 'Désactivé'}
           </button>
         </div>
+      </section>
+
+      {/* SECTION 4: OPT-IN IN-APP UPDATES */}
+      <section className="s-panel" aria-label="Mises à jour de Cliché Studio">
+        <div className="s-panel__header">
+          <div className="s-panel__title-row">
+            <Download size={18} strokeWidth={2} aria-hidden="true" />
+            <h2 className="s-heading">Mises à jour</h2>
+          </div>
+          <span className="s-badge">
+            <ShieldCheck size={13} strokeWidth={2} aria-hidden="true" />
+            <span>À la demande · HTTPS + SHA-256</span>
+          </span>
+        </div>
+
+        <p className="s-panel__sub">
+          Aucune requête réseau ne part au démarrage ni en arrière-plan. Cliquez ci-dessous pour
+          vérifier sur GitHub Releases si une version plus récente est disponible et l&apos;installer
+          en un clic.
+        </p>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">Version installée : v{appVersion}</span>
+            <span className="s-setting-row__desc">
+              {updateState.kind === 'idle' &&
+                'Prêt à vérifier les nouvelles versions sur thierryvm/cliche.'}
+              {updateState.kind === 'checking' &&
+                'Interrogation de GitHub Releases en cours…'}
+              {updateState.kind === 'checked' &&
+                !updateState.info.updateAvailable &&
+                `Cliché Studio v${updateState.info.currentVersion} est déjà à jour (vérifié à ${updateState.checkedAt}).`}
+              {updateState.kind === 'checked' &&
+                updateState.info.updateAvailable &&
+                `Nouvelle version v${updateState.info.latestVersion} prête à installer${updateState.info.installerSize ? ` (${formatBytes(updateState.info.installerSize)})` : ''}.`}
+              {updateState.kind === 'downloading' &&
+                (updateState.progress?.stage === 'verifying'
+                  ? 'Vérification de la somme cryptographique SHA-256…'
+                  : updateState.progress?.stage === 'launching'
+                    ? 'Lancement de l’installeur Cliché Studio…'
+                    : `Téléchargement de ${updateState.info.installerName ?? 'la mise à jour'}…`)}
+              {updateState.kind === 'error' && updateState.message}
+            </span>
+          </div>
+
+          <div className="s-setting-row__actions">
+            <button
+              type="button"
+              className="s-btn-compact"
+              disabled={updateState.kind === 'checking' || updateState.kind === 'downloading'}
+              onClick={() => {
+                void handleCheckUpdate();
+              }}
+            >
+              <RefreshCw
+                size={15}
+                strokeWidth={2}
+                aria-hidden="true"
+                className={updateState.kind === 'checking' ? 's-spin' : undefined}
+              />
+              <span>
+                {updateState.kind === 'checking'
+                  ? 'Vérification…'
+                  : 'Vérifier les mises à jour'}
+              </span>
+            </button>
+
+            {updateState.kind === 'checked' && updateState.info.updateAvailable && (
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--primary"
+                onClick={() => {
+                  void handleInstallUpdate(updateState.info);
+                }}
+              >
+                <Download size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Télécharger et installer v{updateState.info.latestVersion}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {updateState.kind === 'checked' && !updateState.info.updateAvailable && (
+          <div className="s-update-banner s-update-banner--ok" role="status">
+            <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+            <span>
+              Vous utilisez la dernière version publiée (v{updateState.info.latestVersion}).
+            </span>
+          </div>
+        )}
+
+        {updateState.kind === 'checked' && updateState.info.updateAvailable && (
+          <div className="s-update-card">
+            <div className="s-update-card__head">
+              <strong>{updateState.info.releaseTitle}</strong>
+              {updateState.info.expectedSha256 && (
+                <span className="s-badge s-badge--accent">SHA-256 vérifié</span>
+              )}
+            </div>
+            {updateState.info.releaseNotes && (
+              <pre className="s-update-card__notes">{updateState.info.releaseNotes}</pre>
+            )}
+          </div>
+        )}
+
+        {updateState.kind === 'downloading' && (
+          <div className="s-update-progress" role="status">
+            <div className="s-update-progress__track">
+              <div
+                className="s-update-progress__fill"
+                style={{ width: `${updateState.progress?.percent ?? 15}%` }}
+              />
+            </div>
+            <span className="s-update-progress__meta">
+              {updateState.progress?.percent != null
+                ? `${updateState.progress.percent} %`
+                : 'En cours…'}
+              {updateState.progress
+                ? ` · ${formatBytes(updateState.progress.downloaded)}${updateState.progress.total ? ` / ${formatBytes(updateState.progress.total)}` : ''}`
+                : ''}
+            </span>
+          </div>
+        )}
+
+        {updateState.kind === 'error' && (
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{updateState.message}</span>
+          </div>
+        )}
       </section>
 
       {feedback && (

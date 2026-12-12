@@ -28,6 +28,7 @@ tauri = { version = "2.11.5", features = [] }
 # Required for #[derive(Serialize)] on the command's return type. Tauri depends
 # on serde already; declaring it here is what lets us use the derive macro.
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 # --- Lot 1: the skeleton that MEASURES ---
 # Versions checked against the crates.io API on 3 September 2026.
@@ -107,6 +108,7 @@ image = { version = "0.25.10", default-features = false, features = ["png"] }
 windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
+    "Win32_Networking_WinHttp",
     "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_Memory",

@@ -37,6 +37,8 @@
     "allow-set-selected-monitor",
     "allow-set-save-dir",
     "allow-pick-save-folder",
-    "allow-set-extra-shortcut"
+    "allow-set-extra-shortcut",
+    "allow-check-for-update",
+    "allow-download-and-install-update"
   ]
 }

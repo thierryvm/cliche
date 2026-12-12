@@ -18,6 +18,7 @@ mod shortcut;
 mod shortcuts;
 pub mod timing;
 pub mod tray;
+pub mod updater;
 pub mod veil;
 
 pub use displays::{collect_displays, describe_displays, summarize, DisplayInfo};
@@ -156,6 +157,8 @@ pub fn run() {
             prefs::set_save_dir,
             prefs::pick_save_folder,
             prefs::set_extra_shortcut,
+            updater::check_for_update,
+            updater::download_and_install_update,
             veil::veil_ready,
             veil::veil_decoded,
             veil::veil_painted,
