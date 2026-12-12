@@ -1,0 +1,201 @@
+<div align="center">
+
+  <p>
+    <a href="README.md">🇬🇧 English</a> · <strong>🇫🇷 Français</strong>
+  </p>
+
+  <a href="https://github.com/thierryvm/cliche/releases/latest">
+    <img src="docs/assets/hero-banner.svg" alt="Cliché Studio — Studio de capture d'écran Windows 100 % local pour développeurs et workflows IA" width="100%" />
+  </a>
+
+  <br />
+
+  <h1>Cliché Studio</h1>
+
+  <p>
+    <strong>Le studio de capture d'écran ultra-rapide et 100 % local pour Windows 10 &amp; 11.</strong><br />
+    Empile plusieurs captures, floute tes secrets de manière irréversible, annote avec précision et colle tout un lot dans ton assistant IA ou tes pull requests en un seul <code>Ctrl+V</code>.
+  </p>
+
+  <p>
+    <a href="https://github.com/thierryvm/cliche/releases/latest">
+      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.0_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.0 pour Windows" />
+    </a>
+    <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
+    </a>
+    <img src="https://img.shields.io/badge/Réseau-Mises_à_jour_à_la_demande_uniquement-16a34a?style=for-the-badge&logo=shield&logoColor=white" alt="Zéro trafic réseau en arrière-plan" />
+    <img src="https://img.shields.io/badge/Conçu_avec-Rust_+_Tauri_v2-f97316?style=for-the-badge&logo=rust&logoColor=white" alt="Rust et Tauri v2" />
+  </p>
+
+  <p>
+    <a href="#-pourquoi-cliché-studio-">Pourquoi Cliché</a> ·
+    <a href="#️-galerie">Galerie</a> ·
+    <a href="#-fonctionnalités-clés">Fonctionnalités</a> ·
+    <a href="#️-raccourcis-clavier">Raccourcis</a> ·
+    <a href="#-installation">Installation</a> ·
+    <a href="#-confidentialité--architecture-de-sécurité">Sécurité</a> ·
+    <a href="#️-développement">Développement</a>
+  </p>
+
+</div>
+
+---
+
+## ⚡ Pourquoi Cliché Studio ?
+
+La plupart des outils de capture imposent un compromis pénible : soit des **captures unitaires basiques** (prendre une capture, coller, revenir, recommencer 5 fois pour montrer un bug en plusieurs étapes à un assistant IA), soit des **suites cloud lourdes** qui réclament un compte, un abonnement et de la télémétrie.
+
+**Cliché Studio** réunit les meilleurs workflows développeurs inspirés de **CleanShot X**, **Flameshot**, **Snipaste** et **Shottr** dans une application Windows native poids plume d'**environ 2,6 Mo** développée en **Rust + Tauri v2**, avec **zéro trafic réseau en arrière-plan par contrat d'architecture**.
+
+<div align="center">
+  <img src="docs/assets/workflow-motion.svg" alt="Workflow en 3 étapes : Capture multi-écrans, Annotation et floutage des secrets, Collage en lot (CF_HDROP)" width="100%" />
+</div>
+
+---
+
+## 🖼️ Galerie
+
+### Espace Obsidian Studio & Bac de session multi-captures
+Empile automatiquement tes sélections de zone, tes captures d'écran complet et tes captures de fenêtre propre. Copie tous les fichiers sélectionnés d'un coup via le presse-papiers natif Windows `CF_HDROP`, assemble-les en planches contact numérotées (`#1`, `#2`, `#3`) ou épingle n'importe quelle capture au-dessus de ton IDE.
+
+<div align="center">
+  <img src="docs/assets/screenshot-workspace.png" alt="Espace de travail Cliché Studio et bac de session" width="96%" />
+</div>
+
+### Sélecteur visuel multi-écrans dynamique
+Connecté à plusieurs moniteurs avec des résolutions ou mises à l'échelle DPI différentes ? Cliché détecte chaque écran dynamiquement, reproduit la disposition physique gauche-droite de ton bureau et aligne précisément le voile figé sous Windows PerMonitorV2 DPI.
+
+<div align="center">
+  <img src="docs/assets/screenshot-monitor-picker.png" alt="Sélecteur multi-écrans Cliché Studio" width="88%" />
+</div>
+
+### Éditeur 10 outils, Floutage destructif des secrets & Zoom 400 %
+Annote directement dans Cliché avec flèches, formes, surligneur, textes, pastilles numérotées auto-incrémentées (`1 · 2 · 3`), recadrage, **zoom fluide 25 %–400 % (`Ctrl + Molette`)**, et **vrai floutage destructif par pixellisation** qui réécrit définitivement les pixels avant export afin qu'une clé API ou un token masqué ne puisse jamais être récupéré.
+
+<div align="center">
+  <img src="docs/assets/screenshot-editor.png" alt="Éditeur d'annotations Cliché Studio avec zoom et floutage" width="96%" />
+</div>
+
+### Raccourcis globaux personnalisables & Dossier local
+Configure n'importe quel raccourci global (y compris les touches seules `Impr. écran` et `F1–F12`), choisis ou colle ton dossier d'enregistrement local, et bascule instantanément entre les thèmes **Obsidienne Sombre**, **Albâtre Clair** ou **Système Windows**.
+
+<div align="center">
+  <img src="docs/assets/screenshot-settings.png" alt="Écran des réglages Cliché Studio" width="96%" />
+</div>
+
+---
+
+## ✨ Fonctionnalités clés
+
+| Capacité | Ce qu'elle apporte |
+| --- | --- |
+| **Presse-papiers en lot natif (`CF_HDROP`)** | Clique sur **Copier le lot** (ou `Ctrl+Maj+4`) pour charger toutes tes captures empilées dans le presse-papiers multi-fichiers de Windows et coller 5+ images en **un seul `Ctrl+V`** dans Antigravity, Claude, ChatGPT, Slack, Discord, GitHub ou l'Explorateur. |
+| **Planches contact numérotées** | Fusionne 2 captures ou plus en un seul PNG propre — **Storyboard vertical** (reproduction de bug étape par étape) ou **Grille 2×2** (comparaisons avant/après) — avec badges `#1`, `#2`, `#3` rendus en Rust pur. |
+| **Sélecteur multi-écrans & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, plus un sélecteur de fenêtres ouvertes filtrant les overlays système fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
+| **Éditeur 10 outils + Zoom 400 %** | Sélection/Déplacement (`V`), Flèche (`A`), Rectangle (`R`), Ellipse (`O`), Crayon (`P`), Surligneur (`H`), Texte (`T`), Étape numérotée (`N`), Floutage destructif (`B`), Recadrage (`C`), Annuler/Rétablir (`Ctrl+Z`/`Ctrl+Y`) et Zoom fluide (`+`/`-`/`0` ou `Ctrl+Molette`). |
+| **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
+| **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
+| **Mise à jour intégrée à la demande** | Vérifie les nouvelles releases GitHub sur clic explicite dans **Réglages**, avec barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et lancement en 1 clic (zéro vérification en arrière-plan). |
+| **Guide didactique intégré** | Interface entièrement en français avec guide pas à pas dans l'onglet **Aide** et diagnostic matériel des écrans en direct. |
+| **Auto-capture prête à l'emploi** | Appuie sur `Ctrl+Maj+2` (zone) ou `Ctrl+Maj+3` (écran complet) pendant que Cliché est ouvert pour capturer Cliché Studio lui-même sans second outil. |
+
+---
+
+## ⌨️ Raccourcis clavier
+
+### Raccourcis globaux *(actifs partout, modifiables dans Réglages)*
+
+| Action | Raccourci par défaut | Notes |
+| --- | --- | --- |
+| **Capturer une zone** | `Ctrl + Maj + 2` | Ouvre le voile figé sur l'écran cible (ou l'écran sous le curseur en mode `Auto`) |
+| **Capturer l'écran complet** | `Ctrl + Maj + 3` | Capture instantanée ajoutée au bac de session |
+| **Copier le lot (`CF_HDROP`)** | `Ctrl + Maj + 4` | Place toutes les captures du bac dans le presse-papiers multi-fichiers Windows |
+
+### Raccourcis de l'éditeur intégré
+
+| Touche | Outil / Action |
+| --- | --- |
+| `V` · `A` · `R` · `O` | Déplacer · Flèche · Rectangle · Ellipse |
+| `P` · `H` · `T` · `N` | Crayon · Surligneur · Texte · Étape numérotée (`1 · 2 · 3`) |
+| `B` · `C` | Floutage pixellisé destructif · Recadrer |
+| `+` / `-` / `0` ou `Ctrl + Molette` | Zoom avant (jusqu'à 400 %) · Zoom arrière (25 %) · Ajuster à la fenêtre |
+| `Ctrl + Z` / `Ctrl + Y` | Annuler / Rétablir |
+| `Ctrl + S` / `Ctrl + Entrée` | Enregistrer le PNG annoté et copier dans le presse-papiers |
+| `Suppr` / `Échap` | Supprimer la forme sélectionnée / Annuler ou fermer l'éditeur |
+
+---
+
+## 📦 Installation
+
+### Télécharger pour Windows 10 / 11 (64 bits)
+
+1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.0_x64-setup.exe`**.
+2. Lance l'installateur en français.
+   - *Mise à jour depuis une ancienne version ?* L'installateur NSIS détecte automatiquement l'installation précédente et propose par défaut **Désinstaller avant d'installer** tout en conservant tes réglages.
+   - *Avertissement Windows SmartScreen :* ce projet open-source n'étant pas signé par un certificat Authenticode payant, Windows peut afficher *« Windows a protégé votre ordinateur »*. Clique sur **Informations complémentaires** → **Exécuter quand même**.
+   - Chaque release publie son **empreinte SHA-256** pour vérifier l'intégrité du fichier téléchargé.
+
+---
+
+## 🔒 Confidentialité & Architecture de sécurité
+
+**Tes captures d'écran ne quittent jamais ton ordinateur. Jamais.**
+
+- **Zéro trafic réseau en arrière-plan :** aucune télémétrie, aucun rapport de crash, aucun traceur, aucun compte et aucune connexion au démarrage. La *seule* requête HTTPS sortante est le bouton optionnel **Vérifier les mises à jour** dans Réglages, déclenché uniquement sur clic explicite vers GitHub Releases (`api.github.com` / `github.com`), via WinHTTP TLS natif et vérification **SHA-256** en Rust pur avant exécution.
+- **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.
+- **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
+- **Vrai masquage destructif :** l'outil Floutage (`B`) moyenne directement les blocs de pixels RGBA dans l'image enregistrée — aucun filtre CSS réversible ni calque caché.
+- **Contraste WCAG AA vérifié :** chaque paire de couleurs des thèmes clair et sombre est contrôlée automatiquement par `scripts/check-contrast.mjs` (**143/143 paires conformes**).
+
+---
+
+## 🛠️ Développement
+
+### Prérequis
+
+- **Windows 10 / 11** (les couches de capture et presse-papiers utilisent les API Win32 natives)
+- **Node.js 22+** et **pnpm 11+**
+- **Rust stable** (`rustfmt`, `clippy`, outils de build MSVC)
+
+### Commandes locales
+
+```powershell
+# Installer les dépendances front-end
+pnpm install
+
+# Lancer en mode développement (hot reload)
+pnpm tauri dev
+
+# Lancer la suite complète de vérifications locales
+# (synchro version, 143 vérifications contraste WCAG, invariants textes/icônes,
+#  TypeScript strict, 120 tests Vitest, 206 tests Rust)
+pnpm typecheck
+pnpm test
+
+# Vérification formatage Rust & Clippy strict
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+# Compiler l'exécutable de production et l'installateur NSIS français
+pnpm tauri build
+```
+
+Les fichiers compilés sont générés dans :
+- `src-tauri/target/release/cliche.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.3.0_x64-setup.exe`
+
+### Documentation technique
+
+| Document | Rôle |
+| --- | --- |
+| [`docs/RELEASES.md`](docs/RELEASES.md) | Check-list de release, inspection du manifeste NSIS (`scripts/inspect-nsis.py`), règles SHA-256 |
+| [`docs/STACK.md`](docs/STACK.md) | Pourquoi Rust + Tauri v2 + API Win32 natives |
+| [`docs/PLAN.md`](docs/PLAN.md) | Jalons d'architecture et invariants techniques |
+| [`docs/UPDATES.md`](docs/UPDATES.md) | Arbitrage documenté sur les mises à jour opt-in vs exécutables signés |
+
+---
+
+<div align="center">
+  <sub>Conçu avec ❤️ en Rust &amp; React par <a href="https://github.com/thierryvm">Thierry VM</a> · 100 % Local · Open Source</sub>
+</div>
