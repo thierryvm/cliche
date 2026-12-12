@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.0_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.0 pour Windows" />
+      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.1_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.1 pour Windows" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -70,8 +70,8 @@ Connecté à plusieurs moniteurs avec des résolutions ou mises à l'échelle DP
   <img src="docs/assets/screenshot-monitor-picker.png" alt="Sélecteur multi-écrans Cliché Studio" width="88%" />
 </div>
 
-### Éditeur 10 outils, Floutage destructif des secrets & Zoom 400 %
-Annote directement dans Cliché avec flèches, formes, surligneur, textes, pastilles numérotées auto-incrémentées (`1 · 2 · 3`), recadrage, **zoom fluide 25 %–400 % (`Ctrl + Molette`)**, et **vrai floutage destructif par pixellisation** qui réécrit définitivement les pixels avant export afin qu'une clé API ou un token masqué ne puisse jamais être récupéré.
+### Éditeur 10 outils, Floutage destructif des secrets & Zoom 600 % centré sur le curseur
+Annote directement dans Cliché avec flèches, formes, surligneur, textes, pastilles numérotées auto-incrémentées (`1 · 2 · 3`), recadrage, **zoom fluide 25 %–600 % centré sur le pointeur (`Ctrl + Molette`) avec déplacement panoramique (`Espace + Glisser` ou clic molette)**, et **vrai floutage destructif par pixellisation** qui réécrit définitivement les pixels avant export afin qu'une clé API ou un token masqué ne puisse jamais être récupéré.
 
 <div align="center">
   <img src="docs/assets/screenshot-editor.png" alt="Éditeur d'annotations Cliché Studio avec zoom et floutage" width="96%" />
@@ -93,7 +93,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 | **Presse-papiers en lot natif (`CF_HDROP`)** | Clique sur **Copier le lot** (ou `Ctrl+Maj+4`) pour charger toutes tes captures empilées dans le presse-papiers multi-fichiers de Windows et coller 5+ images en **un seul `Ctrl+V`** dans Antigravity, Claude, ChatGPT, Slack, Discord, GitHub ou l'Explorateur. |
 | **Planches contact numérotées** | Fusionne 2 captures ou plus en un seul PNG propre — **Storyboard vertical** (reproduction de bug étape par étape) ou **Grille 2×2** (comparaisons avant/après) — avec badges `#1`, `#2`, `#3` rendus en Rust pur. |
 | **Sélecteur multi-écrans & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, plus un sélecteur de fenêtres ouvertes filtrant les overlays système fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
-| **Éditeur 10 outils + Zoom 400 %** | Sélection/Déplacement (`V`), Flèche (`A`), Rectangle (`R`), Ellipse (`O`), Crayon (`P`), Surligneur (`H`), Texte (`T`), Étape numérotée (`N`), Floutage destructif (`B`), Recadrage (`C`), Annuler/Rétablir (`Ctrl+Z`/`Ctrl+Y`) et Zoom fluide (`+`/`-`/`0` ou `Ctrl+Molette`). |
+| **Éditeur 10 outils + Zoom 600 %** | Sélection/Déplacement (`V`), Flèche (`A`), Rectangle (`R`), Ellipse (`O`), Crayon (`P`), Surligneur (`H`), Texte (`T`), Étape numérotée (`N`), Floutage destructif (`B`), Recadrage (`C`), Annuler/Rétablir (`Ctrl+Z`/`Ctrl+Y`), Zoom centré sur le curseur (`+`/`-`/`0` ou `Ctrl+Molette`) et Panoramique (`Espace + Glisser` / clic molette). |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
 | **Mise à jour intégrée à la demande** | Vérifie les nouvelles releases GitHub sur clic explicite dans **Réglages**, avec barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et lancement en 1 clic (zéro vérification en arrière-plan). |
@@ -119,7 +119,8 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 | `V` · `A` · `R` · `O` | Déplacer · Flèche · Rectangle · Ellipse |
 | `P` · `H` · `T` · `N` | Crayon · Surligneur · Texte · Étape numérotée (`1 · 2 · 3`) |
 | `B` · `C` | Floutage pixellisé destructif · Recadrer |
-| `+` / `-` / `0` ou `Ctrl + Molette` | Zoom avant (jusqu'à 400 %) · Zoom arrière (25 %) · Ajuster à la fenêtre |
+| `+` / `-` / `0` ou `Ctrl + Molette` | Zoom centré sur le curseur (25 %–600 %) · `+`/`-` centré · Ajuster à la fenêtre (`0`) |
+| `Espace + Glisser` ou `Clic molette` | Déplacer la capture zoomée avec fluidité |
 | `Ctrl + Z` / `Ctrl + Y` | Annuler / Rétablir |
 | `Ctrl + S` / `Ctrl + Entrée` | Enregistrer le PNG annoté et copier dans le presse-papiers |
 | `Suppr` / `Échap` | Supprimer la forme sélectionnée / Annuler ou fermer l'éditeur |
@@ -130,7 +131,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 ### Télécharger pour Windows 10 / 11 (64 bits)
 
-1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.0_x64-setup.exe`**.
+1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.1_x64-setup.exe`**.
 2. Lance l'installateur en français.
    - *Mise à jour depuis une ancienne version ?* L'installateur NSIS détecte automatiquement l'installation précédente et propose par défaut **Désinstaller avant d'installer** tout en conservant tes réglages.
    - *Avertissement Windows SmartScreen :* ce projet open-source n'étant pas signé par un certificat Authenticode payant, Windows peut afficher *« Windows a protégé votre ordinateur »*. Clique sur **Informations complémentaires** → **Exécuter quand même**.
@@ -169,7 +170,7 @@ pnpm tauri dev
 
 # Lancer la suite complète de vérifications locales
 # (synchro version, 143 vérifications contraste WCAG, invariants textes/icônes,
-#  TypeScript strict, 120 tests Vitest, 206 tests Rust)
+#  TypeScript strict, 124 tests Vitest, 210 tests Rust)
 pnpm typecheck
 pnpm test
 
@@ -183,7 +184,7 @@ pnpm tauri build
 
 Les fichiers compilés sont générés dans :
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.3.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.3.1_x64-setup.exe`
 
 ### Documentation technique
 

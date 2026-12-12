@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download_Installer-v0.3.0_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.0 for Windows" />
+      <img src="https://img.shields.io/badge/Download_Installer-v0.3.1_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.1 for Windows" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
@@ -70,8 +70,8 @@ Connected to multiple monitors with mixed resolutions or DPI scaling? Cliché de
   <img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" />
 </div>
 
-### 10-Tool Annotation Editor, Destructive Secret Blur & 400% Zoom
-Annotate right inside Cliché with arrows, shapes, highlighter, text callouts, auto-incrementing numbered steps (`1 · 2 · 3`), crop, **25%–400% smooth zoom (`Ctrl + Wheel`)**, and **true destructive pixelation blur** that permanently rewrites underlying pixel bytes before export so leaked API keys or tokens can never be recovered.
+### 10-Tool Annotation Editor, Destructive Secret Blur & Cursor-Centered 600% Zoom
+Annotate right inside Cliché with arrows, shapes, highlighter, text callouts, auto-incrementing numbered steps (`1 · 2 · 3`), crop, **25%–600% cursor-centered smooth zoom (`Ctrl + Wheel`) with Figma-style panning (`Space + Drag` or middle-click)**, and **true destructive pixelation blur** that permanently rewrites underlying pixel bytes before export so leaked API keys or tokens can never be recovered.
 
 <div align="center">
   <img src="docs/assets/screenshot-editor.png" alt="Cliché Studio Annotation Editor with Zoom and Blur" width="96%" />
@@ -93,7 +93,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 | **Native Batch Clipboard (`CF_HDROP`)** | Click **Copier le lot** (or press `Ctrl+Shift+4`) to load all stacked screenshots into Windows' multi-file clipboard and paste 5+ images in **one `Ctrl+V`** into Antigravity, Claude, ChatGPT, Slack, Discord, GitHub, or Explorer. |
 | **Numbered Contact Sheets** | Merge 2 or more captures into a single clean PNG — **Vertical Storyboard** (step-by-step bug reproduction) or **2×2 Comparison Grid** (before/after UI reviews) — complete with crisp `#1`, `#2`, `#3` badges rendered in pure Rust. |
 | **Multi-Monitor & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, plus a smart open-window picker that automatically filters ghost system overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
-| **10-Tool Editor + 400% Zoom** | Select/Move (`V`), Arrow (`A`), Rectangle (`R`), Ellipse (`O`), Freehand Pen (`P`), Highlighter (`H`), Text (`T`), Numbered Step (`N`), Destructive Blur (`B`), Crop (`C`), Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), and smooth Zoom (`+`/`-`/`0` or `Ctrl+Wheel`). |
+| **10-Tool Editor + 600% Cursor Zoom** | Select/Move (`V`), Arrow (`A`), Rectangle (`R`), Ellipse (`O`), Freehand Pen (`P`), Highlighter (`H`), Text (`T`), Numbered Step (`N`), Destructive Blur (`B`), Crop (`C`), Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), cursor-centered Zoom (`+`/`-`/`0` or `Ctrl+Wheel`), and smooth panning (`Space + Drag` / middle-click). |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
 | **Built-In Opt-In Updater** | Check for new GitHub Releases on demand right inside **Réglages**, with live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation (zero background checks). |
@@ -119,7 +119,8 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 | `V` · `A` · `R` · `O` | Move · Arrow · Rectangle · Ellipse |
 | `P` · `H` · `T` · `N` | Pen · Highlighter · Text · Numbered Step (`1 · 2 · 3`) |
 | `B` · `C` | Destructive Pixelation Blur · Crop |
-| `+` / `-` / `0` or `Ctrl + Wheel` | Zoom in (up to 400%) · Zoom out (25%) · Fit to window |
+| `+` / `-` / `0` or `Ctrl + Wheel` | Cursor-centered zoom (25%–600%) · Viewport-centered `+`/`-` · Fit to window (`0`) |
+| `Space + Drag` or `Middle-Click Drag` | Pan smoothly across a zoomed screenshot |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
 | `Ctrl + S` / `Ctrl + Enter` | Save annotated PNG & copy to clipboard |
 | `Del` / `Esc` | Delete selected shape / Cancel or close editor |
@@ -130,7 +131,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ### Download for Windows 10 / 11 (64-bit)
 
-1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.0_x64-setup.exe`**.
+1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.1_x64-setup.exe`**.
 2. Run the French installer.
    - *Upgrading from an older version?* The NSIS installer automatically detects any previous installation and offers a clean **Désinstaller avant d'installer** option by default while preserving your settings.
    - *Windows SmartScreen notice:* Because this open-source project is not signed with a paid Authenticode certificate, Windows may show *"Windows a protégé votre ordinateur"*. Click **Informations complémentaires** → **Exécuter quand même**.
@@ -169,7 +170,7 @@ pnpm tauri dev
 
 # Run the complete local verification suite
 # (version sync, 143 WCAG contrast checks, string/icon/hidden invariants,
-#  TypeScript strict check, 120 Vitest tests, 206 Rust tests)
+#  TypeScript strict check, 124 Vitest tests, 210 Rust tests)
 pnpm typecheck
 pnpm test
 
@@ -183,7 +184,7 @@ pnpm tauri build
 
 Built artifacts are emitted to:
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.3.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.3.1_x64-setup.exe`
 
 ### Documentation
 
