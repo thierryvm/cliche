@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.2_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.2 pour Windows" />
+      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.3_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.3 pour Windows" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -131,7 +131,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 ### Télécharger pour Windows 10 / 11 (64 bits)
 
-1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.2_x64-setup.exe`**.
+1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.3_x64-setup.exe`**.
 2. Lance l'installateur en français.
    - *Mise à jour depuis une ancienne version ?* L'installateur NSIS détecte automatiquement l'installation précédente et propose par défaut **Désinstaller avant d'installer** tout en conservant tes réglages.
    - *Avertissement Windows SmartScreen :* ce projet open-source n'étant pas signé par un certificat Authenticode payant, Windows peut afficher *« Windows a protégé votre ordinateur »*. Clique sur **Informations complémentaires** → **Exécuter quand même**.

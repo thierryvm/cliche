@@ -154,6 +154,9 @@ export const UI_STRINGS = {
      taken from every other application on the machine. */
   shortcutNeedsModifier: 'Une touche seule serait prise à toutes les autres applications. Ajoutez un modificateur.',
   shortcutKeyUnsupported: 'Cette touche ne peut pas servir de raccourci. Essayez une lettre, un chiffre ou une touche de fonction.',
+  shortcutChangeRejected: "Le raccourci n'a pas pu être modifié :",
+  shortcutChangeRejectedBare: "Le raccourci n'a pas pu être modifié.",
+  shortcutRetry: 'Réessayer la lecture',
 
   /* Help: the headings, and what each registered shortcut DOES.
      `captureRegion` above is one of these too - it is the launcher tile and the
@@ -178,6 +181,8 @@ export const UI_STRINGS = {
      point. */
   helpLede: "Pour l'instant, cette page dit deux choses : les raccourcis enregistrés, et les écrans que cette machine expose. L'éditeur d'annotation, la bibliothèque et la capture de page défilante y ajouteront leurs lignes.",
   helpCategoryCapture: 'Capture',
+  helpShortcutRefused: 'Refusé par Windows — une autre application tient cette combinaison.',
+  helpChangeInSettings: 'Réglez-en une autre dans',
   dismissVeil: 'Fermer le voile sans capturer',
   captureWindowUnderPointer: 'Capturer la fenêtre sous le pointeur',
 

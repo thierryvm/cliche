@@ -930,6 +930,50 @@ export default function Showcase() {
                   </span>
                 </div>
               </Specimen>
+
+              <Specimen caption="commande rejetée · jamais muet à l'écran, la raison est citée (variante sans raison : point final)">
+                <div className="c-field">
+                  <span className="c-field__label">Raccourci de capture</span>
+                  <button
+                    type="button"
+                    className="c-btn c-btn--secondary c-recorder"
+                    aria-invalid="true"
+                    aria-describedby="rec-rejected"
+                  >
+                    <Keys keys={CAPTURE_KEYS} />
+                    <span>Modifier</span>
+                  </button>
+                  <span className="c-field__message c-field__message--error" id="rec-rejected">
+                    <Glyph d={ICON.alert} />
+                    Le raccourci n&apos;a pas pu être modifié : window main is not allowed to call
+                    set_capture_shortcut
+                  </span>
+                  <span className="c-field__message c-field__message--error">
+                    <Glyph d={ICON.alert} />
+                    Le raccourci n&apos;a pas pu être modifié.
+                  </span>
+                </div>
+              </Specimen>
+
+              <Specimen caption="registre illisible · propose une issue plutôt qu'un champ grisé sans recours">
+                <div className="c-field">
+                  <span className="c-field__label">Raccourci de capture</span>
+                  <button
+                    type="button"
+                    className="c-btn c-btn--secondary c-recorder"
+                    disabled
+                  >
+                    <span>Indisponible</span>
+                  </button>
+                  <span className="c-field__message c-field__message--error">
+                    <Glyph d={ICON.alert} />
+                    Le registre des raccourcis n&apos;a pas pu être lu.
+                  </span>
+                  <button type="button" className="c-btn c-btn--secondary">
+                    Réessayer la lecture
+                  </button>
+                </div>
+              </Specimen>
             </div>
 
             <p className="c-caption" style={{ marginBlockStart: 'var(--space-4)' }}>

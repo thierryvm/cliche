@@ -156,4 +156,27 @@ describe('helpSections', () => {
   it('has no heading to show for an empty registry', () => {
     expect(helpSections([])).toHaveLength(0);
   });
+
+  it('marks only the refused shortcut when Windows rejected the combination', () => {
+    const sections = helpSections(THREE, {
+      status: 'refused-by-system',
+      accelerator: 'Ctrl+Shift+Digit2',
+      reason: 'HotKey already registered',
+    });
+    const lines = sections.flatMap((section) => section.lines);
+
+    expect(lines.find((line) => line.id === 'capture-region')?.refused).toBe(true);
+    expect(lines.find((line) => line.id === 'dismiss-veil')?.refused).toBe(false);
+    expect(lines.find((line) => line.id === 'capture-window')?.refused).toBe(false);
+  });
+
+  it('marks no shortcut as refused when the system accepted it', () => {
+    const sections = helpSections(THREE, {
+      status: 'accepted',
+      accelerator: 'Ctrl+Shift+Digit2',
+    });
+    const lines = sections.flatMap((section) => section.lines);
+
+    expect(lines.every((line) => !line.refused)).toBe(true);
+  });
 });

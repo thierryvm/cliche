@@ -27,7 +27,7 @@
  * so the page still lists the shortcut instead of quietly dropping it.
  */
 
-import type { ShortcutCategory, ShortcutEntry } from './shortcuts';
+import type { ShortcutCategory, ShortcutEntry, ShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import type { StringKey } from './strings';
 
@@ -50,6 +50,8 @@ export interface HelpLine {
   readonly description: string | undefined;
   /** The heading this row files itself under. */
   readonly category: ShortcutCategory;
+  /** True when the operating system refused this exact shortcut at startup. */
+  readonly refused: boolean;
 }
 
 /** One heading of the help page, and the rows under it. */
@@ -109,12 +111,21 @@ function headingFor(category: ShortcutCategory): string | undefined {
  * and does nothing else - no filter, no sort, no dedupe - because each of those
  * would be a way for a registered shortcut to go missing from the help.
  */
-export function helpLines(entries: readonly ShortcutEntry[]): readonly HelpLine[] {
+function isEntryRefused(entry: ShortcutEntry, status: ShortcutStatus | undefined): boolean {
+  if (status?.status !== 'refused-by-system') return false;
+  return entry.accelerator === status.accelerator || entry.id === 'capture-region';
+}
+
+export function helpLines(
+  entries: readonly ShortcutEntry[],
+  status?: ShortcutStatus,
+): readonly HelpLine[] {
   return entries.map((entry) => ({
     id: entry.id,
     keys: entry.keys,
     description: labelFor(entry.descriptionKey),
     category: entry.category,
+    refused: isEntryRefused(entry, status),
   }));
 }
 
@@ -125,11 +136,14 @@ export function helpLines(entries: readonly ShortcutEntry[]): readonly HelpLine[
  * heading is the registry's: the page is a reference, and a reference whose
  * order changes between two reads is one nobody can scan twice.
  */
-export function helpSections(entries: readonly ShortcutEntry[]): readonly HelpSection[] {
+export function helpSections(
+  entries: readonly ShortcutEntry[],
+  status?: ShortcutStatus,
+): readonly HelpSection[] {
   const sections: { category: ShortcutCategory; heading: string | undefined; lines: HelpLine[] }[] =
     [];
 
-  for (const line of helpLines(entries)) {
+  for (const line of helpLines(entries, status)) {
     const opened = sections.find((section) => section.category === line.category);
 
     if (opened === undefined) {
