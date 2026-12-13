@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download_Installer-v0.3.2_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.2 for Windows" />
+      <img src="https://img.shields.io/badge/Download_Installer-v0.3.3_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.3 for Windows" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
@@ -131,7 +131,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ### Download for Windows 10 / 11 (64-bit)
 
-1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.2_x64-setup.exe`**.
+1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.3_x64-setup.exe`**.
 2. Run the French installer.
    - *Upgrading from an older version?* The NSIS installer automatically detects any previous installation and offers a clean **Désinstaller avant d'installer** option by default while preserving your settings.
    - *Windows SmartScreen notice:* Because this open-source project is not signed with a paid Authenticode certificate, Windows may show *"Windows a protégé votre ordinateur"*. Click **Informations complémentaires** → **Exécuter quand même**.

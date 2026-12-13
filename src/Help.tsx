@@ -4,7 +4,8 @@
  * connected monitors diagnostic card.
  */
 
-import { Fragment, useEffect, useState } from 'react';
+import { getVersion } from '@tauri-apps/api/app';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Columns2,
@@ -13,7 +14,9 @@ import {
   Monitor,
   Pencil,
   Pin,
+  RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Timer,
 } from 'lucide-react';
@@ -22,8 +25,9 @@ import DisplaysProbe from './DisplaysProbe';
 import Keys from './Keys';
 import { helpSections } from './help-rows';
 import type { HelpSection } from './help-rows';
-import { describeShortcuts } from './shortcuts';
-import type { ShortcutEntry } from './shortcuts';
+import { readRegistry, waiting } from './shortcut-probe';
+import type { RegistryRead } from './shortcut-hint';
+import { describeShortcuts, describeShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import BrandLogo from './studio/BrandLogo';
 import { getStudioPrefs } from './studio/api';
@@ -31,11 +35,6 @@ import type { ExtraShortcutState } from './studio/api';
 
 import './design/components.css';
 import './studio/studio.css';
-
-type RegistryRead =
-  | { readonly status: 'reading' }
-  | { readonly status: 'read'; readonly entries: readonly ShortcutEntry[] }
-  | { readonly status: 'unreadable' };
 
 const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly label: string }[] = [
   { keys: ['V'], label: 'Sélectionner / déplacer une annotation' },
@@ -48,6 +47,8 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
   { keys: ['N'], label: 'Poser une pastille numérotée (1, 2, 3…)' },
   { keys: ['B'], label: 'Appliquer un flou destructif (secrets)' },
   { keys: ['C'], label: 'Recadrer l’image' },
+  { keys: ['Ctrl', 'Molette'], label: 'Zoomer sur le curseur (25 % à 600 %)' },
+  { keys: ['Espace'], label: 'Maintenir + glisser pour déplacer une vue zoomée' },
   { keys: ['Ctrl', 'Z'], label: 'Annuler la dernière action' },
   { keys: ['Ctrl', 'Y'], label: 'Rétablir' },
   { keys: ['Ctrl', 'S'], label: 'Enregistrer et copier dans le presse-papiers' },
@@ -55,23 +56,41 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
 ];
 
 export default function Help() {
+  const [appVersion, setAppVersion] = useState('0.3.3');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
+
+  const loadShortcuts = useCallback(() => {
+    setRead({ status: 'reading' });
+    const wait = waiting({
+      set: (run, inMs) => window.setTimeout(run, inMs),
+      clear: (handle) => window.clearTimeout(handle),
+    });
+
+    readRegistry(
+      () => Promise.all([describeShortcuts(), describeShortcutStatus()]),
+      wait.later,
+    ).then((settled) => {
+      if (wait.abandoned()) return;
+      setRead(settled);
+    });
+
+    return () => wait.stop();
+  }, []);
 
   useEffect(() => {
     let abandoned = false;
 
-    describeShortcuts().then(
-      (entries) => {
-        if (!abandoned) setRead({ status: 'read', entries });
+    getVersion().then(
+      (ver) => {
+        if (!abandoned) setAppVersion(ver);
       },
-      (error: unknown) => {
-        if (!abandoned) {
-          console.error('[cliche] help: the shortcut registry could not be read', error);
-          setRead({ status: 'unreadable' });
-        }
+      () => {
+        /* Plain browser tab fallback */
       },
     );
+
+    const stopRegistry = loadShortcuts();
 
     getStudioPrefs().then(
       (prefs) => {
@@ -84,11 +103,16 @@ export default function Help() {
 
     return () => {
       abandoned = true;
+      stopRegistry();
     };
-  }, []);
+  }, [loadShortcuts]);
 
   const sections: readonly HelpSection[] =
-    read.status === 'read' ? helpSections(read.entries) : [];
+    read.status === 'read' ? helpSections(read.entries, read.registration) : [];
+
+  const goToSettings = () => {
+    window.location.hash = '#/reglages';
+  };
 
   return (
     <div className="s-page">
@@ -107,7 +131,7 @@ export default function Help() {
         </div>
         <span className="s-badge">
           <span className="s-badge__dot" aria-hidden="true" />
-          v0.3 · 100 % local
+          v{appVersion} · 100 % local
         </span>
       </header>
 
@@ -261,7 +285,12 @@ export default function Help() {
             <Keyboard size={18} strokeWidth={2} aria-hidden="true" />
             <h2 className="s-heading">Raccourcis clavier</h2>
           </div>
-          <span className="s-badge">Personnalisables dans les préférences</span>
+          <button type="button" className="s-btn-compact" onClick={goToSettings}>
+            <SlidersHorizontal size={14} strokeWidth={2} aria-hidden="true" />
+            <span>
+              {UI_STRINGS.shortcutChange} · {UI_STRINGS.settingsTitle}
+            </span>
+          </button>
         </div>
 
         {read.status === 'reading' && (
@@ -271,11 +300,26 @@ export default function Help() {
         )}
 
         {read.status === 'unreadable' && (
-          <div className="c-note c-note--danger" role="alert">
-            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
-            <span>
-              <strong>{UI_STRINGS.failure}</strong> — {UI_STRINGS.shortcutRegistryUnreadable}
-            </span>
+          <div className="c-note c-note--danger s-note-with-action" role="alert">
+            <div className="s-note-with-action__text">
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+              <span>
+                <strong>{UI_STRINGS.failure}</strong> —{' '}
+                {read.reason
+                  ? `${UI_STRINGS.shortcutRegistryUnreadableWithReason} ${read.reason}`
+                  : UI_STRINGS.shortcutRegistryUnreadable}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="s-btn-compact"
+              onClick={() => {
+                loadShortcuts();
+              }}
+            >
+              <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+              <span>{UI_STRINGS.shortcutRetry}</span>
+            </button>
           </div>
         )}
 
@@ -288,6 +332,18 @@ export default function Help() {
                     <Keys keys={line.keys} />
                   </dt>
                   <dd>{line.description}</dd>
+                  {line.refused && (
+                    <dd className="c-keymap__note c-field__message c-field__message--error">
+                      <AlertTriangle size={15} strokeWidth={2} aria-hidden="true" />
+                      <span>
+                        {UI_STRINGS.helpShortcutRefused} {UI_STRINGS.helpChangeInSettings}{' '}
+                        <button type="button" className="s-inline-link" onClick={goToSettings}>
+                          {UI_STRINGS.settingsTitle}
+                        </button>
+                        .
+                      </span>
+                    </dd>
+                  )}
                 </Fragment>
               ))}
               {extraShortcuts.map((extra) => (
@@ -296,6 +352,18 @@ export default function Help() {
                     <Keys keys={extra.keys} />
                   </dt>
                   <dd>{extra.label}</dd>
+                  {extra.error && (
+                    <dd className="c-keymap__note c-field__message c-field__message--error">
+                      <AlertTriangle size={15} strokeWidth={2} aria-hidden="true" />
+                      <span>
+                        {extra.error} {UI_STRINGS.helpChangeInSettings}{' '}
+                        <button type="button" className="s-inline-link" onClick={goToSettings}>
+                          {UI_STRINGS.settingsTitle}
+                        </button>
+                        .
+                      </span>
+                    </dd>
+                  )}
                 </Fragment>
               ))}
             </dl>

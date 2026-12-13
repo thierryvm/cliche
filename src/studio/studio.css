@@ -1498,3 +1498,36 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Inline recovery button on error notes & Aide -> Réglages link */
+.s-note-with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.s-note-with-action__text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 18rem;
+}
+
+.s-inline-link {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.s-inline-link:hover {
+  color: var(--accent);
+}

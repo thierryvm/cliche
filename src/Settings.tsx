@@ -8,7 +8,7 @@
  */
 
 import { getVersion } from '@tauri-apps/api/app';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AlertTriangle,
@@ -68,12 +68,15 @@ interface SettingsProps {
   readonly onUpdateDetected?: (info: UpdateCheckResult | null) => void;
 }
 
-type Note = RecorderNote | { readonly state: 'none' };
+type Note =
+  | RecorderNote
+  | { readonly state: 'none' }
+  | { readonly state: 'rejected'; readonly reason: string | undefined };
 type Active = readonly string[] | undefined;
 
 type Field =
   | { readonly phase: 'reading' }
-  | { readonly phase: 'unreadable' }
+  | { readonly phase: 'unreadable'; readonly reason: string | undefined }
   | { readonly phase: 'idle'; readonly active: Active; readonly note: Note }
   | {
       readonly phase: 'listening';
@@ -91,10 +94,16 @@ function fieldFrom(hint: ShortcutHint): Field {
     case 'unavailable':
       return { phase: 'idle', active: undefined, note: { state: 'none' } };
     case 'unreadable':
-      return { phase: 'unreadable' };
+      return { phase: 'unreadable', reason: hint.quotation };
     case 'loading':
       return { phase: 'reading' };
   }
+}
+
+function errorReason(error: unknown): string | undefined {
+  const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 const DEFAULT_EXTRA: Record<string, string> = {
@@ -110,7 +119,7 @@ export default function Settings({
   onAutoInstallConsumed,
   onUpdateDetected,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.3.2');
+  const [appVersion, setAppVersion] = useState('0.3.3');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
@@ -147,6 +156,24 @@ export default function Settings({
     return () => window.clearTimeout(id);
   }, [feedback]);
 
+  const loadShortcutRegistry = useCallback(() => {
+    setField({ phase: 'reading' });
+    const wait = waiting({
+      set: (run, inMs) => window.setTimeout(run, inMs),
+      clear: (handle) => window.clearTimeout(handle),
+    });
+
+    readRegistry(
+      () => Promise.all([describeShortcuts(), describeShortcutStatus()]),
+      wait.later,
+    ).then((settled) => {
+      if (wait.abandoned()) return;
+      setField(fieldFrom(hintFor(settled)));
+    });
+
+    return () => wait.stop();
+  }, []);
+
   useEffect(() => {
     getVersion().then(
       (ver) => setAppVersion(ver),
@@ -165,21 +192,8 @@ export default function Settings({
       },
     );
 
-    const wait = waiting({
-      set: (run, inMs) => window.setTimeout(run, inMs),
-      clear: (handle) => window.clearTimeout(handle),
-    });
-
-    readRegistry(
-      () => Promise.all([describeShortcuts(), describeShortcutStatus()]),
-      wait.later,
-    ).then((settled) => {
-      if (wait.abandoned()) return;
-      setField(fieldFrom(hintFor(settled)));
-    });
-
-    return () => wait.stop();
-  }, []);
+    return loadShortcutRegistry();
+  }, [loadShortcutRegistry]);
 
   // Recorder listener for the primary region-capture shortcut
   const listeningPrimary = field.phase === 'listening';
@@ -226,10 +240,15 @@ export default function Settings({
           }
         },
         (error: unknown) => {
-          notify('danger', error instanceof Error ? error.message : String(error));
+          const reason = errorReason(error);
+          console.error('[cliche] settings: set_capture_shortcut rejected', error);
           setField((current) =>
             current.phase === 'offering'
-              ? { phase: 'idle', active: current.active, note: { state: 'settled' } }
+              ? {
+                  phase: 'idle',
+                  active: current.active,
+                  note: { state: 'rejected', reason },
+                }
               : current,
           );
         },
@@ -289,10 +308,22 @@ export default function Settings({
       (change) => {
         const outcome = outcomeOf(change);
         setField({ phase: 'idle', active: outcome.active, note: outcome.note });
-        notify('success', 'Raccourci de zone réinitialisé (Ctrl + Maj + 2)');
+        if (outcome.note.state === 'settled') {
+          notify('success', 'Raccourci de zone réinitialisé (Ctrl + Maj + 2)');
+        }
       },
       (error: unknown) => {
-        notify('danger', error instanceof Error ? error.message : String(error));
+        const reason = errorReason(error);
+        console.error('[cliche] settings: reset primary shortcut rejected', error);
+        setField((current) =>
+          current.phase === 'idle' || current.phase === 'listening' || current.phase === 'offering'
+            ? {
+                phase: 'idle',
+                active: current.active,
+                note: { state: 'rejected', reason },
+              }
+            : current,
+        );
       },
     );
   };
@@ -501,7 +532,7 @@ export default function Settings({
               type="button"
               className="s-btn-compact"
               aria-pressed={listeningPrimary}
-              disabled={field.phase === 'unreadable'}
+              disabled={field.phase === 'reading' || field.phase === 'unreadable'}
               onClick={() => {
                 setListeningExtraId(null);
                 setField((current) => {
@@ -515,7 +546,9 @@ export default function Settings({
                 });
               }}
             >
-              {listeningPrimary ? (
+              {field.phase === 'reading' ? (
+                <span>{UI_STRINGS.shortcutLoading}</span>
+              ) : listeningPrimary ? (
                 <span>{UI_STRINGS.shortcutListening}</span>
               ) : active ? (
                 <>
@@ -531,12 +564,37 @@ export default function Settings({
               className="s-btn-compact s-btn-compact--icon"
               title="Réinitialiser (Ctrl + Maj + 2)"
               aria-label="Réinitialiser le raccourci de zone"
+              disabled={field.phase === 'reading' || field.phase === 'unreadable'}
               onClick={handleResetPrimary}
             >
               <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         </div>
+
+        {field.phase === 'unreadable' && (
+          <div className="c-note c-note--danger s-note-with-action" role="alert">
+            <div className="s-note-with-action__text">
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+              <span>
+                <strong>{UI_STRINGS.failure}</strong> —{' '}
+                {field.reason
+                  ? `${UI_STRINGS.shortcutRegistryUnreadableWithReason} ${field.reason}`
+                  : UI_STRINGS.shortcutRegistryUnreadable}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="s-btn-compact"
+              onClick={() => {
+                loadShortcutRegistry();
+              }}
+            >
+              <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+              <span>{UI_STRINGS.shortcutRetry}</span>
+            </button>
+          </div>
+        )}
 
         {refusal !== undefined && (
           <div className="c-note c-note--danger" role="alert">
@@ -553,6 +611,25 @@ export default function Settings({
               {active === undefined
                 ? UI_STRINGS.shortcutNoneActive
                 : `${drawn(active)} ${UI_STRINGS.shortcutPreviousStillActive}`}
+            </span>
+          </div>
+        )}
+
+        {note !== undefined && note.state === 'unsaved' && (
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{UI_STRINGS.shortcutNotSaved}</span>
+          </div>
+        )}
+
+        {note !== undefined && note.state === 'rejected' && (
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>
+              <strong>{UI_STRINGS.failure}</strong> —{' '}
+              {note.reason
+                ? `${UI_STRINGS.shortcutChangeRejected} ${note.reason}`
+                : UI_STRINGS.shortcutChangeRejectedBare}
             </span>
           </div>
         )}
