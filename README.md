@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download_Installer-v0.3.1_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.1 for Windows" />
+      <img src="https://img.shields.io/badge/Download_Installer-v0.3.2_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.2 for Windows" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
@@ -96,7 +96,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 | **10-Tool Editor + 600% Cursor Zoom** | Select/Move (`V`), Arrow (`A`), Rectangle (`R`), Ellipse (`O`), Freehand Pen (`P`), Highlighter (`H`), Text (`T`), Numbered Step (`N`), Destructive Blur (`B`), Crop (`C`), Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), cursor-centered Zoom (`+`/`-`/`0` or `Ctrl+Wheel`), and smooth panning (`Space + Drag` / middle-click). |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
-| **Built-In Opt-In Updater** | Check for new GitHub Releases on demand right inside **Réglages**, with live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation (zero background checks). |
+| **Update Alerts & 1-Click Updater** | Non-blocking startup alert whenever a new GitHub Release is published (toggleable in **Réglages**), live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation. |
 | **Built-In Didactic Guide** | Clear French interface and step-by-step onboarding guide built right into the **Aide** tab, complete with live hardware display diagnostics. |
 | **Self-Capture Ready** | Press `Ctrl+Shift+2` (region) or `Ctrl+Shift+3` (full monitor) while Cliché is open to screenshot Cliché Studio itself without needing a second tool. |
 
@@ -131,7 +131,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ### Download for Windows 10 / 11 (64-bit)
 
-1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.1_x64-setup.exe`**.
+1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.2_x64-setup.exe`**.
 2. Run the French installer.
    - *Upgrading from an older version?* The NSIS installer automatically detects any previous installation and offers a clean **Désinstaller avant d'installer** option by default while preserving your settings.
    - *Windows SmartScreen notice:* Because this open-source project is not signed with a paid Authenticode certificate, Windows may show *"Windows a protégé votre ordinateur"*. Click **Informations complémentaires** → **Exécuter quand même**.
@@ -143,7 +143,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 **Your screenshots never leave your machine. Ever.**
 
-- **Zero background network traffic:** No telemetry, no crash reporter, no analytics, no account, and no startup phone-home. The *only* outbound HTTPS connection is the optional **Vérifier les mises à jour** button in Settings, triggered solely on explicit click against public GitHub Releases (`api.github.com` / `github.com`), with native Windows WinHTTP TLS and pure-Rust **SHA-256** verification before running any installer.
+- **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`api.github.com` / `github.com`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks), using native Windows WinHTTP TLS and pure-Rust **SHA-256** verification before running any installer.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
 - **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
 - **True destructive redaction:** The Blur tool (`B`) averages raw pixel blocks directly into the saved RGBA bitmap — no reversible CSS filter or hidden layers.

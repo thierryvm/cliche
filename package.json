@@ -1,6 +1,6 @@
 {
   "name": "cliche",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "Local screenshot utility for Windows. Talks to no network.",

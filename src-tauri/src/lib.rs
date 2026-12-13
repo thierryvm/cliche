@@ -153,6 +153,7 @@ pub fn run() {
             prefs::get_studio_prefs,
             prefs::set_studio_theme,
             prefs::set_open_editor_after_capture,
+            prefs::set_auto_check_updates,
             prefs::set_selected_monitor,
             prefs::set_save_dir,
             prefs::pick_save_folder,

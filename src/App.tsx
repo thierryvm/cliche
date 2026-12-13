@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { Download, Sparkles, X } from 'lucide-react';
 
 import Help from './Help';
 import Launcher from './Launcher';
@@ -18,8 +19,14 @@ import { screenFor, screenTabs } from './screen-tabs';
 import Settings from './Settings';
 import TitleBar from './TitleBar';
 import Showcase from './design/Showcase';
-import { applyDocumentTheme, getStudioPrefs, setStudioTheme } from './studio/api';
-import type { ThemeMode } from './studio/api';
+import {
+  applyDocumentTheme,
+  checkForUpdate,
+  formatBytes,
+  getStudioPrefs,
+  setStudioTheme,
+} from './studio/api';
+import type { ThemeMode, UpdateCheckResult } from './studio/api';
 
 import './design/components.css';
 import './studio/theme.css';
@@ -52,17 +59,46 @@ function useHashRoute(): string {
 export default function App() {
   const route = useHashRoute();
   const [theme, setTheme] = useState<ThemeMode>('system');
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
+  const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
+  const [autoInstallRequested, setAutoInstallRequested] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    let timerId: number | undefined;
+
     getStudioPrefs().then(
       (prefs) => {
+        if (cancelled) return;
         setTheme(prefs.theme);
         applyDocumentTheme(prefs.theme);
+
+        // Non-blocking startup update check (2s after UI mount, silent when offline).
+        if (prefs.autoCheckUpdates) {
+          timerId = window.setTimeout(() => {
+            if (cancelled) return;
+            checkForUpdate().then(
+              (info) => {
+                if (!cancelled && info.updateAvailable) {
+                  setAvailableUpdate(info);
+                }
+              },
+              () => {
+                /* Silent when offline or GitHub unreachable. */
+              },
+            );
+          }, 2000);
+        }
       },
       () => {
         /* Plain browser tab outside Tauri keeps system theme. */
       },
     );
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
   }, []);
 
   const handleThemeChange = (next: ThemeMode) => {
@@ -92,14 +128,73 @@ export default function App() {
         title={WINDOW_TITLE}
         tabs={screenTabs(route)}
         theme={theme}
+        availableUpdateVersion={availableUpdate?.latestVersion ?? null}
+        onOpenUpdate={() => {
+          window.location.hash = '#/reglages';
+        }}
         onCycleTheme={cycleTheme}
         onGoTo={(hash) => {
           window.location.hash = hash;
         }}
       />
+      {availableUpdate && !updateBannerDismissed && screen !== 'settings' && (
+        <div className="s-update-notice" role="status" aria-live="polite">
+          <div className="s-update-notice__left">
+            <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
+            <span>
+              <strong>Nouvelle version Cliché Studio v{availableUpdate.latestVersion}</strong>{' '}
+              disponible
+              {availableUpdate.installerSize
+                ? ` (${formatBytes(availableUpdate.installerSize)})`
+                : ''}
+              .
+            </span>
+          </div>
+          <div className="s-update-notice__actions">
+            <button
+              type="button"
+              className="s-btn-compact s-btn-compact--primary"
+              onClick={() => {
+                setAutoInstallRequested(true);
+                window.location.hash = '#/reglages';
+              }}
+            >
+              <Download size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Installer maintenant</span>
+            </button>
+            <button
+              type="button"
+              className="s-btn-compact"
+              onClick={() => {
+                window.location.hash = '#/reglages';
+              }}
+            >
+              <span>Voir les détails</span>
+            </button>
+            <button
+              type="button"
+              className="s-btn-compact s-btn-compact--icon"
+              aria-label="Plus tard"
+              title="Plus tard"
+              onClick={() => setUpdateBannerDismissed(true)}
+            >
+              <X size={14} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="c-shell__body">
         {screen === 'settings' ? (
-          <Settings theme={theme} onThemeChange={handleThemeChange} />
+          <Settings
+            theme={theme}
+            onThemeChange={handleThemeChange}
+            initialUpdate={availableUpdate}
+            autoInstallRequested={autoInstallRequested}
+            onAutoInstallConsumed={() => setAutoInstallRequested(false)}
+            onUpdateDetected={(info) => {
+              setAvailableUpdate(info && info.updateAvailable ? info : null);
+            }}
+          />
         ) : screen === 'help' ? (
           <Help />
         ) : (

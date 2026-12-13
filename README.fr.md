@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.1_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.1 pour Windows" />
+      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.2_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.2 pour Windows" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -96,7 +96,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 | **Éditeur 10 outils + Zoom 600 %** | Sélection/Déplacement (`V`), Flèche (`A`), Rectangle (`R`), Ellipse (`O`), Crayon (`P`), Surligneur (`H`), Texte (`T`), Étape numérotée (`N`), Floutage destructif (`B`), Recadrage (`C`), Annuler/Rétablir (`Ctrl+Z`/`Ctrl+Y`), Zoom centré sur le curseur (`+`/`-`/`0` ou `Ctrl+Molette`) et Panoramique (`Espace + Glisser` / clic molette). |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
-| **Mise à jour intégrée à la demande** | Vérifie les nouvelles releases GitHub sur clic explicite dans **Réglages**, avec barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et lancement en 1 clic (zéro vérification en arrière-plan). |
+| **Notifications & mise à jour intégrée** | Alerte discrète au démarrage dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et installation en 1 clic. |
 | **Guide didactique intégré** | Interface entièrement en français avec guide pas à pas dans l'onglet **Aide** et diagnostic matériel des écrans en direct. |
 | **Auto-capture prête à l'emploi** | Appuie sur `Ctrl+Maj+2` (zone) ou `Ctrl+Maj+3` (écran complet) pendant que Cliché est ouvert pour capturer Cliché Studio lui-même sans second outil. |
 
@@ -131,7 +131,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 ### Télécharger pour Windows 10 / 11 (64 bits)
 
-1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.1_x64-setup.exe`**.
+1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.2_x64-setup.exe`**.
 2. Lance l'installateur en français.
    - *Mise à jour depuis une ancienne version ?* L'installateur NSIS détecte automatiquement l'installation précédente et propose par défaut **Désinstaller avant d'installer** tout en conservant tes réglages.
    - *Avertissement Windows SmartScreen :* ce projet open-source n'étant pas signé par un certificat Authenticode payant, Windows peut afficher *« Windows a protégé votre ordinateur »*. Clique sur **Informations complémentaires** → **Exécuter quand même**.
@@ -143,7 +143,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 **Tes captures d'écran ne quittent jamais ton ordinateur. Jamais.**
 
-- **Zéro trafic réseau en arrière-plan :** aucune télémétrie, aucun rapport de crash, aucun traceur, aucun compte et aucune connexion au démarrage. La *seule* requête HTTPS sortante est le bouton optionnel **Vérifier les mises à jour** dans Réglages, déclenché uniquement sur clic explicite vers GitHub Releases (`api.github.com` / `github.com`), via WinHTTP TLS natif et vérification **SHA-256** en Rust pur avant exécution.
+- **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`api.github.com` / `github.com`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel), via WinHTTP TLS natif et vérification **SHA-256** en Rust pur avant exécution.
 - **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.
 - **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
 - **Vrai masquage destructif :** l'outil Floutage (`B`) moyenne directement les blocs de pixels RGBA dans l'image enregistrée — aucun filtre CSS réversible ni calque caché.

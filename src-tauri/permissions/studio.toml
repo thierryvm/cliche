@@ -98,6 +98,11 @@ description = "Toggles whether new captures open immediately in the annotation e
 commands.allow = ["set_open_editor_after_capture"]
 
 [[permission]]
+identifier = "allow-set-auto-check-updates"
+description = "Toggles automatic non-blocking startup update notifications."
+commands.allow = ["set_auto_check_updates"]
+
+[[permission]]
 identifier = "allow-set-selected-monitor"
 description = "Persists the target monitor for multi-monitor captures."
 commands.allow = ["set_selected_monitor"]
