@@ -43,7 +43,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Window as TauriWindow } from '@tauri-apps/api/window';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 
-import { BookOpen, Camera, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { BookOpen, Camera, Download, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 
 import { Glyph, ICON } from './design/Glyph';
 import type { ScreenKey, ScreenTab } from './screen-tabs';
@@ -90,6 +90,8 @@ type TitleBarProps = {
   readonly onGoTo: (hash: string) => void;
   readonly theme: ThemeMode;
   readonly onCycleTheme: () => void;
+  readonly availableUpdateVersion?: string | null;
+  readonly onOpenUpdate?: () => void;
 };
 
 function TabIcon({ screen }: { readonly screen: ScreenKey }) {
@@ -151,7 +153,15 @@ function themeLabel(theme: ThemeMode): string {
  * order - what this window DOES before what is done TO this window - and it
  * leaves the close button at the end, where a hand looking for it already goes.
  */
-export default function TitleBar({ title, tabs, onGoTo, theme, onCycleTheme }: TitleBarProps) {
+export default function TitleBar({
+  title,
+  tabs,
+  onGoTo,
+  theme,
+  onCycleTheme,
+  availableUpdateVersion = null,
+  onOpenUpdate,
+}: TitleBarProps) {
   // Starts at `false` and is corrected by the first probe below. The starting
   // value is a guess and is treated as one - it is why the effect probes on
   // mount rather than only on the first resize.
@@ -215,10 +225,24 @@ export default function TitleBar({ title, tabs, onGoTo, theme, onCycleTheme }: T
           >
             <TabIcon screen={tab.screen} />
             <span>{UI_STRINGS[tab.labelKey]}</span>
+            {tab.screen === 'settings' && availableUpdateVersion && (
+              <span className="s-titlebar__dot" aria-hidden="true" />
+            )}
           </button>
         ))}
       </div>
       <div className="c-titlebar__controls">
+        {availableUpdateVersion && onOpenUpdate && (
+          <button
+            type="button"
+            className="s-titlebar__update-pill"
+            title={`Cliché Studio v${availableUpdateVersion} disponible — cliquer pour mettre à jour`}
+            onClick={onOpenUpdate}
+          >
+            <Download size={13} strokeWidth={2.2} aria-hidden="true" />
+            <span>v{availableUpdateVersion}</span>
+          </button>
+        )}
         <button
           type="button"
           className="c-btn c-btn--ghost c-btn--icon c-winbtn"

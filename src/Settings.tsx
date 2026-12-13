@@ -43,6 +43,7 @@ import {
   onUpdateProgress,
   openTrayFolder,
   pickSaveFolder,
+  setAutoCheckUpdates,
   setExtraShortcut,
   setOpenEditorAfterCapture,
   setSaveDir,
@@ -61,6 +62,10 @@ import './studio/studio.css';
 interface SettingsProps {
   readonly theme: ThemeMode;
   readonly onThemeChange: (next: ThemeMode) => void;
+  readonly initialUpdate?: UpdateCheckResult | null;
+  readonly autoInstallRequested?: boolean;
+  readonly onAutoInstallConsumed?: () => void;
+  readonly onUpdateDetected?: (info: UpdateCheckResult | null) => void;
 }
 
 type Note = RecorderNote | { readonly state: 'none' };
@@ -97,8 +102,15 @@ const DEFAULT_EXTRA: Record<string, string> = {
   'copy-batch': 'Ctrl+Shift+Digit4',
 };
 
-export default function Settings({ theme, onThemeChange }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.3.0');
+export default function Settings({
+  theme,
+  onThemeChange,
+  initialUpdate = null,
+  autoInstallRequested = false,
+  onAutoInstallConsumed,
+  onUpdateDetected,
+}: SettingsProps) {
+  const [appVersion, setAppVersion] = useState('0.3.2');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
@@ -109,9 +121,17 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
     | { readonly kind: 'idle' }
     | { readonly kind: 'checking' }
     | { readonly kind: 'checked'; readonly info: UpdateCheckResult; readonly checkedAt: string }
-    | { readonly kind: 'downloading'; readonly info: UpdateCheckResult; readonly progress: UpdateProgressEvent | null }
+    | {
+        readonly kind: 'downloading';
+        readonly info: UpdateCheckResult;
+        readonly progress: UpdateProgressEvent | null;
+      }
     | { readonly kind: 'error'; readonly message: string }
-  >({ kind: 'idle' });
+  >(() =>
+    initialUpdate
+      ? { kind: 'checked', info: initialUpdate, checkedAt: 'démarrage' }
+      : { kind: 'idle' },
+  );
   const [feedback, setFeedback] = useState<{
     readonly tone: 'success' | 'danger';
     readonly text: string;
@@ -346,6 +366,22 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
     }
   };
 
+  const handleToggleAutoCheckUpdates = async () => {
+    if (!prefs) return;
+    try {
+      const updated = await setAutoCheckUpdates(!prefs.autoCheckUpdates);
+      setPrefs(updated);
+      notify(
+        'success',
+        updated.autoCheckUpdates
+          ? 'Notifications de mise à jour activées au démarrage'
+          : 'Vérification automatique désactivée (mode manuel uniquement)',
+      );
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
   useEffect(() => {
     let stop: (() => void) | undefined;
     let abandoned = false;
@@ -376,6 +412,7 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
       const pad = (n: number) => String(n).padStart(2, '0');
       const checkedAt = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
       setUpdateState({ kind: 'checked', info, checkedAt });
+      onUpdateDetected?.(info);
     } catch (error: unknown) {
       setUpdateState({
         kind: 'error',
@@ -402,6 +439,20 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
       });
     }
   };
+
+  useEffect(() => {
+    if (initialUpdate && updateState.kind === 'idle') {
+      setUpdateState({ kind: 'checked', info: initialUpdate, checkedAt: 'démarrage' });
+    }
+  }, [initialUpdate, updateState.kind]);
+
+  useEffect(() => {
+    if (autoInstallRequested && initialUpdate) {
+      onAutoInstallConsumed?.();
+      void handleInstallUpdate(initialUpdate);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoInstallRequested, initialUpdate]);
 
   const active =
     field.phase === 'reading' || field.phase === 'unreadable' ? undefined : field.active;
@@ -740,10 +791,35 @@ export default function Settings({ theme, onThemeChange }: SettingsProps) {
         </div>
 
         <p className="s-panel__sub">
-          Aucune requête réseau ne part au démarrage ni en arrière-plan. Cliquez ci-dessous pour
-          vérifier sur GitHub Releases si une version plus récente est disponible et l&apos;installer
-          en un clic.
+          Vérifiez sur GitHub Releases si une version plus récente est disponible et
+          installez-la en un clic avec contrôle cryptographique SHA-256.
         </p>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">
+              Notifier les nouvelles versions au démarrage
+            </span>
+            <span className="s-setting-row__desc">
+              Affiche une alerte discrète dès qu&apos;une mise à jour est publiée sur GitHub
+              (sans bloquer le lancement ; désactivable pour un mode 100 % manuel).
+            </span>
+          </div>
+          <button
+            type="button"
+            className={
+              prefs?.autoCheckUpdates !== false
+                ? 's-btn-compact s-btn-compact--primary'
+                : 's-btn-compact'
+            }
+            aria-pressed={prefs?.autoCheckUpdates !== false}
+            onClick={() => {
+              void handleToggleAutoCheckUpdates();
+            }}
+          >
+            {prefs?.autoCheckUpdates === false ? 'Désactivé' : 'Activé'}
+          </button>
+        </div>
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">

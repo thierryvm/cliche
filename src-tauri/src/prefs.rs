@@ -45,6 +45,7 @@ pub struct StudioPrefsSnapshot {
     pub custom_save_dir: Option<String>,
     pub effective_save_dir: String,
     pub open_editor_after_capture: bool,
+    pub auto_check_updates: bool,
     pub selected_monitor_id: Option<u32>,
     pub extra_shortcuts: Vec<ExtraShortcutState>,
 }
@@ -54,6 +55,7 @@ struct PersistedPrefs {
     theme: String,
     custom_save_dir: Option<String>,
     open_editor_after_capture: bool,
+    auto_check_updates: bool,
     selected_monitor_id: Option<u32>,
     fullscreen_accel: String,
     batch_accel: String,
@@ -65,6 +67,7 @@ impl Default for PersistedPrefs {
             theme: "system".to_owned(),
             custom_save_dir: None,
             open_editor_after_capture: false,
+            auto_check_updates: true,
             selected_monitor_id: None,
             fullscreen_accel: DEFAULT_FULLSCREEN_ACCEL.to_owned(),
             batch_accel: DEFAULT_BATCH_COPY_ACCEL.to_owned(),
@@ -187,6 +190,9 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "open_editor_after_capture" => {
                 prefs.open_editor_after_capture = value == "true";
             }
+            "auto_check_updates" => {
+                prefs.auto_check_updates = value != "false";
+            }
             "selected_monitor_id" => {
                 prefs.selected_monitor_id = value.parse::<u32>().ok();
             }
@@ -208,6 +214,14 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
         format!(
             "open_editor_after_capture\t{}",
             if prefs.open_editor_after_capture {
+                "true"
+            } else {
+                "false"
+            }
+        ),
+        format!(
+            "auto_check_updates\t{}",
+            if prefs.auto_check_updates {
                 "true"
             } else {
                 "false"
@@ -339,6 +353,7 @@ impl StudioPrefs {
             custom_save_dir: guard.persisted.custom_save_dir.clone(),
             effective_save_dir: effective,
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
+            auto_check_updates: guard.persisted.auto_check_updates,
             selected_monitor_id: guard.persisted.selected_monitor_id,
             extra_shortcuts: vec![
                 ExtraShortcutState {
@@ -524,6 +539,28 @@ pub fn set_open_editor_after_capture(
     {
         let mut guard = prefs.lock();
         guard.persisted.open_editor_after_capture = enabled;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_auto_check_updates(
+    app: AppHandle,
+    webview: Webview,
+    enabled: bool,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_auto_check_updates",
+    )?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.auto_check_updates = enabled;
         prefs.save_locked(&guard.persisted)?;
     }
     Ok(prefs.snapshot())
@@ -765,6 +802,7 @@ mod tests {
             theme: "dark".to_owned(),
             custom_save_dir: Some("D:\\Captures\\Dev".to_owned()),
             open_editor_after_capture: true,
+            auto_check_updates: false,
             selected_monitor_id: Some(2),
             fullscreen_accel: "PrintScreen".to_owned(),
             batch_accel: "Ctrl+Shift+KeyC".to_owned(),
@@ -774,6 +812,7 @@ mod tests {
         assert_eq!(parsed.theme, "dark");
         assert_eq!(parsed.custom_save_dir.as_deref(), Some("D:\\Captures\\Dev"));
         assert!(parsed.open_editor_after_capture);
+        assert!(!parsed.auto_check_updates);
         assert_eq!(parsed.selected_monitor_id, Some(2));
         assert_eq!(parsed.fullscreen_accel, "PrintScreen");
         assert_eq!(parsed.batch_accel, "Ctrl+Shift+KeyC");

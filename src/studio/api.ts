@@ -71,6 +71,7 @@ export interface StudioPrefsSnapshot {
   readonly customSaveDir: string | null;
   readonly effectiveSaveDir: string;
   readonly openEditorAfterCapture: boolean;
+  readonly autoCheckUpdates: boolean;
   readonly selectedMonitorId: number | null;
   readonly extraShortcuts: readonly ExtraShortcutState[];
 }
@@ -186,6 +187,10 @@ export function setStudioTheme(theme: ThemeMode): Promise<StudioPrefsSnapshot> {
 
 export function setOpenEditorAfterCapture(enabled: boolean): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_open_editor_after_capture', { enabled });
+}
+
+export function setAutoCheckUpdates(enabled: boolean): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_auto_check_updates', { enabled });
 }
 
 export function setSelectedMonitor(monitorId: number | null): Promise<StudioPrefsSnapshot> {

@@ -34,6 +34,7 @@
     "allow-get-studio-prefs",
     "allow-set-studio-theme",
     "allow-set-open-editor-after-capture",
+    "allow-set-auto-check-updates",
     "allow-set-selected-monitor",
     "allow-set-save-dir",
     "allow-pick-save-folder",
