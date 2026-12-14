@@ -679,19 +679,18 @@ pub fn resolve_monitor(monitor_id: Option<u32>) -> Result<(Monitor, MonitorCandi
     Ok((first, info))
 }
 
-/// Captures a desktop rectangle via Windows GDI with `SRCCOPY | CAPTUREBLT` so
-/// layered popup windows (HTML `<select>` dropdowns, right-click context menus,
-/// tooltips, and translucent overlays) are preserved instead of erased.
+/// Captures a desktop rectangle via Windows GDI with `GetDC(None)` and
+/// `SRCCOPY | CAPTUREBLT` so layered popup windows (HTML `<select>` dropdowns,
+/// right-click context menus, tooltips, and translucent overlays) are preserved
+/// across all monitors instead of erased.
 #[cfg(windows)]
 fn capture_rect_gdi_with_popups(x: i32, y: i32, width: u32, height: u32) -> Result<Frame, String> {
     use std::mem::size_of;
-    use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Gdi::{
-        BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits,
-        GetWindowDC, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, CAPTUREBLT,
+        BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
+        GetDIBits, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, CAPTUREBLT,
         DIB_RGB_COLORS, HBITMAP, HDC, HGDIOBJ, ROP_CODE, SRCCOPY,
     };
-    use windows::Win32::UI::WindowsAndMessaging::GetDesktopWindow;
 
     if width == 0 || height == 0 {
         return Err("dimensions de capture invalides".to_owned());
@@ -703,12 +702,12 @@ fn capture_rect_gdi_with_popups(x: i32, y: i32, width: u32, height: u32) -> Resu
         .and_then(|px| px.checked_mul(BYTES_PER_PIXEL))
         .ok_or_else(|| "capture trop volumineuse".to_owned())?;
 
-    struct DcGuard(HWND, HDC);
-    impl Drop for DcGuard {
+    struct ScreenDcGuard(HDC);
+    impl Drop for ScreenDcGuard {
         fn drop(&mut self) {
-            // SAFETY: Releases the desktop window DC obtained from GetWindowDC.
+            // SAFETY: Releases the virtual screen DC obtained from GetDC(None).
             unsafe {
-                let _ = ReleaseDC(Some(self.0), self.1);
+                let _ = ReleaseDC(None, self.0);
             }
         }
     }
@@ -731,14 +730,13 @@ fn capture_rect_gdi_with_popups(x: i32, y: i32, width: u32, height: u32) -> Resu
         }
     }
 
-    // SAFETY: Standard Win32 GDI desktop screen grab with RAII cleanup guards.
+    // SAFETY: Standard Win32 GDI virtual-screen grab with RAII cleanup guards.
     unsafe {
-        let desktop = GetDesktopWindow();
-        let hdc_screen = GetWindowDC(Some(desktop));
+        let hdc_screen = GetDC(None);
         if hdc_screen.is_invalid() {
-            return Err("GetWindowDC a échoué".to_owned());
+            return Err("GetDC(None) a échoué".to_owned());
         }
-        let _screen_guard = DcGuard(desktop, hdc_screen);
+        let _screen_guard = ScreenDcGuard(hdc_screen);
 
         let hdc_mem = CreateCompatibleDC(Some(hdc_screen));
         if hdc_mem.is_invalid() {
@@ -972,17 +970,45 @@ pub fn capture_desktop_rect(
         .or_else(|| monitors.first())
         .ok_or_else(|| "aucun écran détecté".to_owned())?;
 
-    let image = chosen
-        .capture_image()
-        .map_err(|error| format!("capture de l'écran de Cliché impossible : {error}"))?;
-    let frame = Frame::from_rgba_image(image)?;
+    let chosen_x = chosen.x().unwrap_or(0);
+    let chosen_y = chosen.y().unwrap_or(0);
+    let chosen_w = chosen.width().unwrap_or(0);
+    let chosen_h = chosen.height().unwrap_or(0);
+
+    #[cfg(windows)]
+    let frame = if let Ok(gdi_frame) =
+        capture_rect_gdi_with_popups(chosen_x, chosen_y, chosen_w, chosen_h)
+    {
+        gdi_frame
+    } else {
+        let image = chosen
+            .capture_image()
+            .map_err(|error| format!("capture de l'écran cible impossible : {error}"))?;
+        Frame::from_rgba_image(image)?
+    };
+
+    #[cfg(not(windows))]
+    let frame = {
+        let image = chosen
+            .capture_image()
+            .map_err(|error| format!("capture de l'écran cible impossible : {error}"))?;
+        Frame::from_rgba_image(image)?
+    };
 
     let (mon_x, mon_y, mon_w, mon_h) = tauri_mon.unwrap_or_else(|| {
         (
-            chosen.x().unwrap_or(0),
-            chosen.y().unwrap_or(0),
-            chosen.width().unwrap_or(frame.width()),
-            chosen.height().unwrap_or(frame.height()),
+            chosen_x,
+            chosen_y,
+            if chosen_w > 0 {
+                chosen_w
+            } else {
+                frame.width()
+            },
+            if chosen_h > 0 {
+                chosen_h
+            } else {
+                frame.height()
+            },
         )
     });
 
@@ -1123,6 +1149,44 @@ pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
                 .map(|t| decode_html_entities(t.trim()))
                 .filter(|t| !t.is_empty())
                 .unwrap_or_else(|| "Fenêtre".to_owned());
+            let image = window
+                .capture_image()
+                .map_err(|error| format!("capture de la fenêtre impossible : {error}"))?;
+            let frame = Frame::from_rgba_image(image)?;
+            return Ok((frame, title));
+        }
+    }
+
+    Err("la fenêtre choisie n'est plus disponible".to_owned())
+}
+
+/// Captures a specific desktop window together with any floating popup menus
+/// (`<select>` dropdowns, context menus, hover tooltips) currently open over it
+/// by grabbing the composited desktop rectangle matching the window's bounds.
+/// Falls back to isolated `PrintWindow` capture if desktop cropping fails.
+pub fn capture_window_with_popups(window_id: u32) -> Result<(Frame, String), String> {
+    let windows = XcapWindow::all()
+        .map_err(|error| format!("impossible de lister les fenêtres : {error}"))?;
+
+    for window in windows {
+        if window.id().ok() == Some(window_id) {
+            let title = window
+                .title()
+                .ok()
+                .map(|t| decode_html_entities(t.trim()))
+                .filter(|t| !t.is_empty())
+                .unwrap_or_else(|| "Fenêtre".to_owned());
+
+            if let (Ok(wx), Ok(wy), Ok(ww), Ok(wh)) =
+                (window.x(), window.y(), window.width(), window.height())
+            {
+                if ww >= 80 && wh >= 80 {
+                    if let Ok(frame) = capture_desktop_rect(wx, wy, ww, wh, None) {
+                        return Ok((frame, title));
+                    }
+                }
+            }
+
             let image = window
                 .capture_image()
                 .map_err(|error| format!("capture de la fenêtre impossible : {error}"))?;
