@@ -50,6 +50,7 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
   { keys: ['S'], label: 'Projecteur (assombrit tout sauf la zone clé)' },
   { keys: ['M'], label: 'Loupe grossissante (×2 ou ×3 · déplaçable directement)' },
   { keys: ['I'], label: 'Pipette couleur (copie le code #HEX + RGB)' },
+  { keys: ['E'], label: 'Gomme (cliquer ou balayer pour effacer un élément précis)' },
   { keys: ['C'], label: 'Recadrer l’image' },
   { keys: ['Ctrl', 'Molette'], label: 'Zoomer sur le curseur (25 % à 600 %)' },
   { keys: ['Espace'], label: 'Maintenir + glisser pour déplacer une vue zoomée' },
@@ -220,14 +221,15 @@ export default function Help() {
           <article className="s-guide-card">
             <div className="s-guide-card__head">
               <Pencil size={17} strokeWidth={2} aria-hidden="true" />
-              <h3 className="s-guide-card__title">Éditeur Pro (14 outils) &amp; Masquage</h3>
+              <h3 className="s-guide-card__title">Éditeur Pro (15 outils) &amp; Masquage</h3>
             </div>
             <p className="s-guide-card__body">
               Flèches, lignes, cadres et cercles (contour ou teinté), stylet, surligneur, textes
-              ré-éditables au double-clic, pastilles <strong>Étape 1·2·3</strong>,{' '}
+              ré-éditables au double-clic, pastilles <strong>① Étape 1·2·3</strong>,{' '}
               <strong>Masquer</strong> (Mosaïque, Flou doux destructif ou Noir plein opaque),{' '}
               <strong>Projecteur</strong> (assombrit tout sauf la zone mise en avant),{' '}
-              <strong>Loupe ×2/×3</strong> et <strong>Pipette couleur</strong> (#HEX).
+              <strong>Loupe ×2/×3</strong>, <strong>Pipette couleur</strong> (#HEX) et{' '}
+              <strong>Gomme</strong> pour effacer un seul trait ou une forme précise.
             </p>
             <p className="s-guide-card__example">
               <strong>Astuce Pro :</strong> chaque objet sélectionné se déplace directement à la
