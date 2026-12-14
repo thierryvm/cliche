@@ -58,6 +58,11 @@ description = "Imports an external PNG image (paste or drag-and-drop) into the l
 commands.allow = ["import_tray_png"]
 
 [[permission]]
+identifier = "allow-import-clipboard-image"
+description = "Imports an image directly from the native OS clipboard (e.g. PrintScreen) into the local session tray."
+commands.allow = ["import_clipboard_image"]
+
+[[permission]]
 identifier = "allow-rename-tray-item"
 description = "Renames the label of a capture stored in the local session tray."
 commands.allow = ["rename_tray_item"]

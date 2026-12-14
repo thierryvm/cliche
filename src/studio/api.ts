@@ -150,6 +150,10 @@ export function importTrayPng(
   });
 }
 
+export function importClipboardImage(): Promise<TrayItem> {
+  return invoke<TrayItem>('import_clipboard_image');
+}
+
 export function renameTrayItem(id: string, label: string): Promise<TrayItem> {
   return invoke<TrayItem>('rename_tray_item', { id, label });
 }

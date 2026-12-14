@@ -62,7 +62,7 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.5.4');
+  const [appVersion, setAppVersion] = useState('0.5.5');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
 

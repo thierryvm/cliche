@@ -13,6 +13,7 @@ import {
   AppWindow,
   Check,
   CheckSquare,
+  ClipboardPaste,
   Columns2,
   Copy,
   Crop,
@@ -51,6 +52,7 @@ import {
   formatBytes,
   formatTime,
   getStudioPrefs,
+  importClipboardImage,
   importTrayPng,
   listCaptureMonitors,
   listTray,
@@ -173,29 +175,52 @@ export default function Launcher() {
     [openEditorAfter, showToast],
   );
 
+  const handleImportClipboard = useCallback(async () => {
+    try {
+      const created = await importClipboardImage();
+      showToast(
+        'success',
+        `Presse-papiers importé (${created.width}×${created.height})`,
+      );
+      if (openEditorAfter) {
+        setEditingItem(created);
+      }
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  }, [openEditorAfter, showToast]);
+
   // Global Ctrl+V paste of external images into the tray (when not inside editor or text inputs).
+  // Falls back to native OS clipboard read so Windows PrintScreen / CF_DIB captures always import.
   useEffect(() => {
     if (editingItem !== null) return;
     const onPaste = (event: ClipboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       const dt = event.clipboardData;
-      if (!dt) return;
       const pastedImages: File[] = [];
-      for (const item of Array.from(dt.items)) {
-        if (item.kind === 'file' && item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (file) pastedImages.push(file);
+      if (dt) {
+        for (const item of Array.from(dt.items)) {
+          if (item.kind === 'file' && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) pastedImages.push(file);
+          }
         }
       }
       if (pastedImages.length > 0) {
         event.preventDefault();
         void handleImportFiles(pastedImages, false);
+        return;
+      }
+      const hasPlainText = dt ? dt.getData('text/plain').trim().length > 0 : false;
+      if (!hasPlainText) {
+        event.preventDefault();
+        void handleImportClipboard();
       }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [editingItem, handleImportFiles]);
+  }, [editingItem, handleImportClipboard, handleImportFiles]);
 
   useEffect(() => {
     if (!toast) return;
@@ -313,6 +338,12 @@ export default function Launcher() {
   };
 
   const runRegionOnMonitor = (monitorId: number | null) => {
+    if (delayMs > 0) {
+      showToast(
+        'success',
+        `Déclenchement dans ${Math.round(delayMs / 1000)} s — ouvrez votre menu déroulant…`,
+      );
+    }
     captureRegionDelayed(delayMs, monitorId).catch((error: unknown) => {
       showToast('danger', error instanceof Error ? error.message : String(error));
     });
@@ -741,6 +772,17 @@ export default function Launcher() {
                 }
               }}
             />
+            <button
+              type="button"
+              className="s-btn-compact"
+              title="Coller l'image du presse-papiers (PrintScreen ou Ctrl+C)"
+              onClick={() => {
+                void handleImportClipboard();
+              }}
+            >
+              <ClipboardPaste size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Presse-papiers</span>
+            </button>
             <button
               type="button"
               className="s-btn-compact"

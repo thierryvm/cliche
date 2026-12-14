@@ -1239,6 +1239,25 @@ pub fn import_tray_png(
 }
 
 #[tauri::command]
+pub async fn import_clipboard_image(app: AppHandle, webview: Webview) -> Result<TrayItem, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "import_clipboard_image",
+    )?;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let frame = clipboard::read_image(&app)?;
+        let tray = app
+            .try_state::<Tray>()
+            .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+        tray.push_frame(&app, &frame, "import", "Presse-papiers")
+    })
+    .await
+    .map_err(|error| format!("lecture du presse-papiers interrompue : {error}"))?
+}
+
+#[tauri::command]
 pub fn save_edited_item(
     app: AppHandle,
     webview: Webview,

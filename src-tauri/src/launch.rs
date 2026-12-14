@@ -409,6 +409,36 @@ fn clamp_delay(delay_ms: u64) -> Duration {
     Duration::from_millis(delay_ms.min(MAX_DELAY_MS))
 }
 
+/// Returns `true` when Cliché's `main` window sits on the target monitor (or
+/// when monitor placement cannot be determined, erring on hiding Cliché so it
+/// never accidentally covers the capture). When Cliché sits on a DIFFERENT
+/// monitor from the one being captured (e.g. Cliché on Écran 2 while capturing
+/// Outlook on Écran 1), hiding Cliché is unnecessary.
+fn main_window_overlaps_monitor(app: &AppHandle, target_monitor_id: Option<u32>) -> bool {
+    let Ok((_, target)) = capture::resolve_monitor(target_monitor_id) else {
+        return true;
+    };
+    let Some(main_win) = app.get_webview_window(ipc::MAIN_WINDOW_LABEL) else {
+        return false;
+    };
+    let Ok(pos) = main_win
+        .inner_position()
+        .or_else(|_| main_win.outer_position())
+    else {
+        return true;
+    };
+    let Ok(size) = main_win.inner_size().or_else(|_| main_win.outer_size()) else {
+        return true;
+    };
+    let cx = i64::from(pos.x) + i64::from(size.width / 2);
+    let cy = i64::from(pos.y) + i64::from(size.height / 2);
+    let mx = i64::from(target.x);
+    let my = i64::from(target.y);
+    let mw = i64::from(target.width);
+    let mh = i64::from(target.height);
+    cx >= mx && cx < mx + mw && cy >= my && cy < my + mh
+}
+
 /// Starts a region capture on the selected monitor after an optional countdown delay.
 #[tauri::command]
 pub fn capture_region_delayed(
@@ -425,11 +455,15 @@ pub fn capture_region_delayed(
     let extra = clamp_delay(delay_ms);
 
     std::thread::spawn(move || {
-        let hidden = hide_main_window(&app);
+        let should_hide = main_window_overlaps_monitor(&app, monitor_id);
+        let hidden = if should_hide {
+            hide_main_window(&app)
+        } else {
+            false
+        };
         if !extra.is_zero() {
             std::thread::sleep(extra);
-        }
-        if hidden {
+        } else if hidden {
             let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
         }
         veil::perform_capture_on(&app, monitor_id);
@@ -466,11 +500,15 @@ pub async fn capture_fullscreen(
     let extra = clamp_delay(delay_ms);
 
     tauri::async_runtime::spawn_blocking(move || {
-        let hidden = hide_main_window(&app);
+        let should_hide = main_window_overlaps_monitor(&app, monitor_id);
+        let hidden = if should_hide {
+            hide_main_window(&app)
+        } else {
+            false
+        };
         if !extra.is_zero() {
             std::thread::sleep(extra);
-        }
-        if hidden {
+        } else if hidden {
             let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
         }
 
