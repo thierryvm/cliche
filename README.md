@@ -30,12 +30,12 @@
 
   <p>
     <a href="#-why-cliché-studio">Why Cliché</a> ·
-    <a href="#-gallery">Gallery</a> ·
+    <a href="#️-interactive-feature-demos">Live Demos</a> ·
     <a href="#-key-features">Features</a> ·
-    <a href="#-keyboard-shortcuts">Shortcuts</a> ·
-    <a href="#-installation">Install</a> ·
+    <a href="#️-keyboard-shortcuts">Shortcuts</a> ·
+    <a href="#-installation-windows--macos--linux">Install</a> ·
     <a href="#-privacy--security-architecture">Privacy</a> ·
-    <a href="#-development">Development</a>
+    <a href="#️-development">Development</a>
   </p>
 
 </div>
@@ -49,47 +49,51 @@ Most screenshot utilities force a painful tradeoff: either **basic single-shot c
 **Cliché Studio** combines the best developer workflows from **CleanShot X**, **Flameshot**, **Snipaste**, and **Shottr** into a featherweight native **Rust + Tauri v2** desktop studio available on **Windows, macOS, and Linux**, with **zero telemetry and 100% local captures**.
 
 <div align="center">
-  <img src="docs/assets/workflow-motion.svg" alt="3-step workflow: Multi-Monitor Capture, Annotate & Redact Secrets, Batch Paste (CF_HDROP)" width="100%" />
+  <img src="docs/assets/workflow-motion.en.svg" alt="3-step workflow: Multi-Monitor and Popup Capture, 15-Tool Pro Editor and Beautify Mode, Native Batch Paste" width="100%" />
 </div>
 
 ---
 
-## 🖼️ Gallery & Live Demo
+## 🖼️ Interactive Feature Demos
 
-### Live Walkthrough: Capture → Pro Editor → Beautify Mode → Batch Paste
-Real captures of the live Cliché Studio v0.5.4 interface: multi-monitor picker, self-capture window picker, destructive secret redaction, arrows & circled `① ②` steps, live Beautify gradient switching, and 1-click batch copy.
+Every animation below is recorded directly from the **real Cliché Studio v0.5.6 interface** — zero mockups, zero fake renders.
 
-<div align="center">
-  <img src="docs/assets/demo-studio.gif" alt="Real animated demo of Cliché Studio v0.5.4: multi-monitor capture, 15-tool Pro Editor, Beautify Mode, and batch paste" width="96%" />
-</div>
-
-### Obsidian Studio Workspace & Multi-Capture Session Tray
-Stack region cuts, full-monitor snapshots, and clean window captures automatically. Copy all selected files at once via native Windows `CF_HDROP`, stitch them into numbered contact sheets (`#1`, `#2`, `#3`), or pin any capture floating above your IDE.
+### 1. Multi-Monitor Capture, Popups/Dropdowns, Self-Capture & AI Batch Paste (`CF_HDROP`)
+Choose any display (`Auto`, `Écran 1`, `Écran 2`), freeze open `<select>` dropdowns and context menus with `3 s / 5 s` delay (`GetDC + CAPTUREBLT`), screenshot Cliché itself, import `PrintScreen` directly via **Presse-papiers**, copy your entire batch for your AI assistant in **one `Ctrl+V`**, or stitch numbered contact sheets (`#1 #2 #3`).
 
 <div align="center">
-  <img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio Workspace and Session Tray" width="96%" />
+  <img src="docs/assets/demo-capture.gif" alt="Live demo: multi-monitor picker, dropdown delay, self-capture, clipboard import, AI batch paste, and numbered contact sheets" width="96%" />
 </div>
 
-### Dynamic Multi-Monitor Visual Picker
-Connected to multiple monitors with mixed resolutions or DPI scaling? Cliché detects every display dynamically, mirrors your real left-to-right physical desk layout, and snaps the frozen capture veil accurately under Windows PerMonitorV2 DPI.
+### 2. 15-Tool Pro Annotation Editor in Action
+Every annotation tool demonstrated live on the canvas: **3 destructive secret masks** (`Mosaic`, `Soft Blur`, `Solid Blackout`), **Frame (`R`)**, **Arrow (`A`)**, **Line (`L`)**, **Highlighter (`H`)**, **Circled Steps (`① ② ③`)**, **Spotlight focus dimming (`S`)**, **2×/3× live-draggable Magnifier (`M`)**, **#HEX Color Eyedropper (`I`)**, **Precision Eraser (`E`)**, and **Crop (`C`) + 600% cursor-centered zoom**.
 
 <div align="center">
-  <img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" />
+  <img src="docs/assets/demo-editor-pro.gif" alt="Live demo of all 15 Pro Editor tools: destructive masking, arrows, steps, Spotlight, Magnifier, Eyedropper, Eraser, and Crop" width="96%" />
 </div>
 
-### 15-Tool Pro Annotation Editor, Beautify Mode (12 Themes) & 600% Cursor Zoom
-Annotate right inside Cliché with arrows, straight lines, outlined/tinted frames & ellipses, highlighter, re-editable text (pill or plain), auto-incrementing circled steps (`① ② ③`), **precision Eraser (`E`) & single-item delete**, **Color Eyedropper (`I`) with instant `#HEX` copy**, **interactive resize handles**, **`Shift` geometric constraints** (45° arrows, perfect squares/circles), **Spotlight focus dimming**, **2×/3× live-draggable Magnifier loupe**, **3 destructive privacy modes (Mosaic, Soft Blur, Solid Blackout)**, **1-click Beautify Mode** (**12 gradient backdrops**, rounded corners, shadow), **25%–600% cursor-centered smooth zoom**, and **`Ctrl+V` / Drag-and-Drop external image import**.
+### 3. Beautify Mode (Vitrine) — 12 Curated Gradient Themes, Padding, Corners & Shadow
+Turn any raw screenshot into a presentation-ready visual in 1 click: switch live across **12 Studio gradients**, adjust **padding (`S / M / L`)**, **corner radius (`0 / 12 / 20 px`)**, and **drop shadow**.
 
 <div align="center">
-  <img src="docs/assets/screenshot-editor.png" alt="Cliché Studio Annotation Editor with Zoom and Blur" width="96%" />
+  <img src="docs/assets/demo-beautify.gif" alt="Live demo of Beautify Mode cycling through Studio gradients, padding, rounded corners, and shadows" width="96%" />
 </div>
 
-### Fully Customizable Global Shortcuts & Local Save Folder
-Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), paste or browse your preferred local capture folder directly, and switch seamlessly between **Obsidian Dark**, **Alabaster Light**, or **Windows System** themes.
+### 4. Global Shortcuts, Custom Save Folder, Obsidian Dark / Alabaster Light & Built-In Guide
+Rebind all 3 global hotkeys (including standalone `PrintScreen` and `F1–F12`), set your local save folder, toggle automatic SHA-256 update alerts, switch cleanly between **Obsidian Dark** and **Alabaster Light** (143/143 WCAG AA contrasts verified), and explore the built-in French **Help** guide.
 
 <div align="center">
-  <img src="docs/assets/screenshot-settings.png" alt="Cliché Studio Settings Screen" width="96%" />
+  <img src="docs/assets/demo-settings-themes.gif" alt="Live demo of Settings, global shortcuts, Obsidian Dark and Alabaster Light themes, and built-in Help guide" width="96%" />
 </div>
+
+<details>
+<summary><strong>📸 View High-Resolution Static Screenshots (Workspace · Multi-Monitor · Pro Editor · Settings)</strong></summary>
+<br />
+<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio Workspace and Session Tray" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" /></p>
+<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Cliché Studio 15-Tool Pro Editor with Beautify Mode" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Cliché Studio Settings Screen" width="94%" /></p>
+</details>
 
 ---
 
@@ -99,7 +103,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 | --- | --- |
 | **Native Batch Clipboard** | Click **Copier le lot** (or press `Ctrl+Shift+4`) to load all stacked screenshots into the OS multi-file clipboard (`CF_HDROP` on Windows, `NSPasteboard` on macOS, `text/uri-list` via `wl-copy`/`xclip` on Linux) and paste 5+ images in **one paste** into Antigravity, Claude, ChatGPT, Slack, Discord, or GitHub. |
 | **Numbered Contact Sheets** | Merge 2 or more captures into a single clean PNG — **Vertical Storyboard** (step-by-step bug reproduction) or **2×2 Comparison Grid** (before/after UI reviews) — complete with crisp `#1`, `#2`, `#3` badges rendered in pure Rust. |
-| **Multi-Monitor & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, plus a smart open-window picker that automatically filters ghost system overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
+| **Multi-Monitor, Popups & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, captures open `<select>` dropdowns & context menus (`GetDC + CAPTUREBLT` with `3 s / 5 s` delay), includes **1-click OS Clipboard Import** (`Presse-papiers`), and filters ghost overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
 | **15-Tool Pro Editor + Beautify Mode** | Select/Move/Resize handles (`V`), Arrow (`A`), Line (`L`), Outlined/Tinted Rect (`R`) & Ellipse (`O`), Pen (`P`), Highlighter (`H`), Re-editable Text (`T`), Step (`N`, `① ② ③`), 3-mode Destructive Mask (`B`: Mosaic, Soft Blur, Solid Blackout), Spotlight (`S`), 2×/3× Magnifier (`M`), Color Eyedropper `#HEX` (`I`), Precision Eraser (`E`), Crop (`C`), **Beautify Mode** (**12 gradients**, padding, rounded corners, shadow), **`Ctrl+V`/Drag-and-Drop import**, and 600% cursor-centered Zoom. |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
