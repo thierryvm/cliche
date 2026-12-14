@@ -44,6 +44,7 @@ export interface WindowCandidate {
   readonly appName: string;
   readonly width: number;
   readonly height: number;
+  readonly isSelf?: boolean;
 }
 
 export interface MonitorCandidate {

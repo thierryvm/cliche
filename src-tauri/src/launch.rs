@@ -514,12 +514,24 @@ pub async fn capture_window(
     let extra = clamp_delay(delay_ms);
 
     tauri::async_runtime::spawn_blocking(move || {
-        let hidden = hide_main_window(&app);
-        if !extra.is_zero() {
-            std::thread::sleep(extra);
-        }
-        if hidden {
-            let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+        // When the user explicitly chose Cliché's own window to screenshot it,
+        // keep it visible and wait briefly so the WindowPicker modal disappears cleanly.
+        let capturing_self = capture::is_self_window_id(window_id);
+        let hidden = if capturing_self {
+            false
+        } else {
+            hide_main_window(&app)
+        };
+
+        if capturing_self {
+            std::thread::sleep(extra.max(Duration::from_millis(240)));
+        } else {
+            if !extra.is_zero() {
+                std::thread::sleep(extra);
+            }
+            if hidden {
+                let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+            }
         }
 
         let result = (|| -> Result<TrayItem, String> {
@@ -531,7 +543,9 @@ pub async fn capture_window(
             tray.push_frame(&app, &frame, "window", &title)
         })();
 
-        restore_main_window(&app);
+        if hidden {
+            restore_main_window(&app);
+        }
         result
     })
     .await

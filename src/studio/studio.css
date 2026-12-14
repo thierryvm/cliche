@@ -1471,8 +1471,9 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -1496,6 +1497,7 @@
   max-height: 100%;
   width: auto;
   height: auto;
+  object-fit: contain;
   display: block;
   border-radius: var(--radius-sm);
   box-shadow: var(--elev-3);
