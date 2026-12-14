@@ -9,7 +9,7 @@ import type { WindowCandidate } from './api';
 import './studio.css';
 
 interface WindowPickerProps {
-  readonly onSelect: (windowId: number) => void;
+  readonly onSelect: (windowId: number, isSelf: boolean) => void;
   readonly onClose: () => void;
 }
 
@@ -111,7 +111,7 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
                 key={win.id}
                 type="button"
                 className="s-win-row"
-                onClick={() => onSelect(win.id)}
+                onClick={() => onSelect(win.id, win.isSelf === true)}
               >
                 <span className="s-win-row__text">
                   <span className="s-win-row__title" title={win.title}>

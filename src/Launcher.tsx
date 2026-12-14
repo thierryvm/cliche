@@ -131,6 +131,7 @@ export default function Launcher() {
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const selfCaptureInFlightRef = useRef(false);
   const [toast, setToast] = useState<{
     readonly tone: 'success' | 'danger';
     readonly text: string;
@@ -367,10 +368,16 @@ export default function Launcher() {
     }
   };
 
-  const handleCaptureWindow = async (windowId: number) => {
+  const handleCaptureWindow = async (windowId: number, isSelf: boolean) => {
     setWindowPickerOpen(false);
-    if (busy !== null) return;
-    setBusy('window');
+    if (busy !== null || selfCaptureInFlightRef.current) return;
+    if (isSelf) {
+      // Keep the resting button labels and full card opacity while Cliché
+      // photographs itself so the resulting capture looks completely clean.
+      selfCaptureInFlightRef.current = true;
+    } else {
+      setBusy('window');
+    }
     try {
       const created = await captureWindowById(windowId, delayMs);
       showToast('success', `Fenêtre ${created.width}×${created.height} ajoutée au bac`);
@@ -380,7 +387,11 @@ export default function Launcher() {
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     } finally {
-      setBusy(null);
+      if (isSelf) {
+        selfCaptureInFlightRef.current = false;
+      } else {
+        setBusy(null);
+      }
     }
   };
 
@@ -979,8 +990,8 @@ export default function Launcher() {
 
       {windowPickerOpen && (
         <WindowPicker
-          onSelect={(windowId) => {
-            void handleCaptureWindow(windowId);
+          onSelect={(windowId, isSelf) => {
+            void handleCaptureWindow(windowId, isSelf);
           }}
           onClose={() => setWindowPickerOpen(false)}
         />
