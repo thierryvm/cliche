@@ -510,7 +510,7 @@ pub fn list_capture_windows(
         let visible = main_win.is_visible().unwrap_or(true);
         let minimized = main_win.is_minimized().unwrap_or(false);
         if visible && !minimized {
-            if let Ok(size) = main_win.outer_size().or_else(|_| main_win.inner_size()) {
+            if let Ok(size) = main_win.inner_size().or_else(|_| main_win.outer_size()) {
                 if size.width >= 80 && size.height >= 80 {
                     windows.push(capture::WindowCandidate {
                         id: capture::SELF_WINDOW_ID,
@@ -567,10 +567,12 @@ pub async fn capture_window(
                     .get_webview_window(ipc::MAIN_WINDOW_LABEL)
                     .ok_or_else(|| "la fenêtre Cliché n'est plus disponible".to_owned())?;
                 let pos = main_win
-                    .outer_position()
+                    .inner_position()
+                    .or_else(|_| main_win.outer_position())
                     .map_err(|error| format!("position de Cliché illisible : {error}"))?;
                 let size = main_win
-                    .outer_size()
+                    .inner_size()
+                    .or_else(|_| main_win.outer_size())
                     .map_err(|error| format!("taille de Cliché illisible : {error}"))?;
                 let tauri_mon = main_win.current_monitor().ok().flatten().map(|m| {
                     let mp = m.position();
