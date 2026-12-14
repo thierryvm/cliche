@@ -146,6 +146,7 @@ pub fn run() {
             tray::stitch_tray_items,
             tray::save_edited_item,
             tray::import_tray_png,
+            tray::import_clipboard_image,
             tray::rename_tray_item,
             tray::delete_tray_item,
             tray::clear_tray,

@@ -367,6 +367,24 @@ pub fn copy_selection<R: Runtime>(app: &AppHandle<R>, cut: &Frame) -> Result<Cop
     Ok(Copied { elapsed, copies })
 }
 
+/// Reads an RGBA image currently stored in the OS clipboard (e.g. after
+/// `PrintScreen`, `Win+Shift+S`, or any browser/app "Copy image").
+///
+/// Must be called from a worker thread (`spawn_blocking`), never on the main
+/// thread, so Linux clipboard reads cannot deadlock the UI event loop.
+pub fn read_image<R: Runtime>(app: &AppHandle<R>) -> Result<Frame, String> {
+    let Some(clipboard) = app.try_state::<Clipboard<R>>() else {
+        return Err("le gestionnaire de presse-papiers n'est pas initialisé".to_owned());
+    };
+
+    let image = clipboard.read_image().map_err(|_| {
+        "aucune image détectée dans le presse-papiers (utilisez Impr. écran ou Ctrl+C sur une image)"
+            .to_owned()
+    })?;
+
+    Frame::new(image.width(), image.height(), image.rgba().to_vec())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

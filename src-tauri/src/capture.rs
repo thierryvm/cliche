@@ -679,9 +679,151 @@ pub fn resolve_monitor(monitor_id: Option<u32>) -> Result<(Monitor, MonitorCandi
     Ok((first, info))
 }
 
+/// Captures a desktop rectangle via Windows GDI with `SRCCOPY | CAPTUREBLT` so
+/// layered popup windows (HTML `<select>` dropdowns, right-click context menus,
+/// tooltips, and translucent overlays) are preserved instead of erased.
+#[cfg(windows)]
+fn capture_rect_gdi_with_popups(x: i32, y: i32, width: u32, height: u32) -> Result<Frame, String> {
+    use std::mem::size_of;
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Gdi::{
+        BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits,
+        GetWindowDC, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, CAPTUREBLT,
+        DIB_RGB_COLORS, HBITMAP, HDC, HGDIOBJ, ROP_CODE, SRCCOPY,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::GetDesktopWindow;
+
+    if width == 0 || height == 0 {
+        return Err("dimensions de capture invalides".to_owned());
+    }
+    let w_i32 = i32::try_from(width).map_err(|_| "largeur de capture hors limites".to_owned())?;
+    let h_i32 = i32::try_from(height).map_err(|_| "hauteur de capture hors limites".to_owned())?;
+    let byte_len = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|px| px.checked_mul(BYTES_PER_PIXEL))
+        .ok_or_else(|| "capture trop volumineuse".to_owned())?;
+
+    struct DcGuard(HWND, HDC);
+    impl Drop for DcGuard {
+        fn drop(&mut self) {
+            // SAFETY: Releases the desktop window DC obtained from GetWindowDC.
+            unsafe {
+                let _ = ReleaseDC(Some(self.0), self.1);
+            }
+        }
+    }
+    struct MemDcGuard(HDC);
+    impl Drop for MemDcGuard {
+        fn drop(&mut self) {
+            // SAFETY: Deletes the memory DC created by CreateCompatibleDC.
+            unsafe {
+                let _ = DeleteDC(self.0);
+            }
+        }
+    }
+    struct BitmapGuard(HBITMAP);
+    impl Drop for BitmapGuard {
+        fn drop(&mut self) {
+            // SAFETY: Deletes the bitmap created by CreateCompatibleBitmap.
+            unsafe {
+                let _ = DeleteObject(HGDIOBJ(self.0 .0));
+            }
+        }
+    }
+
+    // SAFETY: Standard Win32 GDI desktop screen grab with RAII cleanup guards.
+    unsafe {
+        let desktop = GetDesktopWindow();
+        let hdc_screen = GetWindowDC(Some(desktop));
+        if hdc_screen.is_invalid() {
+            return Err("GetWindowDC a échoué".to_owned());
+        }
+        let _screen_guard = DcGuard(desktop, hdc_screen);
+
+        let hdc_mem = CreateCompatibleDC(Some(hdc_screen));
+        if hdc_mem.is_invalid() {
+            return Err("CreateCompatibleDC a échoué".to_owned());
+        }
+        let _mem_guard = MemDcGuard(hdc_mem);
+
+        let hbitmap = CreateCompatibleBitmap(hdc_screen, w_i32, h_i32);
+        if hbitmap.is_invalid() {
+            return Err("CreateCompatibleBitmap a échoué".to_owned());
+        }
+        let _bmp_guard = BitmapGuard(hbitmap);
+
+        let prev = SelectObject(hdc_mem, HGDIOBJ(hbitmap.0));
+        let blt = BitBlt(
+            hdc_mem,
+            0,
+            0,
+            w_i32,
+            h_i32,
+            Some(hdc_screen),
+            x,
+            y,
+            ROP_CODE(SRCCOPY.0 | CAPTUREBLT.0),
+        );
+
+        let mut pixels = vec![0u8; byte_len];
+        let mut bmi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: w_i32,
+                biHeight: -h_i32, // top-down row order
+                biPlanes: 1,
+                biBitCount: 32,
+                biSizeImage: u32::try_from(byte_len).unwrap_or(0),
+                biCompression: 0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let rows = if blt.is_ok() {
+            GetDIBits(
+                hdc_mem,
+                hbitmap,
+                0,
+                height,
+                Some(pixels.as_mut_ptr().cast()),
+                &mut bmi,
+                DIB_RGB_COLORS,
+            )
+        } else {
+            0
+        };
+
+        let _ = SelectObject(hdc_mem, prev);
+
+        if let Err(error) = blt {
+            return Err(format!("BitBlt CAPTUREBLT a échoué : {error}"));
+        }
+        if rows == 0 {
+            return Err("GetDIBits n'a retourné aucune ligne".to_owned());
+        }
+
+        // Convert BGRA (Win32 32bpp DIB) to opaque RGBA8 in place.
+        for px in pixels.chunks_exact_mut(4) {
+            px.swap(0, 2);
+            px[3] = 255;
+        }
+
+        Frame::new(width, height, pixels)
+    }
+}
+
 /// Captures a specific monitor (or cursor/primary monitor when `monitor_id` is `None`).
 pub fn capture_monitor(monitor_id: Option<u32>) -> Result<(Frame, MonitorCandidate), String> {
     let (monitor, info) = resolve_monitor(monitor_id)?;
+
+    // On Windows, prefer GDI `SRCCOPY | CAPTUREBLT` so layered popups (HTML
+    // `<select>` dropdowns, context menus, tooltips) are captured faithfully.
+    #[cfg(windows)]
+    if let Ok(frame) = capture_rect_gdi_with_popups(info.x, info.y, info.width, info.height) {
+        return Ok((frame, info));
+    }
+
     let image = monitor
         .capture_image()
         .map_err(|error| format!("capture de l'écran {} impossible : {error}", info.name))?;

@@ -1,6 +1,6 @@
 {
   "name": "cliche",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "private": true,
   "type": "module",
   "description": "100% local cross-platform screenshot studio for Windows, macOS, and Linux.",
