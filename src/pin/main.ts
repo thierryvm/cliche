@@ -9,8 +9,13 @@ const stage = document.getElementById('pin-stage');
 const closeBtn = document.getElementById('pin-close');
 const opacityEl = document.getElementById('pin-opacity');
 
+const CLICHE_ORIGIN =
+  typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent)
+    ? 'http://cliche.localhost'
+    : 'cliche://localhost';
+
 if (img && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
-  img.src = `http://cliche.localhost/pin/${id}.png?v=${encodeURIComponent(v)}`;
+  img.src = `${CLICHE_ORIGIN}/pin/${id}.png?v=${encodeURIComponent(v)}`;
 }
 
 let opacity = 1;

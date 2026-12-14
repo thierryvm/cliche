@@ -700,9 +700,98 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(windows))]
-pub fn write_hdrop_clipboard(_paths: &[PathBuf]) -> Result<(), String> {
-    Err("la copie par lot CF_HDROP n'est prise en charge que sous Windows".to_owned())
+#[cfg(target_os = "macos")]
+pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
+    if paths.is_empty() {
+        return Err("aucune capture sélectionnée pour la copie en lot".to_owned());
+    }
+    // Use macOS JXA (`osascript -l JavaScript`) with AppKit NSPasteboard so
+    // Finder, Claude, ChatGPT, Slack and Discord receive real file URLs on Cmd+V.
+    let script = r#"
+ObjC.import('AppKit');
+function run(argv) {
+  var pb = $.NSPasteboard.generalPasteboard;
+  pb.clearContents;
+  var urls = $.NSMutableArray.alloc.init;
+  for (var i = 0; i < argv.length; i++) {
+    urls.addObject($.NSURL.fileURLWithPath(argv[i]));
+  }
+  if (!pb.writeObjects(urls)) {
+    throw new Error('NSPasteboard.writeObjects failed');
+  }
+}
+"#;
+    let mut cmd = std::process::Command::new("osascript");
+    cmd.args(["-l", "JavaScript", "-e", script]);
+    for path in paths {
+        cmd.arg(path);
+    }
+    let output = cmd
+        .output()
+        .map_err(|error| format!("impossible de lancer osascript : {error}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "copie multi-fichiers macOS échouée : {}",
+            stderr.trim()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    if paths.is_empty() {
+        return Err("aucune capture sélectionnée pour la copie en lot".to_owned());
+    }
+
+    // Standard freedesktop `text/uri-list` payload accepted by GTK/Qt/Chromium apps.
+    let mut uri_list = String::new();
+    for path in paths {
+        let raw = path.to_string_lossy();
+        uri_list.push_str("file://");
+        for byte in raw.as_bytes() {
+            match *byte {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
+                    uri_list.push(char::from(*byte));
+                }
+                other => {
+                    use std::fmt::Write as _;
+                    let _ = write!(&mut uri_list, "%{other:02X}");
+                }
+            }
+        }
+        uri_list.push_str("\r\n");
+    }
+
+    let candidates: &[(&str, &[&str])] = &[
+        ("wl-copy", &["--type", "text/uri-list"]),
+        ("xclip", &["-selection", "clipboard", "-t", "text/uri-list"]),
+    ];
+
+    for (bin, args) in candidates {
+        if let Ok(mut child) = Command::new(bin)
+            .args(*args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = stdin.write_all(uri_list.as_bytes());
+            }
+            if let Ok(status) = child.wait() {
+                if status.success() {
+                    return Ok(());
+                }
+            }
+        }
+    }
+
+    Err("copie multi-fichiers Linux : installez `wl-copy` (Wayland) ou `xclip` (X11)".to_owned())
 }
 
 // ---------------------------------------------------------------------------
@@ -1187,10 +1276,24 @@ pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> 
         Ok(())
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     {
-        let _ = tray;
-        Err("ouverture du dossier prise en charge sous Windows".to_owned())
+        std::process::Command::new("open")
+            .arg(tray.dir())
+            .spawn()
+            .map_err(|error| format!("impossible d'ouvrir le Finder : {error}"))?;
+        Ok(())
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(tray.dir())
+            .spawn()
+            .map_err(|error| {
+                format!("impossible d'ouvrir le gestionnaire de fichiers : {error}")
+            })?;
+        Ok(())
     }
 }
 

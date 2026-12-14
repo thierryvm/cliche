@@ -483,9 +483,75 @@ fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, 
     }
 }
 
-#[cfg(not(windows))]
-fn open_windows_folder_dialog(_initial: Option<&Path>) -> Result<Option<String>, String> {
-    Err("sélecteur natif disponible sous Windows uniquement".to_owned())
+#[cfg(target_os = "macos")]
+fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, String> {
+    let script = if let Some(dir) = initial.filter(|p| p.is_dir()) {
+        let escaped = dir
+            .to_string_lossy()
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"");
+        format!(
+            "POSIX path of (choose folder with prompt \"Choisir le dossier des captures Cliché\" default location POSIX file \"{escaped}\")"
+        )
+    } else {
+        "POSIX path of (choose folder with prompt \"Choisir le dossier des captures Cliché\")"
+            .to_owned()
+    };
+
+    let output = std::process::Command::new("osascript")
+        .args(["-e", &script])
+        .output()
+        .map_err(|error| format!("impossible d'ouvrir le sélecteur macOS : {error}"))?;
+
+    if !output.status.success() {
+        return Ok(None); // User cancelled
+    }
+    let chosen = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if chosen.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(chosen))
+    }
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, String> {
+    let mut zenity = std::process::Command::new("zenity");
+    zenity.args([
+        "--file-selection",
+        "--directory",
+        "--title=Choisir le dossier des captures Cliché",
+    ]);
+    if let Some(dir) = initial.filter(|p| p.is_dir()) {
+        zenity.arg(format!("--filename={}/", dir.display()));
+    }
+    if let Ok(output) = zenity.output() {
+        if output.status.success() {
+            let chosen = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+            return Ok((!chosen.is_empty()).then_some(chosen));
+        }
+        return Ok(None);
+    }
+
+    let start = initial
+        .filter(|p| p.is_dir())
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|| ".".to_owned());
+    if let Ok(output) = std::process::Command::new("kdialog")
+        .args(["--getexistingdirectory", &start])
+        .output()
+    {
+        if output.status.success() {
+            let chosen = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+            return Ok((!chosen.is_empty()).then_some(chosen));
+        }
+        return Ok(None);
+    }
+
+    Err(
+        "installez `zenity` ou `kdialog`, ou collez le chemin directement dans le champ texte"
+            .to_owned(),
+    )
 }
 
 // ---------------------------------------------------------------------------

@@ -13,18 +13,18 @@
   <h1>Cliché Studio</h1>
 
   <p>
-    <strong>The ultra-fast, 100% local screenshot studio for Windows 10 &amp; 11.</strong><br />
-    Stack multiple captures, redact secrets destructively, annotate with precision, and paste entire batches into your AI assistant or pull requests in a single <code>Ctrl+V</code>.
+    <strong>The ultra-fast, 100% local screenshot studio for Windows, macOS &amp; Linux.</strong><br />
+    Stack multiple captures, redact secrets destructively, annotate with precision, and paste entire batches into your AI assistant or pull requests in a single <code>Ctrl+V</code> / <code>Cmd+V</code>.
   </p>
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download_Installer-v0.3.3_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Download Cliché Studio v0.3.3 for Windows" />
+      <img src="https://img.shields.io/badge/Download-v0.4.0_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.4.0 for Windows, macOS, and Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
     </a>
-    <img src="https://img.shields.io/badge/Network-Opt--In_Updates_Only-16a34a?style=for-the-badge&logo=shield&logoColor=white" alt="Zero Background Network Traffic" />
+    <img src="https://img.shields.io/badge/Platforms-Windows_·_macOS_·_Linux-6366f1?style=for-the-badge" alt="Cross-Platform: Windows, macOS, Linux" />
     <img src="https://img.shields.io/badge/Built_With-Rust_+_Tauri_v2-f97316?style=for-the-badge&logo=rust&logoColor=white" alt="Rust and Tauri v2" />
   </p>
 
@@ -46,7 +46,7 @@
 
 Most screenshot utilities force a painful tradeoff: either **basic single-shot capture** (take one screenshot, paste, switch back, repeat 5 times when showing a multi-step bug to an AI assistant) or **bloated cloud suites** asking for accounts, subscriptions, and telemetry.
 
-**Cliché Studio** combines the best developer workflows from **CleanShot X**, **Flameshot**, **Snipaste**, and **Shottr** into a featherweight **~2.6 MB** native Windows app built in **Rust + Tauri v2**, with **zero outbound network traffic by architectural contract**.
+**Cliché Studio** combines the best developer workflows from **CleanShot X**, **Flameshot**, **Snipaste**, and **Shottr** into a featherweight native **Rust + Tauri v2** desktop studio available on **Windows, macOS, and Linux**, with **zero telemetry and 100% local captures**.
 
 <div align="center">
   <img src="docs/assets/workflow-motion.svg" alt="3-step workflow: Multi-Monitor Capture, Annotate & Redact Secrets, Batch Paste (CF_HDROP)" width="100%" />
@@ -90,7 +90,7 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 | Capability | What It Does |
 | --- | --- |
-| **Native Batch Clipboard (`CF_HDROP`)** | Click **Copier le lot** (or press `Ctrl+Shift+4`) to load all stacked screenshots into Windows' multi-file clipboard and paste 5+ images in **one `Ctrl+V`** into Antigravity, Claude, ChatGPT, Slack, Discord, GitHub, or Explorer. |
+| **Native Batch Clipboard** | Click **Copier le lot** (or press `Ctrl+Shift+4`) to load all stacked screenshots into the OS multi-file clipboard (`CF_HDROP` on Windows, `NSPasteboard` on macOS, `text/uri-list` via `wl-copy`/`xclip` on Linux) and paste 5+ images in **one paste** into Antigravity, Claude, ChatGPT, Slack, Discord, or GitHub. |
 | **Numbered Contact Sheets** | Merge 2 or more captures into a single clean PNG — **Vertical Storyboard** (step-by-step bug reproduction) or **2×2 Comparison Grid** (before/after UI reviews) — complete with crisp `#1`, `#2`, `#3` badges rendered in pure Rust. |
 | **Multi-Monitor & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, plus a smart open-window picker that automatically filters ghost system overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
 | **10-Tool Editor + 600% Cursor Zoom** | Select/Move (`V`), Arrow (`A`), Rectangle (`R`), Ellipse (`O`), Freehand Pen (`P`), Highlighter (`H`), Text (`T`), Numbered Step (`N`), Destructive Blur (`B`), Crop (`C`), Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), cursor-centered Zoom (`+`/`-`/`0` or `Ctrl+Wheel`), and smooth panning (`Space + Drag` / middle-click). |
@@ -127,15 +127,17 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ---
 
-## 📦 Installation
+## 📦 Installation (Windows · macOS · Linux)
 
-### Download for Windows 10 / 11 (64-bit)
+Open the **[Latest GitHub Release (v0.4.0)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
 
-1. Go to the **[Latest GitHub Release](https://github.com/thierryvm/cliche/releases/latest)** and download **`Cliche_0.3.3_x64-setup.exe`**.
-2. Run the French installer.
-   - *Upgrading from an older version?* The NSIS installer automatically detects any previous installation and offers a clean **Désinstaller avant d'installer** option by default while preserving your settings.
-   - *Windows SmartScreen notice:* Because this open-source project is not signed with a paid Authenticode certificate, Windows may show *"Windows a protégé votre ordinateur"*. Click **Informations complémentaires** → **Exécuter quand même**.
-   - Every release publishes its **SHA-256 checksum** for download integrity verification.
+| Platform | Package | Notes |
+| --- | --- | --- |
+| **Windows 10 / 11 (x64)** | `Cliche_0.4.0_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.4.0_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned open-source build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
+| **Linux (x86_64)** | `Cliche_0.4.0_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.4.0_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11). Note: global shortcuts are best supported under X11. |
+
+Every release publishes **SHA-256 checksums** for integrity verification.
 
 ---
 
@@ -155,9 +157,9 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ### Prerequisites
 
-- **Windows 10 / 11** (capture & clipboard layers use native Win32 APIs)
+- **Windows 10 / 11**, **macOS 13+**, or **Linux (Ubuntu 22.04+ / Debian / Fedora)**
 - **Node.js 22+** and **pnpm 11+**
-- **Rust stable** (`rustfmt`, `clippy`, MSVC build tools)
+- **Rust stable** (`rustfmt`, `clippy`) + platform Tauri v2 build tools (MSVC on Windows, Xcode CLI on macOS, `libwebkit2gtk-4.1-dev` + `libxcb` + `libpipewire` on Linux)
 
 ### Local Commands
 

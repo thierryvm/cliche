@@ -155,7 +155,7 @@ jobs:
       # here - a dependency whose distribution does not expose the expected
       # export passes typecheck and tests, then breaks the bundle.
       - name: Tauri build
-        run: pnpm tauri build
+        run: pnpm tauri build --bundles nsis
 
       # Kept for the day a release is cut: the installer is the artifact a
       # human would actually download, and a build that produces nothing
@@ -165,5 +165,108 @@ jobs:
         with:
           name: cliche-nsis-installer
           path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  build-macos:
+    name: macOS build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Rust unit tests (macOS)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Tauri build (macOS DMG)
+        run: pnpm tauri build --bundles dmg
+
+      - name: Keep the macOS DMG
+        uses: actions/upload-artifact@v7
+        with:
+          name: cliche-macos-dmg
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  build-linux:
+    name: Linux build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux Tauri & capture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxcb1-dev \
+            libxcb-randr0-dev \
+            libxcb-shm0-dev \
+            libxcb-xfixes0-dev \
+            libdbus-1-dev \
+            libpipewire-0.3-dev \
+            libgbm-dev \
+            libclang-dev
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Rust unit tests (Linux)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Tauri build (Linux DEB & AppImage)
+        env:
+          NO_STRIP: "true"
+        run: pnpm tauri build --bundles deb,appimage
+
+      - name: Keep the Linux installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: cliche-linux-bundles
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
           retention-days: 7

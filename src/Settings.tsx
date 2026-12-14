@@ -119,7 +119,7 @@ export default function Settings({
   onAutoInstallConsumed,
   onUpdateDetected,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.3.3');
+  const [appVersion, setAppVersion] = useState('0.4.0');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
