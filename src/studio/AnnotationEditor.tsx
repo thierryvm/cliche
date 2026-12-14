@@ -1,5 +1,29 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Circle,
+  Crop,
+  Hash,
+  Highlighter,
+  Maximize2,
+  Minus,
+  MousePointer2,
+  Pen,
+  Pin,
+  Redo2,
+  Search,
+  ShieldOff,
+  Sparkles,
+  Square,
+  SunMedium,
+  Type,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import { Glyph, ICON } from '../design/Glyph';
 import { UI_STRINGS } from '../strings';
@@ -7,18 +31,41 @@ import { pinTrayItem, readTrayPngBytes, saveEditedItem } from './api';
 import type { TrayItem } from './api';
 import {
   ANNOTATION_COLORS,
+  BEAUTIFY_BACKGROUNDS,
+  DEFAULT_BEAUTIFY,
   STROKE_WEIGHTS,
   commitHistory,
+  computeBeautifiedDimensions,
+  constrainBoxPoint,
+  constrainLinePoint,
   createHistory,
+  cursorForHandle,
   hitTestAnnotation,
+  hitTestHandle,
   nextStepNumber,
   normaliseBox,
+  patchAnnotation,
   redoHistory,
   renderAnnotations,
+  renderBeautifiedFrame,
+  resizeAnnotationByHandle,
   translateAnnotation,
   undoHistory,
 } from './annotations';
-import type { Annotation, CropBox, EditorHistory, Point2D, ToolKind } from './annotations';
+import type {
+  Annotation,
+  BeautifyOptions,
+  BlurMode,
+  CropBox,
+  EditorHistory,
+  HandleKind,
+  MagnifierZoom,
+  Point2D,
+  ShapeFillMode,
+  StylePatch,
+  TextStyleMode,
+  ToolKind,
+} from './annotations';
 import {
   computeAnchoredScroll,
   nextStepZoom,
@@ -38,18 +85,49 @@ const TOOLS: readonly {
   readonly kind: ToolKind;
   readonly label: string;
   readonly keyHint: string;
-  readonly icon: keyof typeof ICON;
+  readonly Icon: LucideIcon;
 }[] = [
-  { kind: 'select', label: 'Déplacer', keyHint: 'V', icon: 'select' },
-  { kind: 'arrow', label: 'Flèche', keyHint: 'A', icon: 'arrow' },
-  { kind: 'rect', label: 'Cadre', keyHint: 'R', icon: 'rect' },
-  { kind: 'ellipse', label: 'Cercle', keyHint: 'O', icon: 'ellipse' },
-  { kind: 'pen', label: 'Stylet', keyHint: 'P', icon: 'pen' },
-  { kind: 'highlighter', label: 'Surligner', keyHint: 'H', icon: 'highlighter' },
-  { kind: 'text', label: 'Texte', keyHint: 'T', icon: 'text' },
-  { kind: 'step', label: 'Étape 1·2·3', keyHint: 'N', icon: 'step' },
-  { kind: 'blur', label: 'Flou', keyHint: 'B', icon: 'mask' },
-  { kind: 'crop', label: 'Recadrer', keyHint: 'C', icon: 'crop' },
+  { kind: 'select', label: 'Déplacer', keyHint: 'V', Icon: MousePointer2 },
+  { kind: 'arrow', label: 'Flèche', keyHint: 'A', Icon: ArrowUpRight },
+  { kind: 'line', label: 'Ligne', keyHint: 'L', Icon: Minus },
+  { kind: 'rect', label: 'Cadre', keyHint: 'R', Icon: Square },
+  { kind: 'ellipse', label: 'Cercle', keyHint: 'O', Icon: Circle },
+  { kind: 'pen', label: 'Stylet', keyHint: 'P', Icon: Pen },
+  { kind: 'highlighter', label: 'Surligner', keyHint: 'H', Icon: Highlighter },
+  { kind: 'text', label: 'Texte', keyHint: 'T', Icon: Type },
+  { kind: 'step', label: 'Étape', keyHint: 'N', Icon: Hash },
+  { kind: 'blur', label: 'Masquer', keyHint: 'B', Icon: ShieldOff },
+  { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', Icon: SunMedium },
+  { kind: 'magnifier', label: 'Loupe', keyHint: 'M', Icon: Search },
+  { kind: 'crop', label: 'Recadrer', keyHint: 'C', Icon: Crop },
+];
+
+const BLUR_MODES: readonly { readonly id: BlurMode; readonly label: string }[] = [
+  { id: 'mosaic', label: 'Mosaïque' },
+  { id: 'soft', label: 'Flou doux' },
+  { id: 'solid', label: 'Noir plein' },
+];
+
+const FILL_MODES: readonly { readonly id: ShapeFillMode; readonly label: string }[] = [
+  { id: 'outline', label: 'Contour' },
+  { id: 'tinted', label: 'Teinté' },
+];
+
+const TEXT_STYLES: readonly { readonly id: TextStyleMode; readonly label: string }[] = [
+  { id: 'pill', label: 'Pilule' },
+  { id: 'plain', label: 'Sans fond' },
+];
+
+const BEAUTIFY_PADDINGS: readonly { readonly value: 32 | 56 | 84; readonly label: string }[] = [
+  { value: 32, label: 'S' },
+  { value: 56, label: 'M' },
+  { value: 84, label: 'L' },
+];
+
+const BEAUTIFY_RADII: readonly { readonly value: 0 | 12 | 20; readonly label: string }[] = [
+  { value: 0, label: '0' },
+  { value: 12, label: '12' },
+  { value: 20, label: '20' },
 ];
 
 let nextAnnotationUid = 1;
@@ -57,6 +135,7 @@ const uid = () => `ann-${Date.now()}-${nextAnnotationUid++}`;
 
 export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationEditorProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const workCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
@@ -66,10 +145,19 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [tool, setTool] = useState<ToolKind>('arrow');
   const [color, setColor] = useState<string>(ANNOTATION_COLORS[0].value);
   const [strokeWidth, setStrokeWidth] = useState<number>(STROKE_WEIGHTS[1].width);
+  const [blurMode, setBlurMode] = useState<BlurMode>('mosaic');
+  const [fillMode, setFillMode] = useState<ShapeFillMode>('outline');
+  const [textStyle, setTextStyle] = useState<TextStyleMode>('pill');
+  const [magnifierZoom, setMagnifierZoom] = useState<MagnifierZoom>(2);
+
+  const [beautify, setBeautify] = useState<BeautifyOptions>(DEFAULT_BEAUTIFY);
+  const [beautifyBarOpen, setBeautifyBarOpen] = useState(false);
+
   // `null` = fit inside stage; numeric = explicit zoom multiplier (0.25 .. 6.0)
   const [zoom, setZoom] = useState<number | null>(null);
   const [spacePressed, setSpacePressed] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
+  const [hoverCursor, setHoverCursor] = useState<string | null>(null);
   const pendingZoomAnchorRef = useRef<ZoomAnchor | null>(null);
   const pendingZoomRef = useRef<number | null>(null);
   const panRef = useRef<{
@@ -86,13 +174,13 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [cropBox, setCropBox] = useState<CropBox | null>(null);
 
   const [pendingText, setPendingText] = useState<{
+    readonly editingId?: string;
     readonly imgPoint: Point2D;
     readonly stageX: number;
     readonly stageY: number;
     readonly value: string;
   } | null>(null);
 
-  // Pointer drag tracking ref (avoids re-renders on every pointer move except visual draft).
   const dragRef = useRef<
     | { readonly mode: 'draw'; readonly start: Point2D }
     | { readonly mode: 'crop'; readonly start: Point2D }
@@ -100,10 +188,25 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         readonly mode: 'move';
         readonly id: string;
         readonly last: Point2D;
+        readonly snapshot: readonly Annotation[];
+        readonly moved: boolean;
+      }
+    | {
+        readonly mode: 'resize';
+        readonly id: string;
+        readonly handle: HandleKind;
+        readonly snapshot: readonly Annotation[];
         readonly moved: boolean;
       }
     | null
   >(null);
+
+  const selectedAnnotation = useMemo(
+    () => (selectedId ? history.present.find((a) => a.id === selectedId) : undefined),
+    [history.present, selectedId],
+  );
+
+  const activePadding = beautify.enabled ? beautify.padding : 0;
 
   // Load raw PNG bytes via binary IPC -> createImageBitmap (zero canvas tainting!).
   useEffect(() => {
@@ -137,22 +240,48 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     };
   }, [item.id, item.revision]);
 
-  // Repaint canvas whenever image, annotations, draft, selection, or crop changes.
+  // Repaint canvas whenever image, annotations, draft, selection, crop, or Beautify changes.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !bitmap) return;
 
-    if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
+    const outDims = computeBeautifiedDimensions(bitmap.width, bitmap.height, beautify);
+    if (canvas.width !== outDims.width || canvas.height !== outDims.height) {
+      canvas.width = outDims.width;
+      canvas.height = outDims.height;
     }
 
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
     const all = draft ? [...history.present, draft] : history.present;
+
+    if (!beautify.enabled) {
+      renderAnnotations(
+        ctx,
+        bitmap,
+        bitmap.width,
+        bitmap.height,
+        all,
+        selectedId,
+        cropBox ?? undefined,
+      );
+      return;
+    }
+
+    if (!workCanvasRef.current) {
+      workCanvasRef.current = document.createElement('canvas');
+    }
+    const work = workCanvasRef.current;
+    if (work.width !== bitmap.width || work.height !== bitmap.height) {
+      work.width = bitmap.width;
+      work.height = bitmap.height;
+    }
+    const workCtx = work.getContext('2d', { willReadFrequently: true });
+    if (!workCtx) return;
+
     renderAnnotations(
-      ctx,
+      workCtx,
       bitmap,
       bitmap.width,
       bitmap.height,
@@ -160,21 +289,26 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       selectedId,
       cropBox ?? undefined,
     );
-  }, [bitmap, history.present, draft, selectedId, cropBox]);
+    renderBeautifiedFrame(ctx, work, bitmap.width, bitmap.height, beautify);
+  }, [bitmap, history.present, draft, selectedId, cropBox, beautify]);
+
+  const effectiveDims = useMemo(() => {
+    if (!bitmap) return null;
+    return computeBeautifiedDimensions(bitmap.width, bitmap.height, beautify);
+  }, [bitmap, beautify]);
 
   // Returns the real rendered zoom factor even when in "Fit" (`zoom === null`) mode.
   const getCurrentEffectiveZoom = useCallback((): number => {
     if (pendingZoomRef.current !== null) return pendingZoomRef.current;
     if (zoom !== null) return zoom;
     const canvas = canvasRef.current;
-    if (canvas && bitmap && bitmap.width > 0) {
+    if (canvas && effectiveDims && effectiveDims.width > 0) {
       const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0) return rect.width / bitmap.width;
+      if (rect.width > 0) return rect.width / effectiveDims.width;
     }
     return 1;
-  }, [zoom, bitmap]);
+  }, [zoom, effectiveDims]);
 
-  // Anchors a zoom transition to a specific screen point (mouse cursor or stage center).
   const zoomAroundClientPoint = useCallback(
     (nextZoomValue: number, clientX: number, clientY: number) => {
       if (pendingText) return;
@@ -185,14 +319,12 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       }
       const stage = stageRef.current;
       const canvas = canvasRef.current;
-      if (stage && canvas && bitmap && bitmap.width > 0 && bitmap.height > 0) {
+      if (stage && canvas && effectiveDims && effectiveDims.width > 0 && effectiveDims.height > 0) {
         const stageRect = stage.getBoundingClientRect();
         const canvasRect = canvas.getBoundingClientRect();
         if (canvasRect.width > 0 && canvasRect.height > 0) {
-          // Use unclamped image-space coordinates so zooming over stage margins
-          // scales around the cursor without pulling the image edge to the cursor.
-          const imgX = ((clientX - canvasRect.left) / canvasRect.width) * bitmap.width;
-          const imgY = ((clientY - canvasRect.top) / canvasRect.height) * bitmap.height;
+          const imgX = ((clientX - canvasRect.left) / canvasRect.width) * effectiveDims.width;
+          const imgY = ((clientY - canvasRect.top) / canvasRect.height) * effectiveDims.height;
           pendingZoomAnchorRef.current = {
             imgX,
             imgY,
@@ -204,7 +336,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       pendingZoomRef.current = nextZoomValue;
       setZoom(nextZoomValue);
     },
-    [bitmap, getCurrentEffectiveZoom, pendingText],
+    [effectiveDims, getCurrentEffectiveZoom, pendingText],
   );
 
   const zoomByStepCentered = useCallback(
@@ -223,7 +355,6 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     [getCurrentEffectiveZoom, zoomAroundClientPoint],
   );
 
-  // Apply cursor-centered scroll synchronously before paint so the pixel under the cursor never jumps.
   useLayoutEffect(() => {
     pendingZoomRef.current = zoom;
     const anchor = pendingZoomAnchorRef.current;
@@ -232,7 +363,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
     const stage = stageRef.current;
     const canvas = canvasRef.current;
-    if (!stage || !canvas || !bitmap) return;
+    if (!stage || !canvas || !effectiveDims) return;
 
     const stageRect = stage.getBoundingClientRect();
     const canvasRect = canvas.getBoundingClientRect();
@@ -241,8 +372,8 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
     const { scrollLeft, scrollTop } = computeAnchoredScroll({
       anchor,
-      bitmapWidth: bitmap.width,
-      bitmapHeight: bitmap.height,
+      bitmapWidth: effectiveDims.width,
+      bitmapHeight: effectiveDims.height,
       canvasOffsetLeftInScroll,
       canvasOffsetTopInScroll,
       newCanvasWidth: canvasRect.width,
@@ -251,9 +382,8 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
     stage.scrollLeft = scrollLeft;
     stage.scrollTop = scrollTop;
-  }, [zoom, bitmap]);
+  }, [zoom, effectiveDims]);
 
-  // Native non-passive Ctrl+Wheel listener so WebView2 never triggers page zoom and zoom centers on cursor.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -271,19 +401,84 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
   const toImagePoint = (clientX: number, clientY: number): Point2D | null => {
     const canvas = canvasRef.current;
-    if (!canvas || !bitmap) return null;
+    if (!canvas || !bitmap || !effectiveDims) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
+    const canvasX = ((clientX - rect.left) / rect.width) * effectiveDims.width;
+    const canvasY = ((clientY - rect.top) / rect.height) * effectiveDims.height;
     return {
-      x: Math.max(0, Math.min(bitmap.width, ((clientX - rect.left) / rect.width) * bitmap.width)),
-      y: Math.max(0, Math.min(bitmap.height, ((clientY - rect.top) / rect.height) * bitmap.height)),
+      x: Math.max(0, Math.min(bitmap.width, canvasX - activePadding)),
+      y: Math.max(0, Math.min(bitmap.height, canvasY - activePadding)),
     };
+  };
+
+  /** Applies a live style patch to the currently selected annotation (with Undo/Redo). */
+  const applyStyleToSelected = useCallback(
+    (patch: StylePatch) => {
+      if (!selectedId) return;
+      setHistory((prev) => {
+        const idx = prev.present.findIndex((a) => a.id === selectedId);
+        if (idx === -1) return prev;
+        const next = prev.present.map((a) => (a.id === selectedId ? patchAnnotation(a, patch) : a));
+        return commitHistory(prev, next);
+      });
+    },
+    [selectedId],
+  );
+
+  const handleSelectColor = (nextColor: string) => {
+    setColor(nextColor);
+    applyStyleToSelected({ color: nextColor });
+  };
+
+  const handleSelectWidth = (nextWidth: number) => {
+    setStrokeWidth(nextWidth);
+    applyStyleToSelected({ width: nextWidth });
+  };
+
+  const handleSelectBlurMode = (nextMode: BlurMode) => {
+    setBlurMode(nextMode);
+    applyStyleToSelected({ blurMode: nextMode });
+  };
+
+  const handleSelectFillMode = (nextMode: ShapeFillMode) => {
+    setFillMode(nextMode);
+    applyStyleToSelected({ fillMode: nextMode });
+  };
+
+  const handleSelectTextStyle = (nextStyle: TextStyleMode) => {
+    setTextStyle(nextStyle);
+    applyStyleToSelected({ textStyle: nextStyle });
+  };
+
+  const handleSelectMagnifierZoom = (nextZoom: MagnifierZoom) => {
+    setMagnifierZoom(nextZoom);
+    applyStyleToSelected({ zoomFactor: nextZoom });
   };
 
   const commitTextPopover = () => {
     if (!pendingText) return;
     const trimmed = pendingText.value.trim();
-    if (trimmed !== '') {
+    if (pendingText.editingId) {
+      if (trimmed === '') {
+        setHistory((prev) =>
+          commitHistory(
+            prev,
+            prev.present.filter((a) => a.id !== pendingText.editingId),
+          ),
+        );
+        setSelectedId(undefined);
+      } else {
+        setHistory((prev) =>
+          commitHistory(
+            prev,
+            prev.present.map((a) =>
+              a.id === pendingText.editingId ? patchAnnotation(a, { text: trimmed }) : a,
+            ),
+          ),
+        );
+      }
+    } else if (trimmed !== '') {
       const fontSize = Math.max(18, Math.round(strokeWidth * 4.2));
       const ann: Annotation = {
         id: uid(),
@@ -294,6 +489,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         y: pendingText.imgPoint.y,
         text: trimmed,
         fontSize,
+        styleMode: textStyle,
       };
       setHistory((prev) => commitHistory(prev, [...prev.present, ann]));
       setSelectedId(ann.id);
@@ -302,7 +498,6 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   };
 
   const handleStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    // Middle-click OR Space + Left-click pans the zoomed stage smoothly (Figma/Photoshop style).
     const wantsPan = event.button === 1 || (spacePressed && event.button === 0);
     if (!wantsPan) return;
     const stage = stageRef.current;
@@ -341,6 +536,31 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     }
   };
 
+  const handleCanvasDoubleClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
+    const pt = toImagePoint(event.clientX, event.clientY);
+    if (!pt) return;
+    const hitId = hitTestAnnotation(history.present, pt);
+    if (!hitId) return;
+    const found = history.present.find((a) => a.id === hitId);
+    if (found?.kind !== 'text') return;
+
+    const stageRect = stageRef.current?.getBoundingClientRect();
+    const stageX = stageRect
+      ? Math.max(12, Math.min(stageRect.width - 260, event.clientX - stageRect.left))
+      : 24;
+    const stageY = stageRect
+      ? Math.max(12, Math.min(stageRect.height - 64, event.clientY - stageRect.top))
+      : 24;
+    setSelectedId(found.id);
+    setPendingText({
+      editingId: found.id,
+      imgPoint: { x: found.x, y: found.y },
+      stageX,
+      stageY,
+      value: found.text,
+    });
+  };
+
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (spacePressed || event.button === 1) return;
     if (event.button !== 0 || !bitmap) return;
@@ -354,11 +574,32 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
     event.currentTarget.setPointerCapture(event.pointerId);
 
+    // Allow grabbing a resize handle on the currently selected annotation from ANY tool!
+    if (selectedAnnotation) {
+      const handle = hitTestHandle(selectedAnnotation, pt, 14);
+      if (handle) {
+        dragRef.current = {
+          mode: 'resize',
+          id: selectedAnnotation.id,
+          handle,
+          snapshot: history.present,
+          moved: false,
+        };
+        return;
+      }
+    }
+
     if (tool === 'select') {
       const hit = hitTestAnnotation(history.present, pt);
       setSelectedId(hit);
       if (hit) {
-        dragRef.current = { mode: 'move', id: hit, last: pt, moved: false };
+        dragRef.current = {
+          mode: 'move',
+          id: hit,
+          last: pt,
+          snapshot: history.present,
+          moved: false,
+        };
       }
       return;
     }
@@ -381,8 +622,12 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
     if (tool === 'text') {
       const stageRect = stageRef.current?.getBoundingClientRect();
-      const stageX = stageRect ? Math.max(12, Math.min(stageRect.width - 260, event.clientX - stageRect.left)) : 24;
-      const stageY = stageRect ? Math.max(12, Math.min(stageRect.height - 64, event.clientY - stageRect.top)) : 24;
+      const stageX = stageRect
+        ? Math.max(12, Math.min(stageRect.width - 260, event.clientX - stageRect.left))
+        : 24;
+      const stageY = stageRect
+        ? Math.max(12, Math.min(stageRect.height - 64, event.clientY - stageRect.top))
+        : 24;
       setPendingText({ imgPoint: pt, stageX, stageY, value: '' });
       return;
     }
@@ -399,13 +644,54 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     const id = uid();
     switch (tool) {
       case 'arrow':
-        setDraft({ id, kind: 'arrow', color, width: strokeWidth, x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y });
+        setDraft({
+          id,
+          kind: 'arrow',
+          color,
+          width: strokeWidth,
+          x0: pt.x,
+          y0: pt.y,
+          x1: pt.x,
+          y1: pt.y,
+        });
+        break;
+      case 'line':
+        setDraft({
+          id,
+          kind: 'line',
+          color,
+          width: strokeWidth,
+          x0: pt.x,
+          y0: pt.y,
+          x1: pt.x,
+          y1: pt.y,
+        });
         break;
       case 'rect':
-        setDraft({ id, kind: 'rect', color, width: strokeWidth, x: pt.x, y: pt.y, w: 0, h: 0 });
+        setDraft({
+          id,
+          kind: 'rect',
+          color,
+          width: strokeWidth,
+          x: pt.x,
+          y: pt.y,
+          w: 0,
+          h: 0,
+          fillMode,
+        });
         break;
       case 'ellipse':
-        setDraft({ id, kind: 'ellipse', color, width: strokeWidth, x: pt.x, y: pt.y, w: 0, h: 0 });
+        setDraft({
+          id,
+          kind: 'ellipse',
+          color,
+          width: strokeWidth,
+          x: pt.x,
+          y: pt.y,
+          w: 0,
+          h: 0,
+          fillMode,
+        });
         break;
       case 'blur':
         setDraft({
@@ -418,6 +704,32 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           w: 0,
           h: 0,
           blockSize: Math.max(12, strokeWidth * 3),
+          mode: blurMode,
+        });
+        break;
+      case 'spotlight':
+        setDraft({
+          id,
+          kind: 'spotlight',
+          color,
+          width: strokeWidth,
+          x: pt.x,
+          y: pt.y,
+          w: 0,
+          h: 0,
+        });
+        break;
+      case 'magnifier':
+        setDraft({
+          id,
+          kind: 'magnifier',
+          color,
+          width: strokeWidth,
+          x: pt.x,
+          y: pt.y,
+          w: 0,
+          h: 0,
+          zoomFactor: magnifierZoom,
         });
         break;
       case 'pen':
@@ -428,13 +740,31 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const drag = dragRef.current;
-    if (!drag) return;
     const pt = toImagePoint(event.clientX, event.clientY);
     if (!pt) return;
 
+    const drag = dragRef.current;
+    if (!drag) {
+      // Update cursor when hovering handles on the selected annotation.
+      if (selectedAnnotation) {
+        const handle = hitTestHandle(selectedAnnotation, pt, 14);
+        if (handle) {
+          setHoverCursor(cursorForHandle(handle));
+          return;
+        }
+      }
+      if (tool === 'select') {
+        const hit = hitTestAnnotation(history.present, pt);
+        setHoverCursor(hit ? 'grab' : null);
+      } else {
+        setHoverCursor(null);
+      }
+      return;
+    }
+
     if (drag.mode === 'crop') {
-      setCropBox(normaliseBox(drag.start.x, drag.start.y, pt.x, pt.y));
+      const targetPt = event.shiftKey ? constrainBoxPoint(drag.start, pt) : pt;
+      setCropBox(normaliseBox(drag.start.x, drag.start.y, targetPt.x, targetPt.y));
       return;
     }
 
@@ -452,15 +782,39 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       return;
     }
 
+    if (drag.mode === 'resize') {
+      dragRef.current = { ...drag, moved: true };
+      setHistory((prev) => ({
+        ...prev,
+        present: prev.present.map((itemAnn) =>
+          itemAnn.id === drag.id
+            ? resizeAnnotationByHandle(itemAnn, drag.handle, pt, event.shiftKey)
+            : itemAnn,
+        ),
+      }));
+      return;
+    }
+
     setDraft((prev) => {
       if (!prev) return null;
       switch (prev.kind) {
         case 'arrow':
-          return { ...prev, x1: pt.x, y1: pt.y };
+        case 'line': {
+          const endPt = event.shiftKey ? constrainLinePoint(drag.start, pt) : pt;
+          return { ...prev, x1: endPt.x, y1: endPt.y };
+        }
         case 'rect':
         case 'ellipse':
-        case 'blur': {
-          const box = normaliseBox(drag.start.x, drag.start.y, pt.x, pt.y);
+        case 'blur':
+        case 'spotlight': {
+          const endPt = event.shiftKey ? constrainBoxPoint(drag.start, pt) : pt;
+          const box = normaliseBox(drag.start.x, drag.start.y, endPt.x, endPt.y);
+          return { ...prev, x: box.x, y: box.y, w: box.w, h: box.h };
+        }
+        case 'magnifier': {
+          // Always square so the circular lens matches its bounding box cleanly.
+          const endPt = constrainBoxPoint(drag.start, pt);
+          const box = normaliseBox(drag.start.x, drag.start.y, endPt.x, endPt.y);
           return { ...prev, x: box.x, y: box.y, w: box.w, h: box.h };
         }
         case 'pen':
@@ -487,7 +841,14 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       return;
     }
 
-    if (drag.mode === 'move') {
+    if (drag.mode === 'move' || drag.mode === 'resize') {
+      if (drag.moved) {
+        setHistory((prev) => ({
+          past: [...prev.past, drag.snapshot].slice(-60),
+          present: prev.present,
+          future: [],
+        }));
+      }
       return;
     }
 
@@ -495,9 +856,13 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       const keep =
         draft.kind === 'pen' || draft.kind === 'highlighter'
           ? draft.points.length >= 2
-          : draft.kind === 'arrow'
+          : draft.kind === 'arrow' || draft.kind === 'line'
             ? Math.hypot(draft.x1 - draft.x0, draft.y1 - draft.y0) >= 6
-            : draft.kind === 'rect' || draft.kind === 'ellipse' || draft.kind === 'blur'
+            : draft.kind === 'rect' ||
+                draft.kind === 'ellipse' ||
+                draft.kind === 'blur' ||
+                draft.kind === 'spotlight' ||
+                draft.kind === 'magnifier'
               ? draft.w >= 6 && draft.h >= 6
               : true;
 
@@ -515,7 +880,6 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       throw new Error('Image non chargée');
     }
 
-    // Flatten full image + destructive blurs + all vectors into a clean offscreen canvas.
     const full = document.createElement('canvas');
     full.width = bitmap.width;
     full.height = bitmap.height;
@@ -540,6 +904,17 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       target = cropped;
     }
 
+    if (beautify.enabled) {
+      const outDims = computeBeautifiedDimensions(target.width, target.height, beautify);
+      const framed = document.createElement('canvas');
+      framed.width = outDims.width;
+      framed.height = outDims.height;
+      const framedCtx = framed.getContext('2d');
+      if (!framedCtx) throw new Error('Contexte Vitrine indisponible');
+      renderBeautifiedFrame(framedCtx, target, target.width, target.height, beautify);
+      target = framed;
+    }
+
     const blob = await new Promise<Blob>((resolve, reject) => {
       target.toBlob((result) => {
         if (result) resolve(result);
@@ -548,7 +923,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     });
 
     return new Uint8Array(await blob.arrayBuffer());
-  }, [bitmap, history.present, cropBox]);
+  }, [bitmap, history.present, cropBox, beautify]);
 
   const handleSave = useCallback(
     async (asCopy: boolean, alsoCopy: boolean) => {
@@ -613,8 +988,8 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       }
 
       if (event.code === 'Space') {
-        const target = event.target instanceof HTMLElement ? event.target : null;
-        if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
+        const el = event.target instanceof HTMLElement ? event.target : null;
+        if (el?.closest('button, a, input, textarea, select, [role="button"]')) {
           return;
         }
         event.preventDefault();
@@ -686,17 +1061,54 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     };
   }, [pendingText, cropBox, selectedId, onClose, handleSave, zoomByStepCentered]);
 
+  // Contextual sub-mode strip reflects either the selected object or the active tool.
+  const activeColor = selectedAnnotation ? selectedAnnotation.color : color;
+  const activeWidth = selectedAnnotation ? selectedAnnotation.width : strokeWidth;
+  const activeBlurMode =
+    selectedAnnotation?.kind === 'blur' ? (selectedAnnotation.mode ?? 'mosaic') : blurMode;
+  const activeFillMode =
+    selectedAnnotation?.kind === 'rect' || selectedAnnotation?.kind === 'ellipse'
+      ? (selectedAnnotation.fillMode ?? 'outline')
+      : fillMode;
+  const activeTextStyle =
+    selectedAnnotation?.kind === 'text' ? (selectedAnnotation.styleMode ?? 'pill') : textStyle;
+  const activeMagZoom =
+    selectedAnnotation?.kind === 'magnifier' ? selectedAnnotation.zoomFactor : magnifierZoom;
+
+  const showBlurModes = tool === 'blur' || selectedAnnotation?.kind === 'blur';
+  const showFillModes =
+    tool === 'rect' ||
+    tool === 'ellipse' ||
+    selectedAnnotation?.kind === 'rect' ||
+    selectedAnnotation?.kind === 'ellipse';
+  const showTextModes = tool === 'text' || selectedAnnotation?.kind === 'text';
+  const showMagModes = tool === 'magnifier' || selectedAnnotation?.kind === 'magnifier';
+
+  const resolvedCanvasCursor = isPanning
+    ? 'grabbing'
+    : spacePressed
+      ? 'grab'
+      : hoverCursor
+        ? hoverCursor
+        : tool === 'select'
+          ? 'default'
+          : tool === 'text'
+            ? 'text'
+            : 'crosshair';
+
   return (
     <section className="s-editor" aria-label="Éditeur d'annotations">
       <div className="s-editor__top">
         <div className="s-editor__top-group">
           <button type="button" className="s-btn-compact" onClick={onClose}>
-            <Glyph d={ICON.back} />
+            <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
             <span>Retour au bac</span>
           </button>
           <span className="s-badge">{item.label}</span>
           <span className="s-card__dims">
-            {item.width}×{item.height}
+            {effectiveDims
+              ? `${effectiveDims.width}×${effectiveDims.height}`
+              : `${item.width}×${item.height}`}
           </span>
         </div>
 
@@ -709,7 +1121,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
             disabled={history.past.length === 0}
             onClick={() => setHistory((prev) => undoHistory(prev))}
           >
-            <Glyph d={ICON.undo} />
+            <Undo2 size={15} strokeWidth={2} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -719,7 +1131,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
             disabled={history.future.length === 0}
             onClick={() => setHistory((prev) => redoHistory(prev))}
           >
-            <Glyph d={ICON.redo} />
+            <Redo2 size={15} strokeWidth={2} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -743,7 +1155,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
               });
             }}
           >
-            <Glyph d={ICON.pin} />
+            <Pin size={15} strokeWidth={2} aria-hidden="true" />
             <span>Épingler</span>
           </button>
           <button
@@ -764,98 +1176,287 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
               void handleSave(false, true);
             }}
           >
-            <Glyph d={ICON.check} />
+            <Check size={15} strokeWidth={2.2} aria-hidden="true" />
             <span>{saving ? 'Enregistrement…' : 'Enregistrer & Copier'}</span>
           </button>
         </div>
       </div>
 
+      {/* Structured 2-row Studio Dock: Row 1 = Tools, Row 2 = Colors + Stroke + Context + Vitrine + Zoom */}
       <div className="s-editor__dock" role="toolbar" aria-label="Outils d'annotation">
-        {TOOLS.map((t) => (
+        <div className="s-editor__dock-row s-editor__dock-row--tools">
+          {TOOLS.map((t) => {
+            const IconComp = t.Icon;
+            return (
+              <button
+                key={t.kind}
+                type="button"
+                className="s-tool-btn"
+                aria-pressed={tool === t.kind}
+                title={`${t.label} (${t.keyHint}) · Maintenez Maj pour contraindre`}
+                onClick={() => setTool(t.kind)}
+              >
+                <IconComp size={15} strokeWidth={2} aria-hidden="true" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="s-editor__dock-row s-editor__dock-row--props">
+          <div className="s-swatch-group" role="group" aria-label="Palette de couleurs">
+            {ANNOTATION_COLORS.map((swatch) => (
+              <button
+                key={swatch.id}
+                type="button"
+                className="s-swatch"
+                style={{ backgroundColor: swatch.value }}
+                aria-label={`Couleur ${swatch.label}`}
+                title={swatch.label}
+                aria-pressed={activeColor === swatch.value}
+                onClick={() => handleSelectColor(swatch.value)}
+              />
+            ))}
+          </div>
+
+          <span className="s-editor__divider" aria-hidden="true" />
+
+          <div className="s-editor__cluster" role="group" aria-label="Épaisseur du trait">
+            {STROKE_WEIGHTS.map((weight) => (
+              <button
+                key={weight.id}
+                type="button"
+                className="s-tool-btn s-tool-btn--compact"
+                aria-pressed={activeWidth === weight.width}
+                title={`Épaisseur ${weight.label}`}
+                onClick={() => handleSelectWidth(weight.width)}
+              >
+                {weight.label}
+              </button>
+            ))}
+          </div>
+
+          {showBlurModes && (
+            <>
+              <span className="s-editor__divider" aria-hidden="true" />
+              <div className="s-editor__cluster" role="group" aria-label="Style de masquage">
+                {BLUR_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="s-tool-btn s-tool-btn--compact"
+                    aria-pressed={activeBlurMode === m.id}
+                    onClick={() => handleSelectBlurMode(m.id)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {showFillModes && (
+            <>
+              <span className="s-editor__divider" aria-hidden="true" />
+              <div className="s-editor__cluster" role="group" aria-label="Remplissage de forme">
+                {FILL_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="s-tool-btn s-tool-btn--compact"
+                    aria-pressed={activeFillMode === m.id}
+                    onClick={() => handleSelectFillMode(m.id)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {showTextModes && (
+            <>
+              <span className="s-editor__divider" aria-hidden="true" />
+              <div className="s-editor__cluster" role="group" aria-label="Style du texte">
+                {TEXT_STYLES.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="s-tool-btn s-tool-btn--compact"
+                    aria-pressed={activeTextStyle === s.id}
+                    onClick={() => handleSelectTextStyle(s.id)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {showMagModes && (
+            <>
+              <span className="s-editor__divider" aria-hidden="true" />
+              <div className="s-editor__cluster" role="group" aria-label="Grossissement loupe">
+                {([2, 3] as const).map((factor) => (
+                  <button
+                    key={factor}
+                    type="button"
+                    className="s-tool-btn s-tool-btn--compact"
+                    aria-pressed={activeMagZoom === factor}
+                    onClick={() => handleSelectMagnifierZoom(factor)}
+                  >
+                    ×{factor}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          <span className="s-editor__divider" aria-hidden="true" />
+
           <button
-            key={t.kind}
             type="button"
-            className="s-tool-btn"
-            aria-pressed={tool === t.kind}
-            title={`${t.label} (${t.keyHint})`}
-            onClick={() => setTool(t.kind)}
+            className="s-tool-btn s-tool-btn--compact"
+            aria-pressed={beautify.enabled || beautifyBarOpen}
+            title="Mode Vitrine : ajoute un fond dégradé, des coins arrondis et une ombre douce"
+            onClick={() => {
+              if (!beautify.enabled) {
+                setBeautify((prev) => ({ ...prev, enabled: true }));
+                setBeautifyBarOpen(true);
+              } else {
+                setBeautifyBarOpen((prev) => !prev);
+              }
+            }}
           >
-            <Glyph d={ICON[t.icon]} />
-            <span>{t.label}</span>
+            <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{beautify.enabled ? 'Vitrine active' : 'Vitrine'}</span>
           </button>
-        ))}
 
-        <span className="s-editor__divider" aria-hidden="true" />
+          <span className="s-editor__divider" aria-hidden="true" />
 
-        {ANNOTATION_COLORS.map((swatch) => (
-          <button
-            key={swatch.id}
-            type="button"
-            className="s-swatch"
-            style={{ backgroundColor: swatch.value }}
-            aria-label={`Couleur ${swatch.label}`}
-            title={swatch.label}
-            aria-pressed={color === swatch.value}
-            onClick={() => setColor(swatch.value)}
-          />
-        ))}
-
-        <span className="s-editor__divider" aria-hidden="true" />
-
-        {STROKE_WEIGHTS.map((weight) => (
-          <button
-            key={weight.id}
-            type="button"
-            className="s-tool-btn"
-            aria-pressed={strokeWidth === weight.width}
-            title={`Épaisseur ${weight.label}`}
-            onClick={() => setStrokeWidth(weight.width)}
-          >
-            {weight.label}
-          </button>
-        ))}
-
-        <span className="s-editor__divider" aria-hidden="true" />
-
-        <div className="s-zoom-controls" role="group" aria-label="Zoom de l'image">
-          <button
-            type="button"
-            className="s-tool-btn"
-            title="Dézoomer (- ou Ctrl+Molette sur le point visé)"
-            aria-label="Dézoomer"
-            onClick={() => zoomByStepCentered(-1)}
-          >
-            <ZoomOut size={15} strokeWidth={2} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="s-tool-btn s-zoom-readout"
-            title="Basculer entre 100 % et ajusté à la fenêtre (0) · Espace+Glisser pour déplacer"
-            onClick={() => setZoom((prev) => (prev === null ? 1 : null))}
-          >
-            {zoom === null ? 'Ajuster' : `${Math.round(zoom * 100)} %`}
-          </button>
-          <button
-            type="button"
-            className="s-tool-btn"
-            title="Zoomer (+ ou Ctrl+Molette sur le point visé)"
-            aria-label="Zoomer"
-            onClick={() => zoomByStepCentered(1)}
-          >
-            <ZoomIn size={15} strokeWidth={2} aria-hidden="true" />
-          </button>
-          {zoom !== null && (
+          <div className="s-zoom-controls" role="group" aria-label="Zoom de l'image">
             <button
               type="button"
-              className="s-tool-btn"
-              title="Ajuster à la fenêtre (0)"
-              aria-label="Ajuster à la fenêtre"
-              onClick={() => setZoom(null)}
+              className="s-tool-btn s-tool-btn--compact"
+              title="Dézoomer (- ou Ctrl+Molette sur le point visé)"
+              aria-label="Dézoomer"
+              onClick={() => zoomByStepCentered(-1)}
             >
-              <Maximize2 size={14} strokeWidth={2} aria-hidden="true" />
+              <ZoomOut size={15} strokeWidth={2} aria-hidden="true" />
             </button>
-          )}
+            <button
+              type="button"
+              className="s-tool-btn s-tool-btn--compact s-zoom-readout"
+              title="Basculer entre 100 % et ajusté à la fenêtre (0) · Espace+Glisser pour déplacer"
+              onClick={() => setZoom((prev) => (prev === null ? 1 : null))}
+            >
+              {zoom === null ? 'Ajuster' : `${Math.round(zoom * 100)} %`}
+            </button>
+            <button
+              type="button"
+              className="s-tool-btn s-tool-btn--compact"
+              title="Zoomer (+ ou Ctrl+Molette sur le point visé)"
+              aria-label="Zoomer"
+              onClick={() => zoomByStepCentered(1)}
+            >
+              <ZoomIn size={15} strokeWidth={2} aria-hidden="true" />
+            </button>
+            {zoom !== null && (
+              <button
+                type="button"
+                className="s-tool-btn s-tool-btn--compact"
+                title="Ajuster à la fenêtre (0)"
+                aria-label="Ajuster à la fenêtre"
+                onClick={() => setZoom(null)}
+              >
+                <Maximize2 size={14} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
+
+        {beautifyBarOpen && (
+          <div className="s-editor__beautify-bar" role="region" aria-label="Options Mode Vitrine">
+            <button
+              type="button"
+              className="s-tool-btn s-tool-btn--compact"
+              aria-pressed={beautify.enabled}
+              onClick={() => setBeautify((prev) => ({ ...prev, enabled: !prev.enabled }))}
+            >
+              {beautify.enabled ? 'Cadre activé' : 'Cadre désactivé'}
+            </button>
+
+            <span className="s-editor__divider" aria-hidden="true" />
+
+            <div className="s-swatch-group" role="group" aria-label="Fonds dégradés">
+              {BEAUTIFY_BACKGROUNDS.map((bg) => (
+                <button
+                  key={bg.id}
+                  type="button"
+                  className="s-grad-swatch"
+                  style={{ background: bg.css }}
+                  title={bg.label}
+                  aria-label={`Fond ${bg.label}`}
+                  aria-pressed={beautify.backgroundId === bg.id}
+                  onClick={() =>
+                    setBeautify((prev) => ({ ...prev, enabled: true, backgroundId: bg.id }))
+                  }
+                />
+              ))}
+            </div>
+
+            <span className="s-editor__divider" aria-hidden="true" />
+
+            <div className="s-editor__cluster" role="group" aria-label="Marge extérieure">
+              <span className="s-editor__mini-label">Marge</span>
+              {BEAUTIFY_PADDINGS.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  className="s-tool-btn s-tool-btn--compact"
+                  aria-pressed={beautify.padding === p.value}
+                  onClick={() =>
+                    setBeautify((prev) => ({ ...prev, enabled: true, padding: p.value }))
+                  }
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            <span className="s-editor__divider" aria-hidden="true" />
+
+            <div className="s-editor__cluster" role="group" aria-label="Coins arrondis">
+              <span className="s-editor__mini-label">Coins</span>
+              {BEAUTIFY_RADII.map((r) => (
+                <button
+                  key={r.value}
+                  type="button"
+                  className="s-tool-btn s-tool-btn--compact"
+                  aria-pressed={beautify.radius === r.value}
+                  onClick={() =>
+                    setBeautify((prev) => ({ ...prev, enabled: true, radius: r.value }))
+                  }
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
+            <span className="s-editor__divider" aria-hidden="true" />
+
+            <button
+              type="button"
+              className="s-tool-btn s-tool-btn--compact"
+              aria-pressed={beautify.shadow}
+              onClick={() =>
+                setBeautify((prev) => ({ ...prev, enabled: true, shadow: !prev.shadow }))
+              }
+            >
+              Ombre
+            </button>
+          </div>
+        )}
       </div>
 
       {loadError !== null && (
@@ -892,19 +1493,11 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           ref={canvasRef}
           className="s-editor__canvas"
           style={{
-            cursor: isPanning
-              ? 'grabbing'
-              : spacePressed
-                ? 'grab'
-                : tool === 'select'
-                  ? 'default'
-                  : tool === 'text'
-                    ? 'text'
-                    : 'crosshair',
-            ...(zoom !== null && bitmap
+            cursor: resolvedCanvasCursor,
+            ...(zoom !== null && effectiveDims
               ? {
-                  width: `${Math.round(bitmap.width * zoom)}px`,
-                  height: `${Math.round(bitmap.height * zoom)}px`,
+                  width: `${Math.round(effectiveDims.width * zoom)}px`,
+                  height: `${Math.round(effectiveDims.height * zoom)}px`,
                   maxWidth: 'none',
                   maxHeight: 'none',
                 }
@@ -913,6 +1506,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
+          onDoubleClick={handleCanvasDoubleClick}
         />
 
         {pendingText && (

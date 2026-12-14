@@ -53,6 +53,11 @@ description = "Persists flattened annotated PNG bytes from the editor to the loc
 commands.allow = ["save_edited_item"]
 
 [[permission]]
+identifier = "allow-import-tray-png"
+description = "Imports an external PNG image (paste or drag-and-drop) into the local session tray."
+commands.allow = ["import_tray_png"]
+
+[[permission]]
 identifier = "allow-delete-tray-item"
 description = "Deletes one capture and its PNG file from the local tray."
 commands.allow = ["delete_tray_item"]

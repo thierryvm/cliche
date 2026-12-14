@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger-v0.4.0_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.4.0 pour Windows, macOS et Linux" />
+      <img src="https://img.shields.io/badge/Télécharger-v0.5.0_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.5.0 pour Windows, macOS et Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -70,8 +70,8 @@ Connecté à plusieurs moniteurs avec des résolutions ou mises à l'échelle DP
   <img src="docs/assets/screenshot-monitor-picker.png" alt="Sélecteur multi-écrans Cliché Studio" width="88%" />
 </div>
 
-### Éditeur 10 outils, Floutage destructif des secrets & Zoom 600 % centré sur le curseur
-Annote directement dans Cliché avec flèches, formes, surligneur, textes, pastilles numérotées auto-incrémentées (`1 · 2 · 3`), recadrage, **zoom fluide 25 %–600 % centré sur le pointeur (`Ctrl + Molette`) avec déplacement panoramique (`Espace + Glisser` ou clic molette)**, et **vrai floutage destructif par pixellisation** qui réécrit définitivement les pixels avant export afin qu'une clé API ou un token masqué ne puisse jamais être récupéré.
+### Éditeur Pro 13 outils, Mode Vitrine (Beautify) & Zoom 600 % centré sur le curseur
+Annote directement dans Cliché avec flèches, lignes droites, cadres et cercles (contour ou teinté), surligneur, textes ré-éditables au double-clic (pilule ou sans fond), pastilles numérotées (`1 · 2 · 3`), **poignées de redimensionnement**, **contraintes `Maj`** (flèches à 45°, carrés/cercles parfaits), **Projecteur (Spotlight)**, **Loupe ×2/×3**, **3 modes de masquage destructif (Mosaïque, Flou doux, Noir plein)**, **Mode Vitrine 1 clic** (6 fonds dégradés, coins arrondis, ombre douce), **zoom 25 %–600 % centré sur le curseur**, et **import d'images externes (`Ctrl+V` ou glisser-déposer)**.
 
 <div align="center">
   <img src="docs/assets/screenshot-editor.png" alt="Éditeur d'annotations Cliché Studio avec zoom et floutage" width="96%" />
@@ -93,7 +93,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 | **Presse-papiers multi-fichiers natif** | Clique sur **Copier le lot** (ou `Ctrl+Maj+4`) pour charger toutes tes captures empilées dans le presse-papiers fichiers du système (`CF_HDROP` sur Windows, `NSPasteboard` sur macOS, `text/uri-list` via `wl-copy`/`xclip` sur Linux) et coller 5+ images en **un seul geste** dans Antigravity, Claude, ChatGPT, Slack, Discord ou GitHub. |
 | **Planches contact numérotées** | Fusionne 2 captures ou plus en un seul PNG propre — **Storyboard vertical** (reproduction de bug étape par étape) ou **Grille 2×2** (comparaisons avant/après) — avec badges `#1`, `#2`, `#3` rendus en Rust pur. |
 | **Sélecteur multi-écrans & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, plus un sélecteur de fenêtres ouvertes filtrant les overlays système fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
-| **Éditeur 10 outils + Zoom 600 %** | Sélection/Déplacement (`V`), Flèche (`A`), Rectangle (`R`), Ellipse (`O`), Crayon (`P`), Surligneur (`H`), Texte (`T`), Étape numérotée (`N`), Floutage destructif (`B`), Recadrage (`C`), Annuler/Rétablir (`Ctrl+Z`/`Ctrl+Y`), Zoom centré sur le curseur (`+`/`-`/`0` ou `Ctrl+Molette`) et Panoramique (`Espace + Glisser` / clic molette). |
+| **Éditeur Pro 13 outils + Mode Vitrine** | Poignées de redimensionnement (`V`), Flèche (`A`), Ligne (`L`), Cadre (`R`) & Cercle (`O`) contour/teinté, Stylet (`P`), Surligneur (`H`), Texte ré-éditable (`T`), Étape (`N`), Masque destructif 3 modes (`B` : Mosaïque, Flou doux, Noir plein), Projecteur (`S`), Loupe ×2/×3 (`M`), Recadrage (`C`), **Mode Vitrine** (6 dégradés, marges, coins arrondis, ombre), **import `Ctrl+V`/glisser-déposer** et Zoom 600 %. |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
 | **Notifications & mise à jour intégrée** | Alerte discrète au démarrage dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et installation en 1 clic. |
@@ -129,13 +129,13 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Ouvre la **[dernière release GitHub (v0.4.0)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
+Ouvre la **[dernière release GitHub (v0.5.0)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
 | Système | Installeur | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (64 bits)** | `Cliche_0.4.0_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.4.0_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application open-source non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
-| **Linux (x86_64)** | `Cliche_0.4.0_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.4.0_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11). Note : les raccourcis globaux fonctionnent de manière optimale sous X11. |
+| **Windows 10 / 11 (64 bits)** | `Cliche_0.5.0_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.5.0_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application open-source non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **Linux (x86_64)** | `Cliche_0.5.0_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.5.0_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11). Note : les raccourcis globaux fonctionnent de manière optimale sous X11. |
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
