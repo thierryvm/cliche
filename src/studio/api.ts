@@ -149,6 +149,10 @@ export function importTrayPng(
   });
 }
 
+export function renameTrayItem(id: string, label: string): Promise<TrayItem> {
+  return invoke<TrayItem>('rename_tray_item', { id, label });
+}
+
 export function deleteTrayItem(id: string): Promise<boolean> {
   return invoke<boolean>('delete_tray_item', { id });
 }

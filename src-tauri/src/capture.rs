@@ -708,6 +708,7 @@ const IGNORED_WINDOW_TITLES: &[&str] = &[
     "Program Manager",
     "Windows Input Experience",
     "Microsoft Text Input Application",
+    "Shell Handwriting Canvas",
     "Default IME",
     "MSCTFIME UI",
     "CiceroUIWndFrame",
@@ -727,7 +728,10 @@ fn is_ghost_window(title: &str, app_name: &str) -> bool {
     }
     if lower_title.contains("geforce overlay")
         || lower_title.contains("nvidia overlay")
+        || lower_title.contains("handwriting canvas")
         || lower_app.contains("nvidia overlay")
+        || lower_app.contains("clavier tactile")
+        || lower_app.contains("touch keyboard")
         || lower_app == "textinputhost"
     {
         return true;
@@ -735,9 +739,19 @@ fn is_ghost_window(title: &str, app_name: &str) -> bool {
     false
 }
 
+/// Decodes common HTML entities that some Windows shell/UWP window descriptions
+/// return literally (e.g. `d&apos;écriture`).
+fn decode_html_entities(raw: &str) -> String {
+    raw.replace("&apos;", "'")
+        .replace("&#39;", "'")
+        .replace("&quot;", "\"")
+        .replace("&amp;", "&")
+}
+
 /// Turns a raw executable path like `C:\...\SnippingTool.exe` into `SnippingTool`.
 fn clean_app_name(raw: &str) -> String {
-    let trimmed = raw.trim();
+    let decoded = decode_html_entities(raw);
+    let trimmed = decoded.trim();
     if trimmed.is_empty() {
         return String::new();
     }
@@ -765,7 +779,7 @@ pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
         if width < 80 || height < 80 {
             continue;
         }
-        let title = window.title().unwrap_or_default().trim().to_owned();
+        let title = decode_html_entities(window.title().unwrap_or_default().trim());
         if title.is_empty() || title == "Cliché" || title.starts_with("Cliché · ") {
             continue;
         }
