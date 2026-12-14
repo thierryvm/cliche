@@ -129,7 +129,10 @@ pub const VEIL_SCHEME: &str = "cliche";
 /// `features = []` so `protocol-asset` is not compiled in, and nothing in the
 /// repository calls `convertFileSrc`. They allowed a source for a protocol that
 /// does not answer.
+#[cfg(windows)]
 pub const VEIL_ORIGIN: &str = "http://cliche.localhost";
+#[cfg(not(windows))]
+pub const VEIL_ORIGIN: &str = "cliche://localhost";
 
 /// Timing label for building and staging the payload.
 pub const MARK_TRANSPORT: &str = "transport";
@@ -2364,11 +2367,22 @@ mod tests {
     fn the_windows_origin_matches_what_the_csp_has_to_allow() {
         // This string and the `img-src` entry in tauri.conf.json are the same
         // fact written twice; if this test is edited, that file must be too.
-        assert_eq!(VEIL_ORIGIN, "http://cliche.localhost");
-        assert!(
-            VEIL_ORIGIN.ends_with(&format!("{VEIL_SCHEME}.localhost")),
-            "Tauri serves a custom scheme at http://<scheme>.localhost on Windows"
-        );
+        #[cfg(windows)]
+        {
+            assert_eq!(VEIL_ORIGIN, "http://cliche.localhost");
+            assert!(
+                VEIL_ORIGIN.ends_with(&format!("{VEIL_SCHEME}.localhost")),
+                "Tauri serves a custom scheme at http://<scheme>.localhost on Windows"
+            );
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(VEIL_ORIGIN, "cliche://localhost");
+            assert!(
+                VEIL_ORIGIN.starts_with(&format!("{VEIL_SCHEME}://")),
+                "Tauri serves a custom scheme at <scheme>://localhost on macOS and Linux"
+            );
+        }
     }
 
     #[test]
@@ -2379,8 +2393,12 @@ mod tests {
         const CONFIG: &str = include_str!("../tauri.conf.json");
 
         assert!(
-            CONFIG.matches(VEIL_ORIGIN).count() == 2,
-            "both `csp` and `devCsp` have to allow {VEIL_ORIGIN}"
+            CONFIG.matches("http://cliche.localhost").count() == 2,
+            "both `csp` and `devCsp` have to allow http://cliche.localhost for Windows"
+        );
+        assert!(
+            CONFIG.matches("cliche:").count() == 2,
+            "both `csp` and `devCsp` have to allow cliche: for macOS and Linux"
         );
         assert!(
             !CONFIG.contains("asset"),

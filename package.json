@@ -1,9 +1,9 @@
 {
   "name": "cliche",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "Local screenshot utility for Windows. Talks to no network.",
+  "description": "100% local cross-platform screenshot studio for Windows, macOS, and Linux.",
   "packageManager": "pnpm@11.7.0",
   "scripts": {
     "dev": "vite",

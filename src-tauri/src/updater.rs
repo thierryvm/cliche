@@ -126,17 +126,25 @@ pub fn is_allowed_download_url(url: &str) -> bool {
         return false;
     }
     let path_without_query = path.split('?').next().unwrap_or(path);
-    path_without_query.to_ascii_lowercase().ends_with(".exe")
+    let lower_path = path_without_query.to_ascii_lowercase();
+    lower_path.ends_with(".exe")
+        || lower_path.ends_with(".dmg")
+        || lower_path.ends_with(".deb")
+        || lower_path.ends_with(".appimage")
 }
 
 fn is_safe_installer_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
     !name.is_empty()
         && name.len() <= 128
         && !name.contains("..")
         && name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
-        && name.to_ascii_lowercase().ends_with(".exe")
+        && (lower.ends_with(".exe")
+            || lower.ends_with(".dmg")
+            || lower.ends_with(".deb")
+            || lower.ends_with(".appimage"))
 }
 
 pub fn extract_expected_sha256(asset_digest: Option<&str>, body: &str) -> Option<String> {
@@ -407,16 +415,117 @@ where
 
 #[cfg(not(windows))]
 fn winhttp_get<F>(
-    _host: &str,
-    _path: &str,
-    _accept: &str,
-    _max_bytes: usize,
-    _on_progress: F,
+    host: &str,
+    path: &str,
+    accept: &str,
+    max_bytes: usize,
+    mut on_progress: F,
 ) -> Result<Vec<u8>, String>
 where
     F: FnMut(u64, Option<u64>),
 {
-    Err("mise à jour intégrée disponible sous Windows uniquement".to_owned())
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+
+    let url = format!("https://{host}{path}");
+    let mut child = Command::new("curl")
+        .args([
+            "-fsSL",
+            "--proto",
+            "=https",
+            "--max-time",
+            "120",
+            "-A",
+            &format!("Cliche-Studio/{CURRENT_VERSION}"),
+            "-H",
+            &format!("Accept: {accept}"),
+            &url,
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("impossible de lancer curl pour vérifier GitHub : {e}"))?;
+
+    let mut out = Vec::with_capacity(16_384);
+    let mut chunk = vec![0u8; 32_768];
+    if let Some(mut stdout) = child.stdout.take() {
+        loop {
+            let read_now = stdout
+                .read(&mut chunk)
+                .map_err(|e| format!("lecture réseau interrompue : {e}"))?;
+            if read_now == 0 {
+                break;
+            }
+            if out.len().saturating_add(read_now) > max_bytes {
+                let _ = child.kill();
+                return Err("fichier distant trop volumineux — téléchargement annulé".to_owned());
+            }
+            out.extend_from_slice(&chunk[..read_now]);
+            on_progress(out.len() as u64, None);
+        }
+    }
+
+    let output = child
+        .wait_with_output()
+        .map_err(|e| format!("téléchargement interrompu : {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "impossible de contacter GitHub (hors ligne ?) : {}",
+            stderr.trim()
+        ));
+    }
+
+    Ok(out)
+}
+
+fn select_platform_asset(assets: &[GitHubAsset]) -> Option<&GitHubAsset> {
+    let allowed: Vec<&GitHubAsset> = assets
+        .iter()
+        .filter(|asset| is_allowed_download_url(&asset.browser_download_url))
+        .collect();
+
+    #[cfg(target_os = "windows")]
+    {
+        allowed.into_iter().find(|asset| {
+            let lower = asset.name.to_ascii_lowercase();
+            lower.ends_with(".exe") && (lower.contains("setup") || lower.contains("cliche"))
+        })
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let preferred_arch = if cfg!(target_arch = "aarch64") {
+            "aarch64"
+        } else {
+            "x64"
+        };
+        allowed
+            .iter()
+            .copied()
+            .find(|asset| {
+                let lower = asset.name.to_ascii_lowercase();
+                lower.ends_with(".dmg") && lower.contains(preferred_arch)
+            })
+            .or_else(|| {
+                allowed
+                    .into_iter()
+                    .find(|asset| asset.name.to_ascii_lowercase().ends_with(".dmg"))
+            })
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        allowed
+            .iter()
+            .copied()
+            .find(|asset| asset.name.to_ascii_lowercase().ends_with(".appimage"))
+            .or_else(|| {
+                allowed
+                    .into_iter()
+                    .find(|asset| asset.name.to_ascii_lowercase().ends_with(".deb"))
+            })
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -446,12 +555,7 @@ pub async fn check_for_update(webview: Webview) -> Result<UpdateCheckResult, Str
             .to_owned();
         let update_available = is_newer_version(CURRENT_VERSION, &latest_version);
 
-        let installer = release.assets.iter().find(|asset| {
-            let lower = asset.name.to_ascii_lowercase();
-            lower.ends_with(".exe")
-                && (lower.contains("setup") || lower.contains("cliche"))
-                && is_allowed_download_url(&asset.browser_download_url)
-        });
+        let installer = select_platform_asset(&release.assets);
 
         let body = release.body.as_deref().unwrap_or("");
         let expected_sha256 =
@@ -596,10 +700,35 @@ pub async fn download_and_install_update(
         });
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     {
-        let _ = installer_path;
-        return Err("installation automatique disponible sous Windows uniquement".to_owned());
+        let _ = app;
+        std::process::Command::new("open")
+            .arg(&installer_path)
+            .spawn()
+            .map_err(|e| format!("impossible d'ouvrir l'image disque macOS : {e}"))?;
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = app;
+        if installer_path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("appimage"))
+        {
+            if let Ok(meta) = fs::metadata(&installer_path) {
+                let mut perms = meta.permissions();
+                perms.set_mode(0o755);
+                let _ = fs::set_permissions(&installer_path, perms);
+            }
+        }
+        let target = installer_path.parent().unwrap_or(installer_path.as_path());
+        std::process::Command::new("xdg-open")
+            .arg(target)
+            .spawn()
+            .map_err(|e| format!("impossible d'ouvrir le dossier de mise à jour : {e}"))?;
     }
 
     Ok(())
@@ -619,9 +748,18 @@ mod tests {
     }
 
     #[test]
-    fn allowed_download_url_enforces_https_github_exe_only() {
+    fn allowed_download_url_enforces_https_github_installers_only() {
         assert!(is_allowed_download_url(
             "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_x64-setup.exe"
+        ));
+        assert!(is_allowed_download_url(
+            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_aarch64.dmg"
+        ));
+        assert!(is_allowed_download_url(
+            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_amd64.AppImage"
+        ));
+        assert!(is_allowed_download_url(
+            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_amd64.deb"
         ));
         assert!(is_allowed_download_url(
             "https://objects.githubusercontent.com/github-production-release-asset/foo/Cliche_0.4.0_x64-setup.exe?X-Amz=1"

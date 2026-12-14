@@ -282,7 +282,7 @@ mod tests {
         // so `has_app_acl_manifest` is true in
         // `tauri-2.11.5/src/webview/mod.rs:1823` and the check now runs on this
         // crate's own commands.
-        let mut context = tauri::generate_context!();
+        let mut context = crate::app_context();
 
         for command in [
             "veil_painted",
@@ -415,7 +415,7 @@ mod tests {
         //     `core:` permission (`tauri-utils-2.9.3/src/acl/resolved.rs:133-134`),
         //     against the FULL request command
         //     (`tauri-2.11.5/src/webview/mod.rs:1796-1797`).
-        let mut context = tauri::generate_context!();
+        let mut context = crate::app_context();
 
         for (command, why) in [
             ("plugin:window|minimize", "the « Réduire » control"),
@@ -506,7 +506,7 @@ mod tests {
             );
         }
 
-        let mut context = tauri::generate_context!();
+        let mut context = crate::app_context();
 
         for command in &commands {
             assert!(

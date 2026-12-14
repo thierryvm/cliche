@@ -88,9 +88,15 @@ export function applyDocumentTheme(theme: ThemeMode): void {
   }
 }
 
+/** Custom URI origin used by Tauri (`http://cliche.localhost` on Windows, `cliche://localhost` on macOS/Linux). */
+export const CLICHE_ASSET_ORIGIN =
+  typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent)
+    ? 'http://cliche.localhost'
+    : 'cliche://localhost';
+
 /** URL serving a tray thumbnail straight from Rust over the local `cliche:` scheme. */
 export function trayImageUrl(item: Pick<TrayItem, 'id' | 'revision'>): string {
-  return `http://cliche.localhost/tray/${item.id}.png?v=${item.revision}`;
+  return `${CLICHE_ASSET_ORIGIN}/tray/${item.id}.png?v=${item.revision}`;
 }
 
 export function listTray(): Promise<TraySnapshot> {

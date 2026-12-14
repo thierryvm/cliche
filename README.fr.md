@@ -13,18 +13,18 @@
   <h1>Cliché Studio</h1>
 
   <p>
-    <strong>Le studio de capture d'écran ultra-rapide et 100 % local pour Windows 10 &amp; 11.</strong><br />
-    Empile plusieurs captures, floute tes secrets de manière irréversible, annote avec précision et colle tout un lot dans ton assistant IA ou tes pull requests en un seul <code>Ctrl+V</code>.
+    <strong>Le studio de capture d'écran ultra-rapide et 100 % local pour Windows, macOS &amp; Linux.</strong><br />
+    Empile plusieurs captures, floute tes secrets de manière irréversible, annote avec précision et colle tout un lot dans ton assistant IA ou tes pull requests en un seul <code>Ctrl+V</code> / <code>Cmd+V</code>.
   </p>
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger_Installateur-v0.3.3_Windows_x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white" alt="Télécharger Cliché Studio v0.3.3 pour Windows" />
+      <img src="https://img.shields.io/badge/Télécharger-v0.4.0_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.4.0 pour Windows, macOS et Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
     </a>
-    <img src="https://img.shields.io/badge/Réseau-Mises_à_jour_à_la_demande_uniquement-16a34a?style=for-the-badge&logo=shield&logoColor=white" alt="Zéro trafic réseau en arrière-plan" />
+    <img src="https://img.shields.io/badge/Plateformes-Windows_·_macOS_·_Linux-6366f1?style=for-the-badge" alt="Multiplateforme : Windows, macOS, Linux" />
     <img src="https://img.shields.io/badge/Conçu_avec-Rust_+_Tauri_v2-f97316?style=for-the-badge&logo=rust&logoColor=white" alt="Rust et Tauri v2" />
   </p>
 
@@ -46,7 +46,7 @@
 
 La plupart des outils de capture imposent un compromis pénible : soit des **captures unitaires basiques** (prendre une capture, coller, revenir, recommencer 5 fois pour montrer un bug en plusieurs étapes à un assistant IA), soit des **suites cloud lourdes** qui réclament un compte, un abonnement et de la télémétrie.
 
-**Cliché Studio** réunit les meilleurs workflows développeurs inspirés de **CleanShot X**, **Flameshot**, **Snipaste** et **Shottr** dans une application Windows native poids plume d'**environ 2,6 Mo** développée en **Rust + Tauri v2**, avec **zéro trafic réseau en arrière-plan par contrat d'architecture**.
+**Cliché Studio** réunit les meilleurs workflows développeurs inspirés de **CleanShot X**, **Flameshot**, **Snipaste** et **Shottr** dans une application native ultra-légère développée en **Rust + Tauri v2**, disponible sur **Windows, macOS et Linux**, **sans télémétrie et 100 % locale**.
 
 <div align="center">
   <img src="docs/assets/workflow-motion.svg" alt="Workflow en 3 étapes : Capture multi-écrans, Annotation et floutage des secrets, Collage en lot (CF_HDROP)" width="100%" />
@@ -90,7 +90,7 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 | Capacité | Ce qu'elle apporte |
 | --- | --- |
-| **Presse-papiers en lot natif (`CF_HDROP`)** | Clique sur **Copier le lot** (ou `Ctrl+Maj+4`) pour charger toutes tes captures empilées dans le presse-papiers multi-fichiers de Windows et coller 5+ images en **un seul `Ctrl+V`** dans Antigravity, Claude, ChatGPT, Slack, Discord, GitHub ou l'Explorateur. |
+| **Presse-papiers multi-fichiers natif** | Clique sur **Copier le lot** (ou `Ctrl+Maj+4`) pour charger toutes tes captures empilées dans le presse-papiers fichiers du système (`CF_HDROP` sur Windows, `NSPasteboard` sur macOS, `text/uri-list` via `wl-copy`/`xclip` sur Linux) et coller 5+ images en **un seul geste** dans Antigravity, Claude, ChatGPT, Slack, Discord ou GitHub. |
 | **Planches contact numérotées** | Fusionne 2 captures ou plus en un seul PNG propre — **Storyboard vertical** (reproduction de bug étape par étape) ou **Grille 2×2** (comparaisons avant/après) — avec badges `#1`, `#2`, `#3` rendus en Rust pur. |
 | **Sélecteur multi-écrans & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, plus un sélecteur de fenêtres ouvertes filtrant les overlays système fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
 | **Éditeur 10 outils + Zoom 600 %** | Sélection/Déplacement (`V`), Flèche (`A`), Rectangle (`R`), Ellipse (`O`), Crayon (`P`), Surligneur (`H`), Texte (`T`), Étape numérotée (`N`), Floutage destructif (`B`), Recadrage (`C`), Annuler/Rétablir (`Ctrl+Z`/`Ctrl+Y`), Zoom centré sur le curseur (`+`/`-`/`0` ou `Ctrl+Molette`) et Panoramique (`Espace + Glisser` / clic molette). |
@@ -127,15 +127,17 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 ---
 
-## 📦 Installation
+## 📦 Installation (Windows · macOS · Linux)
 
-### Télécharger pour Windows 10 / 11 (64 bits)
+Ouvre la **[dernière release GitHub (v0.4.0)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
-1. Ouvre la **[dernière release GitHub](https://github.com/thierryvm/cliche/releases/latest)** et télécharge **`Cliche_0.3.3_x64-setup.exe`**.
-2. Lance l'installateur en français.
-   - *Mise à jour depuis une ancienne version ?* L'installateur NSIS détecte automatiquement l'installation précédente et propose par défaut **Désinstaller avant d'installer** tout en conservant tes réglages.
-   - *Avertissement Windows SmartScreen :* ce projet open-source n'étant pas signé par un certificat Authenticode payant, Windows peut afficher *« Windows a protégé votre ordinateur »*. Clique sur **Informations complémentaires** → **Exécuter quand même**.
-   - Chaque release publie son **empreinte SHA-256** pour vérifier l'intégrité du fichier téléchargé.
+| Système | Installeur | Notes |
+| --- | --- | --- |
+| **Windows 10 / 11 (64 bits)** | `Cliche_0.4.0_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.4.0_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application open-source non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **Linux (x86_64)** | `Cliche_0.4.0_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.4.0_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11). Note : les raccourcis globaux fonctionnent de manière optimale sous X11. |
+
+Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
 ---
 
@@ -155,9 +157,9 @@ Configure n'importe quel raccourci global (y compris les touches seules `Impr. �
 
 ### Prérequis
 
-- **Windows 10 / 11** (les couches de capture et presse-papiers utilisent les API Win32 natives)
+- **Windows 10 / 11**, **macOS 13+** ou **Linux (Ubuntu 22.04+ / Debian / Fedora)**
 - **Node.js 22+** et **pnpm 11+**
-- **Rust stable** (`rustfmt`, `clippy`, outils de build MSVC)
+- **Rust stable** (`rustfmt`, `clippy`) + outils de build Tauri v2 de la plateforme (MSVC sur Windows, Xcode CLI sur macOS, `libwebkit2gtk-4.1-dev` + `libxcb` + `libpipewire` sur Linux)
 
 ### Commandes locales
 
