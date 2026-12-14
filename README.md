@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download-v0.5.2_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.5.2 for Windows, macOS, and Linux" />
+      <img src="https://img.shields.io/badge/Download-v0.5.3_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.5.3 for Windows, macOS, and Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
@@ -70,8 +70,8 @@ Connected to multiple monitors with mixed resolutions or DPI scaling? Cliché de
   <img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" />
 </div>
 
-### 13-Tool Pro Annotation Editor, Beautify Mode & 600% Cursor Zoom
-Annotate right inside Cliché with arrows, straight lines, outlined/tinted frames & ellipses, highlighter, re-editable text (pill or plain), auto-incrementing steps (`1 · 2 · 3`), **interactive resize handles**, **`Shift` geometric constraints** (45° arrows, perfect squares/circles), **Spotlight focus dimming**, **2×/3× Magnifier loupe**, **3 destructive privacy modes (Mosaic, Soft Blur, Solid Blackout)**, **1-click Beautify Mode** (6 gradient backdrops, rounded corners, shadow), **25%–600% cursor-centered smooth zoom**, and **`Ctrl+V` / Drag-and-Drop external image import**.
+### 15-Tool Pro Annotation Editor, Beautify Mode (12 Themes) & 600% Cursor Zoom
+Annotate right inside Cliché with arrows, straight lines, outlined/tinted frames & ellipses, highlighter, re-editable text (pill or plain), auto-incrementing circled steps (`① ② ③`), **precision Eraser (`E`) & single-item delete**, **Color Eyedropper (`I`) with instant `#HEX` copy**, **interactive resize handles**, **`Shift` geometric constraints** (45° arrows, perfect squares/circles), **Spotlight focus dimming**, **2×/3× live-draggable Magnifier loupe**, **3 destructive privacy modes (Mosaic, Soft Blur, Solid Blackout)**, **1-click Beautify Mode** (**12 gradient backdrops**, rounded corners, shadow), **25%–600% cursor-centered smooth zoom**, and **`Ctrl+V` / Drag-and-Drop external image import**.
 
 <div align="center">
   <img src="docs/assets/screenshot-editor.png" alt="Cliché Studio Annotation Editor with Zoom and Blur" width="96%" />
@@ -93,12 +93,24 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 | **Native Batch Clipboard** | Click **Copier le lot** (or press `Ctrl+Shift+4`) to load all stacked screenshots into the OS multi-file clipboard (`CF_HDROP` on Windows, `NSPasteboard` on macOS, `text/uri-list` via `wl-copy`/`xclip` on Linux) and paste 5+ images in **one paste** into Antigravity, Claude, ChatGPT, Slack, Discord, or GitHub. |
 | **Numbered Contact Sheets** | Merge 2 or more captures into a single clean PNG — **Vertical Storyboard** (step-by-step bug reproduction) or **2×2 Comparison Grid** (before/after UI reviews) — complete with crisp `#1`, `#2`, `#3` badges rendered in pure Rust. |
 | **Multi-Monitor & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, plus a smart open-window picker that automatically filters ghost system overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `TextInputHost`). |
-| **13-Tool Pro Editor + Beautify Mode** | Select/Move/Resize handles (`V`), Arrow (`A`), Line (`L`), Outlined/Tinted Rect (`R`) & Ellipse (`O`), Pen (`P`), Highlighter (`H`), Re-editable Text (`T`), Step (`N`), 3-mode Destructive Mask (`B`: Mosaic, Soft Blur, Solid Blackout), Spotlight (`S`), 2×/3× Magnifier (`M`), Crop (`C`), **Beautify Mode** (6 gradients, padding, rounded corners, shadow), **`Ctrl+V`/Drag-and-Drop import**, and 600% cursor-centered Zoom. |
+| **15-Tool Pro Editor + Beautify Mode** | Select/Move/Resize handles (`V`), Arrow (`A`), Line (`L`), Outlined/Tinted Rect (`R`) & Ellipse (`O`), Pen (`P`), Highlighter (`H`), Re-editable Text (`T`), Step (`N`, `① ② ③`), 3-mode Destructive Mask (`B`: Mosaic, Soft Blur, Solid Blackout), Spotlight (`S`), 2×/3× Magnifier (`M`), Color Eyedropper `#HEX` (`I`), Precision Eraser (`E`), Crop (`C`), **Beautify Mode** (**12 gradients**, padding, rounded corners, shadow), **`Ctrl+V`/Drag-and-Drop import**, and 600% cursor-centered Zoom. |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
-| **Update Alerts & 1-Click Updater** | Non-blocking startup alert whenever a new GitHub Release is published (toggleable in **Réglages**), live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation. |
+| **Update Alerts & 1-Click Updater** | Non-blocking startup & 30-minute background alert whenever a new GitHub Release is published (toggleable in **Réglages**), live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation. |
 | **Built-In Didactic Guide** | Clear French interface and step-by-step onboarding guide built right into the **Aide** tab, complete with live hardware display diagnostics. |
-| **Self-Capture Ready** | Press `Ctrl+Shift+2` (region) or `Ctrl+Shift+3` (full monitor) while Cliché is open to screenshot Cliché Studio itself without needing a second tool. |
+| **Self-Capture Ready** | Pick **Cliché · Cette fenêtre** directly in **Capturer une fenêtre** (cleanly captures Cliché's own window without hiding it), or press `Ctrl+Shift+2` / `Ctrl+Shift+3` while Cliché is open. |
+
+### 📊 How Cliché Studio Compares
+
+| Capability | **Cliché Studio** | CleanShot X | Flameshot | ShareX | Snagit |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| **Windows · macOS · Linux** | ✅ Native (Rust) | ❌ macOS only | ✅ | ❌ Win only | ⚠️ Win/Mac |
+| **Multi-capture tray + 1-paste AI batch copy** | ✅ 1 click | ⚠️ Partial | ❌ | ❌ | ❌ |
+| **Numbered contact sheets (`#1 #2 #3`)** | ✅ Vertical & Grid | ❌ | ❌ | ❌ | ⚠️ Manual |
+| **15-tool Pro Editor (Spotlight, Loupe, Eraser)** | ✅ | ✅ | ⚠️ Basic | ⚠️ Dated UI | ✅ |
+| **Beautify Mode (12 gradients, corners, shadow)** | ✅ 1 click | ✅ | ❌ | ❌ | ❌ |
+| **3-mode destructive secret redaction** | ✅ | ✅ | ⚠️ Blur only | ✅ | ✅ |
+| **100% local · zero account · zero telemetry** | ✅ | ❌ Cloud | ✅ | ✅ | ❌ Account |
 
 ---
 
@@ -116,9 +128,9 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 | Key | Tool / Action |
 | --- | --- |
-| `V` · `A` · `R` · `O` | Move · Arrow · Rectangle · Ellipse |
-| `P` · `H` · `T` · `N` | Pen · Highlighter · Text · Numbered Step (`1 · 2 · 3`) |
-| `B` · `C` | Destructive Pixelation Blur · Crop |
+| `V` · `A` · `L` · `R` · `O` | Move · Arrow · Line · Rectangle · Ellipse |
+| `P` · `H` · `T` · `N` | Pen · Highlighter · Text · Numbered Step (`① ② ③`) |
+| `B` · `S` · `M` · `I` · `E` · `C` | Destructive Mask (Mosaic / Blur / Blackout) · Spotlight · Magnifier · Eyedropper `#HEX` · Eraser · Crop |
 | `+` / `-` / `0` or `Ctrl + Wheel` | Cursor-centered zoom (25%–600%) · Viewport-centered `+`/`-` · Fit to window (`0`) |
 | `Space + Drag` or `Middle-Click Drag` | Pan smoothly across a zoomed screenshot |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
@@ -129,13 +141,13 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Open the **[Latest GitHub Release (v0.5.2)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
+Open the **[Latest GitHub Release (v0.5.3)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | `Cliche_0.5.2_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.5.2_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned open-source build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
-| **Linux (x86_64)** | `Cliche_0.5.2_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.5.2_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11). Note: global shortcuts are best supported under X11. |
+| **Windows 10 / 11 (x64)** | `Cliche_0.5.3_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.5.3_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned open-source build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
+| **Linux (x86_64)** | `Cliche_0.5.3_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.5.3_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11). Note: global shortcuts are best supported under X11. |
 
 Every release publishes **SHA-256 checksums** for integrity verification.
 

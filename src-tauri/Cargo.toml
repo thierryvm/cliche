@@ -1,6 +1,6 @@
 [package]
 name = "cliche"
-version = "0.5.2"
+version = "0.5.3"
 description = "Cross-platform local screenshot studio for Windows, macOS, and Linux"
 edition = "2021"
 rust-version = "1.77.2"

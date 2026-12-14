@@ -689,6 +689,16 @@ pub fn capture_monitor(monitor_id: Option<u32>) -> Result<(Frame, MonitorCandida
     Ok((frame, info))
 }
 
+/// Synthetic window id reserved for Cliché's own main Studio window.
+///
+/// On Windows, `xcap::Window::all()` explicitly skips windows owned by
+/// `GetCurrentProcessId()` (`xcap/src/windows/impl_window.rs`) to avoid
+/// Win32 `GetWindowTextW` message-loop deadlocks. Appending the main window
+/// directly from Tauri under this sentinel guarantees Cliché is always
+/// selectable and captured cleanly via monitor cropping across Windows,
+/// macOS, and Linux (avoiding blank `PrintWindow` frames on WebView2 too).
+pub const SELF_WINDOW_ID: u32 = u32::MAX;
+
 /// A visible desktop window eligible for direct window capture.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -707,9 +717,12 @@ pub fn is_cliche_self_window(title: &str) -> bool {
     title == "Cliché" || title.starts_with("Cliché · ")
 }
 
-/// Returns `true` if `window_id` currently matches Cliché's own visible window
-/// so `capture_window` keeps Cliché visible instead of hiding itself first.
+/// Returns `true` if `window_id` identifies Cliché's own window so
+/// `capture_window` keeps Cliché visible instead of hiding itself first.
 pub fn is_self_window_id(window_id: u32) -> bool {
+    if window_id == SELF_WINDOW_ID {
+        return true;
+    }
     let Ok(windows) = XcapWindow::all() else {
         return false;
     };
@@ -720,6 +733,131 @@ pub fn is_self_window_id(window_id: u32) -> bool {
                 .map(|t| is_cliche_self_window(t.trim()))
                 .unwrap_or(false)
     })
+}
+
+/// Converts a desktop window rectangle `(win_x, win_y, win_w, win_h)` into a
+/// monitor-local [`PhysicalRect`] clamped inside a captured frame of
+/// `(frame_w, frame_h)` whose monitor spans `(mon_x, mon_y, mon_w, mon_h)`.
+#[allow(clippy::too_many_arguments)]
+pub fn clamp_window_rect_to_frame(
+    win_x: i32,
+    win_y: i32,
+    win_w: u32,
+    win_h: u32,
+    mon_x: i32,
+    mon_y: i32,
+    mon_w: u32,
+    mon_h: u32,
+    frame_w: u32,
+    frame_h: u32,
+) -> Result<PhysicalRect, String> {
+    if win_w == 0 || win_h == 0 || frame_w == 0 || frame_h == 0 {
+        return Err("la fenêtre Cliché n'a pas de dimensions visibles à capturer".to_owned());
+    }
+
+    let scale_x = if mon_w > 0 {
+        f64::from(frame_w) / f64::from(mon_w)
+    } else {
+        1.0
+    };
+    let scale_y = if mon_h > 0 {
+        f64::from(frame_h) / f64::from(mon_h)
+    } else {
+        1.0
+    };
+
+    let rel_left = (i64::from(win_x) - i64::from(mon_x)) as f64 * scale_x;
+    let rel_top = (i64::from(win_y) - i64::from(mon_y)) as f64 * scale_y;
+    let rel_right = (i64::from(win_x) + i64::from(win_w) - i64::from(mon_x)) as f64 * scale_x;
+    let rel_bottom = (i64::from(win_y) + i64::from(win_h) - i64::from(mon_y)) as f64 * scale_y;
+
+    let max_x = f64::from(frame_w);
+    let max_y = f64::from(frame_h);
+
+    let left = rel_left.round().clamp(0.0, max_x) as u32;
+    let top = rel_top.round().clamp(0.0, max_y) as u32;
+    let right = rel_right.round().clamp(0.0, max_x) as u32;
+    let bottom = rel_bottom.round().clamp(0.0, max_y) as u32;
+
+    if right <= left || bottom <= top {
+        return Err(
+            "la fenêtre Cliché est en dehors de la zone visible de l'écran actif".to_owned(),
+        );
+    }
+
+    PhysicalRect::new(left, top, right - left, bottom - top)
+}
+
+/// Captures a specific desktop rectangle by grabbing the monitor that contains
+/// its center and cropping the exact window bounds out of that frame.
+///
+/// When `tauri_mon` `(mon_x, mon_y, mon_w, mon_h)` is supplied from Tauri's
+/// `window.current_monitor()`, both window and monitor coordinates come from
+/// the exact same coordinate space, avoiding any mixed-DPI drift.
+pub fn capture_desktop_rect(
+    win_x: i32,
+    win_y: i32,
+    win_w: u32,
+    win_h: u32,
+    tauri_mon: Option<(i32, i32, u32, u32)>,
+) -> Result<Frame, String> {
+    let monitors =
+        Monitor::all().map_err(|error| format!("impossible de lister les écrans : {error}"))?;
+    if monitors.is_empty() {
+        return Err("aucun écran détecté".to_owned());
+    }
+
+    let cx = i64::from(win_x) + i64::from(win_w / 2);
+    let cy = i64::from(win_y) + i64::from(win_h / 2);
+
+    let chosen = monitors
+        .iter()
+        .find(|m| {
+            let mx = i64::from(m.x().unwrap_or(0));
+            let my = i64::from(m.y().unwrap_or(0));
+            let mw = i64::from(m.width().unwrap_or(0));
+            let mh = i64::from(m.height().unwrap_or(0));
+            cx >= mx && cx < mx + mw && cy >= my && cy < my + mh
+        })
+        .or_else(|| {
+            // Fall back to matching the Tauri monitor origin if available.
+            let (tx, ty, _, _) = tauri_mon?;
+            monitors
+                .iter()
+                .find(|m| m.x().ok() == Some(tx) && m.y().ok() == Some(ty))
+        })
+        .or_else(|| monitors.iter().find(|m| m.is_primary().unwrap_or(false)))
+        .or_else(|| monitors.first())
+        .ok_or_else(|| "aucun écran détecté".to_owned())?;
+
+    let image = chosen
+        .capture_image()
+        .map_err(|error| format!("capture de l'écran de Cliché impossible : {error}"))?;
+    let frame = Frame::from_rgba_image(image)?;
+
+    let (mon_x, mon_y, mon_w, mon_h) = tauri_mon.unwrap_or_else(|| {
+        (
+            chosen.x().unwrap_or(0),
+            chosen.y().unwrap_or(0),
+            chosen.width().unwrap_or(frame.width()),
+            chosen.height().unwrap_or(frame.height()),
+        )
+    });
+
+    let rect = clamp_window_rect_to_frame(
+        win_x,
+        win_y,
+        win_w,
+        win_h,
+        mon_x,
+        mon_y,
+        mon_w,
+        mon_h,
+        frame.width(),
+        frame.height(),
+    )?;
+
+    crop(&frame, rect)
 }
 
 /// System/overlay ghost windows that are technically "visible" to Win32 but
@@ -803,7 +941,11 @@ pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
             continue;
         }
         let title = decode_html_entities(window.title().unwrap_or_default().trim());
-        if title.is_empty() || title == "Cliche veil" {
+        // Skip Cliché's own windows here so `launch::list_capture_windows` can
+        // append a single guaranteed `SELF_WINDOW_ID` entry across all OSes
+        // without duplicating on macOS/Linux (on Windows `xcap` already skips
+        // `GetCurrentProcessId()`).
+        if title.is_empty() || title == "Cliche veil" || is_cliche_self_window(&title) {
             continue;
         }
         let app_name = clean_app_name(&window.app_name().unwrap_or_default());
@@ -813,19 +955,15 @@ pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
         let Ok(id) = window.id() else {
             continue;
         };
-        let is_self = is_cliche_self_window(&title);
         out.push(WindowCandidate {
             id,
             title,
             app_name,
             width,
             height,
-            is_self,
+            is_self: false,
         });
     }
-
-    // Keep external apps first and place Cliché's own window(s) cleanly at the end.
-    out.sort_by_key(|candidate| candidate.is_self);
 
     Ok(out)
 }
@@ -1871,6 +2009,48 @@ mod tests {
         assert_eq!(
             decode_html_entities("Clavier tactile et volet d&apos;écriture"),
             "Clavier tactile et volet d'écriture"
+        );
+        assert!(is_self_window_id(SELF_WINDOW_ID));
+    }
+
+    #[test]
+    fn clamp_window_rect_handles_primary_secondary_maximized_and_retina_monitors() {
+        // Normal window on primary 2560x1440 monitor at (0, 0).
+        let r1 = clamp_window_rect_to_frame(120, 80, 1120, 740, 0, 0, 2560, 1440, 2560, 1440)
+            .expect("normal window rect must succeed");
+        assert_eq!(
+            (r1.x(), r1.y(), r1.width(), r1.height()),
+            (120, 80, 1120, 740)
+        );
+
+        // Window on a secondary monitor placed to the LEFT at x = -1920.
+        let r2 =
+            clamp_window_rect_to_frame(-1800, 100, 1000, 700, -1920, 0, 1920, 1080, 1920, 1080)
+                .expect("secondary negative-x monitor rect must succeed");
+        assert_eq!(
+            (r2.x(), r2.y(), r2.width(), r2.height()),
+            (120, 100, 1000, 700)
+        );
+
+        // Maximized window slightly overhanging monitor bounds (-8, -8) by 16 px.
+        let r3 = clamp_window_rect_to_frame(-8, -8, 1936, 1096, 0, 0, 1920, 1080, 1920, 1080)
+            .expect("maximized overhang must clamp cleanly inside frame");
+        assert_eq!(
+            (r3.x(), r3.y(), r3.width(), r3.height()),
+            (0, 0, 1920, 1080)
+        );
+
+        // Retina 2x frame where monitor coordinates are reported in logical pixels.
+        let r4 = clamp_window_rect_to_frame(100, 50, 800, 600, 0, 0, 1440, 900, 2880, 1800)
+            .expect("retina scale ratio must project cleanly to physical pixels");
+        assert_eq!(
+            (r4.x(), r4.y(), r4.width(), r4.height()),
+            (200, 100, 1600, 1200)
+        );
+
+        // Completely off-monitor rectangle must be rejected without panicking.
+        assert!(
+            clamp_window_rect_to_frame(3000, 0, 800, 600, 0, 0, 1920, 1080, 1920, 1080).is_err()
         );
     }
 }
