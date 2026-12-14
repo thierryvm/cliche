@@ -1,9 +1,8 @@
 # Cliche - continuous integration
 #
-# Runs on windows-latest and nowhere else, on purpose: the capture layer is
-# irreducibly Windows (see docs/STACK.md), so a green Linux job would prove
-# nothing about the product. A cross-platform matrix would cost minutes and
-# buy false confidence.
+# Quality gates run on windows-latest (matching the primary target), while
+# native build + test jobs verify Windows (.exe), macOS (.dmg), and Linux
+# (.deb + .AppImage) in parallel.
 #
 # Action versions were checked against the GitHub API on 2 September 2026:
 #   actions/checkout      v7.0.1   (2026-07-20)
@@ -208,7 +207,7 @@ jobs:
 
   build-linux:
     name: Linux build
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -259,6 +258,7 @@ jobs:
       - name: Tauri build (Linux DEB & AppImage)
         env:
           NO_STRIP: "true"
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: pnpm tauri build --bundles deb,appimage
 
       - name: Keep the Linux installers
