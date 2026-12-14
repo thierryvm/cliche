@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Check,
   Circle,
+  Copy,
   Crop,
   Hash,
   Highlighter,
@@ -11,7 +12,9 @@ import {
   Minus,
   MousePointer2,
   Pen,
+  Pencil,
   Pin,
+  Pipette,
   Redo2,
   Search,
   ShieldOff,
@@ -20,6 +23,7 @@ import {
   SunMedium,
   Type,
   Undo2,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -27,7 +31,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import { Glyph, ICON } from '../design/Glyph';
 import { UI_STRINGS } from '../strings';
-import { pinTrayItem, readTrayPngBytes, saveEditedItem } from './api';
+import { pinTrayItem, readTrayPngBytes, renameTrayItem, saveEditedItem } from './api';
 import type { TrayItem } from './api';
 import {
   ANNOTATION_COLORS,
@@ -49,6 +53,7 @@ import {
   renderAnnotations,
   renderBeautifiedFrame,
   resizeAnnotationByHandle,
+  rgbToHex,
   translateAnnotation,
   undoHistory,
 } from './annotations';
@@ -99,6 +104,7 @@ const TOOLS: readonly {
   { kind: 'blur', label: 'Masquer', keyHint: 'B', Icon: ShieldOff },
   { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', Icon: SunMedium },
   { kind: 'magnifier', label: 'Loupe', keyHint: 'M', Icon: Search },
+  { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', Icon: Pipette },
   { kind: 'crop', label: 'Recadrer', keyHint: 'C', Icon: Crop },
 ];
 
@@ -152,6 +158,21 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
   const [beautify, setBeautify] = useState<BeautifyOptions>(DEFAULT_BEAUTIFY);
   const [beautifyBarOpen, setBeautifyBarOpen] = useState(false);
+
+  const [itemLabel, setItemLabel] = useState<string>(item.label);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState<string>(item.label);
+
+  const [pickedColor, setPickedColor] = useState<{
+    readonly hex: string;
+    readonly rgb: string;
+    readonly copied: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    setItemLabel(item.label);
+    setTitleDraft(item.label);
+  }, [item.id, item.label]);
 
   // `null` = fit inside stage; numeric = explicit zoom multiplier (0.25 .. 6.0)
   const [zoom, setZoom] = useState<number | null>(null);
@@ -572,6 +593,29 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     const pt = toImagePoint(event.clientX, event.clientY);
     if (!pt) return;
 
+    // Eyedropper (Pipette) samples the exact underlying pixel color and copies #HEX.
+    if (tool === 'eyedropper') {
+      const sampleCanvas = beautify.enabled ? workCanvasRef.current : canvasRef.current;
+      const sampleCtx = sampleCanvas?.getContext('2d', { willReadFrequently: true });
+      if (sampleCtx && sampleCanvas) {
+        const px = Math.max(0, Math.min(sampleCanvas.width - 1, Math.round(pt.x)));
+        const py = Math.max(0, Math.min(sampleCanvas.height - 1, Math.round(pt.y)));
+        const data = sampleCtx.getImageData(px, py, 1, 1).data;
+        const r = data[0] ?? 0;
+        const g = data[1] ?? 0;
+        const b = data[2] ?? 0;
+        const hex = rgbToHex(r, g, b);
+        const rgb = `rgb(${r}, ${g}, ${b})`;
+        let copied = false;
+        if (navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(hex).catch(() => {});
+          copied = true;
+        }
+        setPickedColor({ hex, rgb, copied });
+      }
+      return;
+    }
+
     event.currentTarget.setPointerCapture(event.pointerId);
 
     // Allow grabbing a resize handle on the currently selected annotation from ANY tool!
@@ -582,6 +626,21 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           mode: 'resize',
           id: selectedAnnotation.id,
           handle,
+          snapshot: history.present,
+          moved: false,
+        };
+        return;
+      }
+
+      // Allow directly dragging the ALREADY-SELECTED object (e.g. Magnifier, Spotlight,
+      // Rect, Arrow, Step, Text) without forcing the user to switch to the Select tool!
+      const canDirectMove =
+        tool !== 'pen' && tool !== 'highlighter' && tool !== 'crop';
+      if (canDirectMove && hitTestAnnotation([selectedAnnotation], pt, 4) === selectedAnnotation.id) {
+        dragRef.current = {
+          mode: 'move',
+          id: selectedAnnotation.id,
+          last: pt,
           snapshot: history.present,
           moved: false,
         };
@@ -745,11 +804,21 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
     const drag = dragRef.current;
     if (!drag) {
-      // Update cursor when hovering handles on the selected annotation.
+      if (tool === 'eyedropper') {
+        setHoverCursor('crosshair');
+        return;
+      }
+      // Update cursor when hovering handles or body of the selected annotation.
       if (selectedAnnotation) {
         const handle = hitTestHandle(selectedAnnotation, pt, 14);
         if (handle) {
           setHoverCursor(cursorForHandle(handle));
+          return;
+        }
+        const canDirectMove =
+          tool !== 'pen' && tool !== 'highlighter' && tool !== 'crop';
+        if (canDirectMove && hitTestAnnotation([selectedAnnotation], pt, 4) === selectedAnnotation.id) {
+          setHoverCursor('move');
           return;
         }
       }
@@ -1096,6 +1165,23 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
             ? 'text'
             : 'crosshair';
 
+  const commitTitleRename = useCallback(async () => {
+    const trimmed = titleDraft.trim();
+    setEditingTitle(false);
+    if (trimmed === '' || trimmed === itemLabel) {
+      setTitleDraft(itemLabel);
+      return;
+    }
+    try {
+      const updated = await renameTrayItem(item.id, trimmed);
+      setItemLabel(updated.label);
+      setTitleDraft(updated.label);
+    } catch (error: unknown) {
+      setTitleDraft(itemLabel);
+      setLoadError(error instanceof Error ? error.message : String(error));
+    }
+  }, [item.id, itemLabel, titleDraft]);
+
   return (
     <section className="s-editor" aria-label="Éditeur d'annotations">
       <div className="s-editor__top">
@@ -1104,7 +1190,42 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
             <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
             <span>Retour au bac</span>
           </button>
-          <span className="s-badge">{item.label}</span>
+          {editingTitle ? (
+            <input
+              type="text"
+              className="s-editor__title-input"
+              value={titleDraft}
+              autoFocus
+              aria-label="Renommer cette capture"
+              onChange={(event) => setTitleDraft(event.target.value)}
+              onBlur={() => {
+                void commitTitleRename();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void commitTitleRename();
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setEditingTitle(false);
+                  setTitleDraft(itemLabel);
+                }
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              className="s-editor__title-btn"
+              title={`${itemLabel} — Cliquer pour renommer`}
+              onClick={() => {
+                setTitleDraft(itemLabel);
+                setEditingTitle(true);
+              }}
+            >
+              <span className="s-editor__title-text">{itemLabel}</span>
+              <Pencil size={12} strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
           <span className="s-card__dims">
             {effectiveDims
               ? `${effectiveDims.width}×${effectiveDims.height}`
@@ -1388,7 +1509,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
             <span className="s-editor__divider" aria-hidden="true" />
 
-            <div className="s-swatch-group" role="group" aria-label="Fonds dégradés">
+            <div className="s-swatch-group s-swatch-group--grads" role="group" aria-label="Fonds dégradés">
               {BEAUTIFY_BACKGROUNDS.map((bg) => (
                 <button
                   key={bg.id}
@@ -1541,6 +1662,49 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
               onClick={commitTextPopover}
             >
               OK
+            </button>
+          </div>
+        )}
+
+        {pickedColor && (
+          <div className="s-editor__eyedropper-bar" role="status" aria-live="polite">
+            <span
+              className="s-editor__eyedropper-dot"
+              style={{ backgroundColor: pickedColor.hex }}
+              aria-hidden="true"
+            />
+            <span className="s-editor__eyedropper-hex">{pickedColor.hex}</span>
+            <span className="s-editor__eyedropper-rgb">{pickedColor.rgb}</span>
+            <button
+              type="button"
+              className="s-btn-compact"
+              onClick={() => {
+                if (navigator.clipboard?.writeText) {
+                  void navigator.clipboard.writeText(pickedColor.hex).catch(() => {});
+                }
+                setPickedColor((prev) => (prev ? { ...prev, copied: true } : null));
+              }}
+            >
+              <Copy size={13} strokeWidth={2} aria-hidden="true" />
+              <span>{pickedColor.copied ? 'Copié !' : 'Copier HEX'}</span>
+            </button>
+            <button
+              type="button"
+              className="s-btn-compact s-btn-compact--primary"
+              onClick={() => {
+                handleSelectColor(pickedColor.hex);
+                setTool('arrow');
+              }}
+            >
+              Utiliser
+            </button>
+            <button
+              type="button"
+              className="s-btn-compact s-btn-compact--icon"
+              aria-label={UI_STRINGS.windowClose}
+              onClick={() => setPickedColor(null)}
+            >
+              <X size={13} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         )}

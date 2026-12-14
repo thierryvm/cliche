@@ -58,6 +58,11 @@ description = "Imports an external PNG image (paste or drag-and-drop) into the l
 commands.allow = ["import_tray_png"]
 
 [[permission]]
+identifier = "allow-rename-tray-item"
+description = "Renames the label of a capture stored in the local session tray."
+commands.allow = ["rename_tray_item"]
+
+[[permission]]
 identifier = "allow-delete-tray-item"
 description = "Deletes one capture and its PNG file from the local tray."
 commands.allow = ["delete_tray_item"]

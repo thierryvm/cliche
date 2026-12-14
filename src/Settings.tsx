@@ -66,6 +66,7 @@ interface SettingsProps {
   readonly autoInstallRequested?: boolean;
   readonly onAutoInstallConsumed?: () => void;
   readonly onUpdateDetected?: (info: UpdateCheckResult | null) => void;
+  readonly onAutoCheckChanged?: (enabled: boolean) => void;
 }
 
 type Note =
@@ -118,8 +119,9 @@ export default function Settings({
   autoInstallRequested = false,
   onAutoInstallConsumed,
   onUpdateDetected,
+  onAutoCheckChanged,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.5.0');
+  const [appVersion, setAppVersion] = useState('0.5.1');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
@@ -402,12 +404,16 @@ export default function Settings({
     try {
       const updated = await setAutoCheckUpdates(!prefs.autoCheckUpdates);
       setPrefs(updated);
+      onAutoCheckChanged?.(updated.autoCheckUpdates);
       notify(
         'success',
         updated.autoCheckUpdates
-          ? 'Notifications de mise à jour activées au démarrage'
+          ? 'Notifications automatiques activées (au démarrage et toutes les 30 min)'
           : 'Vérification automatique désactivée (mode manuel uniquement)',
       );
+      if (updated.autoCheckUpdates) {
+        void handleCheckUpdate();
+      }
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
     }

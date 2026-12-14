@@ -48,7 +48,8 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
   { keys: ['N'], label: 'Poser une pastille numérotée (1, 2, 3…)' },
   { keys: ['B'], label: 'Masquer des secrets (Mosaïque, Flou doux ou Noir plein)' },
   { keys: ['S'], label: 'Projecteur (assombrit tout sauf la zone clé)' },
-  { keys: ['M'], label: 'Loupe grossissante (×2 ou ×3)' },
+  { keys: ['M'], label: 'Loupe grossissante (×2 ou ×3 · déplaçable directement)' },
+  { keys: ['I'], label: 'Pipette couleur (copie le code #HEX + RGB)' },
   { keys: ['C'], label: 'Recadrer l’image' },
   { keys: ['Ctrl', 'Molette'], label: 'Zoomer sur le curseur (25 % à 600 %)' },
   { keys: ['Espace'], label: 'Maintenir + glisser pour déplacer une vue zoomée' },
@@ -60,7 +61,7 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.5.0');
+  const [appVersion, setAppVersion] = useState('0.5.1');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
 
@@ -219,16 +220,36 @@ export default function Help() {
           <article className="s-guide-card">
             <div className="s-guide-card__head">
               <Pencil size={17} strokeWidth={2} aria-hidden="true" />
-              <h3 className="s-guide-card__title">Éditeur &amp; Flou destructif</h3>
+              <h3 className="s-guide-card__title">Éditeur Pro (14 outils) &amp; Masquage</h3>
             </div>
             <p className="s-guide-card__body">
-              10 outils intégrés (flèche, cadre, cercle, stylet, surligneur, texte, pastilles
-              numérotées, flou, recadrage). Le flou est appliqué directement aux pixels : personne
-              ne peut retrouver le texte masqué.
+              Flèches, lignes, cadres et cercles (contour ou teinté), stylet, surligneur, textes
+              ré-éditables au double-clic, pastilles <strong>Étape 1·2·3</strong>,{' '}
+              <strong>Masquer</strong> (Mosaïque, Flou doux destructif ou Noir plein opaque),{' '}
+              <strong>Projecteur</strong> (assombrit tout sauf la zone mise en avant),{' '}
+              <strong>Loupe ×2/×3</strong> et <strong>Pipette couleur</strong> (#HEX).
             </p>
             <p className="s-guide-card__example">
-              <strong>Astuce IA :</strong> posez des pastilles 1, 2, 3 sur une interface, puis
-              demandez simplement « Corrige le point 1 et aligne le point 2 ».
+              <strong>Astuce Pro :</strong> chaque objet sélectionné se déplace directement à la
+              souris et se redimensionne via ses poignées ; maintenez <strong>Maj</strong> pour un
+              carré parfait ou une flèche à 45°. Cliquez sur le titre en haut pour renommer.
+            </p>
+          </article>
+
+          <article className="s-guide-card">
+            <div className="s-guide-card__head">
+              <Sparkles size={17} strokeWidth={2} aria-hidden="true" />
+              <h3 className="s-guide-card__title">Mode Vitrine &amp; Import Ctrl+V</h3>
+            </div>
+            <p className="s-guide-card__body">
+              Dans l&apos;éditeur, cliquez sur <strong>Vitrine</strong> pour habiller votre capture
+              en 1 clic : 12 fonds dégradés, marges S/M/L, coins arrondis et ombre portée. Depuis
+              le bac, collez (<strong>Ctrl+V</strong>) ou glissez-déposez n&apos;importe quelle
+              image PNG/JPG/WebP pour l&apos;annoter ou la flouter.
+            </p>
+            <p className="s-guide-card__example">
+              <strong>Cas concret :</strong> capturez une interface → activez Vitrine → posez un
+              Projecteur sur le bouton clé → copiez un visuel digne d&apos;une présentation.
             </p>
           </article>
 

@@ -18,6 +18,7 @@ export type ToolKind =
   | 'blur'
   | 'spotlight'
   | 'magnifier'
+  | 'eyedropper'
   | 'crop';
 
 export type BlurMode = 'mosaic' | 'soft' | 'solid';
@@ -55,7 +56,19 @@ export interface CropBox {
   readonly h: number;
 }
 
-export type BeautifyBgId = 'polar' | 'ocean' | 'aurora' | 'emerald' | 'amethyst' | 'slate';
+export type BeautifyBgId =
+  | 'polar'
+  | 'ocean'
+  | 'aurora'
+  | 'emerald'
+  | 'amethyst'
+  | 'slate'
+  | 'sunset'
+  | 'nordic'
+  | 'solar'
+  | 'midnight'
+  | 'sand'
+  | 'carbon';
 
 export interface BeautifyOptions {
   readonly enabled: boolean;
@@ -117,7 +130,52 @@ export const BEAUTIFY_BACKGROUNDS: readonly {
     stops: ['#e2e8f0', '#cbd5e1', '#94a3b8'],
     css: 'linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 52%, #94a3b8 100%)',
   },
+  {
+    id: 'sunset',
+    label: 'Crépuscule',
+    stops: ['#be123c', '#e11d48', '#fb923c'],
+    css: 'linear-gradient(135deg, #be123c 0%, #e11d48 52%, #fb923c 100%)',
+  },
+  {
+    id: 'nordic',
+    label: 'Forêt nordique',
+    stops: ['#0f2922', '#115e59', '#14b8a6'],
+    css: 'linear-gradient(135deg, #0f2922 0%, #115e59 52%, #14b8a6 100%)',
+  },
+  {
+    id: 'solar',
+    label: 'Or solaire',
+    stops: ['#78350f', '#d97706', '#fbbf24'],
+    css: 'linear-gradient(135deg, #78350f 0%, #d97706 52%, #fbbf24 100%)',
+  },
+  {
+    id: 'midnight',
+    label: 'Minuit indigo',
+    stops: ['#090d1f', '#1e1b4b', '#3730a3'],
+    css: 'linear-gradient(135deg, #090d1f 0%, #1e1b4b 52%, #3730a3 100%)',
+  },
+  {
+    id: 'sand',
+    label: 'Sable doux',
+    stops: ['#fef3c7', '#fde68a', '#fca5a5'],
+    css: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 52%, #fca5a5 100%)',
+  },
+  {
+    id: 'carbon',
+    label: 'Carbone mat',
+    stops: ['#18181b', '#27272a', '#3f3f46'],
+    css: 'linear-gradient(135deg, #18181b 0%, #27272a 52%, #3f3f46 100%)',
+  },
 ] as const;
+
+/** Formats clamped 8-bit RGB channels into an uppercase `#RRGGBB` string. */
+export function rgbToHex(r: number, g: number, b: number): string {
+  const toByte = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${toByte(r)}${toByte(g)}${toByte(b)}`.toUpperCase();
+}
 
 interface BaseAnnotation {
   readonly id: string;

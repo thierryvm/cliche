@@ -1,9 +1,41 @@
 /*
- * Cliché Studio v0.3 — refined Obsidian / Alabaster Studio visual system.
+ * Cliché Studio — refined Obsidian / Alabaster Studio visual system.
  * Every colour, spacing, radius and motion token comes from `tokens.css` /
  * `theme.css`. Explicit resets protect Studio headings against the legacy bare
  * `h2` uppercase rule in `src/styles.css`.
  */
+
+/* Custom Studio Scrollbars (applies across workspace, editor stage, modals, notes) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 36%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 32%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 72%, var(--text-muted));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
 
 /* ==================================================================== *
  * TITLEBAR BRAND & TABS
@@ -1146,7 +1178,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  padding: 0.42rem var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1154,16 +1186,59 @@
 
 .s-editor__top-group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.s-editor__title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 14.5rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-caption);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition-property: border-color, background-color;
+  transition-duration: var(--dur-instant);
+}
+
+.s-editor__title-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface-selected);
+}
+
+.s-editor__title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s-editor__title-input {
+  width: 14.5rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent);
+  background: var(--bg-window);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--size-caption);
+  font-weight: var(--weight-semibold);
+  outline: none;
 }
 
 .s-editor__dock {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.5rem var(--space-3);
+  gap: 0.38rem;
+  padding: 0.42rem var(--space-2);
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -1176,13 +1251,21 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.28rem;
+  gap: 0.18rem;
+}
+
+.s-editor__dock-row--tools .s-tool-btn {
+  min-width: auto;
+  min-height: 1.95rem;
+  padding: 0.22rem 0.42rem;
+  gap: 0.24rem;
+  font-size: 0.74rem;
 }
 
 .s-editor__dock-row--props {
-  padding-top: 0.4rem;
+  padding-top: 0.35rem;
   border-top: 1px solid var(--border);
-  gap: 0.4rem;
+  gap: 0.38rem;
 }
 
 .s-editor__beautify-bar {
@@ -1191,7 +1274,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding-top: 0.45rem;
+  padding-top: 0.38rem;
   border-top: 1px dashed var(--border);
 }
 
@@ -1213,15 +1296,21 @@
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.35rem;
-  padding-inline: 0.15rem;
+  gap: 0.56rem;
+  padding-inline: 0.25rem;
+}
+
+.s-swatch-group--grads {
+  gap: 0.42rem;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .s-editor__divider {
   width: 1px;
   height: 1.35rem;
   background: var(--border);
-  margin-inline: 0.15rem;
+  margin-inline: 0.12rem;
   flex: none;
 }
 
@@ -1247,9 +1336,9 @@
 }
 
 .s-tool-btn--compact {
-  min-width: 1.95rem;
-  min-height: 1.9rem;
-  padding: 0.22rem 0.5rem;
+  min-width: 1.9rem;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.46rem;
 }
 
 .s-tool-btn:hover {
@@ -1264,10 +1353,10 @@
 }
 
 .s-swatch {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.3rem;
+  height: 1.3rem;
   border-radius: var(--radius-pill);
-  border: 2px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   padding: 0;
   flex: none;
   cursor: pointer;
@@ -1276,19 +1365,19 @@
 }
 
 .s-swatch:hover {
-  transform: scale(1.12);
+  transform: scale(1.08);
 }
 
 .s-swatch[aria-pressed='true'] {
-  transform: scale(1.14);
-  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--accent);
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3.5px var(--accent);
 }
 
 .s-grad-swatch {
-  width: 1.85rem;
-  height: 1.35rem;
+  width: 1.55rem;
+  height: 1.25rem;
   border-radius: var(--radius-sm);
-  border: 2px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   padding: 0;
   flex: none;
   cursor: pointer;
@@ -1297,12 +1386,48 @@
 }
 
 .s-grad-swatch:hover {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 .s-grad-swatch[aria-pressed='true'] {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--accent);
+  transform: scale(1.05);
+  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3.5px var(--accent);
+}
+
+.s-editor__eyedropper-bar {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--layer-floating);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border: 1px solid var(--accent);
+  box-shadow: var(--elev-3);
+  font-size: 0.8rem;
+}
+
+.s-editor__eyedropper-dot {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-strong);
+  flex: none;
+}
+
+.s-editor__eyedropper-hex {
+  font-family: var(--font-numeric);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.s-editor__eyedropper-rgb {
+  font-family: var(--font-numeric);
+  color: var(--text-muted);
 }
 
 /* Drag-and-drop image import overlay on Studio workspace */

@@ -63,17 +63,37 @@ export default function App() {
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const [autoInstallRequested, setAutoInstallRequested] = useState(false);
 
+  const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
+
   useEffect(() => {
     let cancelled = false;
-    let timerId: number | undefined;
-    let lastCheckedAt = 0;
-    let autoCheckEnabled = false;
-    const RECHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+    getStudioPrefs().then(
+      (prefs) => {
+        if (cancelled) return;
+        setTheme(prefs.theme);
+        applyDocumentTheme(prefs.theme);
+        setAutoCheckUpdatesState(prefs.autoCheckUpdates);
+      },
+      () => {
+        /* Plain browser tab outside Tauri keeps system theme. */
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-    const runQuietCheck = () => {
-      if (cancelled || !autoCheckEnabled) return;
+  // Proactive non-blocking update checks (1.2s after startup, every 30 min, and on refocus).
+  useEffect(() => {
+    if (!autoCheckUpdates) return;
+    let cancelled = false;
+    let lastCheckedAt = 0;
+    const RECHECK_INTERVAL_MS = 30 * 60 * 1000;
+
+    const runQuietCheck = (force = false) => {
+      if (cancelled) return;
       const now = Date.now();
-      if (lastCheckedAt > 0 && now - lastCheckedAt < RECHECK_INTERVAL_MS) return;
+      if (!force && lastCheckedAt > 0 && now - lastCheckedAt < RECHECK_INTERVAL_MS) return;
       lastCheckedAt = now;
       checkForUpdate().then(
         (info) => {
@@ -87,36 +107,22 @@ export default function App() {
       );
     };
 
+    const startupTimer = window.setTimeout(() => runQuietCheck(true), 1200);
+    const intervalId = window.setInterval(() => runQuietCheck(false), RECHECK_INTERVAL_MS);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        runQuietCheck();
+        runQuietCheck(false);
       }
     };
-
-    getStudioPrefs().then(
-      (prefs) => {
-        if (cancelled) return;
-        setTheme(prefs.theme);
-        applyDocumentTheme(prefs.theme);
-        autoCheckEnabled = prefs.autoCheckUpdates;
-
-        // Non-blocking startup update check (2s after UI mount, silent when offline).
-        if (prefs.autoCheckUpdates) {
-          timerId = window.setTimeout(runQuietCheck, 2000);
-          document.addEventListener('visibilitychange', onVisibility);
-        }
-      },
-      () => {
-        /* Plain browser tab outside Tauri keeps system theme. */
-      },
-    );
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       cancelled = true;
-      if (timerId !== undefined) window.clearTimeout(timerId);
+      window.clearTimeout(startupTimer);
+      window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [autoCheckUpdates]);
 
   const handleThemeChange = (next: ThemeMode) => {
     setTheme(next);
@@ -210,6 +216,9 @@ export default function App() {
             onAutoInstallConsumed={() => setAutoInstallRequested(false)}
             onUpdateDetected={(info) => {
               setAvailableUpdate(info && info.updateAvailable ? info : null);
+            }}
+            onAutoCheckChanged={(enabled) => {
+              setAutoCheckUpdatesState(enabled);
             }}
           />
         ) : screen === 'help' ? (

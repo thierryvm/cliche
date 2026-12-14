@@ -273,6 +273,29 @@ impl Tray {
         Ok(updated)
     }
 
+    pub fn rename(&self, app: &AppHandle, id: &str, label: &str) -> Result<TrayItem, String> {
+        if !is_safe_id(id) {
+            return Err("invalid capture identifier".to_owned());
+        }
+        let cleaned = sanitize_field(label);
+        if cleaned.is_empty() {
+            return Err("le titre ne peut pas être vide".to_owned());
+        }
+        let updated = {
+            let mut guard = self.lock_items();
+            let Some(item) = guard.iter_mut().find(|candidate| candidate.id == id) else {
+                return Err(format!("capture `{id}` introuvable"));
+            };
+            item.label = cleaned;
+            let dir = self.dir();
+            let cloned = item.clone();
+            save_index(&dir, &guard);
+            cloned
+        };
+        emit_updated(app);
+        Ok(updated)
+    }
+
     pub fn delete(&self, app: &AppHandle, id: &str) -> Result<bool, String> {
         if !is_safe_id(id) {
             return Err("invalid capture identifier".to_owned());
@@ -1254,6 +1277,20 @@ pub fn save_edited_item(
     }
 
     Ok(item)
+}
+
+#[tauri::command]
+pub fn rename_tray_item(
+    app: AppHandle,
+    webview: Webview,
+    id: String,
+    label: String,
+) -> Result<TrayItem, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "rename_tray_item")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    tray.rename(&app, &id, &label)
 }
 
 #[tauri::command]

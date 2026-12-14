@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BEAUTIFY_BACKGROUNDS,
   DEFAULT_BEAUTIFY,
   commitHistory,
   computeBeautifiedDimensions,
@@ -16,6 +17,7 @@ import {
   patchAnnotation,
   redoHistory,
   resizeAnnotationByHandle,
+  rgbToHex,
   translateAnnotation,
   undoHistory,
 } from './annotations';
@@ -187,5 +189,13 @@ describe('Beautify (Mode Vitrine) framing math', () => {
       width: 912,
       height: 712,
     });
+    expect(BEAUTIFY_BACKGROUNDS).toHaveLength(12);
+  });
+
+  it('converts sampled eyedropper RGB bytes to uppercase HEX cleanly', () => {
+    expect(rgbToHex(14, 165, 233)).toBe('#0EA5E9');
+    expect(rgbToHex(0, 0, 0)).toBe('#000000');
+    expect(rgbToHex(255, 255, 255)).toBe('#FFFFFF');
+    expect(rgbToHex(-10, 300, 127.6)).toBe('#00FF80');
   });
 });
