@@ -1196,7 +1196,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  max-width: 14.5rem;
+  max-width: 12.5rem;
   padding: 0.22rem 0.65rem;
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
@@ -1256,10 +1256,10 @@
 
 .s-editor__dock-row--tools .s-tool-btn {
   min-width: auto;
-  min-height: 1.95rem;
-  padding: 0.22rem 0.42rem;
-  gap: 0.24rem;
-  font-size: 0.74rem;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.35rem;
+  gap: 0.2rem;
+  font-size: 0.72rem;
 }
 
 .s-editor__dock-row--props {
@@ -1471,8 +1471,9 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -1496,6 +1497,7 @@
   max-height: 100%;
   width: auto;
   height: auto;
+  object-fit: contain;
   display: block;
   border-radius: var(--radius-sm);
   box-shadow: var(--elev-3);

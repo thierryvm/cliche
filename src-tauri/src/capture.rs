@@ -698,6 +698,28 @@ pub struct WindowCandidate {
     pub app_name: String,
     pub width: u32,
     pub height: u32,
+    pub is_self: bool,
+}
+
+/// Returns `true` when a desktop window belongs to Cliché itself (main Studio
+/// window or an always-on-top floating pin) rather than an external app.
+pub fn is_cliche_self_window(title: &str) -> bool {
+    title == "Cliché" || title.starts_with("Cliché · ")
+}
+
+/// Returns `true` if `window_id` currently matches Cliché's own visible window
+/// so `capture_window` keeps Cliché visible instead of hiding itself first.
+pub fn is_self_window_id(window_id: u32) -> bool {
+    let Ok(windows) = XcapWindow::all() else {
+        return false;
+    };
+    windows.into_iter().any(|w| {
+        w.id().ok() == Some(window_id)
+            && w.title()
+                .ok()
+                .map(|t| is_cliche_self_window(t.trim()))
+                .unwrap_or(false)
+    })
 }
 
 /// System/overlay ghost windows that are technically "visible" to Win32 but
@@ -763,8 +785,9 @@ fn clean_app_name(raw: &str) -> String {
         .to_owned()
 }
 
-/// Lists visible, non-minimized desktop windows (excluding Cliché itself,
-/// tiny helper windows, and invisible GPU/OS overlays like NVIDIA GeForce Overlay).
+/// Lists visible, non-minimized desktop windows (including Cliché itself so
+/// users can screenshot Cliché when needed, while excluding the internal capture
+/// veil, tiny helper windows, and invisible GPU/OS overlays).
 pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
     let windows = XcapWindow::all()
         .map_err(|error| format!("impossible de lister les fenêtres ouvertes : {error}"))?;
@@ -780,7 +803,7 @@ pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
             continue;
         }
         let title = decode_html_entities(window.title().unwrap_or_default().trim());
-        if title.is_empty() || title == "Cliché" || title.starts_with("Cliché · ") {
+        if title.is_empty() || title == "Cliche veil" {
             continue;
         }
         let app_name = clean_app_name(&window.app_name().unwrap_or_default());
@@ -790,14 +813,19 @@ pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
         let Ok(id) = window.id() else {
             continue;
         };
+        let is_self = is_cliche_self_window(&title);
         out.push(WindowCandidate {
             id,
             title,
             app_name,
             width,
             height,
+            is_self,
         });
     }
+
+    // Keep external apps first and place Cliché's own window(s) cleanly at the end.
+    out.sort_by_key(|candidate| candidate.is_self);
 
     Ok(out)
 }
@@ -812,7 +840,7 @@ pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
             let title = window
                 .title()
                 .ok()
-                .map(|t| t.trim().to_owned())
+                .map(|t| decode_html_entities(t.trim()))
                 .filter(|t| !t.is_empty())
                 .unwrap_or_else(|| "Fenêtre".to_owned());
             let image = window
@@ -1823,6 +1851,26 @@ mod tests {
         assert_eq!(
             primaries, 1,
             "exactly one monitor must claim to be primary, or `primary_monitor` is picking blind"
+        );
+    }
+
+    #[test]
+    fn self_window_detection_ghost_filtering_and_entity_decoding_work() {
+        assert!(is_cliche_self_window("Cliché"));
+        assert!(is_cliche_self_window("Cliché · Écran 1"));
+        assert!(!is_cliche_self_window("Cliche veil"));
+        assert!(!is_cliche_self_window("Antigravity"));
+
+        assert!(is_ghost_window(
+            "Shell Handwriting Canvas",
+            "Clavier tactile"
+        ));
+        assert!(is_ghost_window("NVIDIA GeForce Overlay", "NVIDIA Overlay"));
+        assert!(!is_ghost_window("Cliché", "cliche"));
+
+        assert_eq!(
+            decode_html_entities("Clavier tactile et volet d&apos;écriture"),
+            "Clavier tactile et volet d'écriture"
         );
     }
 }

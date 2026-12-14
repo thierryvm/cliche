@@ -116,9 +116,14 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
                 <span className="s-win-row__text">
                   <span className="s-win-row__title" title={win.title}>
                     {win.title}
+                    {win.isSelf ? ' · Cette fenêtre' : ''}
                   </span>
                   <span className="s-win-row__app" title={win.appName}>
-                    {win.appName !== '' ? win.appName : 'Application Windows'}
+                    {win.isSelf
+                      ? 'Cliché Studio (auto-capture sans masquer la fenêtre)'
+                      : win.appName !== ''
+                        ? win.appName
+                        : 'Application Windows'}
                   </span>
                 </span>
                 <span className="s-card__dims">

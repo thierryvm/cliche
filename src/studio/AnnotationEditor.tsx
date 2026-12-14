@@ -6,7 +6,7 @@ import {
   Circle,
   Copy,
   Crop,
-  Hash,
+  Eraser,
   Highlighter,
   Maximize2,
   Minus,
@@ -21,6 +21,7 @@ import {
   Sparkles,
   Square,
   SunMedium,
+  Trash2,
   Type,
   Undo2,
   X,
@@ -86,11 +87,40 @@ interface AnnotationEditorProps {
   readonly onClose: () => void;
 }
 
+/** Circled "1" badge icon matching the numbered step markers drawn on canvas. */
+function StepBadgeIcon({
+  size = 15,
+  strokeWidth = 2,
+}: {
+  readonly size?: number | string | undefined;
+  readonly strokeWidth?: number | string | undefined;
+  readonly 'aria-hidden'?: boolean | 'true' | 'false' | undefined;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10.5 9.5L12 8v8M10 16h4" />
+    </svg>
+  );
+}
+
+type ToolIconComp = LucideIcon | typeof StepBadgeIcon;
+
 const TOOLS: readonly {
   readonly kind: ToolKind;
   readonly label: string;
   readonly keyHint: string;
-  readonly Icon: LucideIcon;
+  readonly Icon: ToolIconComp;
 }[] = [
   { kind: 'select', label: 'Déplacer', keyHint: 'V', Icon: MousePointer2 },
   { kind: 'arrow', label: 'Flèche', keyHint: 'A', Icon: ArrowUpRight },
@@ -100,11 +130,12 @@ const TOOLS: readonly {
   { kind: 'pen', label: 'Stylet', keyHint: 'P', Icon: Pen },
   { kind: 'highlighter', label: 'Surligner', keyHint: 'H', Icon: Highlighter },
   { kind: 'text', label: 'Texte', keyHint: 'T', Icon: Type },
-  { kind: 'step', label: 'Étape', keyHint: 'N', Icon: Hash },
+  { kind: 'step', label: 'Étape', keyHint: 'N', Icon: StepBadgeIcon },
   { kind: 'blur', label: 'Masquer', keyHint: 'B', Icon: ShieldOff },
   { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', Icon: SunMedium },
   { kind: 'magnifier', label: 'Loupe', keyHint: 'M', Icon: Search },
   { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', Icon: Pipette },
+  { kind: 'eraser', label: 'Gomme', keyHint: 'E', Icon: Eraser },
   { kind: 'crop', label: 'Recadrer', keyHint: 'C', Icon: Crop },
 ];
 
@@ -192,6 +223,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [history, setHistory] = useState<EditorHistory>(() => createHistory());
   const [draft, setDraft] = useState<Annotation | null>(null);
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  const [eraseHoverId, setEraseHoverId] = useState<string | undefined>(undefined);
   const [cropBox, setCropBox] = useState<CropBox | null>(null);
 
   const [pendingText, setPendingText] = useState<{
@@ -218,6 +250,11 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         readonly handle: HandleKind;
         readonly snapshot: readonly Annotation[];
         readonly moved: boolean;
+      }
+    | {
+        readonly mode: 'erase';
+        readonly snapshot: readonly Annotation[];
+        readonly erasedAny: boolean;
       }
     | null
   >(null);
@@ -286,6 +323,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         all,
         selectedId,
         cropBox ?? undefined,
+        tool === 'eraser' ? eraseHoverId : undefined,
       );
       return;
     }
@@ -309,9 +347,10 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       all,
       selectedId,
       cropBox ?? undefined,
+      tool === 'eraser' ? eraseHoverId : undefined,
     );
     renderBeautifiedFrame(ctx, work, bitmap.width, bitmap.height, beautify);
-  }, [bitmap, history.present, draft, selectedId, cropBox, beautify]);
+  }, [bitmap, history.present, draft, selectedId, cropBox, beautify, tool, eraseHoverId]);
 
   const effectiveDims = useMemo(() => {
     if (!bitmap) return null;
@@ -616,6 +655,25 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       return;
     }
 
+    // Eraser (Gomme) clicks or sweeps to remove specific annotations cleanly.
+    if (tool === 'eraser') {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      const hit = hitTestAnnotation(history.present, pt, 16);
+      const snapshot = history.present;
+      if (hit) {
+        setHistory((prev) => ({
+          ...prev,
+          present: prev.present.filter((a) => a.id !== hit),
+        }));
+        if (selectedId === hit) setSelectedId(undefined);
+        setEraseHoverId(undefined);
+        dragRef.current = { mode: 'erase', snapshot, erasedAny: true };
+      } else {
+        dragRef.current = { mode: 'erase', snapshot, erasedAny: false };
+      }
+      return;
+    }
+
     event.currentTarget.setPointerCapture(event.pointerId);
 
     // Allow grabbing a resize handle on the currently selected annotation from ANY tool!
@@ -808,6 +866,15 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         setHoverCursor('crosshair');
         return;
       }
+      if (tool === 'eraser') {
+        const hit = hitTestAnnotation(history.present, pt, 16);
+        setEraseHoverId(hit);
+        setHoverCursor(hit ? 'pointer' : 'crosshair');
+        return;
+      }
+      if (eraseHoverId !== undefined) {
+        setEraseHoverId(undefined);
+      }
       // Update cursor when hovering handles or body of the selected annotation.
       if (selectedAnnotation) {
         const handle = hitTestHandle(selectedAnnotation, pt, 14);
@@ -848,6 +915,20 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           itemAnn.id === drag.id ? translateAnnotation(itemAnn, dx, dy) : itemAnn,
         ),
       }));
+      return;
+    }
+
+    if (drag.mode === 'erase') {
+      const hit = hitTestAnnotation(history.present, pt, 16);
+      if (hit) {
+        dragRef.current = { ...drag, erasedAny: true };
+        setHistory((prev) => ({
+          ...prev,
+          present: prev.present.filter((a) => a.id !== hit),
+        }));
+        if (selectedId === hit) setSelectedId(undefined);
+        setEraseHoverId(undefined);
+      }
       return;
     }
 
@@ -906,6 +987,17 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     if (drag.mode === 'crop') {
       if (cropBox && (cropBox.w < 16 || cropBox.h < 16)) {
         setCropBox(null);
+      }
+      return;
+    }
+
+    if (drag.mode === 'erase') {
+      if (drag.erasedAny) {
+        setHistory((prev) => ({
+          past: [...prev.past, drag.snapshot].slice(-60),
+          present: prev.present,
+          future: [],
+        }));
       }
       return;
     }
@@ -1253,6 +1345,26 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
             onClick={() => setHistory((prev) => redoHistory(prev))}
           >
             <Redo2 size={15} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="s-btn-compact s-btn-compact--danger"
+            title="Supprimer l'élément sélectionné (Suppr)"
+            aria-label="Supprimer l'élément sélectionné"
+            disabled={selectedId === undefined}
+            onClick={() => {
+              if (!selectedId) return;
+              setHistory((prev) =>
+                commitHistory(
+                  prev,
+                  prev.present.filter((ann) => ann.id !== selectedId),
+                ),
+              );
+              setSelectedId(undefined);
+            }}
+          >
+            <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Supprimer</span>
           </button>
           <button
             type="button"

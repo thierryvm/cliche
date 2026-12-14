@@ -19,6 +19,7 @@ export type ToolKind =
   | 'spotlight'
   | 'magnifier'
   | 'eyedropper'
+  | 'eraser'
   | 'crop';
 
 export type BlurMode = 'mosaic' | 'soft' | 'solid';
@@ -883,6 +884,59 @@ function drawSelectionHandles(ctx: CanvasRenderingContext2D, item: Annotation): 
   ctx.restore();
 }
 
+/** Draws a crisp red dashed highlight around an annotation targeted by the Eraser tool. */
+function drawEraserHighlight(ctx: CanvasRenderingContext2D, item: Annotation): void {
+  ctx.save();
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([6, 4]);
+  switch (item.kind) {
+    case 'rect':
+    case 'ellipse':
+    case 'blur':
+    case 'spotlight':
+    case 'magnifier':
+      ctx.strokeRect(item.x - 4, item.y - 4, item.w + 8, item.h + 8);
+      break;
+    case 'arrow':
+    case 'line': {
+      const box = normaliseBox(item.x0, item.y0, item.x1, item.y1);
+      ctx.strokeRect(box.x - 8, box.y - 8, box.w + 16, box.h + 16);
+      break;
+    }
+    case 'step':
+      ctx.beginPath();
+      ctx.arc(item.x, item.y, item.radius + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    case 'text': {
+      const approxW = Math.max(60, item.text.length * item.fontSize * 0.62 + 20);
+      const approxH = item.fontSize * 1.4 + 12;
+      ctx.strokeRect(item.x - 10, item.y - item.fontSize - 8, approxW + 8, approxH + 8);
+      break;
+    }
+    case 'pen':
+    case 'highlighter': {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const pt of item.points) {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y > maxY) maxY = pt.y;
+      }
+      if (Number.isFinite(minX)) {
+        const pad = item.kind === 'highlighter' ? item.width * 2.5 : item.width + 6;
+        ctx.strokeRect(minX - pad, minY - pad, maxX - minX + pad * 2, maxY - minY + pad * 2);
+      }
+      break;
+    }
+  }
+  ctx.restore();
+}
+
 /** Renders the base image + destructive blurs + spotlights + magnifiers + vectors onto `ctx`. */
 export function renderAnnotations(
   ctx: CanvasRenderingContext2D,
@@ -892,6 +946,7 @@ export function renderAnnotations(
   annotations: readonly Annotation[],
   selectedId?: string,
   cropPreview?: CropBox,
+  eraseTargetId?: string,
 ): void {
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(source, 0, 0, width, height);
@@ -1180,6 +1235,14 @@ export function renderAnnotations(
     const selected = annotations.find((a) => a.id === selectedId);
     if (selected) {
       drawSelectionHandles(ctx, selected);
+    }
+  }
+
+  // Pass 5b: highlight the exact annotation targeted by the Eraser hover.
+  if (eraseTargetId) {
+    const target = annotations.find((a) => a.id === eraseTargetId);
+    if (target) {
+      drawEraserHighlight(ctx, target);
     }
   }
 
