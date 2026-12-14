@@ -590,13 +590,10 @@ pub async fn capture_window(
 
         if capturing_self {
             std::thread::sleep(extra.max(Duration::from_millis(280)));
-        } else {
-            if !extra.is_zero() {
-                std::thread::sleep(extra);
-            }
-            if hidden {
-                let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
-            }
+        } else if !extra.is_zero() {
+            std::thread::sleep(extra);
+        } else if hidden {
+            let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
         }
 
         let result = (|| -> Result<TrayItem, String> {
@@ -625,6 +622,11 @@ pub async fn capture_window(
                     tauri_mon,
                 )?;
                 (frame, "Cliché Studio".to_owned())
+            } else if !extra.is_zero() {
+                // Timed window capture (3s / 5s): grab the composited screen
+                // rectangle so open `<select>` dropdowns and context menus are
+                // captured intact instead of excluded by isolated PrintWindow.
+                capture::capture_window_with_popups(window_id)?
             } else {
                 capture::capture_window(window_id)?
             };

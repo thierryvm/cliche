@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download-v0.5.5_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.5.5 for Windows, macOS, and Linux" />
+      <img src="https://img.shields.io/badge/Download-v0.5.6_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.5.6 for Windows, macOS, and Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
@@ -148,13 +148,13 @@ Bind any global hotkey (including standalone `PrintScreen` and `F1–F12`), past
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Open the **[Latest GitHub Release (v0.5.5)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
+Open the **[Latest GitHub Release (v0.5.6)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | `Cliche_0.5.5_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.5.5_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned open-source build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
-| **Linux (x86_64)** | `Cliche_0.5.5_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.5.5_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11). Note: global shortcuts are best supported under X11. |
+| **Windows 10 / 11 (x64)** | `Cliche_0.5.6_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.5.6_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned open-source build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
+| **Linux (x86_64)** | `Cliche_0.5.6_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.5.6_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11). Note: global shortcuts are best supported under X11. |
 
 Every release publishes **SHA-256 checksums** for integrity verification.
 
