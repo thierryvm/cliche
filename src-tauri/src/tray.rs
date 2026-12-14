@@ -1167,6 +1167,54 @@ pub fn stitch_tray_items(
     Ok(item)
 }
 
+const MAX_IMPORT_PNG_BYTES: usize = 32 * 1024 * 1024;
+
+pub(crate) fn validate_import_png(png_bytes: &[u8]) -> Result<Frame, String> {
+    if png_bytes.is_empty() {
+        return Err("image vide".to_owned());
+    }
+    if png_bytes.len() > MAX_IMPORT_PNG_BYTES {
+        return Err("image trop volumineuse (limite 32 Mo)".to_owned());
+    }
+    capture::decode_png(png_bytes)
+}
+
+#[tauri::command]
+pub fn import_tray_png(
+    app: AppHandle,
+    webview: Webview,
+    png_bytes: Vec<u8>,
+    label: Option<String>,
+    also_copy: bool,
+) -> Result<TrayItem, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "import_tray_png")?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+
+    let frame = validate_import_png(&png_bytes)?;
+    let clean_label = label
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("Image importée");
+
+    let item = tray.push_png_bytes(
+        &app,
+        frame.width(),
+        frame.height(),
+        &png_bytes,
+        "import",
+        clean_label,
+    )?;
+
+    if also_copy {
+        clipboard::copy_selection(&app, &frame)?;
+    }
+
+    Ok(item)
+}
+
 #[tauri::command]
 pub fn save_edited_item(
     app: AppHandle,
@@ -1368,5 +1416,15 @@ mod tests {
         let grid = stitch_frames(&[a2, b2], StitchLayout::Grid).unwrap();
         assert_eq!(grid.width(), 24 + 100 + 20 + 120 + 24);
         assert_eq!(grid.height(), 24 + 34 + 80 + 24);
+    }
+
+    #[test]
+    fn validate_import_png_accepts_valid_png_and_rejects_invalid_payloads() {
+        assert!(validate_import_png(&[]).is_err());
+        assert!(validate_import_png(b"not a png").is_err());
+        let frame = Frame::new(8, 6, vec![200; 8 * 6 * 4]).unwrap();
+        let png = capture::encode_png(&frame).unwrap();
+        let decoded = validate_import_png(&png).expect("valid PNG should pass");
+        assert_eq!((decoded.width(), decoded.height()), (8, 6));
     }
 }

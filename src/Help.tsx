@@ -37,18 +37,22 @@ import './design/components.css';
 import './studio/studio.css';
 
 const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly label: string }[] = [
-  { keys: ['V'], label: 'Sélectionner / déplacer une annotation' },
-  { keys: ['A'], label: 'Tracer une flèche' },
-  { keys: ['R'], label: 'Encadrer (rectangle)' },
-  { keys: ['O'], label: 'Entourer (cercle / ellipse)' },
+  { keys: ['V'], label: 'Sélectionner, déplacer ou redimensionner (poignées)' },
+  { keys: ['A'], label: 'Tracer une flèche (Maj : verrouiller à 45°)' },
+  { keys: ['L'], label: 'Tracer une ligne droite' },
+  { keys: ['R'], label: 'Encadrer · Contour ou Teinté (Maj : carré parfait)' },
+  { keys: ['O'], label: 'Entourer · Contour ou Teinté (Maj : cercle parfait)' },
   { keys: ['P'], label: 'Dessiner au stylet libre' },
   { keys: ['H'], label: 'Surligner du texte ou du code' },
-  { keys: ['T'], label: 'Ajouter une note texte' },
+  { keys: ['T'], label: 'Ajouter un texte (double-clic pour ré-éditer)' },
   { keys: ['N'], label: 'Poser une pastille numérotée (1, 2, 3…)' },
-  { keys: ['B'], label: 'Appliquer un flou destructif (secrets)' },
+  { keys: ['B'], label: 'Masquer des secrets (Mosaïque, Flou doux ou Noir plein)' },
+  { keys: ['S'], label: 'Projecteur (assombrit tout sauf la zone clé)' },
+  { keys: ['M'], label: 'Loupe grossissante (×2 ou ×3)' },
   { keys: ['C'], label: 'Recadrer l’image' },
   { keys: ['Ctrl', 'Molette'], label: 'Zoomer sur le curseur (25 % à 600 %)' },
   { keys: ['Espace'], label: 'Maintenir + glisser pour déplacer une vue zoomée' },
+  { keys: ['Ctrl', 'V'], label: 'Importer une image du presse-papiers dans le bac' },
   { keys: ['Ctrl', 'Z'], label: 'Annuler la dernière action' },
   { keys: ['Ctrl', 'Y'], label: 'Rétablir' },
   { keys: ['Ctrl', 'S'], label: 'Enregistrer et copier dans le presse-papiers' },
@@ -56,7 +60,7 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.4.0');
+  const [appVersion, setAppVersion] = useState('0.5.0');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
 

@@ -1161,11 +1161,9 @@
 
 .s-editor__dock {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: var(--space-2) var(--space-3);
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.5rem var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -1173,21 +1171,68 @@
   box-shadow: var(--elev-2);
 }
 
+.s-editor__dock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+}
+
+.s-editor__dock-row--props {
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
+  gap: 0.4rem;
+}
+
+.s-editor__beautify-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--border);
+}
+
+.s-editor__cluster {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.s-editor__mini-label {
+  font-size: 0.74rem;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  margin-right: 0.15rem;
+}
+
+.s-swatch-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding-inline: 0.15rem;
+}
+
 .s-editor__divider {
   width: 1px;
-  height: 1.5rem;
+  height: 1.35rem;
   background: var(--border);
   margin-inline: 0.15rem;
+  flex: none;
 }
 
 .s-tool-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  min-width: 2.3rem;
-  min-height: 2.3rem;
-  padding: 0.35rem 0.6rem;
+  gap: 0.32rem;
+  min-width: 2.1rem;
+  min-height: 2.05rem;
+  padding: 0.28rem 0.55rem;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
@@ -1195,9 +1240,16 @@
   font: inherit;
   font-size: var(--size-caption);
   font-weight: var(--weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
   transition-property: background-color, border-color, color;
   transition-duration: var(--dur-instant);
+}
+
+.s-tool-btn--compact {
+  min-width: 1.95rem;
+  min-height: 1.9rem;
+  padding: 0.22rem 0.5rem;
 }
 
 .s-tool-btn:hover {
@@ -1212,11 +1264,12 @@
 }
 
 .s-swatch {
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 1.35rem;
+  height: 1.35rem;
   border-radius: var(--radius-pill);
   border: 2px solid var(--border-strong);
   padding: 0;
+  flex: none;
   cursor: pointer;
   transition-property: transform, box-shadow;
   transition-duration: var(--dur-instant);
@@ -1229,6 +1282,53 @@
 .s-swatch[aria-pressed='true'] {
   transform: scale(1.14);
   box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--accent);
+}
+
+.s-grad-swatch {
+  width: 1.85rem;
+  height: 1.35rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-strong);
+  padding: 0;
+  flex: none;
+  cursor: pointer;
+  transition-property: transform, box-shadow;
+  transition-duration: var(--dur-instant);
+}
+
+.s-grad-swatch:hover {
+  transform: scale(1.08);
+}
+
+.s-grad-swatch[aria-pressed='true'] {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--accent);
+}
+
+/* Drag-and-drop image import overlay on Studio workspace */
+.s-drop-overlay {
+  position: fixed;
+  inset: var(--titlebar-height) 0 0 0;
+  z-index: var(--layer-dialog);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg-window) 82%, transparent);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.s-drop-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-7);
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--accent);
+  background: var(--surface-raised);
+  box-shadow: var(--elev-3);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
 }
 
 .s-zoom-controls {

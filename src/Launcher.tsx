@@ -7,7 +7,7 @@
  *   stitching, floating pin windows, and built-in annotation editor.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   AppWindow,
@@ -19,6 +19,7 @@ import {
   Download,
   FolderOpen,
   Grid2x2,
+  ImagePlus,
   Layers,
   Monitor,
   Pencil,
@@ -50,6 +51,7 @@ import {
   formatBytes,
   formatTime,
   getStudioPrefs,
+  importTrayPng,
   listCaptureMonitors,
   listTray,
   onTrayUpdated,
@@ -83,8 +85,34 @@ function sourceBadgeLabel(source: string): string {
       return 'Planche';
     case 'edited':
       return 'Annotée';
+    case 'import':
+      return 'Importée';
     default:
       return 'PNG';
+  }
+}
+
+async function fileToPngBytes(file: Blob): Promise<Uint8Array> {
+  if (file.type === 'image/png') {
+    return new Uint8Array(await file.arrayBuffer());
+  }
+  const bmp = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Contexte 2D indisponible');
+    ctx.drawImage(bmp, 0, 0);
+    const pngBlob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((res) => {
+        if (res) resolve(res);
+        else reject(new Error('Conversion PNG impossible'));
+      }, 'image/png');
+    });
+    return new Uint8Array(await pngBlob.arrayBuffer());
+  } finally {
+    bmp.close();
   }
 }
 
@@ -101,6 +129,8 @@ export default function Launcher() {
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | null>(null);
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [toast, setToast] = useState<{
     readonly tone: 'success' | 'danger';
     readonly text: string;
@@ -109,6 +139,62 @@ export default function Launcher() {
   const showToast = useCallback((tone: 'success' | 'danger', text: string) => {
     setToast({ tone, text });
   }, []);
+
+  const handleImportFiles = useCallback(
+    async (files: readonly File[], openFirstInEditor: boolean) => {
+      const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+      if (imageFiles.length === 0) return;
+      let firstCreated: TrayItem | null = null;
+      let importedCount = 0;
+      for (const file of imageFiles) {
+        try {
+          const bytes = await fileToPngBytes(file);
+          const cleanName = file.name ? file.name.replace(/\.[^.]+$/, '') : 'Image collée';
+          const created = await importTrayPng(bytes, cleanName, false);
+          if (!firstCreated) firstCreated = created;
+          importedCount += 1;
+        } catch (error: unknown) {
+          showToast('danger', error instanceof Error ? error.message : String(error));
+        }
+      }
+      if (importedCount > 0 && firstCreated) {
+        showToast(
+          'success',
+          importedCount === 1
+            ? `Image importée (${firstCreated.width}×${firstCreated.height})`
+            : `${importedCount} images importées dans le bac`,
+        );
+        if (openFirstInEditor || openEditorAfter) {
+          setEditingItem(firstCreated);
+        }
+      }
+    },
+    [openEditorAfter, showToast],
+  );
+
+  // Global Ctrl+V paste of external images into the tray (when not inside editor or text inputs).
+  useEffect(() => {
+    if (editingItem !== null) return;
+    const onPaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const dt = event.clipboardData;
+      if (!dt) return;
+      const pastedImages: File[] = [];
+      for (const item of Array.from(dt.items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) pastedImages.push(file);
+        }
+      }
+      if (pastedImages.length > 0) {
+        event.preventDefault();
+        void handleImportFiles(pastedImages, false);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [editingItem, handleImportFiles]);
 
   useEffect(() => {
     if (!toast) return;
@@ -395,7 +481,27 @@ export default function Launcher() {
   }
 
   return (
-    <div className="s-workspace">
+    <div
+      className="s-workspace"
+      onDragOver={(event) => {
+        if (Array.from(event.dataTransfer.types).includes('Files')) {
+          event.preventDefault();
+          setDragOver(true);
+        }
+      }}
+      onDragLeave={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+        setDragOver(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragOver(false);
+        const dropped = Array.from(event.dataTransfer.files);
+        if (dropped.length > 0) {
+          void handleImportFiles(dropped, dropped.length === 1);
+        }
+      }}
+    >
       {/* HERO CAPTURE BAR */}
       <section className="s-hero" aria-label={UI_STRINGS.captureActions}>
         <div className="s-hero__top">
@@ -609,40 +715,65 @@ export default function Launcher() {
             )}
           </div>
 
-          {items.length > 0 && (
-            <div className="s-batch-bar__group">
-              <button type="button" className="s-btn-compact" onClick={toggleSelectAll}>
-                <CheckSquare size={15} strokeWidth={2} aria-hidden="true" />
-                <span>
-                  {selectedIds.length === items.length ? 'Tout décocher' : 'Tout cocher'}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="s-btn-compact"
-                title="Ouvrir le dossier local dans l'Explorateur Windows"
-                onClick={() => {
-                  void openTrayFolder().catch((error: unknown) => {
-                    showToast('danger', error instanceof Error ? error.message : String(error));
-                  });
-                }}
-              >
-                <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Dossier</span>
-              </button>
-              <button
-                type="button"
-                className="s-btn-compact s-btn-compact--danger"
-                title="Supprimer toutes les vues du bac"
-                onClick={() => {
-                  void handleClearTray();
-                }}
-              >
-                <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Tout vider</span>
-              </button>
-            </div>
-          )}
+          <div className="s-batch-bar__group">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              hidden
+              onChange={(event) => {
+                const picked = event.target.files ? Array.from(event.target.files) : [];
+                event.target.value = '';
+                if (picked.length > 0) {
+                  void handleImportFiles(picked, picked.length === 1);
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="s-btn-compact"
+              title="Importer une image PNG/JPG (ou Ctrl+V / glisser-déposer)"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ImagePlus size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Importer</span>
+            </button>
+            {items.length > 0 && (
+              <>
+                <button type="button" className="s-btn-compact" onClick={toggleSelectAll}>
+                  <CheckSquare size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>
+                    {selectedIds.length === items.length ? 'Tout décocher' : 'Tout cocher'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="s-btn-compact"
+                  title="Ouvrir le dossier local de captures"
+                  onClick={() => {
+                    void openTrayFolder().catch((error: unknown) => {
+                      showToast('danger', error instanceof Error ? error.message : String(error));
+                    });
+                  }}
+                >
+                  <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Dossier</span>
+                </button>
+                <button
+                  type="button"
+                  className="s-btn-compact s-btn-compact--danger"
+                  title="Supprimer toutes les vues du bac"
+                  onClick={() => {
+                    void handleClearTray();
+                  }}
+                >
+                  <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Tout vider</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {items.length > 0 && (
@@ -853,6 +984,15 @@ export default function Launcher() {
           }}
           onClose={() => setWindowPickerOpen(false)}
         />
+      )}
+
+      {dragOver && (
+        <div className="s-drop-overlay" aria-hidden="true">
+          <div className="s-drop-overlay__card">
+            <ImagePlus size={32} strokeWidth={1.8} />
+            <span>Déposez vos images pour les ajouter au bac et les annoter</span>
+          </div>
+        </div>
       )}
 
       {toast && (

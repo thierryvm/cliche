@@ -66,28 +66,44 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     let timerId: number | undefined;
+    let lastCheckedAt = 0;
+    let autoCheckEnabled = false;
+    const RECHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+    const runQuietCheck = () => {
+      if (cancelled || !autoCheckEnabled) return;
+      const now = Date.now();
+      if (lastCheckedAt > 0 && now - lastCheckedAt < RECHECK_INTERVAL_MS) return;
+      lastCheckedAt = now;
+      checkForUpdate().then(
+        (info) => {
+          if (!cancelled && info.updateAvailable) {
+            setAvailableUpdate(info);
+          }
+        },
+        () => {
+          /* Silent when offline or GitHub unreachable. */
+        },
+      );
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runQuietCheck();
+      }
+    };
 
     getStudioPrefs().then(
       (prefs) => {
         if (cancelled) return;
         setTheme(prefs.theme);
         applyDocumentTheme(prefs.theme);
+        autoCheckEnabled = prefs.autoCheckUpdates;
 
         // Non-blocking startup update check (2s after UI mount, silent when offline).
         if (prefs.autoCheckUpdates) {
-          timerId = window.setTimeout(() => {
-            if (cancelled) return;
-            checkForUpdate().then(
-              (info) => {
-                if (!cancelled && info.updateAvailable) {
-                  setAvailableUpdate(info);
-                }
-              },
-              () => {
-                /* Silent when offline or GitHub unreachable. */
-              },
-            );
-          }, 2000);
+          timerId = window.setTimeout(runQuietCheck, 2000);
+          document.addEventListener('visibilitychange', onVisibility);
         }
       },
       () => {
@@ -98,6 +114,7 @@ export default function App() {
     return () => {
       cancelled = true;
       if (timerId !== undefined) window.clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 

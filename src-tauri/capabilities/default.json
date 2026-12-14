@@ -25,6 +25,7 @@
     "allow-copy-tray-batch",
     "allow-stitch-tray-items",
     "allow-save-edited-item",
+    "allow-import-tray-png",
     "allow-delete-tray-item",
     "allow-clear-tray",
     "allow-export-tray-item",

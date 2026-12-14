@@ -137,6 +137,18 @@ export function saveEditedItem(
   });
 }
 
+export function importTrayPng(
+  pngBytes: Uint8Array,
+  label: string | null,
+  alsoCopy = false,
+): Promise<TrayItem> {
+  return invoke<TrayItem>('import_tray_png', {
+    pngBytes: Array.from(pngBytes),
+    label,
+    alsoCopy,
+  });
+}
+
 export function deleteTrayItem(id: string): Promise<boolean> {
   return invoke<boolean>('delete_tray_item', { id });
 }
