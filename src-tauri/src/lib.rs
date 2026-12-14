@@ -359,7 +359,7 @@ pub fn run() {
 
             Ok(())
         })
-        .run(tauri::generate_context!());
+        .run(app_context());
 
     // No `unwrap`/`expect` on a real execution path: a failed start must say
     // what went wrong and exit non-zero, not print a backtrace.
@@ -367,4 +367,13 @@ pub fn run() {
         eprintln!("[cliche] fatal: could not start the application: {error}");
         std::process::exit(1);
     }
+}
+
+/// Single `tauri::generate_context!()` expansion for the whole crate.
+///
+/// On macOS, `tauri::generate_context!()` emits a `#[no_mangle]` linker symbol
+/// (`EMBED_INFO_PLIST`), so expanding the macro more than once in the same
+/// crate (in `run()` and in `ipc::tests`) fails to link on macOS.
+pub(crate) fn app_context() -> tauri::Context {
+    tauri::generate_context!()
 }
