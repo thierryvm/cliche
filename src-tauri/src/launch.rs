@@ -491,15 +491,41 @@ pub async fn capture_fullscreen(
     .map_err(|error| format!("la capture plein écran a été interrompue : {error}"))?
 }
 
-/// Lists visible desktop windows for the window picker.
+/// Lists visible desktop windows for the window picker, always appending
+/// Cliché's own visible main window at the end via [`capture::SELF_WINDOW_ID`]
+/// (since `xcap` on Windows skips windows belonging to the current PID).
 #[tauri::command]
-pub fn list_capture_windows(webview: Webview) -> Result<Vec<capture::WindowCandidate>, String> {
+pub fn list_capture_windows(
+    app: AppHandle,
+    webview: Webview,
+) -> Result<Vec<capture::WindowCandidate>, String> {
     ipc::ensure_from(
         webview.label(),
         ipc::MAIN_WINDOW_LABEL,
         "list_capture_windows",
     )?;
-    capture::list_capturable_windows()
+    let mut windows = capture::list_capturable_windows()?;
+
+    if let Some(main_win) = app.get_webview_window(ipc::MAIN_WINDOW_LABEL) {
+        let visible = main_win.is_visible().unwrap_or(true);
+        let minimized = main_win.is_minimized().unwrap_or(false);
+        if visible && !minimized {
+            if let Ok(size) = main_win.outer_size().or_else(|_| main_win.inner_size()) {
+                if size.width >= 80 && size.height >= 80 {
+                    windows.push(capture::WindowCandidate {
+                        id: capture::SELF_WINDOW_ID,
+                        title: "Cliché".to_owned(),
+                        app_name: "Cliché Studio".to_owned(),
+                        width: size.width,
+                        height: size.height,
+                        is_self: true,
+                    });
+                }
+            }
+        }
+    }
+
+    Ok(windows)
 }
 
 /// Captures a specific desktop window by id, copies it to clipboard, and adds it to the tray.
@@ -515,7 +541,8 @@ pub async fn capture_window(
 
     tauri::async_runtime::spawn_blocking(move || {
         // When the user explicitly chose Cliché's own window to screenshot it,
-        // keep it visible and wait briefly so the WindowPicker modal disappears cleanly.
+        // keep it visible and wait briefly so the WindowPicker modal closes and
+        // repaints cleanly, then crop its exact bounds from its host monitor.
         let capturing_self = capture::is_self_window_id(window_id);
         let hidden = if capturing_self {
             false
@@ -524,7 +551,7 @@ pub async fn capture_window(
         };
 
         if capturing_self {
-            std::thread::sleep(extra.max(Duration::from_millis(240)));
+            std::thread::sleep(extra.max(Duration::from_millis(280)));
         } else {
             if !extra.is_zero() {
                 std::thread::sleep(extra);
@@ -535,7 +562,32 @@ pub async fn capture_window(
         }
 
         let result = (|| -> Result<TrayItem, String> {
-            let (frame, title) = capture::capture_window(window_id)?;
+            let (frame, title) = if capturing_self {
+                let main_win = app
+                    .get_webview_window(ipc::MAIN_WINDOW_LABEL)
+                    .ok_or_else(|| "la fenêtre Cliché n'est plus disponible".to_owned())?;
+                let pos = main_win
+                    .outer_position()
+                    .map_err(|error| format!("position de Cliché illisible : {error}"))?;
+                let size = main_win
+                    .outer_size()
+                    .map_err(|error| format!("taille de Cliché illisible : {error}"))?;
+                let tauri_mon = main_win.current_monitor().ok().flatten().map(|m| {
+                    let mp = m.position();
+                    let ms = m.size();
+                    (mp.x, mp.y, ms.width, ms.height)
+                });
+                let frame = capture::capture_desktop_rect(
+                    pos.x,
+                    pos.y,
+                    size.width,
+                    size.height,
+                    tauri_mon,
+                )?;
+                (frame, "Cliché Studio".to_owned())
+            } else {
+                capture::capture_window(window_id)?
+            };
             clipboard::copy_selection(&app, &frame)?;
             let tray = app
                 .try_state::<tray::Tray>()
