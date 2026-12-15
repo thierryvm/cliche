@@ -80,6 +80,7 @@ export interface StudioPrefsSnapshot {
   readonly exportQuality: number;
   readonly selectedMonitorId: number | null;
   readonly extraShortcuts: readonly ExtraShortcutState[];
+  readonly editorShortcuts: Readonly<Record<string, string>>;
 }
 
 export type StitchLayout = 'vertical' | 'grid';
@@ -379,6 +380,14 @@ export function setExtraShortcut(
   accelerator: string,
 ): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_extra_shortcut', { id, accelerator });
+}
+
+export function setEditorShortcut(tool: string, key: string): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_editor_shortcut', { tool, key });
+}
+
+export function resetEditorShortcuts(): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('reset_editor_shortcuts');
 }
 
 export interface UpdateCheckResult {

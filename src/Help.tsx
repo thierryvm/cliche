@@ -40,36 +40,44 @@ import type { ExtraShortcutState } from './studio/api';
 import './design/components.css';
 import './studio/studio.css';
 
-const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly label: string }[] = [
-  { keys: ['V'], label: 'Sélectionner, déplacer ou redimensionner (poignées)' },
-  { keys: ['A'], label: 'Tracer une flèche (Maj : verrouiller à 45°)' },
-  { keys: ['L'], label: 'Tracer une ligne droite' },
-  { keys: ['R'], label: 'Encadrer · Contour ou Teinté (Maj : carré parfait)' },
-  { keys: ['O'], label: 'Entourer · Contour ou Teinté (Maj : cercle parfait)' },
-  { keys: ['P'], label: 'Dessiner au stylet libre' },
-  { keys: ['H'], label: 'Surligner du texte ou du code' },
-  { keys: ['T'], label: 'Ajouter un texte (double-clic pour ré-éditer)' },
-  { keys: ['N'], label: 'Poser une pastille numérotée (1, 2, 3…)' },
-  { keys: ['B'], label: 'Masquer des secrets (Mosaïque, Flou doux ou Noir plein)' },
-  { keys: ['S'], label: 'Projecteur (assombrit tout sauf la zone clé)' },
-  { keys: ['M'], label: 'Loupe grossissante (×2 ou ×3 · déplaçable directement)' },
-  { keys: ['I'], label: 'Pipette couleur (copie le code #HEX + RGB)' },
-  { keys: ['D'], label: 'Règle de mesure en pixels (Maj : alignement horizontal/vertical)' },
-  { keys: ['E'], label: 'Gomme (cliquer ou balayer pour effacer un élément précis)' },
-  { keys: ['C'], label: 'Recadrer l’image' },
+const EDITOR_TOOL_SHORTCUTS: readonly {
+  readonly toolId: string;
+  readonly defaultKey: string;
+  readonly label: string;
+}[] = [
+  { toolId: 'select', defaultKey: 'V', label: 'Sélectionner, déplacer ou redimensionner' },
+  { toolId: 'arrow', defaultKey: 'A', label: 'Tracer une flèche (Maj : verrouiller à 45°)' },
+  { toolId: 'line', defaultKey: 'L', label: 'Tracer une ligne droite' },
+  { toolId: 'rect', defaultKey: 'R', label: 'Encadrer · Contour ou Teinté (Maj : carré)' },
+  { toolId: 'ellipse', defaultKey: 'O', label: 'Entourer · Contour ou Teinté (Maj : cercle)' },
+  { toolId: 'pen', defaultKey: 'P', label: 'Dessiner au stylet libre' },
+  { toolId: 'highlighter', defaultKey: 'H', label: 'Surligner du texte ou du code' },
+  { toolId: 'text', defaultKey: 'T', label: 'Ajouter un texte (double-clic pour éditer)' },
+  { toolId: 'step', defaultKey: 'N', label: 'Poser une pastille numérotée ① ② ③' },
+  { toolId: 'blur', defaultKey: 'B', label: 'Masquer des secrets (Mosaïque / Flou / Noir)' },
+  { toolId: 'spotlight', defaultKey: 'S', label: 'Projecteur (met en avant la zone clé)' },
+  { toolId: 'magnifier', defaultKey: 'M', label: 'Loupe grossissante (×2 ou ×3)' },
+  { toolId: 'eyedropper', defaultKey: 'I', label: 'Pipette couleur (copie #HEX + RGB)' },
+  { toolId: 'ruler', defaultKey: 'D', label: 'Règle de mesure en pixels (Maj : H / V)' },
+  { toolId: 'eraser', defaultKey: 'E', label: 'Gomme (effacer un élément précis)' },
+  { toolId: 'crop', defaultKey: 'C', label: 'Recadrer l’image' },
+];
+
+const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly label: string }[] = [
   { keys: ['Ctrl', 'Molette'], label: 'Zoomer sur le curseur (25 % à 600 %)' },
-  { keys: ['Espace'], label: 'Maintenir + glisser pour déplacer une vue zoomée' },
-  { keys: ['Ctrl', 'V'], label: 'Importer une image du presse-papiers dans le bac' },
+  { keys: ['Espace'], label: 'Maintenir + glisser pour déplacer la vue' },
+  { keys: ['Ctrl', 'V'], label: 'Importer une image du presse-papiers' },
   { keys: ['Ctrl', 'Z'], label: 'Annuler la dernière action' },
   { keys: ['Ctrl', 'Y'], label: 'Rétablir' },
-  { keys: ['Ctrl', 'S'], label: 'Enregistrer et copier dans le presse-papiers' },
+  { keys: ['Ctrl', 'S'], label: 'Enregistrer et copier' },
   { keys: ['Suppr'], label: 'Retirer l’annotation sélectionnée' },
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.6.0');
+  const [appVersion, setAppVersion] = useState('0.6.1');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
+  const [editorShortcuts, setEditorShortcuts] = useState<Readonly<Record<string, string>>>({});
 
   const loadShortcuts = useCallback(() => {
     setRead({ status: 'reading' });
@@ -105,7 +113,10 @@ export default function Help() {
 
     getStudioPrefs().then(
       (prefs) => {
-        if (!abandoned) setExtraShortcuts(prefs.extraShortcuts);
+        if (!abandoned) {
+          setExtraShortcuts(prefs.extraShortcuts);
+          if (prefs.editorShortcuts) setEditorShortcuts(prefs.editorShortcuts);
+        }
       },
       () => {
         /* Plain browser tab fallback */
@@ -288,9 +299,11 @@ export default function Help() {
               <h3 className="s-guide-card__title">Enregistreur GIF animé &amp; Export multi-formats</h3>
             </div>
             <p className="s-guide-card__body">
-              Cliquez sur <strong>Enregistrer GIF</strong> pour filmer votre moniteur (8 images/s,
-              jusqu&apos;à 15 s) en 100 % local sans aucun outil externe : le GIF animé est enregistré
-              dans votre dossier et placé prêt à coller en <strong>Ctrl+V</strong> dans GitHub,
+              Cliquez sur <strong>Enregistrer GIF</strong> : un bandeau rouge clignotant{' '}
+              <strong>ENREGISTREMENT GIF EN COURS</strong> indique le chronomètre et le nombre
+              d&apos;images en direct (8 img/s, max 15 s). Cliquez sur{' '}
+              <strong>Arrêter &amp; Copier GIF</strong> : le fichier <code>.gif</code> est enregistré
+              dans votre dossier local et prêt à coller en <strong>Ctrl+V</strong> dans GitHub,
               Slack ou Discord. Dans <strong>{UI_STRINGS.settingsTitle}</strong>, choisissez aussi
               votre format d&apos;export par défaut : <strong>PNG</strong>, <strong>WebP</strong> ou{' '}
               <strong>JPEG</strong>.
@@ -478,12 +491,24 @@ export default function Help() {
           </div>
         ))}
 
-        <h3 className="s-step-card__title">Dans l&apos;éditeur d&apos;annotations</h3>
+        <h3 className="s-step-card__title">
+          Dans l&apos;éditeur d&apos;annotations (tous modifiables dans {UI_STRINGS.settingsTitle})
+        </h3>
         <div className="s-shortcut-grid">
-          {EDITOR_SHORTCUTS.map((item) => (
+          {EDITOR_TOOL_SHORTCUTS.map((item) => (
+            <div key={item.toolId} className="s-shortcut-chip-row">
+              <span className="s-shortcut-chip-label">{item.label}</span>
+              <span className="s-shortcut-chip-keys">
+                <Keys keys={[editorShortcuts[item.toolId] ?? item.defaultKey]} />
+              </span>
+            </div>
+          ))}
+          {EDITOR_FIXED_SHORTCUTS.map((item) => (
             <div key={item.label} className="s-shortcut-chip-row">
-              <span>{item.label}</span>
-              <Keys keys={item.keys} />
+              <span className="s-shortcut-chip-label">{item.label}</span>
+              <span className="s-shortcut-chip-keys">
+                <Keys keys={item.keys} />
+              </span>
             </div>
           ))}
         </div>

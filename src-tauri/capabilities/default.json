@@ -45,6 +45,8 @@
     "allow-set-save-dir",
     "allow-pick-save-folder",
     "allow-set-extra-shortcut",
+    "allow-set-editor-shortcut",
+    "allow-reset-editor-shortcuts",
     "allow-ocr-tray-item",
     "allow-detect-tray-secrets",
     "allow-start-scroll-capture",

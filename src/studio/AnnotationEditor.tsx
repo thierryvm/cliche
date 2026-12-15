@@ -37,6 +37,7 @@ import { Glyph, ICON } from '../design/Glyph';
 import { UI_STRINGS } from '../strings';
 import {
   detectTraySecrets,
+  getStudioPrefs,
   ocrTrayItem,
   pinTrayItem,
   readTrayPngBytes,
@@ -238,6 +239,29 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [cropBox, setCropBox] = useState<CropBox | null>(null);
   const [ocrBusy, setOcrBusy] = useState<'ocr' | 'secrets' | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [editorShortcuts, setEditorShortcuts] = useState<Readonly<Record<string, string>>>({});
+
+  useEffect(() => {
+    let alive = true;
+    getStudioPrefs().then(
+      (p) => {
+        if (alive && p.editorShortcuts) setEditorShortcuts(p.editorShortcuts);
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const resolvedTools = useMemo(
+    () =>
+      TOOLS.map((t) => ({
+        ...t,
+        keyHint: editorShortcuts[t.kind] ?? t.keyHint,
+      })),
+    [editorShortcuts],
+  );
 
   const [pendingText, setPendingText] = useState<{
     readonly editingId?: string;
@@ -1221,7 +1245,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       }
 
       const upper = event.key.toUpperCase();
-      const matched = TOOLS.find((t) => t.keyHint === upper);
+      const matched = resolvedTools.find((t) => t.keyHint === upper);
       if (matched) {
         setTool(matched.kind);
       }
@@ -1246,7 +1270,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [pendingText, cropBox, selectedId, onClose, handleSave, zoomByStepCentered]);
+  }, [pendingText, cropBox, selectedId, onClose, handleSave, zoomByStepCentered, resolvedTools]);
 
   // Contextual sub-mode strip reflects either the selected object or the active tool.
   const activeColor = selectedAnnotation ? selectedAnnotation.color : color;
@@ -1498,7 +1522,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       {/* Structured 2-row Studio Dock: Row 1 = Tools, Row 2 = Colors + Stroke + Context + Vitrine + Zoom */}
       <div className="s-editor__dock" role="toolbar" aria-label="Outils d'annotation">
         <div className="s-editor__dock-row s-editor__dock-row--tools">
-          {TOOLS.map((t) => {
+          {resolvedTools.map((t) => {
             const IconComp = t.Icon;
             return (
               <button

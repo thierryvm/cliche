@@ -178,6 +178,8 @@ pub fn run() {
             prefs::set_save_dir,
             prefs::pick_save_folder,
             prefs::set_extra_shortcut,
+            prefs::set_editor_shortcut,
+            prefs::reset_editor_shortcuts,
             ocr::ocr_tray_item,
             ocr::detect_tray_secrets,
             scroll::start_scroll_capture,

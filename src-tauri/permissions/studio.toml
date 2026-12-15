@@ -211,3 +211,13 @@ commands.allow = ["stop_recording"]
 identifier = "allow-get-recording-status"
 description = "Reads the live recording status (active flag, elapsed ms, frame count)."
 commands.allow = ["get_recording_status"]
+
+[[permission]]
+identifier = "allow-set-editor-shortcut"
+description = "Customizes a single-key editor tool shortcut with duplicate/OS conflict validation."
+commands.allow = ["set_editor_shortcut"]
+
+[[permission]]
+identifier = "allow-reset-editor-shortcuts"
+description = "Resets all 16 annotation editor tool shortcuts to their defaults."
+commands.allow = ["reset_editor_shortcuts"]
