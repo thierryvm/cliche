@@ -103,7 +103,7 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 | --- | --- |
 | **Presse-papiers multi-fichiers natif** | Clique sur **Copier le lot** (ou `Ctrl+Maj+4`) pour charger toutes tes captures empilées dans le presse-papiers fichiers du système (`CF_HDROP` sur Windows, `NSPasteboard` sur macOS, `text/uri-list` via `wl-copy`/`xclip` sur Linux) et coller 5+ images en **un seul geste** dans Antigravity, Claude, ChatGPT, Slack, Discord ou GitHub. |
 | **Planches contact numérotées** | Fusionne 2 captures ou plus en un seul PNG propre — **Storyboard vertical** (reproduction de bug étape par étape) ou **Grille 2×2** (comparaisons avant/après) — avec badges `#1`, `#2`, `#3` rendus en Rust pur. |
-| **Multi-écrans, menus ouverts & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, fige les menus déroulants `<select>` et popups (`GetDC + CAPTUREBLT` avec délai `3 s / 5 s`), importe le **Presse-papiers** en 1 clic et filtre les overlays fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
+| **Multi-écrans, menus, Admin & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, fige les menus déroulants `<select>` et popups (`GetDC + CAPTUREBLT` avec délai `3 s / 5 s`), capture automatiquement les **fenêtres Administrateur** (PowerShell / Windows Terminal) via bascule DWM sans demander d'élévation UAC, importe le **Presse-papiers** en 1 clic et filtre les overlays fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
 | **Éditeur Pro 15 outils + Mode Vitrine** | Poignées de redimensionnement (`V`), Flèche (`A`), Ligne (`L`), Cadre (`R`) & Cercle (`O`) contour/teinté, Stylet (`P`), Surligneur (`H`), Texte ré-éditable (`T`), Étape (`N`, `① ② ③`), Masque destructif 3 modes (`B` : Mosaïque, Flou doux, Noir plein), Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette couleur `#HEX` (`I`), Gomme précise (`E`), Recadrage (`C`), **Mode Vitrine** (**12 dégradés**, marges, coins arrondis, ombre), **import `Ctrl+V`/glisser-déposer** et Zoom 600 %. |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
@@ -157,7 +157,7 @@ Ouvre la **[dernière release GitHub (v0.5.7)](https://github.com/thierryvm/clic
 | Système | Installeur | Notes |
 | --- | --- | --- |
 | **Windows 10 / 11 (64 bits)** | `Cliche_0.5.7_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.5.7_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application open-source non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **macOS (Apple Silicon)** | `Cliche_0.5.7_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
 | **Linux (x86_64)** | `Cliche_0.5.7_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.5.7_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11). Note : les raccourcis globaux fonctionnent de manière optimale sous X11. |
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
@@ -195,7 +195,7 @@ pnpm tauri dev
 
 # Lancer la suite complète de vérifications locales
 # (synchro version, 143 vérifications contraste WCAG, invariants textes/icônes,
-#  TypeScript strict, 126 tests Vitest, 210 tests Rust)
+#  TypeScript strict, 135 tests Vitest, 214 tests Rust)
 pnpm typecheck
 pnpm test
 
@@ -209,7 +209,7 @@ pnpm tauri build
 
 Les fichiers compilés sont générés dans :
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.3.1_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.5.7_x64-setup.exe`
 
 ### Documentation technique
 
@@ -222,6 +222,14 @@ Les fichiers compilés sont générés dans :
 
 ---
 
+## 📜 Licence
+
+**Copyright © 2026 Thierry VM. Tous droits réservés.**
+
+Cliché Studio est distribué sous une **licence propriétaire à code consultable (*Source-Available*)** — voir [`LICENSE`](LICENSE) pour les conditions complètes. Tu peux télécharger et utiliser librement les versions officielles pour un usage personnel ou d'évaluation interne, et lire le code source pour vérifier la confidentialité (zéro télémétrie) ; **toute copie, redistribution, modification diffusée, changement de marque ou exploitation commerciale est strictement interdite sans autorisation écrite préalable de l'auteur**.
+
+---
+
 <div align="center">
-  <sub>Conçu avec ❤️ en Rust &amp; React par <a href="https://github.com/thierryvm">Thierry VM</a> · 100 % Local · Open Source</sub>
+  <sub>Conçu avec ❤️ en Rust &amp; React par <a href="https://github.com/thierryvm">Thierry VM</a> · 100 % Local · <a href="LICENSE">Tous droits réservés</a></sub>
 </div>
