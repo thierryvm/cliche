@@ -1,0 +1,53 @@
+Cliché Studio — Proprietary Source-Available License
+All Rights Reserved
+
+Copyright (c) 2026 Thierry VM. All rights reserved.
+
+1. OWNERSHIP
+This software, including its source code, compiled binaries, visual assets,
+icons, animations, and documentation ("Cliché Studio"), is the exclusive
+intellectual property of Thierry VM ("the Author").
+
+2. PERMITTED USE
+Subject to the restrictions below, the Author grants you a limited,
+non-exclusive, non-transferable, revocable permission to:
+  a) Download, install, and run official, unmodified binary releases of
+     Cliché Studio for personal or internal evaluation use.
+  b) View and read the source code in this repository solely for personal
+     learning, security auditing, or verifying privacy guarantees (such as
+     the absence of telemetry or unauthorized network activity).
+  c) Submit bug reports, feature suggestions, or voluntary pull requests.
+     By submitting a pull request, you grant the Author a perpetual,
+     worldwide, royalty-free, irrevocable license to use, modify, and
+     distribute your contribution as part of Cliché Studio.
+
+3. RESTRICTIONS (NO UNAUTHORIZED COPYING OR COMMERCIAL USE)
+Except as expressly permitted in Section 2 or authorized in writing by the
+Author, you may NOT:
+  a) Copy, reproduce, redistribute, mirror, or publish the source code,
+     assets, or compiled binaries (modified or unmodified), in whole or in
+     part, on any website, repository, package registry, or app store.
+  b) Create derivative works, distribute forks, rebrand, or incorporate any
+     part of Cliché Studio into another product, tool, or service.
+  c) Use Cliché Studio, its source code, or its assets for commercial
+     resale, sublicensing, paid distribution, or hosted/SaaS offerings
+     without a separate written commercial license from the Author.
+  d) Remove, obscure, or alter any copyright, trademark, or proprietary
+     notice included in the software or documentation.
+
+4. TRADEMARKS
+"Cliché", "Cliché Studio", and associated logos and icons are proprietary
+marks of Thierry VM. No trademark rights are granted under this license.
+
+5. DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+6. LICENSING & PERMISSIONS
+For commercial licensing, redistribution requests, or permission inquiries,
+contact Thierry VM via https://github.com/thierryvm/cliche.

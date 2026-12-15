@@ -5,7 +5,7 @@
   </p>
 
   <a href="https://github.com/thierryvm/cliche/releases/latest">
-    <img src="docs/assets/hero-banner.svg" alt="Cliché Studio — Zero-network Windows screenshot studio for developers and AI workflows" width="100%" />
+    <img src="docs/assets/hero-banner.svg" alt="Cliché Studio — 100% local cross-platform screenshot studio for Windows, macOS, and Linux" width="100%" />
   </a>
 
   <br />
@@ -103,7 +103,7 @@ Rebind all 3 global hotkeys (including standalone `PrintScreen` and `F1–F12`),
 | --- | --- |
 | **Native Batch Clipboard** | Click **Copier le lot** (or press `Ctrl+Shift+4`) to load all stacked screenshots into the OS multi-file clipboard (`CF_HDROP` on Windows, `NSPasteboard` on macOS, `text/uri-list` via `wl-copy`/`xclip` on Linux) and paste 5+ images in **one paste** into Antigravity, Claude, ChatGPT, Slack, Discord, or GitHub. |
 | **Numbered Contact Sheets** | Merge 2 or more captures into a single clean PNG — **Vertical Storyboard** (step-by-step bug reproduction) or **2×2 Comparison Grid** (before/after UI reviews) — complete with crisp `#1`, `#2`, `#3` badges rendered in pure Rust. |
-| **Multi-Monitor, Popups & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, captures open `<select>` dropdowns & context menus (`GetDC + CAPTUREBLT` with `3 s / 5 s` delay), includes **1-click OS Clipboard Import** (`Presse-papiers`), and filters ghost overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
+| **Multi-Monitor, Popups, Admin & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, captures open `<select>` dropdowns & context menus (`GetDC + CAPTUREBLT` with `3 s / 5 s` delay), automatically captures **elevated Administrator windows** (PowerShell / Windows Terminal) via DWM screen-compositor fallback without requiring UAC elevation, includes **1-click OS Clipboard Import** (`Presse-papiers`), and filters ghost overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
 | **15-Tool Pro Editor + Beautify Mode** | Select/Move/Resize handles (`V`), Arrow (`A`), Line (`L`), Outlined/Tinted Rect (`R`) & Ellipse (`O`), Pen (`P`), Highlighter (`H`), Re-editable Text (`T`), Step (`N`, `① ② ③`), 3-mode Destructive Mask (`B`: Mosaic, Soft Blur, Solid Blackout), Spotlight (`S`), 2×/3× Magnifier (`M`), Color Eyedropper `#HEX` (`I`), Precision Eraser (`E`), Crop (`C`), **Beautify Mode** (**12 gradients**, padding, rounded corners, shadow), **`Ctrl+V`/Drag-and-Drop import**, and 600% cursor-centered Zoom. |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
@@ -157,7 +157,7 @@ Open the **[Latest GitHub Release (v0.5.7)](https://github.com/thierryvm/cliche/
 | Platform | Package | Notes |
 | --- | --- | --- |
 | **Windows 10 / 11 (x64)** | `Cliche_0.5.7_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.5.7_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned open-source build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
+| **macOS (Apple Silicon)** | `Cliche_0.5.7_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
 | **Linux (x86_64)** | `Cliche_0.5.7_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.5.7_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11). Note: global shortcuts are best supported under X11. |
 
 Every release publishes **SHA-256 checksums** for integrity verification.
@@ -195,7 +195,7 @@ pnpm tauri dev
 
 # Run the complete local verification suite
 # (version sync, 143 WCAG contrast checks, string/icon/hidden invariants,
-#  TypeScript strict check, 126 Vitest tests, 210 Rust tests)
+#  TypeScript strict check, 135 Vitest tests, 214 Rust tests)
 pnpm typecheck
 pnpm test
 
@@ -209,7 +209,7 @@ pnpm tauri build
 
 Built artifacts are emitted to:
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.3.1_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.5.7_x64-setup.exe`
 
 ### Documentation
 
@@ -222,6 +222,14 @@ Built artifacts are emitted to:
 
 ---
 
+## 📜 License
+
+**Copyright © 2026 Thierry VM. All rights reserved.**
+
+Cliché Studio is distributed under a **Proprietary Source-Available License** — see [`LICENSE`](LICENSE) for full terms. You are welcome to download and use official releases for personal or internal evaluation and inspect the source code to verify privacy guarantees; **copying, modifying for distribution, rebranding, redistributing, or commercial use requires prior written permission from the Author**.
+
+---
+
 <div align="center">
-  <sub>Built with ❤️ in Rust &amp; React by <a href="https://github.com/thierryvm">Thierry VM</a> · 100% Local · Open Source</sub>
+  <sub>Built with ❤️ in Rust &amp; React by <a href="https://github.com/thierryvm">Thierry VM</a> · 100% Local · <a href="LICENSE">All Rights Reserved</a></sub>
 </div>
