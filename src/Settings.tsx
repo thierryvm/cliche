@@ -43,7 +43,9 @@ import {
   onUpdateProgress,
   openTrayFolder,
   pickSaveFolder,
+  resetEditorShortcuts,
   setAutoCheckUpdates,
+  setEditorShortcut,
   setExportFormat,
   setExtraShortcut,
   setLaunchAtStartup,
@@ -116,6 +118,29 @@ const DEFAULT_EXTRA: Record<string, string> = {
   'copy-batch': 'Ctrl+Shift+Digit4',
 };
 
+const EDITOR_TOOL_META: readonly {
+  readonly id: string;
+  readonly label: string;
+  readonly defaultKey: string;
+}[] = [
+  { id: 'select', label: 'Déplacer / Redimensionner', defaultKey: 'V' },
+  { id: 'arrow', label: 'Flèche', defaultKey: 'A' },
+  { id: 'line', label: 'Ligne droite', defaultKey: 'L' },
+  { id: 'rect', label: 'Cadre (rectangle)', defaultKey: 'R' },
+  { id: 'ellipse', label: 'Cercle (ellipse)', defaultKey: 'O' },
+  { id: 'pen', label: 'Stylet libre', defaultKey: 'P' },
+  { id: 'highlighter', label: 'Surligneur', defaultKey: 'H' },
+  { id: 'text', label: 'Texte', defaultKey: 'T' },
+  { id: 'step', label: 'Pastille numérotée ①', defaultKey: 'N' },
+  { id: 'blur', label: 'Masquer / Flouter', defaultKey: 'B' },
+  { id: 'spotlight', label: 'Projecteur (Spotlight)', defaultKey: 'S' },
+  { id: 'magnifier', label: 'Loupe ×2 / ×3', defaultKey: 'M' },
+  { id: 'eyedropper', label: 'Pipette couleur #HEX', defaultKey: 'I' },
+  { id: 'ruler', label: 'Règle pixels', defaultKey: 'D' },
+  { id: 'eraser', label: 'Gomme précise', defaultKey: 'E' },
+  { id: 'crop', label: 'Recadrer', defaultKey: 'C' },
+];
+
 export default function Settings({
   theme,
   onThemeChange,
@@ -125,13 +150,15 @@ export default function Settings({
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.6.0');
+  const [appVersion, setAppVersion] = useState('0.6.1');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
   const [savingDir, setSavingDir] = useState(false);
   const [listeningExtraId, setListeningExtraId] = useState<string | null>(null);
   const [extraRefusal, setExtraRefusal] = useState<string | null>(null);
+  const [listeningEditorTool, setListeningEditorTool] = useState<string | null>(null);
+  const [editorKeyError, setEditorKeyError] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<
     | { readonly kind: 'idle' }
     | { readonly kind: 'checking' }
@@ -308,6 +335,67 @@ export default function Settings({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [listeningExtraId]);
+
+  // Recorder listener for customizable 1-key Annotation Editor tool shortcuts
+  useEffect(() => {
+    if (!listeningEditorTool) return undefined;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      if (event.key === 'Escape') {
+        setListeningEditorTool(null);
+        setEditorKeyError(null);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        setEditorKeyError(
+          'Utilisez une lettre (A–Z) ou un chiffre (1–9) sans Ctrl/Alt/Cmd pour éviter tout conflit système (Windows, macOS, Linux).',
+        );
+        return;
+      }
+      const key = event.key.toUpperCase();
+      if (key === '0') {
+        setEditorKeyError('La touche « 0 » est réservée au zoom (Ajuster à la fenêtre).');
+        return;
+      }
+      if (!/^[A-Z1-9]$/.test(key)) {
+        setEditorKeyError(
+          'Seules les lettres A–Z et les chiffres 1–9 sont autorisés pour les outils de l’éditeur.',
+        );
+        return;
+      }
+
+      const targetTool = listeningEditorTool;
+      setListeningEditorTool(null);
+      setEditorKeyError(null);
+
+      setEditorShortcut(targetTool, key).then(
+        (updated) => {
+          setPrefs(updated);
+          notify('success', `Raccourci éditeur mis à jour (${key})`);
+        },
+        (error: unknown) => {
+          const msg = error instanceof Error ? error.message : String(error);
+          setEditorKeyError(msg);
+          notify('danger', msg);
+        },
+      );
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [listeningEditorTool]);
+
+  const handleResetEditorShortcuts = async () => {
+    try {
+      const updated = await resetEditorShortcuts();
+      setPrefs(updated);
+      setEditorKeyError(null);
+      notify('success', 'Tous les raccourcis de l’éditeur ont été réinitialisés');
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
 
   const handleResetPrimary = () => {
     setCaptureShortcut('Ctrl+Shift+Digit2').then(
@@ -748,6 +836,63 @@ export default function Settings({
           <div className="c-note c-note--danger" role="alert">
             <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
             <span>{extraRefusal}</span>
+          </div>
+        )}
+      </section>
+
+      {/* SECTION 1B: CUSTOMIZABLE EDITOR SHORTCUTS (16 TOOLS · ANTI-CONFLICT) */}
+      <section className="s-panel" aria-label="Raccourcis de l'éditeur d'annotations">
+        <div className="s-panel__header">
+          <div className="s-panel__title-row">
+            <Keyboard size={18} strokeWidth={2} aria-hidden="true" />
+            <h2 className="s-heading">Raccourcis de l&apos;éditeur (16 outils)</h2>
+          </div>
+          <button
+            type="button"
+            className="s-btn-compact"
+            onClick={() => {
+              void handleResetEditorShortcuts();
+            }}
+          >
+            <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Tout réinitialiser</span>
+          </button>
+        </div>
+        <p className="s-panel__sub">
+          Cliquez sur une touche puis appuyez sur une lettre (A–Z) ou un chiffre (1–9) pour
+          l&apos;adapter à votre clavier. Les doublons et touches réservées système (Ctrl/Cmd/Alt,
+          0, +, -, Espace) sont automatiquement bloqués sur Windows, macOS et Linux.
+        </p>
+
+        <div className="s-shortcut-grid">
+          {EDITOR_TOOL_META.map((tool) => {
+            const isListening = listeningEditorTool === tool.id;
+            const currentKey = prefs?.editorShortcuts?.[tool.id] ?? tool.defaultKey;
+            return (
+              <div key={tool.id} className="s-shortcut-chip-row">
+                <span className="s-shortcut-chip-label">{tool.label}</span>
+                <button
+                  type="button"
+                  className="s-shortcut-edit-btn"
+                  aria-pressed={isListening}
+                  title={`Cliquer pour modifier le raccourci de ${tool.label}`}
+                  onClick={() => {
+                    setListeningExtraId(null);
+                    setEditorKeyError(null);
+                    setListeningEditorTool(isListening ? null : tool.id);
+                  }}
+                >
+                  {isListening ? 'Touche…' : currentKey}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {editorKeyError && (
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{editorKeyError}</span>
           </div>
         )}
       </section>

@@ -2,6 +2,7 @@
 //! preference, extra editable global shortcuts (full-screen capture & batch
 //! CF_HDROP copy), and native Windows folder picker dialog.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -52,6 +53,7 @@ pub struct StudioPrefsSnapshot {
     pub export_quality: u8,
     pub selected_monitor_id: Option<u32>,
     pub extra_shortcuts: Vec<ExtraShortcutState>,
+    pub editor_shortcuts: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone)]
@@ -67,6 +69,7 @@ struct PersistedPrefs {
     selected_monitor_id: Option<u32>,
     fullscreen_accel: String,
     batch_accel: String,
+    editor_shortcuts: BTreeMap<String, String>,
 }
 
 impl Default for PersistedPrefs {
@@ -83,8 +86,57 @@ impl Default for PersistedPrefs {
             selected_monitor_id: None,
             fullscreen_accel: DEFAULT_FULLSCREEN_ACCEL.to_owned(),
             batch_accel: DEFAULT_BATCH_COPY_ACCEL.to_owned(),
+            editor_shortcuts: default_editor_shortcuts(),
         }
     }
+}
+
+pub const DEFAULT_EDITOR_SHORTCUTS: [(&str, &str); 16] = [
+    ("select", "V"),
+    ("arrow", "A"),
+    ("line", "L"),
+    ("rect", "R"),
+    ("ellipse", "O"),
+    ("pen", "P"),
+    ("highlighter", "H"),
+    ("text", "T"),
+    ("step", "N"),
+    ("blur", "B"),
+    ("spotlight", "S"),
+    ("magnifier", "M"),
+    ("eyedropper", "I"),
+    ("ruler", "D"),
+    ("eraser", "E"),
+    ("crop", "C"),
+];
+
+pub fn default_editor_shortcuts() -> BTreeMap<String, String> {
+    DEFAULT_EDITOR_SHORTCUTS
+        .iter()
+        .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+        .collect()
+}
+
+pub fn validate_editor_key(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim().to_ascii_uppercase();
+    let mut chars = trimmed.chars();
+    let Some(ch) = chars.next() else {
+        return Err("Touche vide.".to_owned());
+    };
+    if chars.next().is_some() {
+        return Err(
+            "Utilisez une seule lettre (A–Z) ou un chiffre (1–9) sans modificateur pour éviter tout conflit système (Windows/macOS/Linux).".to_owned(),
+        );
+    }
+    if ch == '0' {
+        return Err("La touche « 0 » est réservée au zoom (Ajuster à la fenêtre).".to_owned());
+    }
+    if !ch.is_ascii_uppercase() && !matches!(ch, '1'..='9') {
+        return Err(
+            "Seules les lettres A–Z et les chiffres 1–9 sont autorisés dans l'éditeur.".to_owned(),
+        );
+    }
+    Ok(ch.to_string())
 }
 
 /// Managed runtime state for Studio preferences and extra global shortcuts.
@@ -228,6 +280,14 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "batch_accel" if accept_flexible(value).is_ok() => {
                 prefs.batch_accel = value.to_owned();
             }
+            other if other.starts_with("editor_key:") => {
+                let tool = &other["editor_key:".len()..];
+                if DEFAULT_EDITOR_SHORTCUTS.iter().any(|(t, _)| *t == tool) {
+                    if let Ok(key) = validate_editor_key(value) {
+                        prefs.editor_shortcuts.insert(tool.to_owned(), key);
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -282,6 +342,9 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
     }
     if let Some(id) = prefs.selected_monitor_id {
         lines.push(format!("selected_monitor_id\t{id}"));
+    }
+    for (tool, key) in &prefs.editor_shortcuts {
+        lines.push(format!("editor_key:{tool}\t{key}"));
     }
     lines.join("\n") + "\n"
 }
@@ -433,6 +496,7 @@ impl StudioPrefs {
                     error: guard.batch_error.clone(),
                 },
             ],
+            editor_shortcuts: guard.persisted.editor_shortcuts.clone(),
         }
     }
 }
@@ -973,6 +1037,64 @@ pub fn set_extra_shortcut(
     Ok(prefs.snapshot())
 }
 
+#[tauri::command]
+pub fn set_editor_shortcut(
+    app: AppHandle,
+    webview: Webview,
+    tool: String,
+    key: String,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_editor_shortcut",
+    )?;
+    if !DEFAULT_EDITOR_SHORTCUTS.iter().any(|(t, _)| *t == tool) {
+        return Err(format!("outil éditeur `{tool}` inconnu"));
+    }
+    let validated = validate_editor_key(&key)?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        if let Some((conflict_tool, _)) = guard
+            .persisted
+            .editor_shortcuts
+            .iter()
+            .find(|(t, k)| t.as_str() != tool.as_str() && k.as_str() == validated.as_str())
+        {
+            return Err(format!(
+                "La touche « {validated} » est déjà attribuée à l'outil « {conflict_tool} ». Choisissez une autre touche pour éviter tout conflit."
+            ));
+        }
+        guard.persisted.editor_shortcuts.insert(tool, validated);
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn reset_editor_shortcuts(
+    app: AppHandle,
+    webview: Webview,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "reset_editor_shortcuts",
+    )?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.editor_shortcuts = default_editor_shortcuts();
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1007,6 +1129,7 @@ mod tests {
             selected_monitor_id: Some(2),
             fullscreen_accel: "PrintScreen".to_owned(),
             batch_accel: "Ctrl+Shift+KeyC".to_owned(),
+            editor_shortcuts: default_editor_shortcuts(),
         };
         let rendered = render_prefs(&initial);
         let parsed = parse_prefs(&rendered);
@@ -1051,5 +1174,15 @@ mod tests {
             normalize_save_dir(custom, &default).unwrap(),
             Some(expected)
         );
+    }
+
+    #[test]
+    fn validate_editor_key_blocks_reserved_and_modifiers() {
+        assert_eq!(validate_editor_key("a").unwrap(), "A");
+        assert_eq!(validate_editor_key("7").unwrap(), "7");
+        assert!(validate_editor_key("0").is_err());
+        assert!(validate_editor_key("+").is_err());
+        assert!(validate_editor_key("Ctrl+S").is_err());
+        assert!(validate_editor_key("").is_err());
     }
 }

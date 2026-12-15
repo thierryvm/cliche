@@ -55,24 +55,21 @@ impl Default for ScrollSession {
 // Pure-Rust vertical overlap matcher & seamless stitcher
 // ---------------------------------------------------------------------------
 
-type RowSig = [[u8; 3]; ROW_SAMPLES];
-
-fn compute_row_signatures(frame: &Frame) -> Vec<RowSig> {
+fn compute_row_signatures_in_columns(frame: &Frame, cols: &[usize]) -> Vec<Vec<[u8; 3]>> {
     let w = frame.width() as usize;
     let h = frame.height() as usize;
     let rgba = frame.pixels();
     let mut sigs = Vec::with_capacity(h);
-    let cols: Vec<usize> = (0..ROW_SAMPLES)
-        .map(|i| ((i * w) / ROW_SAMPLES).min(w.saturating_sub(1)))
-        .collect();
 
     for y in 0..h {
-        let mut row = [[0u8; 3]; ROW_SAMPLES];
+        let mut row = Vec::with_capacity(cols.len());
         let row_offset = y * w * 4;
-        for (idx, &x) in cols.iter().enumerate() {
+        for &x in cols {
             let p = row_offset + x * 4;
             if p + 2 < rgba.len() {
-                row[idx] = [rgba[p], rgba[p + 1], rgba[p + 2]];
+                row.push([rgba[p], rgba[p + 1], rgba[p + 2]]);
+            } else {
+                row.push([0, 0, 0]);
             }
         }
         sigs.push(row);
@@ -80,18 +77,63 @@ fn compute_row_signatures(frame: &Frame) -> Vec<RowSig> {
     sigs
 }
 
-fn row_diff(a: &RowSig, b: &RowSig) -> u32 {
+fn row_diff_slice(a: &[[u8; 3]], b: &[[u8; 3]]) -> u32 {
     let mut total: u32 = 0;
-    for i in 0..ROW_SAMPLES {
-        total += a[i][0].abs_diff(b[i][0]) as u32;
-        total += a[i][1].abs_diff(b[i][1]) as u32;
-        total += a[i][2].abs_diff(b[i][2]) as u32;
+    for (pa, pb) in a.iter().zip(b.iter()) {
+        total += pa[0].abs_diff(pb[0]) as u32;
+        total += pa[1].abs_diff(pb[1]) as u32;
+        total += pa[2].abs_diff(pb[2]) as u32;
     }
     total
 }
 
+/// Identifies the X sample columns that actually changed between `prev` and
+/// `next` inside the vertical interior band. Automatically excludes static
+/// sidebars (e.g. VS Code / Slack / Antigravity side panels) so overlap
+/// detection locks cleanly onto the scrolling column.
+fn active_scrolling_columns(
+    prev: &Frame,
+    next: &Frame,
+    band_top: usize,
+    band_bottom: usize,
+) -> Vec<usize> {
+    let w = prev.width() as usize;
+    let all_cols: Vec<usize> = (0..ROW_SAMPLES)
+        .map(|i| ((i * w) / ROW_SAMPLES).min(w.saturating_sub(1)))
+        .collect();
+    let band_h = band_bottom.saturating_sub(band_top);
+    let y_stride = (band_h / 32).max(1);
+    let pa = prev.pixels();
+    let pb = next.pixels();
+
+    let mut active = Vec::new();
+    for &x in &all_cols {
+        let mut diff_sum: u64 = 0;
+        let mut count: u64 = 0;
+        for y in (band_top..band_bottom).step_by(y_stride) {
+            let p = (y * w + x) * 4;
+            if p + 2 < pa.len() && p + 2 < pb.len() {
+                diff_sum += pa[p].abs_diff(pb[p]) as u64
+                    + pa[p + 1].abs_diff(pb[p + 1]) as u64
+                    + pa[p + 2].abs_diff(pb[p + 2]) as u64;
+                count += 3;
+            }
+        }
+        if count > 0 && (diff_sum as f64 / count as f64) >= 1.8 {
+            active.push(x);
+        }
+    }
+
+    if active.len() >= 4 {
+        active
+    } else {
+        Vec::new()
+    }
+}
+
 /// Estimates how many pixels `next` scrolled downward relative to `prev`.
-/// Returns `0` if the two frames are effectively identical (bottom of page).
+/// Returns `0` if the two frames are effectively identical (bottom of page) or
+/// if no clean overlap exists (preventing duplicate repeated blocks).
 /// Returns `(dy, header_rows, footer_rows)`.
 pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> (usize, usize, usize) {
     let h = prev.height().min(next.height()) as usize;
@@ -99,10 +141,7 @@ pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> (usize, usize, usiz
         return (0, 0, 0);
     }
 
-    let sig_a = compute_row_signatures(prev);
-    let sig_b = compute_row_signatures(next);
-
-    // Ignore sticky header/footer bands when matching content.
+    // Ignore sticky header/footer bands (and OS taskbar) when matching content.
     let margin = (h / 10).min(120);
     let band_top = margin;
     let band_bottom = h.saturating_sub(margin);
@@ -111,17 +150,15 @@ pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> (usize, usize, usiz
         return (0, 0, 0);
     }
 
-    // Check if the interior band did not move at all (bottom reached).
-    let mut zero_err: u64 = 0;
-    let zero_stride = (band_h / 40).max(1);
-    let mut zero_count: u64 = 0;
-    for y in (band_top..band_bottom).step_by(zero_stride) {
-        zero_err += row_diff(&sig_a[y], &sig_b[y]) as u64;
-        zero_count += (ROW_SAMPLES * 3) as u64;
-    }
-    if zero_count > 0 && (zero_err as f64 / zero_count as f64) < 2.2 {
+    // Lock strictly onto columns that actually moved (ignores static sidebars).
+    let active_cols = active_scrolling_columns(prev, next, band_top, band_bottom);
+    if active_cols.is_empty() {
         return (0, margin, margin);
     }
+
+    let sig_a = compute_row_signatures_in_columns(prev, &active_cols);
+    let sig_b = compute_row_signatures_in_columns(next, &active_cols);
+    let channels_per_row = (active_cols.len() * 3) as u64;
 
     let min_dy = 8usize;
     let max_dy = (band_h * 4 / 5)
@@ -131,17 +168,17 @@ pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> (usize, usize, usiz
     let mut best_dy = 0usize;
     let mut best_score = f64::MAX;
 
-    // Coarse search (step 2) then refine around best offset.
+    // Coarse search (step 2) over the active scrolling columns only.
     for dy in (min_dy..=max_dy).step_by(2) {
         let overlap = band_h - dy;
-        let stride = (overlap / 32).max(1);
+        let stride = (overlap / 40).max(1);
         let mut err: u64 = 0;
         let mut samples: u64 = 0;
         for off in (0..overlap).step_by(stride) {
             let ya = band_top + dy + off;
             let yb = band_top + off;
-            err += row_diff(&sig_a[ya], &sig_b[yb]) as u64;
-            samples += (ROW_SAMPLES * 3) as u64;
+            err += row_diff_slice(&sig_a[ya], &sig_b[yb]) as u64;
+            samples += channels_per_row;
         }
         if samples > 0 {
             let score = err as f64 / samples as f64;
@@ -156,14 +193,14 @@ pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> (usize, usize, usiz
     let refine_hi = (best_dy + 3).min(max_dy);
     for dy in refine_lo..=refine_hi {
         let overlap = band_h - dy;
-        let stride = (overlap / 48).max(1);
+        let stride = (overlap / 64).max(1);
         let mut err: u64 = 0;
         let mut samples: u64 = 0;
         for off in (0..overlap).step_by(stride) {
             let ya = band_top + dy + off;
             let yb = band_top + off;
-            err += row_diff(&sig_a[ya], &sig_b[yb]) as u64;
-            samples += (ROW_SAMPLES * 3) as u64;
+            err += row_diff_slice(&sig_a[ya], &sig_b[yb]) as u64;
+            samples += channels_per_row;
         }
         if samples > 0 {
             let score = err as f64 / samples as f64;
@@ -174,11 +211,10 @@ pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> (usize, usize, usiz
         }
     }
 
-    // If match confidence is poor, fall back to a clean conservative scroll chunk
-    // rather than dropping the frame completely when content clearly changed.
-    if best_score > 28.0 {
-        let fallback_dy = (band_h * 2 / 3).max(1);
-        return (fallback_dy, margin, margin);
+    // Require a genuinely confident pixel-overlap match: never blindly append a
+    // fallback chunk that would duplicate content vertically.
+    if best_score > 16.0 {
+        return (0, margin, margin);
     }
 
     (best_dy, margin, margin)
@@ -495,8 +531,8 @@ pub async fn run_auto_scroll_capture(
         let mut consecutive_same = 0u8;
 
         for _ in 1..limit {
-            send_wheel_down(5);
-            std::thread::sleep(Duration::from_millis(380));
+            send_wheel_down(3);
+            std::thread::sleep(Duration::from_millis(450));
             let (next, _) = capture::capture_monitor(Some(monitor.id))?;
             let dy = frames
                 .last()
@@ -573,5 +609,45 @@ mod tests {
         let stitched = stitch_scroll_frames(&[f1, f2, f3]).expect("stitch succeeds");
         assert_eq!(stitched.width(), 200);
         assert_eq!(stitched.height(), 360);
+    }
+
+    #[test]
+    fn ignores_wide_static_sidebars_and_locks_onto_center_scrolling_column() {
+        let make = |scroll_y: u32| -> Frame {
+            let (w, h) = (320u32, 240u32);
+            let mut rgba = vec![0u8; (w * h * 4) as usize];
+            for y in 0..h {
+                for x in 0..w {
+                    let idx = ((y * w + x) * 4) as usize;
+                    // Left & right 30% sidebars stay completely static (like IDE/chat apps)
+                    let in_center = (96..224).contains(&x) && (24..(h - 24)).contains(&y);
+                    let py = if in_center { y + scroll_y } else { y };
+                    rgba[idx] = if in_center {
+                        ((py * 11 + x * 5) % 251) as u8
+                    } else {
+                        24
+                    };
+                    rgba[idx + 1] = if in_center {
+                        ((py * 17 + x * 3) % 241) as u8
+                    } else {
+                        26
+                    };
+                    rgba[idx + 2] = if in_center {
+                        ((py * 23 + x * 7) % 233) as u8
+                    } else {
+                        32
+                    };
+                    rgba[idx + 3] = 255;
+                }
+            }
+            Frame::new(w, h, rgba).expect("valid sidebar frame")
+        };
+
+        let a = make(0);
+        let b = make(64);
+        let c = make(128);
+        assert_eq!(detect_vertical_scroll(&a, &b).0, 64);
+        let stitched = stitch_scroll_frames(&[a, b, c]).expect("sidebar stitch succeeds");
+        assert_eq!(stitched.height(), 240 + 64 + 64);
     }
 }

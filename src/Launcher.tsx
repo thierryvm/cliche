@@ -155,6 +155,12 @@ export default function Launcher() {
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
   const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(null);
   const [recording, setRecording] = useState<RecordingStatus | null>(null);
+  const [lastGifResult, setLastGifResult] = useState<{
+    readonly filename: string;
+    readonly frames: number;
+    readonly bytes: number;
+    readonly copiedToClipboard: boolean;
+  } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const selfCaptureInFlightRef = useRef(false);
@@ -617,9 +623,15 @@ export default function Launcher() {
       try {
         const res = await stopRecording();
         setRecording(null);
+        setLastGifResult({
+          filename: res.filename,
+          frames: res.frames,
+          bytes: res.bytes,
+          copiedToClipboard: res.copiedToClipboard,
+        });
         showToast(
           'success',
-          `GIF enregistré : ${res.filename} (${res.frames} img · ${formatBytes(res.bytes)})${res.copiedToClipboard ? ' — prêt pour Ctrl+V' : ''}`,
+          `GIF animé enregistré (${res.filename} · ${res.frames} img · ${formatBytes(res.bytes)}) — faites Ctrl+V dans GitHub, Slack ou Discord`,
         );
       } catch (error: unknown) {
         setRecording(null);
@@ -630,10 +642,11 @@ export default function Launcher() {
       return;
     }
 
+    setLastGifResult(null);
     try {
       const status = await startRecording(selectedMonitorId, 8, 15);
       setRecording(status);
-      showToast('success', 'Enregistrement GIF démarré (8 img/s · max 15 s)');
+      showToast('success', 'Enregistrement GIF en cours (8 img/s · max 15 s)');
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -946,6 +959,78 @@ export default function Launcher() {
             )}
           </div>
         </div>
+
+        {recording?.active && (
+          <div className="s-rec-banner" role="status" aria-live="polite">
+            <div className="s-rec-banner__left">
+              <span className="s-rec-dot" aria-hidden="true" />
+              <div className="s-rec-banner__text">
+                <span className="s-rec-banner__title">
+                  ENREGISTREMENT GIF EN COURS · {(recording.elapsedMs / 1000).toFixed(1)} s /{' '}
+                  {recording.maxSeconds} s · {recording.frameCount} images
+                </span>
+                <span className="s-rec-banner__sub">
+                  Effectuez vos actions sur le moniteur cible, puis cliquez sur « Arrêter &amp;
+                  Copier GIF » (arrêt auto à {recording.maxSeconds} s).
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="s-btn-compact s-btn-compact--danger"
+              disabled={busy === 'rec-stop'}
+              onClick={() => {
+                void handleToggleRecording();
+              }}
+            >
+              <Square size={13} strokeWidth={2.2} aria-hidden="true" />
+              <span>{busy === 'rec-stop' ? 'Encodage du GIF…' : 'Arrêter & Copier GIF'}</span>
+            </button>
+            <div className="s-rec-progress" aria-hidden="true">
+              <div
+                className="s-rec-progress__fill"
+                style={{
+                  width: `${Math.min(100, (recording.elapsedMs / (recording.maxSeconds * 1000)) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {lastGifResult && !recording?.active && (
+          <div className="s-batch-bar" role="status">
+            <div className="s-batch-bar__group">
+              <span className="s-badge s-badge--accent">GIF prêt</span>
+              <span className="s-card__dims">
+                {lastGifResult.filename} ({lastGifResult.frames} images ·{' '}
+                {formatBytes(lastGifResult.bytes)}) —{' '}
+                {lastGifResult.copiedToClipboard
+                  ? 'déjà dans le presse-papiers : faites Ctrl+V dans GitHub, Slack, Discord ou l’Explorateur'
+                  : 'enregistré dans votre dossier local'}
+              </span>
+            </div>
+            <div className="s-batch-bar__group">
+              <button
+                type="button"
+                className="s-btn-compact"
+                onClick={() => {
+                  void openTrayFolder();
+                }}
+              >
+                <FolderOpen size={14} strokeWidth={2} aria-hidden="true" />
+                <span>Ouvrir le dossier</span>
+              </button>
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--icon"
+                aria-label={UI_STRINGS.dismissMessage}
+                onClick={() => setLastGifResult(null)}
+              >
+                <X size={13} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="s-hero__footer">
           {hint.state === 'loading' && (

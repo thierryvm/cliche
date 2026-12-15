@@ -1144,20 +1144,72 @@
 
 .s-shortcut-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 0.55rem;
 }
 
 .s-shortcut-chip-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
+  gap: var(--space-3);
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-md);
   background: var(--surface-raised);
   border: 1px solid var(--border);
   font-size: 0.84rem;
+  line-height: 1.35;
+  transition: border-color var(--dur-instant);
+}
+
+.s-shortcut-chip-row:hover {
+  border-color: var(--border-strong);
+}
+
+.s-shortcut-chip-label {
+  color: var(--text);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.s-shortcut-chip-keys {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.s-shortcut-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-numeric);
+  font-size: 0.8rem;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color var(--dur-instant), background-color var(--dur-instant), color var(--dur-instant);
+}
+
+.s-shortcut-edit-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface-selected);
+}
+
+.s-shortcut-edit-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-solid);
 }
 
 /* ==================================================================== *
@@ -1254,12 +1306,91 @@
   gap: 0.18rem;
 }
 
+.s-editor__dock-row--tools {
+  gap: 0.1rem;
+}
+
 .s-editor__dock-row--tools .s-tool-btn {
   min-width: auto;
-  min-height: 1.9rem;
-  padding: 0.2rem 0.35rem;
-  gap: 0.2rem;
-  font-size: 0.72rem;
+  min-height: 1.85rem;
+  padding: 0.18rem 0.28rem;
+  gap: 0.18rem;
+  font-size: 0.7rem;
+}
+
+@keyframes sRecPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+
+.s-rec-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 0.65rem var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  border: 1.5px solid var(--danger);
+  box-shadow: var(--elev-2);
+}
+
+.s-rec-banner__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.s-rec-dot {
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 28%, transparent);
+  animation: sRecPulse 1.05s ease-in-out infinite;
+  flex: 0 0 auto;
+}
+
+.s-rec-banner__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.s-rec-banner__title {
+  font-weight: var(--weight-semibold);
+  font-size: 0.9rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.s-rec-banner__sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.s-rec-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.s-rec-progress__fill {
+  height: 100%;
+  background: var(--danger);
+  transition: width 160ms linear;
 }
 
 .s-editor__dock-row--props {
