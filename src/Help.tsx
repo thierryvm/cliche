@@ -96,10 +96,10 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     id: 'ocr-secrets',
     category: 'editor',
     tag: '100 % local',
-    title: 'OCR Texte & Masquage auto des secrets',
-    body: 'Extrayez le texte d’une image via l’OCR natif de votre OS (zéro cloud). Dans l’éditeur, « Masquer secrets » repère clés API, JWT, .env, e-mails, IP et IBAN en 1 clic.',
+    title: 'OCR Texte, Floutage manuel (B) & Auto-secrets',
+    body: 'Floutez librement n’importe quelle zone à la souris via « Flouter » (B : Mosaïque, Flou doux, Noir plein), extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer clés API, JWT, .env, e-mails, IP et IBAN en 1 clic.',
     exampleLabel: 'Cas concret',
-    example: 'Pour un fichier .env ou un log → « Masquer secrets » pose un flou destructif (modifiable ou Ctrl+Z).',
+    example: 'Log technique → « Auto-secrets » floute les clés ; besoin d’une zone libre → cliquez « Flouter » (B) et tracez un rectangle.',
     Icon: ScanText,
   },
   {
@@ -185,7 +185,7 @@ const EDITOR_TOOL_SHORTCUTS: readonly {
   { toolId: 'highlighter', defaultKey: 'H', label: 'Surligner du texte ou du code' },
   { toolId: 'text', defaultKey: 'T', label: 'Ajouter un texte (double-clic pour éditer)' },
   { toolId: 'step', defaultKey: 'N', label: 'Poser une pastille numérotée ① ② ③' },
-  { toolId: 'blur', defaultKey: 'B', label: 'Masquer des secrets (Mosaïque / Flou / Noir)' },
+  { toolId: 'blur', defaultKey: 'B', label: 'Flouter manuellement une zone (Mosaïque / Flou / Noir)' },
   { toolId: 'spotlight', defaultKey: 'S', label: 'Projecteur (met en avant la zone clé)' },
   { toolId: 'magnifier', defaultKey: 'M', label: 'Loupe grossissante (×2 ou ×3)' },
   { toolId: 'eyedropper', defaultKey: 'I', label: 'Pipette couleur (copie #HEX + RGB)' },
@@ -205,7 +205,7 @@ const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; reado
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.6.2');
+  const [appVersion, setAppVersion] = useState('0.6.3');
   const [activeTab, setActiveTab] = useState<HelpTab>('guide');
   const [category, setCategory] = useState<FeatureCategory>('all');
   const [query, setQuery] = useState('');

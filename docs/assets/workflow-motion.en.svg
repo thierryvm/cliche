@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="3-step developer workflow: Multi-Monitor and Popup Capture, 15-Tool Pro Editor and Beautify Mode, Native Batch Paste">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="3-step developer workflow: Multi-Monitor, Scroll and GIF Capture, 16-Tool Pro Editor, Local OCR and Beautify Mode, Native Batch Paste">
   <defs>
     <linearGradient id="bgw" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#090d16"/>
@@ -34,8 +34,8 @@
     <circle cx="34" cy="36" r="15" fill="#0ea5e9" class="pulse"/>
     <text x="29.5" y="41" class="k" fill="#07090f" font-size="14">1</text>
     <text x="60" y="42" class="h">Multi-Monitor Capture</text>
-    <text x="20" y="76" class="p">Precise region, full monitor, open</text>
-    <text x="20" y="96" class="p">window (including Cliché &amp; popups)</text>
+    <text x="20" y="76" class="p">Region, full monitor, window (Admin &amp;</text>
+    <text x="20" y="96" class="p">popups), scrolling capture, animated GIF</text>
     <text x="20" y="116" class="p">or 1-click OS clipboard import.</text>
     <rect x="20" y="142" width="148" height="32" rx="8" fill="#0b1120" stroke="#334155"/>
     <text x="94" y="162" text-anchor="middle" class="k" fill="#38bdf8">Ctrl+Shift+2 · F1–F12</text>
@@ -47,12 +47,12 @@
     <rect width="336" height="204" rx="14" fill="#111a2d" stroke="#a78bfa" stroke-opacity="0.42"/>
     <circle cx="34" cy="36" r="15" fill="#a78bfa" class="pulse"/>
     <text x="29.5" y="41" class="k" fill="#07090f" font-size="14">2</text>
-    <text x="60" y="42" class="h">15-Tool Pro Editor</text>
+    <text x="60" y="42" class="h">16-Tool Pro Editor</text>
     <text x="20" y="76" class="p">Arrows, ①②③, Spotlight, Loupe ×3,</text>
-    <text x="20" y="96" class="p">#HEX Eyedropper, Eraser, 3 masks,</text>
-    <text x="20" y="116" class="p">Beautify (12 themes) &amp; 600% zoom.</text>
+    <text x="20" y="96" class="p">Ruler, Eyedropper, Blur (B), local OCR,</text>
+    <text x="20" y="116" class="p">Auto-secrets, Beautify (12) &amp; 600% zoom.</text>
     <rect x="20" y="142" width="144" height="32" rx="8" fill="#0b1120" stroke="#334155"/>
-    <text x="92" y="162" text-anchor="middle" class="k" fill="#a78bfa">3 Secret Masks</text>
+    <text x="92" y="162" text-anchor="middle" class="k" fill="#a78bfa">OCR &amp; Auto-Secrets</text>
     <rect x="174" y="142" width="142" height="32" rx="8" fill="#0b1120" stroke="#334155"/>
     <text x="245" y="162" text-anchor="middle" class="k" fill="#e2e8f0">12 Beautify Themes</text>
   </g>

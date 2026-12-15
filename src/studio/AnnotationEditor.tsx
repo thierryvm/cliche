@@ -142,7 +142,7 @@ const TOOLS: readonly {
   { kind: 'highlighter', label: 'Surligner', keyHint: 'H', Icon: Highlighter },
   { kind: 'text', label: 'Texte', keyHint: 'T', Icon: Type },
   { kind: 'step', label: 'Étape', keyHint: 'N', Icon: StepBadgeIcon },
-  { kind: 'blur', label: 'Masquer', keyHint: 'B', Icon: ShieldOff },
+  { kind: 'blur', label: 'Flouter', keyHint: 'B', Icon: ShieldOff },
   { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', Icon: SunMedium },
   { kind: 'magnifier', label: 'Loupe', keyHint: 'M', Icon: Search },
   { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', Icon: Pipette },
@@ -1530,7 +1530,11 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
                 type="button"
                 className="s-tool-btn"
                 aria-pressed={tool === t.kind}
-                title={`${t.label} (${t.keyHint}) · Maintenez Maj pour contraindre`}
+                title={
+                  t.kind === 'blur'
+                    ? `Flouter manuellement une zone (${t.keyHint}) · Mosaïque, Flou doux ou Noir plein`
+                    : `${t.label} (${t.keyHint}) · Maintenez Maj pour contraindre`
+                }
                 onClick={() => setTool(t.kind)}
               >
                 <IconComp size={15} strokeWidth={2} aria-hidden="true" />
@@ -1655,13 +1659,13 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
             type="button"
             className="s-tool-btn s-tool-btn--compact"
             disabled={ocrBusy !== null}
-            title="Détecte localement les clés API, tokens, e-mails, IP et mots de passe via OCR et pose un masquage destructif en 1 clic"
+            title="Scanner automatiquement les clés API, tokens, e-mails, IP et IBAN via OCR local (en complément de l'outil manuel Flouter)"
             onClick={() => {
               void handleAutoMaskSecrets();
             }}
           >
             <ShieldAlert size={15} strokeWidth={2} aria-hidden="true" />
-            <span>{ocrBusy === 'secrets' ? 'Analyse…' : 'Masquer secrets'}</span>
+            <span>{ocrBusy === 'secrets' ? 'Analyse…' : 'Auto-secrets'}</span>
           </button>
 
           <button
