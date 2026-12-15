@@ -205,7 +205,7 @@ const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; reado
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.6.3');
+  const [appVersion, setAppVersion] = useState('0.6.4');
   const [activeTab, setActiveTab] = useState<HelpTab>('guide');
   const [category, setCategory] = useState<FeatureCategory>('all');
   const [query, setQuery] = useState('');

@@ -1436,17 +1436,25 @@
 
 .s-editor__dock-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 0.18rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.s-editor__dock-row::-webkit-scrollbar {
+  display: none;
 }
 
 .s-editor__dock-row--tools {
   gap: 0.1rem;
+  min-height: 1.95rem;
 }
 
 .s-editor__dock-row--tools .s-tool-btn {
+  flex: none;
   min-width: auto;
   min-height: 1.85rem;
   padding: 0.18rem 0.28rem;
@@ -1532,7 +1540,30 @@
 .s-editor__dock-row--props {
   padding-top: 0.35rem;
   border-top: 1px solid var(--border);
+  gap: 0.24rem;
+  min-height: 2.25rem;
+}
+
+.s-editor__dock-row--props > * {
+  flex: none;
+}
+
+.s-editor__dock-row--props .s-swatch-group {
   gap: 0.38rem;
+  padding-inline: 0.14rem;
+}
+
+.s-editor__dock-row--props .s-editor__divider {
+  margin-inline: 0.06rem;
+}
+
+.s-editor__dock-row--props .s-tool-btn--compact {
+  flex: none;
+  min-width: auto;
+  min-height: 1.8rem;
+  padding: 0.18rem 0.44rem;
+  gap: 0.24rem;
+  font-size: 0.72rem;
 }
 
 .s-editor__beautify-bar {
