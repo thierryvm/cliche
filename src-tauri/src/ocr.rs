@@ -421,7 +421,8 @@ fn is_likely_api_token(token: &str) -> Option<&'static str> {
         }
     }
 
-    // Long high-entropy hex/base64 secret (>= 32 chars, mixed digits & letters)
+    // Long high-entropy hex/base64 secret (>= 32 chars, mixed digits & letters),
+    // excluding URLs, file paths, and dotted filenames/module identifiers.
     if clean.len() >= 32
         && clean
             .bytes()
@@ -429,8 +430,40 @@ fn is_likely_api_token(token: &str) -> Option<&'static str> {
     {
         let has_digit = clean.bytes().any(|b| b.is_ascii_digit());
         let has_alpha = clean.bytes().any(|b| b.is_ascii_alphabetic());
-        let looks_like_url = clean.contains("://") || clean.ends_with(".png");
-        if has_digit && has_alpha && !looks_like_url {
+        let dot_count = clean.bytes().filter(|&b| b == b'.').count();
+        let slash_count = clean.bytes().filter(|&b| b == b'/').count();
+        let lower = clean.to_ascii_lowercase();
+        let looks_like_file_or_url = lower.contains("://")
+            || lower.starts_with("www.")
+            || slash_count >= 2
+            || dot_count >= 2
+            || [
+                ".png",
+                ".jpg",
+                ".jpeg",
+                ".webp",
+                ".gif",
+                ".svg",
+                ".exe",
+                ".dmg",
+                ".deb",
+                ".appimage",
+                ".ts",
+                ".tsx",
+                ".js",
+                ".jsx",
+                ".rs",
+                ".md",
+                ".json",
+                ".toml",
+                ".css",
+                ".html",
+                ".pdf",
+                ".zip",
+            ]
+            .iter()
+            .any(|ext| lower.ends_with(ext));
+        if has_digit && has_alpha && !looks_like_file_or_url {
             return Some("Jeton / Secret");
         }
     }
@@ -491,6 +524,9 @@ fn is_iban_or_card(token: &str) -> Option<&'static str> {
 fn is_sensitive_env_key(raw: &str) -> bool {
     let upper = strip_punctuation(raw).to_ascii_uppercase();
     let trimmed = upper.trim_end_matches(['=', ':']);
+    if trimmed.is_empty() {
+        return false;
+    }
     let keywords = [
         "PASSWORD",
         "PASSWD",
@@ -504,10 +540,66 @@ fn is_sensitive_env_key(raw: &str) -> bool {
         "DATABASE_URL",
         "DB_PASSWORD",
         "SUPABASE_SERVICE_ROLE",
-        "BEARER",
         "TOKEN",
     ];
     keywords.iter().any(|kw| trimmed.contains(kw)) || trimmed.ends_with("_KEY")
+}
+
+/// True only when a token explicitly introduces a secret value on the right
+/// (`PASSWORD:`, `API_KEY:`, `SECRET=`, `TOKEN:`) rather than appearing as an
+/// ordinary word in UI prose (e.g. `"Masquer secrets"`, `"Token GitHub"`).
+fn is_explicit_secret_label(raw: &str) -> bool {
+    let clean = strip_punctuation(raw);
+    let Some(key) = clean.strip_suffix(':').or_else(|| clean.strip_suffix('=')) else {
+        return false;
+    };
+    !key.is_empty() && is_sensitive_env_key(key)
+}
+
+/// True for ALL_CAPS technical identifiers like `API_KEY` or `DB_PASSWORD`
+/// (used when OCR splits `API_KEY = <value>` into 3 separate words).
+fn is_upper_env_identifier(raw: &str) -> bool {
+    let clean = strip_punctuation(raw);
+    clean.len() >= 4
+        && clean
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+        && clean.contains('_')
+        && is_sensitive_env_key(clean)
+}
+
+/// Rejects ordinary short lowercase prose words (such as French/English UI
+/// verbs `"créer"`, `"copier"`, `"pour"`) so adjacent-word heuristics only
+/// redact actual secret-looking values.
+fn looks_like_secret_value(token: &str, strict_bearer: bool) -> bool {
+    let clean = strip_punctuation(token);
+    if matches!(clean, "" | "=" | ":") {
+        return false;
+    }
+    if !clean.is_ascii() {
+        return false;
+    }
+    let min_len = if strict_bearer { 12 } else { 4 };
+    if clean.len() < min_len {
+        return false;
+    }
+    let has_digit = clean.bytes().any(|b| b.is_ascii_digit());
+    let has_upper = clean.bytes().any(|b| b.is_ascii_uppercase());
+    let has_lower = clean.bytes().any(|b| b.is_ascii_lowercase());
+    let has_symbol = clean.bytes().any(|b| !b.is_ascii_alphanumeric());
+
+    if strict_bearer {
+        has_digit || has_symbol || (has_upper && has_lower)
+    } else {
+        has_digit || has_upper || has_symbol || clean.len() >= 12
+    }
+}
+
+fn same_line_right(anchor: &OcrWord, candidate: &OcrWord) -> bool {
+    let same_line = (candidate.y - anchor.y).abs() <= anchor.h.max(candidate.h) * 0.75;
+    let close_right =
+        candidate.x >= anchor.x && (candidate.x - (anchor.x + anchor.w)) <= anchor.h * 6.0;
+    same_line && close_right
 }
 
 fn padded_box(word: &OcrWord, kind: &str) -> SecretBox {
@@ -560,20 +652,43 @@ pub fn detect_secret_boxes(words: &[OcrWord]) -> Vec<SecretBox> {
             }
         }
 
-        // Case 2: `Authorization: Bearer <token>` or `PASSWORD: <value>` across adjacent words on same line
-        if is_sensitive_env_key(text) {
+        // Case 2a: Explicit label (`PASSWORD: <value>`, `API_KEY: <value>`, `TOKEN= <value>`)
+        if is_explicit_secret_label(text) {
             if let Some(next) = words.get(idx + 1) {
-                let same_line = (next.y - word.y).abs() <= word.h.max(next.h) * 0.75;
-                let close_right = next.x >= word.x && (next.x - (word.x + word.w)) <= word.h * 6.0;
-                let next_clean = strip_punctuation(&next.text);
-                if same_line
-                    && close_right
-                    && next_clean.len() >= 4
-                    && !matches!(next_clean, "=" | ":")
+                if same_line_right(word, next)
+                    && looks_like_secret_value(&next.text, false)
                     && !flagged[idx + 1]
                 {
                     found.push(padded_box(next, "Secret / Mot de passe"));
                     flagged[idx + 1] = true;
+                }
+            }
+        }
+
+        // Case 2b: `Authorization: Bearer <token>`
+        if strip_punctuation(text).eq_ignore_ascii_case("bearer") {
+            if let Some(next) = words.get(idx + 1) {
+                if same_line_right(word, next)
+                    && looks_like_secret_value(&next.text, true)
+                    && !flagged[idx + 1]
+                {
+                    found.push(padded_box(next, "Jeton Bearer"));
+                    flagged[idx + 1] = true;
+                }
+            }
+        }
+
+        // Case 2c: `API_KEY = <value>` or `DB_PASSWORD : <value>` split across 3 OCR tokens
+        if is_upper_env_identifier(text) {
+            if let (Some(sep), Some(val)) = (words.get(idx + 1), words.get(idx + 2)) {
+                if matches!(sep.text.trim(), "=" | ":")
+                    && same_line_right(word, sep)
+                    && same_line_right(sep, val)
+                    && looks_like_secret_value(&val.text, false)
+                    && !flagged[idx + 2]
+                {
+                    found.push(padded_box(val, "Variable .env"));
+                    flagged[idx + 2] = true;
                 }
             }
         }
@@ -713,6 +828,60 @@ mod tests {
         assert!(detected.iter().any(|b| b.kind == "Adresse IP"));
         assert!(detected.iter().any(|b| b.kind == "IBAN"));
         assert!(detected.iter().any(|b| b.kind == "Secret / Mot de passe"));
+    }
+
+    #[test]
+    fn ignores_ordinary_prose_ui_words_and_file_paths() {
+        let words = vec![
+            // Regression: UI prose containing "secrets" / "token" / "password" next to ordinary verbs
+            word("Masquer", 10.0, 20.0, 60.0, 16.0),
+            word("secrets", 76.0, 20.0, 50.0, 16.0),
+            word("créer", 132.0, 20.0, 42.0, 16.0),
+            word("copier", 180.0, 20.0, 48.0, 16.0),
+            word("flouter", 10.0, 48.0, 55.0, 16.0),
+            word("vos", 70.0, 48.0, 28.0, 16.0),
+            word("secrets", 102.0, 48.0, 52.0, 16.0),
+            word("copier", 160.0, 48.0, 48.0, 16.0),
+            word("Token", 10.0, 76.0, 45.0, 16.0),
+            word("GitHub", 60.0, 76.0, 52.0, 16.0),
+            word("Password", 10.0, 104.0, 65.0, 16.0),
+            word("manager", 80.0, 104.0, 65.0, 16.0),
+            // Explicit label followed by French UI verb must still be ignored
+            word("Secret:", 10.0, 132.0, 55.0, 16.0),
+            word("créer", 72.0, 132.0, 42.0, 16.0),
+            // Long filenames / paths must not trigger the 32-char high-entropy heuristic
+            word("Cliche_0.6.3_x64-setup.exe", 10.0, 160.0, 210.0, 16.0),
+            word(
+                "src/studio/AnnotationEditor.v2.test.tsx",
+                10.0,
+                188.0,
+                260.0,
+                16.0,
+            ),
+        ];
+
+        let detected = detect_secret_boxes(&words);
+        assert!(
+            detected.is_empty(),
+            "expected 0 false positives on prose/UI/paths, got: {detected:?}"
+        );
+    }
+
+    #[test]
+    fn detects_spaced_env_assignments_and_bearer_tokens() {
+        let words = vec![
+            word("API_KEY", 10.0, 20.0, 60.0, 16.0),
+            word("=", 76.0, 20.0, 10.0, 16.0),
+            word("my_prod_secret_9876", 92.0, 20.0, 140.0, 16.0),
+            word("Authorization:", 10.0, 50.0, 95.0, 16.0),
+            word("Bearer", 112.0, 50.0, 50.0, 16.0),
+            word("tok_9f8e7d6c5b4a3210", 168.0, 50.0, 160.0, 16.0),
+        ];
+
+        let detected = detect_secret_boxes(&words);
+        assert_eq!(detected.len(), 2, "expected 2 secrets, got: {detected:?}");
+        assert!(detected.iter().any(|b| b.kind == "Variable .env"));
+        assert!(detected.iter().any(|b| b.kind == "Jeton Bearer"));
     }
 
     #[test]

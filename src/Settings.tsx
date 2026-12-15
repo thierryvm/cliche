@@ -132,7 +132,7 @@ const EDITOR_TOOL_META: readonly {
   { id: 'highlighter', label: 'Surligneur', defaultKey: 'H' },
   { id: 'text', label: 'Texte', defaultKey: 'T' },
   { id: 'step', label: 'Pastille numérotée ①', defaultKey: 'N' },
-  { id: 'blur', label: 'Masquer / Flouter', defaultKey: 'B' },
+  { id: 'blur', label: 'Flouter (zone manuelle)', defaultKey: 'B' },
   { id: 'spotlight', label: 'Projecteur (Spotlight)', defaultKey: 'S' },
   { id: 'magnifier', label: 'Loupe ×2 / ×3', defaultKey: 'M' },
   { id: 'eyedropper', label: 'Pipette couleur #HEX', defaultKey: 'I' },
@@ -150,7 +150,7 @@ export default function Settings({
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.6.2');
+  const [appVersion, setAppVersion] = useState('0.6.3');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
