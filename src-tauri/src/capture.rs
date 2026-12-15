@@ -1136,7 +1136,26 @@ pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
     Ok(out)
 }
 
+/// Returns `true` when every byte of an RGBA frame is zero (`(0, 0, 0, 0)`).
+///
+/// On Windows, UIPI (User Interface Privilege Isolation) silently blocks
+/// `PrintWindow` from a standard-user process targeting an elevated
+/// Administrator window (such as Admin Windows Terminal or PowerShell) and
+/// leaves the output bitmap completely zeroed. Detecting that signature lets
+/// [`capture_window`] fall back automatically to the DWM screen compositor
+/// (`capture_desktop_rect` via `GetDC(None)` + `SRCCOPY | CAPTUREBLT`) without
+/// requiring admin elevation.
+pub(crate) fn is_blank_frame(frame: &Frame) -> bool {
+    frame.pixels().iter().all(|&byte| byte == 0)
+}
+
 /// Captures a specific desktop window by its `xcap` window id.
+///
+/// If isolated `PrintWindow` fails or returns an all-zero buffer (as happens on
+/// Windows when targeting an elevated Administrator window due to UIPI, or on
+/// some GPU-composited windows), falls back automatically to cropping the
+/// window's desktop rectangle from the screen compositor (`GetDC(None)` +
+/// `CAPTUREBLT`).
 pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
     let windows = XcapWindow::all()
         .map_err(|error| format!("impossible de lister les fenêtres : {error}"))?;
@@ -1149,11 +1168,27 @@ pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
                 .map(|t| decode_html_entities(t.trim()))
                 .filter(|t| !t.is_empty())
                 .unwrap_or_else(|| "Fenêtre".to_owned());
-            let image = window
+
+            let isolated = window
                 .capture_image()
-                .map_err(|error| format!("capture de la fenêtre impossible : {error}"))?;
-            let frame = Frame::from_rgba_image(image)?;
-            return Ok((frame, title));
+                .map_err(|error| format!("capture de la fenêtre impossible : {error}"))
+                .and_then(Frame::from_rgba_image);
+
+            match isolated {
+                Ok(frame) if !is_blank_frame(&frame) => return Ok((frame, title)),
+                isolated_result => {
+                    if let (Ok(wx), Ok(wy), Ok(ww), Ok(wh)) =
+                        (window.x(), window.y(), window.width(), window.height())
+                    {
+                        if ww >= 80 && wh >= 80 {
+                            if let Ok(fallback) = capture_desktop_rect(wx, wy, ww, wh, None) {
+                                return Ok((fallback, title));
+                            }
+                        }
+                    }
+                    return Ok((isolated_result?, title));
+                }
+            }
         }
     }
 
@@ -2258,5 +2293,43 @@ mod tests {
         assert!(
             clamp_window_rect_to_frame(3000, 0, 800, 600, 0, 0, 1920, 1080, 1920, 1080).is_err()
         );
+    }
+
+    #[test]
+    fn blank_frame_detector_catches_uipi_all_zero_and_keeps_real_dark_frames() {
+        let all_zero = Frame::new(2, 2, vec![0u8; 16]).expect("2x2 zero frame");
+        assert!(
+            is_blank_frame(&all_zero),
+            "UIPI-blocked PrintWindow returns all-zero RGBA bytes and must trigger fallback"
+        );
+
+        let opaque_black = Frame::new(
+            2,
+            2,
+            vec![
+                0, 0, 0, 255, //
+                0, 0, 0, 255, //
+                0, 0, 0, 255, //
+                0, 0, 0, 255, //
+            ],
+        )
+        .expect("2x2 opaque black frame");
+        assert!(
+            !is_blank_frame(&opaque_black),
+            "a real opaque black frame (alpha=255) is not an empty UIPI buffer"
+        );
+
+        let lit_pixel = Frame::new(
+            2,
+            2,
+            vec![
+                0, 0, 0, 0, //
+                0, 0, 0, 0, //
+                12, 34, 56, 255, //
+                0, 0, 0, 0, //
+            ],
+        )
+        .expect("2x2 partial frame");
+        assert!(!is_blank_frame(&lit_pixel));
     }
 }
