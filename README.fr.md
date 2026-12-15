@@ -232,12 +232,15 @@ Les fichiers compilés sont générés dans :
 
 ## 📜 Licence
 
-**Copyright © 2026 Thierry VM. Tous droits réservés.**
+**Copyright © 2026 Thierry VM.**
 
-Cliché Studio est distribué sous une **licence propriétaire à code consultable (*Source-Available*)** — voir [`LICENSE`](LICENSE) pour les conditions complètes. Tu peux télécharger et utiliser librement les versions officielles pour un usage personnel ou d'évaluation interne, et lire le code source pour vérifier la confidentialité (zéro télémétrie) ; **toute copie, redistribution, modification diffusée, changement de marque ou exploitation commerciale est strictement interdite sans autorisation écrite préalable de l'auteur**.
+Cliché Studio est un logiciel libre, distribué sous la **licence GNU General Public License version 3 (GPL-3.0-only)** — voir [`LICENSE`](LICENSE) pour le texte complet. Tu peux l'utiliser, le copier, l'étudier, le modifier et le redistribuer librement ; si tu diffuses une version modifiée, tu dois partager tes modifications sous la même licence GPL-3.0 et rendre le code source correspondant disponible. Le programme est fourni **sans aucune garantie**, comme l'indique la licence.
+
+Cliché Studio est développé par une seule personne, sur son temps libre. S'il t'est utile, **les dons sont les bienvenus** : ils aident à couvrir le temps de développement et à garder le projet gratuit, local et sans tracking.
 
 ---
 
 <div align="center">
-  <sub>Conçu avec ❤️ en Rust &amp; React par <a href="https://github.com/thierryvm">Thierry VM</a> · 100 % Local · <a href="LICENSE">Tous droits réservés</a></sub>
+  <sub>Conçu avec ❤️ en Rust &amp; React par <a href="https://github.com/thierryvm">Thierry VM</a> · 100 % Local · <a href="LICENSE">GPL-3.0</a></sub>
 </div>
+
