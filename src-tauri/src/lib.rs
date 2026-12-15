@@ -201,6 +201,10 @@ pub fn run() {
             // where it always was, further down.
             app.manage(shortcut::CaptureShortcut::starting());
 
+            // Best-effort background cleanup of any leftover installer from a
+            // previous upgrade so %TEMP%/cliche-update does not accumulate.
+            std::thread::spawn(updater::cleanup_stale_update_dir);
+
             // Logged from the backend, before the webview has had a chance to
             // render. If the window comes up blank - a CSP mistake, a dev
             // server that never started - the terminal still shows whether the

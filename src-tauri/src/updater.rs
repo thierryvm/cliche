@@ -1,19 +1,21 @@
-//! Opt-in on-demand updater against public GitHub Releases (Option B).
+//! Self-contained updater against public GitHub Releases.
 //!
 //! # Privacy & Security Contract
 //!
-//! - **Zero background traffic:** nothing in this module runs at startup or on
-//!   any timer. Network I/O happens *exclusively* when the user explicitly clicks
-//!   "Vérifier les mises à jour" or "Télécharger et installer" in Settings.
-//! - **Native Windows TLS (WinHTTP):** uses the operating system's own TLS stack,
-//!   root certificates, and automatic system proxy — zero extra HTTP crates.
+//! - **Single external endpoint (toggleable):** the only outbound network call in
+//!   Cliché Studio checks public GitHub Releases (`api.github.com`) for newer
+//!   versions (on startup and every 30 minutes when enabled in Settings, or
+//!   strictly on manual click when disabled). No screenshot, filename, account,
+//!   or telemetry ever leaves the machine.
+//! - **Native OS TLS:** uses Windows WinHTTP on Windows and HTTPS-only `curl`
+//!   (`--proto =https --proto-redir =https`) on macOS/Linux.
 //! - **Strict HTTPS host allow-list:** only `api.github.com`, `github.com`,
 //!   `objects.githubusercontent.com`, and `release-assets.githubusercontent.com`
 //!   over HTTPS are accepted.
-//! - **SHA-256 integrity verification:** when the GitHub release carries a
-//!   SHA-256 digest (either in the asset `digest` field or in the release notes),
-//!   the downloaded installer is verified in pure Rust before execution. A
-//!   mismatch deletes the temporary file and aborts.
+//! - **Mandatory SHA-256 integrity verification (fail-closed):** every downloaded
+//!   installer must carry a valid 64-character hex SHA-256 digest (from the
+//!   GitHub asset `digest` field or release notes) verified in pure Rust before
+//!   writing or launching. A missing or mismatched digest aborts immediately.
 
 use std::fs;
 use std::path::PathBuf;
@@ -137,6 +139,7 @@ fn is_safe_installer_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     !name.is_empty()
         && name.len() <= 128
+        && !name.starts_with('.')
         && !name.contains("..")
         && name
             .bytes()
@@ -145,6 +148,36 @@ fn is_safe_installer_name(name: &str) -> bool {
             || lower.ends_with(".dmg")
             || lower.ends_with(".deb")
             || lower.ends_with(".appimage"))
+}
+
+/// Fail-closed SHA-256 check: rejects missing, malformed, or mismatched digests.
+pub fn verify_installer_sha256(bytes: &[u8], expected_sha256: Option<&str>) -> Result<(), String> {
+    let expected = expected_sha256
+        .map(|s| s.trim().to_ascii_uppercase())
+        .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(|| {
+            "empreinte SHA-256 absente ou invalide — installation refusée par sécurité".to_owned()
+        })?;
+    let actual = sha256_hex(bytes);
+    if actual != expected {
+        return Err(format!(
+            "somme SHA-256 invalide (attendu {}, reçu {}) — installation annulée",
+            &expected[..12],
+            &actual[..12]
+        ));
+    }
+    Ok(())
+}
+
+/// Removes leftover temporary installers from previous upgrades. Best-effort:
+/// ignores missing directories or files still locked by an active installer.
+pub fn cleanup_stale_update_dir() {
+    let dir = std::env::temp_dir().join("cliche-update");
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
 }
 
 pub fn extract_expected_sha256(asset_digest: Option<&str>, body: &str) -> Option<String> {
@@ -433,6 +466,8 @@ where
             "-fsSL",
             "--proto",
             "=https",
+            "--proto-redir",
+            "=https",
             "--max-time",
             "120",
             "-A",
@@ -649,20 +684,7 @@ pub async fn download_and_install_update(
             },
         );
 
-        if let Some(expected) = expected_sha256
-            .as_deref()
-            .map(|s| s.trim().to_ascii_uppercase())
-            .filter(|s| s.len() == 64)
-        {
-            let actual = sha256_hex(&bytes);
-            if actual != expected {
-                return Err(format!(
-                    "somme SHA-256 invalide (attendu {}, reçu {}) — installation annulée",
-                    &expected[..12],
-                    &actual[..12]
-                ));
-            }
-        }
+        verify_installer_sha256(&bytes, expected_sha256.as_deref())?;
 
         let dir = std::env::temp_dir().join("cliche-update");
         fs::create_dir_all(&dir)
@@ -804,5 +826,28 @@ mod tests {
             extract_expected_sha256(None, body).as_deref(),
             Some("F993C3F61AEAC34CC7079ADE77EECE35B357C003EDA14E4EF447303EEB39DB72")
         );
+    }
+
+    #[test]
+    fn verify_installer_sha256_is_fail_closed() {
+        let valid = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(verify_installer_sha256(b"abc", Some(valid)).is_ok());
+        assert!(verify_installer_sha256(b"abc", None).is_err());
+        assert!(verify_installer_sha256(b"abc", Some("short")).is_err());
+        assert!(verify_installer_sha256(b"tampered", Some(valid)).is_err());
+    }
+
+    #[test]
+    fn safe_installer_name_rejects_traversal_and_invalid_extensions() {
+        assert!(is_safe_installer_name("Cliche_0.5.7_x64-setup.exe"));
+        assert!(is_safe_installer_name("Cliche_0.5.7_aarch64.dmg"));
+        assert!(is_safe_installer_name("Cliche_0.5.7_amd64.deb"));
+        assert!(is_safe_installer_name("Cliche_0.5.7_amd64.AppImage"));
+        assert!(!is_safe_installer_name("../evil.exe"));
+        assert!(!is_safe_installer_name(".hidden.exe"));
+        assert!(!is_safe_installer_name("sub/Cliche.exe"));
+        assert!(!is_safe_installer_name("sub\\Cliche.exe"));
+        assert!(!is_safe_installer_name("script.ps1"));
+        assert!(!is_safe_installer_name(""));
     }
 }

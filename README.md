@@ -168,7 +168,7 @@ Every release publishes **SHA-256 checksums** for integrity verification.
 
 **Your screenshots never leave your machine. Ever.**
 
-- **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`api.github.com` / `github.com`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks), using native Windows WinHTTP TLS and pure-Rust **SHA-256** verification before running any installer.
+- **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`api.github.com` / `github.com`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks), using native OS TLS (`WinHTTP` / HTTPS-only `curl`) and mandatory fail-closed pure-Rust **SHA-256** verification before running any installer. See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
 - **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
 - **True destructive redaction:** The Blur tool (`B`) averages raw pixel blocks directly into the saved RGBA bitmap — no reversible CSS filter or hidden layers.
@@ -195,7 +195,7 @@ pnpm tauri dev
 
 # Run the complete local verification suite
 # (version sync, 143 WCAG contrast checks, string/icon/hidden invariants,
-#  TypeScript strict check, 135 Vitest tests, 214 Rust tests)
+#  TypeScript strict check, 135 Vitest tests, 216 Rust tests)
 pnpm typecheck
 pnpm test
 
@@ -219,6 +219,7 @@ Built artifacts are emitted to:
 | [`docs/STACK.md`](docs/STACK.md) | Why Rust + Tauri v2 + native Win32 APIs |
 | [`docs/PLAN.md`](docs/PLAN.md) | Architectural milestones and engineering invariants |
 | [`docs/UPDATES.md`](docs/UPDATES.md) | Explicit trade-off record on offline-only releases vs signed updaters |
+| [`PRIVACY.md`](PRIVACY.md) | Bilingual Privacy Policy (GDPR & EU AI Act compliance statement) |
 
 ---
 

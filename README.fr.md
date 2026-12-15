@@ -168,7 +168,7 @@ Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité de
 
 **Tes captures d'écran ne quittent jamais ton ordinateur. Jamais.**
 
-- **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`api.github.com` / `github.com`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel), via WinHTTP TLS natif et vérification **SHA-256** en Rust pur avant exécution.
+- **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`api.github.com` / `github.com`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel), via TLS natif (`WinHTTP` / `curl` HTTPS strict) et vérification **SHA-256 obligatoire** en Rust pur avant exécution. Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
 - **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.
 - **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
 - **Vrai masquage destructif :** l'outil Floutage (`B`) moyenne directement les blocs de pixels RGBA dans l'image enregistrée — aucun filtre CSS réversible ni calque caché.
@@ -195,7 +195,7 @@ pnpm tauri dev
 
 # Lancer la suite complète de vérifications locales
 # (synchro version, 143 vérifications contraste WCAG, invariants textes/icônes,
-#  TypeScript strict, 135 tests Vitest, 214 tests Rust)
+#  TypeScript strict, 135 tests Vitest, 216 tests Rust)
 pnpm typecheck
 pnpm test
 
@@ -219,6 +219,7 @@ Les fichiers compilés sont générés dans :
 | [`docs/STACK.md`](docs/STACK.md) | Pourquoi Rust + Tauri v2 + API Win32 natives |
 | [`docs/PLAN.md`](docs/PLAN.md) | Jalons d'architecture et invariants techniques |
 | [`docs/UPDATES.md`](docs/UPDATES.md) | Arbitrage documenté sur les mises à jour opt-in vs exécutables signés |
+| [`PRIVACY.md`](PRIVACY.md) | Politique de confidentialité bilingue (conformité RGPD & AI Act) |
 
 ---
 
