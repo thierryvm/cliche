@@ -83,22 +83,28 @@ export default function App() {
     };
   }, []);
 
-  // Proactive non-blocking update checks (1.2s after startup, every 30 min, and on refocus).
+  // Proactive non-blocking update checks (1.2s after startup, every 5 min, and on refocus after 2 min).
   useEffect(() => {
     if (!autoCheckUpdates) return;
     let cancelled = false;
     let lastCheckedAt = 0;
-    const RECHECK_INTERVAL_MS = 30 * 60 * 1000;
+    const PERIODIC_INTERVAL_MS = 5 * 60 * 1000;
+    const REFOCUS_COOLDOWN_MS = 2 * 60 * 1000;
 
-    const runQuietCheck = (force = false) => {
+    const runQuietCheck = (minCooldownMs: number) => {
       if (cancelled) return;
       const now = Date.now();
-      if (!force && lastCheckedAt > 0 && now - lastCheckedAt < RECHECK_INTERVAL_MS) return;
+      if (minCooldownMs > 0 && lastCheckedAt > 0 && now - lastCheckedAt < minCooldownMs) return;
       lastCheckedAt = now;
       checkForUpdate().then(
         (info) => {
           if (!cancelled && info.updateAvailable) {
-            setAvailableUpdate(info);
+            setAvailableUpdate((prev) => {
+              if (prev && prev.latestVersion !== info.latestVersion) {
+                setUpdateBannerDismissed(false);
+              }
+              return info;
+            });
           }
         },
         () => {
@@ -107,20 +113,26 @@ export default function App() {
       );
     };
 
-    const startupTimer = window.setTimeout(() => runQuietCheck(true), 1200);
-    const intervalId = window.setInterval(() => runQuietCheck(false), RECHECK_INTERVAL_MS);
+    const startupTimer = window.setTimeout(() => runQuietCheck(0), 1200);
+    const intervalId = window.setInterval(
+      () => runQuietCheck(PERIODIC_INTERVAL_MS),
+      PERIODIC_INTERVAL_MS,
+    );
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        runQuietCheck(false);
+        runQuietCheck(REFOCUS_COOLDOWN_MS);
       }
     };
+    const onFocus = () => runQuietCheck(REFOCUS_COOLDOWN_MS);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
 
     return () => {
       cancelled = true;
       window.clearTimeout(startupTimer);
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
     };
   }, [autoCheckUpdates]);
 

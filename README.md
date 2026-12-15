@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download-v0.6.1_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.6.1 for Windows, macOS, and Linux" />
+      <img src="https://img.shields.io/badge/Download-v0.6.2_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.6.2 for Windows, macOS, and Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
@@ -158,13 +158,13 @@ Rebind all 3 global hotkeys (including standalone `PrintScreen` and `F1–F12`),
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Open the **[Latest GitHub Release (v0.6.1)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
+Open the **[Latest GitHub Release (v0.6.2)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | `Cliche_0.6.1_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.6.1_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
-| **Linux (x86_64)** | `Cliche_0.6.1_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.6.1_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11); for local OCR, install `tesseract-ocr`. |
+| **Windows 10 / 11 (x64)** | `Cliche_0.6.2_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.6.2_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
+| **Linux (x86_64)** | `Cliche_0.6.2_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.6.2_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11); for local OCR, install `tesseract-ocr`. |
 
 Every release publishes **SHA-256 checksums** for integrity verification.
 
@@ -215,7 +215,7 @@ pnpm tauri build
 
 Built artifacts are emitted to:
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.6.1_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.6.2_x64-setup.exe`
 
 ### Documentation
 

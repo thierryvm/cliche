@@ -74,7 +74,7 @@ const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; reado
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.6.1');
+  const [appVersion, setAppVersion] = useState('0.6.2');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
   const [editorShortcuts, setEditorShortcuts] = useState<Readonly<Record<string, string>>>({});
