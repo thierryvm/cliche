@@ -232,12 +232,15 @@ Built artifacts are emitted to:
 
 ## 📜 License
 
-**Copyright © 2026 Thierry VM. All rights reserved.**
+**Copyright © 2026 Thierry VM.**
 
-Cliché Studio is distributed under a **Proprietary Source-Available License** — see [`LICENSE`](LICENSE) for full terms. You are welcome to download and use official releases for personal or internal evaluation and inspect the source code to verify privacy guarantees; **copying, modifying for distribution, rebranding, redistributing, or commercial use requires prior written permission from the Author**.
+Cliché Studio is free software, distributed under the **GNU General Public License version 3 (GPL-3.0-only)** — see [`LICENSE`](LICENSE) for the full text. You are free to use, copy, study, modify and redistribute it; if you distribute a modified version, you must share your changes under the same GPL-3.0 license and make the corresponding source code available. The program comes with **no warranty**, as stated in the license.
+
+Cliché Studio is developed by one person, in his spare time. If it is useful to you, **donations are welcome** — they help cover development time and keep the project free, local and without tracking.
 
 ---
 
 <div align="center">
-  <sub>Built with ❤️ in Rust &amp; React by <a href="https://github.com/thierryvm">Thierry VM</a> · 100% Local · <a href="LICENSE">All Rights Reserved</a></sub>
+  <sub>Built with ❤️ in Rust &amp; React by <a href="https://github.com/thierryvm">Thierry VM</a> · 100% Local · <a href="LICENSE">GPL-3.0</a></sub>
 </div>
+

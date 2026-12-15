@@ -2,7 +2,7 @@
   "name": "cliche",
   "version": "0.6.4",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-only",
   "type": "module",
   "description": "100% local cross-platform screenshot studio for Windows, macOS, and Linux.",
   "packageManager": "pnpm@11.7.0",
@@ -35,3 +35,4 @@
     "vitest": "4.1.11"
   }
 }
+
