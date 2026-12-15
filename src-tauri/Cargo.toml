@@ -1,6 +1,6 @@
 [package]
 name = "cliche"
-version = "0.5.7"
+version = "0.6.0"
 description = "Cross-platform local screenshot studio for Windows, macOS, and Linux"
 license-file = "../LICENSE"
 edition = "2021"
@@ -25,7 +25,7 @@ tauri-build = { version = "2", features = [] }
 # precisely, because a comment here once claimed more than the line does: this
 # is a CARET requirement, `>=2.11.5, <3.0.0`, so a `cargo update` may move it to
 # 2.12 or beyond. What actually holds 2.11.5 is Cargo.lock, which is committed.
-tauri = { version = "2.11.5", features = ["macos-private-api"] }
+tauri = { version = "2.11.5", features = ["macos-private-api", "tray-icon"] }
 # Required for #[derive(Serialize)] on the command's return type. Tauri depends
 # on serde already; declaring it here is what lets us use the derive macro.
 serde = { version = "1", features = ["derive"] }
@@ -78,7 +78,7 @@ xcap = "0.9.8"
 # among the least readable errors Rust produces.
 # PNG only: the default feature set pulls jpeg, gif, webp and tiff decoders that
 # a screenshot tool never reads.
-image = { version = "0.25.10", default-features = false, features = ["png"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 
 # No networking crate, no telemetry, no logging backend: this application talks
 # to nobody. Startup diagnostics go to stdout, which `pnpm tauri dev` shows.
@@ -114,6 +114,8 @@ windows = { version = "0.61", features = [
     "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
@@ -130,7 +132,7 @@ windows = { version = "0.61", features = [
 # normal builds, so no BMP decoder is linked into the application. The visible
 # cost is that `cargo build` and `cargo test` compile `image` with different
 # feature sets and therefore recompile it when alternated.
-image = { version = "0.25.10", default-features = false, features = ["png", "bmp"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 
 # Measuring is the entire point of lot 1, and an unoptimised build makes the
 # instrument lie. Both hot spots are byte loops over 8.29 MB living in

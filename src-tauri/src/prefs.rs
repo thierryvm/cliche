@@ -46,6 +46,10 @@ pub struct StudioPrefsSnapshot {
     pub effective_save_dir: String,
     pub open_editor_after_capture: bool,
     pub auto_check_updates: bool,
+    pub minimize_to_tray: bool,
+    pub launch_at_startup: bool,
+    pub export_format: String,
+    pub export_quality: u8,
     pub selected_monitor_id: Option<u32>,
     pub extra_shortcuts: Vec<ExtraShortcutState>,
 }
@@ -56,6 +60,10 @@ struct PersistedPrefs {
     custom_save_dir: Option<String>,
     open_editor_after_capture: bool,
     auto_check_updates: bool,
+    minimize_to_tray: bool,
+    launch_at_startup: bool,
+    export_format: String,
+    export_quality: u8,
     selected_monitor_id: Option<u32>,
     fullscreen_accel: String,
     batch_accel: String,
@@ -68,6 +76,10 @@ impl Default for PersistedPrefs {
             custom_save_dir: None,
             open_editor_after_capture: false,
             auto_check_updates: true,
+            minimize_to_tray: true,
+            launch_at_startup: false,
+            export_format: "png".to_owned(),
+            export_quality: 90,
             selected_monitor_id: None,
             fullscreen_accel: DEFAULT_FULLSCREEN_ACCEL.to_owned(),
             batch_accel: DEFAULT_BATCH_COPY_ACCEL.to_owned(),
@@ -193,6 +205,20 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "auto_check_updates" => {
                 prefs.auto_check_updates = value != "false";
             }
+            "minimize_to_tray" => {
+                prefs.minimize_to_tray = value != "false";
+            }
+            "launch_at_startup" => {
+                prefs.launch_at_startup = value == "true";
+            }
+            "export_format" if matches!(value, "png" | "webp" | "jpeg") => {
+                prefs.export_format = value.to_owned();
+            }
+            "export_quality" => {
+                if let Ok(q) = value.parse::<u8>() {
+                    prefs.export_quality = q.clamp(60, 100);
+                }
+            }
             "selected_monitor_id" => {
                 prefs.selected_monitor_id = value.parse::<u32>().ok();
             }
@@ -227,6 +253,24 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
                 "false"
             }
         ),
+        format!(
+            "minimize_to_tray\t{}",
+            if prefs.minimize_to_tray {
+                "true"
+            } else {
+                "false"
+            }
+        ),
+        format!(
+            "launch_at_startup\t{}",
+            if prefs.launch_at_startup {
+                "true"
+            } else {
+                "false"
+            }
+        ),
+        format!("export_format\t{}", prefs.export_format),
+        format!("export_quality\t{}", prefs.export_quality),
         format!("fullscreen_accel\t{}", prefs.fullscreen_accel),
         format!("batch_accel\t{}", prefs.batch_accel),
     ];
@@ -297,6 +341,18 @@ impl StudioPrefs {
         self.lock().persisted.selected_monitor_id
     }
 
+    pub fn minimize_to_tray(&self) -> bool {
+        self.lock().persisted.minimize_to_tray
+    }
+
+    pub fn export_format_and_quality(&self) -> (String, u8) {
+        let guard = self.lock();
+        (
+            guard.persisted.export_format.clone(),
+            guard.persisted.export_quality,
+        )
+    }
+
     /// Registers the two extra global shortcuts after `shortcut::install` has loaded the plugin.
     pub fn install_extra_shortcuts(&self, app: &AppHandle) {
         let (fs_accel, batch_accel) = {
@@ -354,6 +410,10 @@ impl StudioPrefs {
             effective_save_dir: effective,
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
+            minimize_to_tray: guard.persisted.minimize_to_tray,
+            launch_at_startup: guard.persisted.launch_at_startup,
+            export_format: guard.persisted.export_format.clone(),
+            export_quality: guard.persisted.export_quality,
             selected_monitor_id: guard.persisted.selected_monitor_id,
             extra_shortcuts: vec![
                 ExtraShortcutState {
@@ -633,6 +693,77 @@ pub fn set_auto_check_updates(
 }
 
 #[tauri::command]
+pub fn set_minimize_to_tray(
+    app: AppHandle,
+    webview: Webview,
+    enabled: bool,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_minimize_to_tray",
+    )?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.minimize_to_tray = enabled;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_launch_at_startup(
+    app: AppHandle,
+    webview: Webview,
+    enabled: bool,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_launch_at_startup",
+    )?;
+    crate::systray::set_os_autostart(enabled)?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.launch_at_startup = enabled;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_export_format(
+    app: AppHandle,
+    webview: Webview,
+    format: String,
+    quality: Option<u8>,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_export_format")?;
+    let norm = format.trim().to_ascii_lowercase();
+    if !matches!(norm.as_str(), "png" | "webp" | "jpeg") {
+        return Err(format!("format d'export `{format}` non pris en charge"));
+    }
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.export_format = norm;
+        if let Some(q) = quality {
+            guard.persisted.export_quality = q.clamp(60, 100);
+        }
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
 pub fn set_selected_monitor(
     app: AppHandle,
     webview: Webview,
@@ -869,6 +1000,10 @@ mod tests {
             custom_save_dir: Some("D:\\Captures\\Dev".to_owned()),
             open_editor_after_capture: true,
             auto_check_updates: false,
+            minimize_to_tray: false,
+            launch_at_startup: true,
+            export_format: "webp".to_owned(),
+            export_quality: 85,
             selected_monitor_id: Some(2),
             fullscreen_accel: "PrintScreen".to_owned(),
             batch_accel: "Ctrl+Shift+KeyC".to_owned(),
@@ -879,6 +1014,10 @@ mod tests {
         assert_eq!(parsed.custom_save_dir.as_deref(), Some("D:\\Captures\\Dev"));
         assert!(parsed.open_editor_after_capture);
         assert!(!parsed.auto_check_updates);
+        assert!(!parsed.minimize_to_tray);
+        assert!(parsed.launch_at_startup);
+        assert_eq!(parsed.export_format, "webp");
+        assert_eq!(parsed.export_quality, 85);
         assert_eq!(parsed.selected_monitor_id, Some(2));
         assert_eq!(parsed.fullscreen_accel, "PrintScreen");
         assert_eq!(parsed.batch_accel, "Ctrl+Shift+KeyC");

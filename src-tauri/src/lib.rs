@@ -11,11 +11,15 @@ pub mod geometry;
 pub mod ipc;
 mod launch;
 mod lifecycle;
+pub mod ocr;
 pub mod pin;
 pub mod prefs;
+pub mod recorder;
+pub mod scroll;
 mod settings;
 mod shortcut;
 mod shortcuts;
+pub mod systray;
 pub mod timing;
 pub mod tray;
 pub mod updater;
@@ -83,10 +87,20 @@ pub fn run() {
         // The event is not prevented and the veil is not touched: it is a window
         // of this process, and it goes when the process goes.
         .on_window_event(|window, event| {
-            if matches!(event, WindowEvent::CloseRequested { .. })
-                && lifecycle::closing_ends_the_application(window.label())
-            {
-                window.app_handle().exit(0);
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if lifecycle::closing_ends_the_application(window.label()) {
+                    let minimize_to_tray = window
+                        .app_handle()
+                        .try_state::<prefs::StudioPrefs>()
+                        .map(|p| p.minimize_to_tray())
+                        .unwrap_or(false);
+                    if minimize_to_tray {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    } else {
+                        window.app_handle().exit(0);
+                    }
+                }
             }
         })
         // Registered so that `clipboard::copy_selection` finds a `Clipboard` in
@@ -157,10 +171,23 @@ pub fn run() {
             prefs::set_studio_theme,
             prefs::set_open_editor_after_capture,
             prefs::set_auto_check_updates,
+            prefs::set_minimize_to_tray,
+            prefs::set_launch_at_startup,
+            prefs::set_export_format,
             prefs::set_selected_monitor,
             prefs::set_save_dir,
             prefs::pick_save_folder,
             prefs::set_extra_shortcut,
+            ocr::ocr_tray_item,
+            ocr::detect_tray_secrets,
+            scroll::start_scroll_capture,
+            scroll::capture_scroll_step,
+            scroll::finish_scroll_capture,
+            scroll::cancel_scroll_capture,
+            scroll::run_auto_scroll_capture,
+            recorder::start_recording,
+            recorder::stop_recording,
+            recorder::get_recording_status,
             updater::check_for_update,
             updater::download_and_install_update,
             veil::veil_ready,
@@ -245,6 +272,12 @@ pub fn run() {
             // record, so an unmanaged claim would silently turn the tile back
             // into a capture with Cliche in the frame.
             app.manage(launch::MainWindowClaim::new());
+            app.manage(scroll::ScrollSession::new());
+            app.manage(recorder::Recorder::new());
+
+            if let Err(error) = systray::install(app.handle()) {
+                eprintln!("[cliche] systray: could not install system tray icon: {error}");
+            }
 
             // THE MAIN WINDOW STOPS FADING, once, here - and once is the point,
             // exactly as it is for the veil below: this asks the compositor to

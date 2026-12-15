@@ -44,11 +44,15 @@ import {
   openTrayFolder,
   pickSaveFolder,
   setAutoCheckUpdates,
+  setExportFormat,
   setExtraShortcut,
+  setLaunchAtStartup,
+  setMinimizeToTray,
   setOpenEditorAfterCapture,
   setSaveDir,
 } from './studio/api';
 import type {
+  ExportFormat,
   ExtraShortcutState,
   StudioPrefsSnapshot,
   ThemeMode,
@@ -121,7 +125,7 @@ export default function Settings({
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.5.7');
+  const [appVersion, setAppVersion] = useState('0.6.0');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
@@ -394,6 +398,51 @@ export default function Settings({
     try {
       const updated = await setOpenEditorAfterCapture(!prefs.openEditorAfterCapture);
       setPrefs(updated);
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleToggleMinimizeToTray = async () => {
+    if (!prefs) return;
+    try {
+      const updated = await setMinimizeToTray(!prefs.minimizeToTray);
+      setPrefs(updated);
+      notify(
+        'success',
+        updated.minimizeToTray
+          ? 'Cliché restera actif dans la barre système à la fermeture'
+          : 'La croix de la fenêtre quittera complètement Cliché',
+      );
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleToggleLaunchAtStartup = async () => {
+    if (!prefs) return;
+    try {
+      const updated = await setLaunchAtStartup(!prefs.launchAtStartup);
+      setPrefs(updated);
+      notify(
+        'success',
+        updated.launchAtStartup
+          ? 'Cliché se lancera automatiquement au démarrage du système'
+          : 'Lancement automatique au démarrage désactivé',
+      );
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleSelectExportFormat = async (format: ExportFormat, quality?: number) => {
+    try {
+      const updated = await setExportFormat(format, quality);
+      setPrefs(updated);
+      notify(
+        'success',
+        `Format d'export réglé sur ${format.toUpperCase()}${format === 'jpeg' ? ` (${updated.exportQuality} %)` : ''}`,
+      );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
     }
@@ -857,6 +906,102 @@ export default function Settings({
           >
             {prefs?.openEditorAfterCapture ? 'Activé' : 'Désactivé'}
           </button>
+        </div>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">
+              {UI_STRINGS.windowMinimize} dans la barre système à la fermeture
+            </span>
+            <span className="s-setting-row__desc">
+              Garde Cliché actif près de l&apos;horloge (raccourcis globaux toujours prêts). Utilisez
+              le clic droit sur l&apos;icône pour quitter complètement.
+            </span>
+          </div>
+          <button
+            type="button"
+            className={
+              prefs?.minimizeToTray !== false
+                ? 's-btn-compact s-btn-compact--primary'
+                : 's-btn-compact'
+            }
+            aria-pressed={prefs?.minimizeToTray !== false}
+            onClick={() => {
+              void handleToggleMinimizeToTray();
+            }}
+          >
+            {prefs?.minimizeToTray === false ? 'Désactivé' : 'Activé'}
+          </button>
+        </div>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">
+              Lancer Cliché au démarrage du système
+            </span>
+            <span className="s-setting-row__desc">
+              Inscrit Cliché Studio dans votre session (Registre Windows, LaunchAgent macOS ou
+              Autostart Linux) pour être prêt dès l&apos;ouverture.
+            </span>
+          </div>
+          <button
+            type="button"
+            className={
+              prefs?.launchAtStartup
+                ? 's-btn-compact s-btn-compact--primary'
+                : 's-btn-compact'
+            }
+            aria-pressed={prefs?.launchAtStartup ?? false}
+            onClick={() => {
+              void handleToggleLaunchAtStartup();
+            }}
+          >
+            {prefs?.launchAtStartup ? 'Activé' : 'Désactivé'}
+          </button>
+        </div>
+
+        <div className="s-setting-row">
+          <div className="s-setting-row__info">
+            <span className="s-setting-row__label">Format d&apos;export par défaut</span>
+            <span className="s-setting-row__desc">
+              Format utilisé par le bouton Exporter dans Images\Cliche : PNG sans perte, WebP
+              compact sans perte ou JPEG léger (qualité réglable).
+            </span>
+          </div>
+          <div className="s-setting-row__actions">
+            <div className="s-segmented" role="group" aria-label="Format d'export">
+              {(['png', 'webp', 'jpeg'] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  className="s-segmented__btn"
+                  aria-pressed={(prefs?.exportFormat ?? 'png') === fmt}
+                  onClick={() => {
+                    void handleSelectExportFormat(fmt);
+                  }}
+                >
+                  {fmt.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            {prefs?.exportFormat === 'jpeg' && (
+              <div className="s-segmented" role="group" aria-label="Qualité JPEG">
+                {[80, 90, 95].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="s-segmented__btn"
+                    aria-pressed={prefs.exportQuality === q}
+                    onClick={() => {
+                      void handleSelectExportFormat('jpeg', q);
+                    }}
+                  >
+                    {q} %
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

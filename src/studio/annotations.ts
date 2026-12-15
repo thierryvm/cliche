@@ -19,6 +19,7 @@ export type ToolKind =
   | 'spotlight'
   | 'magnifier'
   | 'eyedropper'
+  | 'ruler'
   | 'eraser'
   | 'crop';
 
@@ -200,6 +201,14 @@ export interface LineAnnotation extends BaseAnnotation {
   readonly y1: number;
 }
 
+export interface RulerAnnotation extends BaseAnnotation {
+  readonly kind: 'ruler';
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
 export interface RectAnnotation extends BaseAnnotation {
   readonly kind: 'rect';
   readonly x: number;
@@ -270,6 +279,7 @@ export interface MagnifierAnnotation extends BaseAnnotation {
 export type Annotation =
   | ArrowAnnotation
   | LineAnnotation
+  | RulerAnnotation
   | RectAnnotation
   | EllipseAnnotation
   | PathAnnotation
@@ -384,6 +394,7 @@ export function translateAnnotation(item: Annotation, dx: number, dy: number): A
   switch (item.kind) {
     case 'arrow':
     case 'line':
+    case 'ruler':
       return {
         ...item,
         x0: item.x0 + dx,
@@ -414,6 +425,7 @@ export function getAnnotationHandles(item: Annotation): readonly HandlePoint[] {
   switch (item.kind) {
     case 'arrow':
     case 'line':
+    case 'ruler':
       return [
         { kind: 'start', x: item.x0, y: item.y0 },
         { kind: 'end', x: item.x1, y: item.y1 },
@@ -488,7 +500,7 @@ export function resizeAnnotationByHandle(
   point: Point2D,
   constrain = false,
 ): Annotation {
-  if (item.kind === 'arrow' || item.kind === 'line') {
+  if (item.kind === 'arrow' || item.kind === 'line' || item.kind === 'ruler') {
     if (handle === 'start') {
       const next = constrain
         ? constrainLinePoint({ x: item.x1, y: item.y1 }, point)
@@ -608,6 +620,7 @@ export function patchAnnotation(item: Annotation, patch: StylePatch): Annotation
       };
     case 'arrow':
     case 'line':
+    case 'ruler':
     case 'pen':
     case 'highlighter':
     case 'spotlight':
@@ -674,7 +687,8 @@ export function hitTestAnnotation(
         break;
       }
       case 'arrow':
-      case 'line': {
+      case 'line':
+      case 'ruler': {
         if (
           distanceToSegment(
             point,
@@ -899,7 +913,8 @@ function drawEraserHighlight(ctx: CanvasRenderingContext2D, item: Annotation): v
       ctx.strokeRect(item.x - 4, item.y - 4, item.w + 8, item.h + 8);
       break;
     case 'arrow':
-    case 'line': {
+    case 'line':
+    case 'ruler': {
       const box = normaliseBox(item.x0, item.y0, item.x1, item.y1);
       ctx.strokeRect(box.x - 8, box.y - 8, box.w + 16, box.h + 16);
       break;
@@ -1106,6 +1121,58 @@ export function renderAnnotations(
         ctx.moveTo(item.x0, item.y0);
         ctx.lineTo(item.x1, item.y1);
         ctx.stroke();
+        break;
+      }
+      case 'ruler': {
+        const dx = Math.abs(Math.round(item.x1 - item.x0));
+        const dy = Math.abs(Math.round(item.y1 - item.y0));
+        const dist = Math.round(Math.hypot(item.x1 - item.x0, item.y1 - item.y0));
+        const angle = Math.atan2(item.y1 - item.y0, item.x1 - item.x0);
+        const capLen = Math.max(8, item.width * 2.2);
+        const perpX = -Math.sin(angle) * capLen;
+        const perpY = Math.cos(angle) * capLen;
+
+        ctx.shadowColor = 'rgb(0 0 0 / 0.45)';
+        ctx.shadowBlur = 4;
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = Math.max(2, item.width * 0.65);
+
+        // Main dimension shaft + perpendicular end-caps
+        ctx.beginPath();
+        ctx.moveTo(item.x0, item.y0);
+        ctx.lineTo(item.x1, item.y1);
+        ctx.moveTo(item.x0 - perpX, item.y0 - perpY);
+        ctx.lineTo(item.x0 + perpX, item.y0 + perpY);
+        ctx.moveTo(item.x1 - perpX, item.y1 - perpY);
+        ctx.lineTo(item.x1 + perpX, item.y1 + perpY);
+        ctx.stroke();
+
+        // Crisp floating pixel measurement pill at the midpoint
+        const label =
+          dy <= 2 ? `${dx} px` : dx <= 2 ? `${dy} px` : `${dx}×${dy} px (${dist} px)`;
+        const midX = (item.x0 + item.x1) / 2;
+        const midY = (item.y0 + item.y1) / 2;
+        ctx.shadowBlur = 0;
+        ctx.font = "600 13px 'JetBrains Mono', 'Cascadia Mono', monospace";
+        const metrics = ctx.measureText(label);
+        const pillW = metrics.width + 16;
+        const pillH = 24;
+        const pillX = midX - pillW / 2;
+        const pillY = midY - pillH / 2 - 16;
+
+        ctx.fillStyle = 'rgb(12 15 20 / 0.90)';
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+        ctx.fill();
+
+        ctx.strokeStyle = isSelected ? '#38bdf8' : item.color;
+        ctx.lineWidth = isSelected ? 2 : 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, midX, pillY + pillH / 2 + 0.5);
         break;
       }
       case 'arrow': {

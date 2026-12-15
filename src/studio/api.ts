@@ -9,6 +9,7 @@ import { listen } from '@tauri-apps/api/event';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 
 export type ThemeMode = 'system' | 'dark' | 'light';
+export type ExportFormat = 'png' | 'webp' | 'jpeg';
 
 export interface TrayItem {
   readonly id: string;
@@ -73,6 +74,10 @@ export interface StudioPrefsSnapshot {
   readonly effectiveSaveDir: string;
   readonly openEditorAfterCapture: boolean;
   readonly autoCheckUpdates: boolean;
+  readonly minimizeToTray: boolean;
+  readonly launchAtStartup: boolean;
+  readonly exportFormat: ExportFormat;
+  readonly exportQuality: number;
   readonly selectedMonitorId: number | null;
   readonly extraShortcuts: readonly ExtraShortcutState[];
 }
@@ -166,8 +171,16 @@ export function clearTray(): Promise<number> {
   return invoke<number>('clear_tray');
 }
 
-export function exportTrayItem(id: string): Promise<ExportResult> {
-  return invoke<ExportResult>('export_tray_item', { id });
+export function exportTrayItem(
+  id: string,
+  format?: ExportFormat,
+  quality?: number,
+): Promise<ExportResult> {
+  return invoke<ExportResult>('export_tray_item', {
+    id,
+    format: format ?? null,
+    quality: quality ?? null,
+  });
 }
 
 export function openTrayFolder(): Promise<void> {
@@ -218,6 +231,135 @@ export function setOpenEditorAfterCapture(enabled: boolean): Promise<StudioPrefs
 
 export function setAutoCheckUpdates(enabled: boolean): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_auto_check_updates', { enabled });
+}
+
+export function setMinimizeToTray(enabled: boolean): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_minimize_to_tray', { enabled });
+}
+
+export function setLaunchAtStartup(enabled: boolean): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_launch_at_startup', { enabled });
+}
+
+export function setExportFormat(
+  format: ExportFormat,
+  quality?: number,
+): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_export_format', {
+    format,
+    quality: quality ?? null,
+  });
+}
+
+export interface OcrWord {
+  readonly text: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+export interface OcrResult {
+  readonly fullText: string;
+  readonly words: readonly OcrWord[];
+  readonly engine: string;
+  readonly copiedToClipboard: boolean;
+}
+
+export interface SecretBox {
+  readonly kind: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+export interface SecretScanResult {
+  readonly boxes: readonly SecretBox[];
+  readonly engine: string;
+  readonly wordsScanned: number;
+}
+
+export function ocrTrayItem(id: string, copyToClipboard = true): Promise<OcrResult> {
+  return invoke<OcrResult>('ocr_tray_item', { id, copyToClipboard });
+}
+
+export function detectTraySecrets(id: string): Promise<SecretScanResult> {
+  return invoke<SecretScanResult>('detect_tray_secrets', { id });
+}
+
+export interface ScrollSessionStatus {
+  readonly active: boolean;
+  readonly stepCount: number;
+  readonly maxSteps: number;
+  readonly monitorName: string;
+  readonly duplicateSkipped: boolean;
+}
+
+export function startScrollCapture(monitorId: number | null): Promise<ScrollSessionStatus> {
+  return invoke<ScrollSessionStatus>('start_scroll_capture', { monitorId });
+}
+
+export function captureScrollStep(): Promise<ScrollSessionStatus> {
+  return invoke<ScrollSessionStatus>('capture_scroll_step');
+}
+
+export function finishScrollCapture(): Promise<TrayItem> {
+  return invoke<TrayItem>('finish_scroll_capture');
+}
+
+export function cancelScrollCapture(): Promise<void> {
+  return invoke<void>('cancel_scroll_capture');
+}
+
+export function runAutoScrollCapture(
+  monitorId: number | null,
+  maxSteps = 10,
+): Promise<TrayItem> {
+  return invoke<TrayItem>('run_auto_scroll_capture', { monitorId, maxSteps });
+}
+
+export interface RecordingStatus {
+  readonly active: boolean;
+  readonly elapsedMs: number;
+  readonly frameCount: number;
+  readonly maxSeconds: number;
+  readonly fps: number;
+}
+
+export interface RecordingResult {
+  readonly path: string;
+  readonly filename: string;
+  readonly width: number;
+  readonly height: number;
+  readonly frames: number;
+  readonly durationMs: number;
+  readonly bytes: number;
+  readonly copiedToClipboard: boolean;
+}
+
+export function startRecording(
+  monitorId: number | null,
+  fps = 8,
+  maxSeconds = 15,
+): Promise<RecordingStatus> {
+  return invoke<RecordingStatus>('start_recording', { monitorId, fps, maxSeconds });
+}
+
+export function stopRecording(): Promise<RecordingResult> {
+  return invoke<RecordingResult>('stop_recording');
+}
+
+export function getRecordingStatus(): Promise<RecordingStatus> {
+  return invoke<RecordingStatus>('get_recording_status');
+}
+
+export function onRecordingTick(
+  callback: (status: RecordingStatus) => void,
+): Promise<UnlistenFn> {
+  return listen<RecordingStatus>('cliche://recording-tick', (event) => {
+    callback(event.payload);
+  });
 }
 
 export function setSelectedMonitor(monitorId: number | null): Promise<StudioPrefsSnapshot> {
