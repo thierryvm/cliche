@@ -5,7 +5,7 @@
   </p>
 
   <a href="https://github.com/thierryvm/cliche/releases/latest">
-    <img src="docs/assets/hero-banner-fr.png" alt="Cliché Studio v0.6.3 — Studio de capture d'écran 100 % local pour Windows, macOS et Linux" width="100%" />
+    <img src="docs/assets/hero-banner-fr.png" alt="Cliché Studio v0.6.4 — Studio de capture d'écran 100 % local pour Windows, macOS et Linux" width="100%" />
   </a>
 
   <br />
@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger-v0.6.3_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.6.3 pour Windows, macOS et Linux" />
+      <img src="https://img.shields.io/badge/Télécharger-v0.6.4_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.6.4 pour Windows, macOS et Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -56,7 +56,7 @@ La plupart des outils de capture imposent un compromis pénible : soit des **cap
 
 ## 🖼️ Démonstrations animées de chaque fonctionnalité
 
-Chaque animation ci-dessous est enregistrée directement depuis la **vraie interface Cliché Studio v0.6.3** — aucune maquette inventée.
+Chaque animation ci-dessous est enregistrée directement depuis la **vraie interface Cliché Studio v0.6.4** — aucune maquette inventée.
 
 ### 1. Capture Multi-Écrans, Menus Déroulants, Auto-Capture & Collage en Lot IA (`CF_HDROP`)
 Choisis ton écran (`Auto`, `Écran 1`, `Écran 2`), fige tes menus déroulants `<select>` et clics droits avec le délai `3 s / 5 s` (`GetDC + CAPTUREBLT`), photographie Cliché lui-même, récupère un `Impr. écran` en 1 clic via **Presse-papiers**, copie tout ton lot pour ton IA en **un seul `Ctrl+V`**, ou assemble une planche contact numérotée (`#1 #2 #3`).
@@ -87,13 +87,13 @@ Modifie les **3 raccourcis globaux** (dont `Impr. écran` et `F1–F12`) ainsi q
 </div>
 
 <details>
-<summary><strong>📸 Voir les captures statiques haute résolution v0.6.3 (Accueil · Multi-Écrans · Éditeur Pro 16 Outils · Réglages · Centre d'aide)</strong></summary>
+<summary><strong>📸 Voir les captures statiques haute résolution v0.6.4 (Accueil · Multi-Écrans · Éditeur Pro 16 Outils · Réglages · Centre d'aide)</strong></summary>
 <br />
-<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Accueil Cliché Studio v0.6.3 avec Page défilante, Enregistreur GIF et Bac de session" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Accueil Cliché Studio v0.6.4 avec Page défilante, Enregistreur GIF et Bac de session" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-monitor-picker.png" alt="Sélecteur multi-écrans Cliché Studio" width="88%" /></p>
-<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Éditeur Pro v0.6.3 16 outils avec Flouter, Auto-secrets, OCR Texte, Règle pixels et Mode Vitrine" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Écran des réglages Cliché Studio v0.6.3 avec 19 raccourcis modifiables" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-help.png" alt="Nouveau Centre d'aide Cliché Studio v0.6.3 en 3 onglets avec recherche instantanée" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Éditeur Pro v0.6.4 16 outils avec Flouter, Auto-secrets, OCR Texte, Règle pixels et Mode Vitrine" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Écran des réglages Cliché Studio v0.6.4 avec 19 raccourcis modifiables" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-help.png" alt="Nouveau Centre d'aide Cliché Studio v0.6.4 en 3 onglets avec recherche instantanée" width="94%" /></p>
 </details>
 
 ---
@@ -159,13 +159,13 @@ Modifie les **3 raccourcis globaux** (dont `Impr. écran` et `F1–F12`) ainsi q
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Ouvre la **[dernière release GitHub (v0.6.3)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
+Ouvre la **[dernière release GitHub (v0.6.4)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
 | Système | Installeur | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (64 bits)** | `Cliche_0.6.3_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.6.3_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
-| **Linux (x86_64)** | `Cliche_0.6.3_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.6.3_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
+| **Windows 10 / 11 (64 bits)** | `Cliche_0.6.4_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.6.4_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **Linux (x86_64)** | `Cliche_0.6.4_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.6.4_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
@@ -216,7 +216,7 @@ pnpm tauri build
 
 Les fichiers compilés sont générés dans :
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.6.3_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.6.4_x64-setup.exe`
 
 ### Documentation technique
 
