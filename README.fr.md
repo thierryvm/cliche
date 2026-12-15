@@ -5,7 +5,7 @@
   </p>
 
   <a href="https://github.com/thierryvm/cliche/releases/latest">
-    <img src="docs/assets/hero-banner.fr.svg" alt="Cliché Studio — Studio de capture d'écran 100 % local pour Windows, macOS et Linux" width="100%" />
+    <img src="docs/assets/hero-banner-fr.png" alt="Cliché Studio v0.6.3 — Studio de capture d'écran 100 % local pour Windows, macOS et Linux" width="100%" />
   </a>
 
   <br />
@@ -49,14 +49,14 @@ La plupart des outils de capture imposent un compromis pénible : soit des **cap
 **Cliché Studio** réunit les meilleurs workflows développeurs inspirés de **CleanShot X**, **Flameshot**, **Snipaste** et **Shottr** dans une application native ultra-légère développée en **Rust + Tauri v2**, disponible sur **Windows, macOS et Linux**, **sans télémétrie et 100 % locale**.
 
 <div align="center">
-  <img src="docs/assets/workflow-motion.svg" alt="Workflow en 3 étapes : Capture multi-écrans, défilement et GIF, Éditeur Pro 16 outils avec OCR local et Mode Vitrine, Collage en lot natif" width="100%" />
+  <img src="docs/assets/showcase-workflow-fr.png" alt="Workflow en 3 étapes : Tout Capturer (Multi-écrans, Défilement, GIF), Éditeur 16 Outils avec OCR Local et Auto-secrets, Collage en Lot IA (1 Clic)" width="100%" />
 </div>
 
 ---
 
 ## 🖼️ Démonstrations animées de chaque fonctionnalité
 
-Chaque animation ci-dessous est enregistrée directement depuis la **vraie interface Cliché Studio** — aucune maquette inventée. Depuis ces enregistrements, la série **v0.6.x** a enrichi l'application avec le 16ᵉ outil (**Règle pixels `D`**), l'**OCR 100 % local + Auto-secrets en 1 clic**, la **Capture défilante**, l'**Enregistreur GIF animé en Rust pur**, les **16 raccourcis d'éditeur modifiables** et le **Centre d'aide à 3 onglets avec recherche**.
+Chaque animation ci-dessous est enregistrée directement depuis la **vraie interface Cliché Studio v0.6.3** — aucune maquette inventée.
 
 ### 1. Capture Multi-Écrans, Menus Déroulants, Auto-Capture & Collage en Lot IA (`CF_HDROP`)
 Choisis ton écran (`Auto`, `Écran 1`, `Écran 2`), fige tes menus déroulants `<select>` et clics droits avec le délai `3 s / 5 s` (`GetDC + CAPTUREBLT`), photographie Cliché lui-même, récupère un `Impr. écran` en 1 clic via **Presse-papiers**, copie tout ton lot pour ton IA en **un seul `Ctrl+V`**, ou assemble une planche contact numérotée (`#1 #2 #3`).
@@ -79,20 +79,21 @@ Transforme une capture brute en visuel de présentation en 1 clic : parcours en 
   <img src="docs/assets/demo-beautify.gif" alt="Démo réelle du Mode Vitrine avec les 12 thèmes dégradés, marges, coins arrondis et ombres" width="96%" />
 </div>
 
-### 4. Raccourcis Globaux, Dossier Local, Thèmes Obsidienne Sombre / Albâtre Clair & Guide Intégré
-Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis ton dossier d'enregistrement local, active les alertes automatiques de mise à jour vérifiées SHA-256, bascule instantanément entre **Obsidienne Sombre** et **Albâtre Clair** (143/143 contrastes WCAG AA validés) et consulte le guide **Aide** intégré.
+### 4. 19 Raccourcis Modifiables, Export Multi-Formats, Thèmes Obsidienne / Albâtre & Centre d'aide 3 Onglets
+Modifie les **3 raccourcis globaux** (dont `Impr. écran` et `F1–F12`) ainsi que les **16 raccourcis de l'éditeur** (avec protection anti-conflits multi-OS et réinitialisation en 1 clic), choisis ton format d'export **PNG / WebP / JPEG**, active la barre système, bascule entre **Obsidienne Sombre** et **Albâtre Clair** (143/143 contrastes WCAG AA validés) et explore le nouveau **Centre d'aide en 3 onglets avec recherche instantanée**.
 
 <div align="center">
   <img src="docs/assets/demo-settings-themes.gif" alt="Démo réelle des Réglages, raccourcis globaux, thèmes sombre et clair, et guide d'aide intégré" width="96%" />
 </div>
 
 <details>
-<summary><strong>📸 Voir les captures statiques haute résolution (Accueil · Multi-Écrans · Éditeur Pro · Réglages)</strong></summary>
+<summary><strong>📸 Voir les captures statiques haute résolution v0.6.3 (Accueil · Multi-Écrans · Éditeur Pro 16 Outils · Réglages · Centre d'aide)</strong></summary>
 <br />
-<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Espace de travail Cliché Studio et bac de session" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Accueil Cliché Studio v0.6.3 avec Page défilante, Enregistreur GIF et Bac de session" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-monitor-picker.png" alt="Sélecteur multi-écrans Cliché Studio" width="88%" /></p>
-<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Éditeur Pro 16 outils et Mode Vitrine" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Écran des réglages Cliché Studio" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Éditeur Pro v0.6.3 16 outils avec Flouter, Auto-secrets, OCR Texte, Règle pixels et Mode Vitrine" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Écran des réglages Cliché Studio v0.6.3 avec 19 raccourcis modifiables" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-help.png" alt="Nouveau Centre d'aide Cliché Studio v0.6.3 en 3 onglets avec recherche instantanée" width="94%" /></p>
 </details>
 
 ---

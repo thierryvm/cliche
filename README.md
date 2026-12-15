@@ -5,7 +5,7 @@
   </p>
 
   <a href="https://github.com/thierryvm/cliche/releases/latest">
-    <img src="docs/assets/hero-banner.svg" alt="Cliché Studio — 100% local cross-platform screenshot studio for Windows, macOS, and Linux" width="100%" />
+    <img src="docs/assets/hero-banner-en.png" alt="Cliché Studio v0.6.3 — 100% local cross-platform screenshot studio for Windows, macOS, and Linux" width="100%" />
   </a>
 
   <br />
@@ -49,14 +49,14 @@ Most screenshot utilities force a painful tradeoff: either **basic single-shot c
 **Cliché Studio** combines the best developer workflows from **CleanShot X**, **Flameshot**, **Snipaste**, and **Shottr** into a featherweight native **Rust + Tauri v2** desktop studio available on **Windows, macOS, and Linux**, with **zero telemetry and 100% local captures**.
 
 <div align="center">
-  <img src="docs/assets/workflow-motion.en.svg" alt="3-step workflow: Multi-Monitor, Scroll and GIF Capture, 16-Tool Pro Editor with Local OCR and Beautify Mode, Native Batch Paste" width="100%" />
+  <img src="docs/assets/showcase-workflow-en.png" alt="3-step workflow: Capture Everything (Multi-Monitor, Scroll, GIF), 16-Tool Pro Editor with Local OCR and Auto-Secrets, 1-Click AI Batch Paste" width="100%" />
 </div>
 
 ---
 
 ## 🖼️ Interactive Feature Demos
 
-Every animation below is recorded directly from the **real Cliché Studio desktop interface** — zero mockups, zero fake renders. Since these walkthroughs were recorded, **v0.6.x** also added the 16th editor tool (**Pixel Ruler `D`**), **100% local OS OCR + 1-click Auto-secrets**, **Scrolling Capture**, the **Pure-Rust Animated GIF Recorder**, **16 customizable editor shortcuts**, and the **3-tab searchable Help Center**.
+Every animation below is recorded directly from the **real Cliché Studio v0.6.3 desktop interface** — zero mockups, zero fake renders.
 
 ### 1. Multi-Monitor Capture, Popups/Dropdowns, Self-Capture & AI Batch Paste (`CF_HDROP`)
 Choose any display (`Auto`, `Écran 1`, `Écran 2`), freeze open `<select>` dropdowns and context menus with `3 s / 5 s` delay (`GetDC + CAPTUREBLT`), screenshot Cliché itself, import `PrintScreen` directly via **Presse-papiers**, copy your entire batch for your AI assistant in **one `Ctrl+V`**, or stitch numbered contact sheets (`#1 #2 #3`).
@@ -79,20 +79,21 @@ Turn any raw screenshot into a presentation-ready visual in 1 click: switch live
   <img src="docs/assets/demo-beautify.gif" alt="Live demo of Beautify Mode cycling through Studio gradients, padding, rounded corners, and shadows" width="96%" />
 </div>
 
-### 4. Global Shortcuts, Custom Save Folder, Obsidian Dark / Alabaster Light & Built-In Guide
-Rebind all 3 global hotkeys (including standalone `PrintScreen` and `F1–F12`), set your local save folder, toggle automatic SHA-256 update alerts, switch cleanly between **Obsidian Dark** and **Alabaster Light** (143/143 WCAG AA contrasts verified), and explore the built-in French **Help** guide.
+### 4. 19 Customizable Shortcuts, Export Formats, Obsidian Dark / Alabaster Light & 3-Tab Help Center
+Rebind all **3 global hotkeys** (including standalone `PrintScreen` and `F1–F12`) and all **16 editor tool shortcuts** (with cross-OS conflict protection and 1-click reset), choose **PNG / WebP / JPEG** export format, toggle System Tray & autostart, switch cleanly between **Obsidian Dark** and **Alabaster Light** (143/143 WCAG AA contrasts verified), and browse the redesigned **3-tab searchable Help Center**.
 
 <div align="center">
   <img src="docs/assets/demo-settings-themes.gif" alt="Live demo of Settings, global shortcuts, Obsidian Dark and Alabaster Light themes, and built-in Help guide" width="96%" />
 </div>
 
 <details>
-<summary><strong>📸 View High-Resolution Static Screenshots (Workspace · Multi-Monitor · Pro Editor · Settings)</strong></summary>
+<summary><strong>📸 View High-Resolution v0.6.3 Screenshots (Workspace · Multi-Monitor · 16-Tool Editor · Settings · Help Center)</strong></summary>
 <br />
-<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio Workspace and Session Tray" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio v0.6.3 Workspace with Scrolling Capture, GIF Recorder, and Session Tray" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" /></p>
-<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Cliché Studio 16-Tool Pro Editor with Beautify Mode" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Cliché Studio Settings Screen" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Cliché Studio v0.6.3 16-Tool Pro Editor with Flouter, Auto-secrets, OCR Texte, Pixel Ruler, and Beautify Mode" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Cliché Studio v0.6.3 Settings Screen with 19 Customizable Shortcuts" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-help.png" alt="Cliché Studio v0.6.3 Redesigned 3-Tab Searchable Help Center" width="94%" /></p>
 </details>
 
 ---
