@@ -112,7 +112,7 @@ Rebind all 3 global hotkeys (including standalone `PrintScreen` and `F1–F12`),
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
 | **Update Alerts & 1-Click Updater** | Non-blocking startup & 30-minute background alert whenever a new GitHub Release is published (toggleable in **Réglages**), live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation. |
-| **Built-In Didactic Guide** | Clear French interface and step-by-step onboarding guide built right into the **Aide** tab, complete with live hardware display diagnostics. |
+| **Structured Searchable Help Center** | Tabbed French onboarding & reference center (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**) with live search, category filters, customized shortcut display, and hardware display diagnostics. |
 | **Self-Capture Ready** | Pick **Cliché · Cette fenêtre** directly in **Capturer une fenêtre** (cleanly captures Cliché's own window without hiding it), or press `Ctrl+Shift+2` / `Ctrl+Shift+3` while Cliché is open. |
 
 ### 📊 How Cliché Studio Compares

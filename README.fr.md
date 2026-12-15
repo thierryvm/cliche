@@ -112,7 +112,7 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
 | **Notifications & mise à jour intégrée** | Vérification automatique au démarrage et toutes les 30 minutes dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et installation en 1 clic. |
-| **Guide didactique intégré** | Interface entièrement en français avec guide pas à pas dans l'onglet **Aide** et diagnostic matériel des écrans en direct. |
+| **Centre d'aide interactif avec recherche** | Centre d'aide structuré en 3 onglets (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**) avec recherche instantanée, filtres par catégorie, affichage en direct de tes raccourcis personnalisés et diagnostic matériel. |
 | **Auto-capture prête à l'emploi** | Choisis **Cliché · Cette fenêtre** directement dans **Capturer une fenêtre** (capture propre de la fenêtre Cliché sans la masquer), ou appuie sur `Ctrl+Maj+2` / `Ctrl+Maj+3` pendant que Cliché est ouvert. |
 
 ### 📊 Comparatif rapide face aux standards du marché
