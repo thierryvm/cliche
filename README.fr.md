@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger-v0.6.1_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.6.1 pour Windows, macOS et Linux" />
+      <img src="https://img.shields.io/badge/Télécharger-v0.6.2_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.6.2 pour Windows, macOS et Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -112,7 +112,7 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
 | **Notifications & mise à jour intégrée** | Vérification automatique au démarrage et toutes les 30 minutes dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et installation en 1 clic. |
-| **Guide didactique intégré** | Interface entièrement en français avec guide pas à pas dans l'onglet **Aide** et diagnostic matériel des écrans en direct. |
+| **Centre d'aide interactif avec recherche** | Centre d'aide structuré en 3 onglets (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**) avec recherche instantanée, filtres par catégorie, affichage en direct de tes raccourcis personnalisés et diagnostic matériel. |
 | **Auto-capture prête à l'emploi** | Choisis **Cliché · Cette fenêtre** directement dans **Capturer une fenêtre** (capture propre de la fenêtre Cliché sans la masquer), ou appuie sur `Ctrl+Maj+2` / `Ctrl+Maj+3` pendant que Cliché est ouvert. |
 
 ### 📊 Comparatif rapide face aux standards du marché
@@ -158,13 +158,13 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Ouvre la **[dernière release GitHub (v0.6.1)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
+Ouvre la **[dernière release GitHub (v0.6.2)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
 | Système | Installeur | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (64 bits)** | `Cliche_0.6.1_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.6.1_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
-| **Linux (x86_64)** | `Cliche_0.6.1_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.6.1_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
+| **Windows 10 / 11 (64 bits)** | `Cliche_0.6.2_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.6.2_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **Linux (x86_64)** | `Cliche_0.6.2_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.6.2_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
@@ -215,7 +215,7 @@ pnpm tauri build
 
 Les fichiers compilés sont générés dans :
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.6.1_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.6.2_x64-setup.exe`
 
 ### Documentation technique
 

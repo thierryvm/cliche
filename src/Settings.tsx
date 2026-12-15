@@ -150,7 +150,7 @@ export default function Settings({
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.6.1');
+  const [appVersion, setAppVersion] = useState('0.6.2');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
@@ -390,10 +390,45 @@ export default function Settings({
     try {
       const updated = await resetEditorShortcuts();
       setPrefs(updated);
+      setListeningEditorTool(null);
       setEditorKeyError(null);
-      notify('success', 'Tous les raccourcis de l’éditeur ont été réinitialisés');
+      notify('success', 'Tous les raccourcis de l’éditeur ont été rétablis par défaut');
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleResetOneEditorShortcut = async (toolId: string, defaultKey: string) => {
+    try {
+      const updated = await setEditorShortcut(toolId, defaultKey);
+      setPrefs(updated);
+      setListeningEditorTool(null);
+      setEditorKeyError(null);
+      notify('success', `Raccourci rétabli sur ${defaultKey}`);
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error);
+      setEditorKeyError(msg);
+      notify('danger', msg);
+    }
+  };
+
+  const handleResetAllGlobalShortcuts = async () => {
+    setListeningExtraId(null);
+    setExtraRefusal(null);
+    handleResetPrimary();
+    if (prefs) {
+      for (const sc of prefs.extraShortcuts) {
+        const fallback = DEFAULT_EXTRA[sc.id];
+        if (fallback) {
+          try {
+            const updated = await setExtraShortcut(sc.id, fallback);
+            setPrefs(updated);
+          } catch (error: unknown) {
+            notify('danger', error instanceof Error ? error.message : String(error));
+          }
+        }
+      }
+      notify('success', 'Tous les raccourcis globaux ont été rétablis par défaut');
     }
   };
 
@@ -655,7 +690,20 @@ export default function Settings({
             <Keyboard size={18} strokeWidth={2} aria-hidden="true" />
             <h2 className="s-heading">Raccourcis clavier globaux</h2>
           </div>
-          <span className="s-badge">PrintScreen et touches F1–F12 acceptés</span>
+          <div className="s-setting-row__actions">
+            <span className="s-badge">PrintScreen et F1–F12 acceptés</span>
+            <button
+              type="button"
+              className="s-btn-compact"
+              title="Rétablir les 3 raccourcis globaux par défaut (Ctrl+Maj+2/3/4)"
+              onClick={() => {
+                void handleResetAllGlobalShortcuts();
+              }}
+            >
+              <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Rétablir par défaut</span>
+            </button>
+          </div>
         </div>
         <p className="s-panel__sub">
           Cliquez sur un raccourci puis appuyez sur la combinaison voulue (Échap annule). Les
@@ -702,16 +750,32 @@ export default function Settings({
                 <span>{UI_STRINGS.shortcutUnavailable}</span>
               )}
             </button>
-            <button
-              type="button"
-              className="s-btn-compact s-btn-compact--icon"
-              title="Réinitialiser (Ctrl + Maj + 2)"
-              aria-label="Réinitialiser le raccourci de zone"
-              disabled={field.phase === 'reading' || field.phase === 'unreadable'}
-              onClick={handleResetPrimary}
-            >
-              <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
-            </button>
+            {listeningPrimary ? (
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--danger"
+                onClick={() =>
+                  setField((current) =>
+                    current.phase === 'listening'
+                      ? { phase: 'idle', active: current.active, note: { state: 'settled' } }
+                      : current,
+                  )
+                }
+              >
+                Annuler
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--icon"
+                title="Réinitialiser (Ctrl + Maj + 2)"
+                aria-label="Réinitialiser le raccourci de zone"
+                disabled={field.phase === 'reading' || field.phase === 'unreadable'}
+                onClick={handleResetPrimary}
+              >
+                <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -818,15 +882,28 @@ export default function Settings({
                     </>
                   )}
                 </button>
-                <button
-                  type="button"
-                  className="s-btn-compact s-btn-compact--icon"
-                  title="Réinitialiser par défaut"
-                  aria-label="Réinitialiser ce raccourci"
-                  onClick={() => handleResetExtra(shortcut)}
-                >
-                  <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
-                </button>
+                {isListening ? (
+                  <button
+                    type="button"
+                    className="s-btn-compact s-btn-compact--danger"
+                    onClick={() => {
+                      setListeningExtraId(null);
+                      setExtraRefusal(null);
+                    }}
+                  >
+                    Annuler
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="s-btn-compact s-btn-compact--icon"
+                    title="Réinitialiser par défaut"
+                    aria-label="Réinitialiser ce raccourci"
+                    onClick={() => handleResetExtra(shortcut)}
+                  >
+                    <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -855,35 +932,64 @@ export default function Settings({
             }}
           >
             <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
-            <span>Tout réinitialiser</span>
+            <span>Rétablir par défaut</span>
           </button>
         </div>
         <p className="s-panel__sub">
           Cliquez sur une touche puis appuyez sur une lettre (A–Z) ou un chiffre (1–9) pour
-          l&apos;adapter à votre clavier. Les doublons et touches réservées système (Ctrl/Cmd/Alt,
-          0, +, -, Espace) sont automatiquement bloqués sur Windows, macOS et Linux.
+          l&apos;adapter à votre clavier (cliquez Annuler ou appuyez sur Échap pour abandonner).
+          Les doublons et touches réservées système sont automatiquement bloqués sur Windows,
+          macOS et Linux.
         </p>
 
         <div className="s-shortcut-grid">
           {EDITOR_TOOL_META.map((tool) => {
             const isListening = listeningEditorTool === tool.id;
             const currentKey = prefs?.editorShortcuts?.[tool.id] ?? tool.defaultKey;
+            const isCustom = currentKey !== tool.defaultKey;
             return (
               <div key={tool.id} className="s-shortcut-chip-row">
                 <span className="s-shortcut-chip-label">{tool.label}</span>
-                <button
-                  type="button"
-                  className="s-shortcut-edit-btn"
-                  aria-pressed={isListening}
-                  title={`Cliquer pour modifier le raccourci de ${tool.label}`}
-                  onClick={() => {
-                    setListeningExtraId(null);
-                    setEditorKeyError(null);
-                    setListeningEditorTool(isListening ? null : tool.id);
-                  }}
-                >
-                  {isListening ? 'Touche…' : currentKey}
-                </button>
+                <span className="s-shortcut-chip-keys">
+                  <button
+                    type="button"
+                    className="s-shortcut-edit-btn"
+                    aria-pressed={isListening}
+                    title={`Cliquer pour modifier le raccourci de ${tool.label}`}
+                    onClick={() => {
+                      setListeningExtraId(null);
+                      setEditorKeyError(null);
+                      setListeningEditorTool(isListening ? null : tool.id);
+                    }}
+                  >
+                    {isListening ? 'Touche…' : currentKey}
+                  </button>
+                  {isListening && (
+                    <button
+                      type="button"
+                      className="s-btn-compact s-btn-compact--danger"
+                      onClick={() => {
+                        setListeningEditorTool(null);
+                        setEditorKeyError(null);
+                      }}
+                    >
+                      Annuler
+                    </button>
+                  )}
+                  {!isListening && isCustom && (
+                    <button
+                      type="button"
+                      className="s-btn-compact s-btn-compact--icon"
+                      title={`Rétablir par défaut (${tool.defaultKey})`}
+                      aria-label={`Rétablir ${tool.label} sur ${tool.defaultKey}`}
+                      onClick={() => {
+                        void handleResetOneEditorShortcut(tool.id, tool.defaultKey);
+                      }}
+                    >
+                      <RotateCcw size={13} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
               </div>
             );
           })}

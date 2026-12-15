@@ -1093,9 +1093,118 @@
   text-wrap: pretty;
 }
 
+.s-help-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--elev-1);
+}
+
+.s-help-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+}
+
+.s-help-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--dur-instant), color var(--dur-instant);
+}
+
+.s-help-tab:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.s-help-tab[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--text-on-solid);
+}
+
+.s-help-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 15rem;
+  max-width: 22rem;
+}
+
+.s-help-search__icon {
+  position: absolute;
+  left: 0.7rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.s-help-search__input {
+  width: 100%;
+  padding: 0.44rem 2rem 0.44rem 2.15rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84rem;
+  outline: none;
+  transition: border-color var(--dur-instant);
+}
+
+.s-help-search__input:focus {
+  border-color: var(--accent);
+}
+
+.s-help-search__clear {
+  position: absolute;
+  right: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.s-help-search__clear:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.s-help-cats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
 .s-guide-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  align-items: stretch;
   gap: var(--space-3);
 }
 
@@ -1103,41 +1212,68 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  height: 100%;
   padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   border: 1px solid var(--border);
+  transition: border-color var(--dur-instant);
+}
+
+.s-guide-card:hover {
+  border-color: var(--border-strong);
 }
 
 .s-guide-card__head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.s-guide-card__head-left {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
   color: var(--accent);
+  min-width: 0;
+}
+
+.s-guide-card__tag {
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.7rem;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .s-guide-card__title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: var(--weight-semibold);
   color: var(--text);
 }
 
 .s-guide-card__body {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   line-height: 1.5;
   text-wrap: pretty;
 }
 
 .s-guide-card__example {
-  margin: 0;
+  margin: var(--space-1) 0 0;
+  margin-top: auto;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--surface);
   border-left: 3px solid var(--accent);
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--text);
   line-height: 1.45;
 }
