@@ -198,4 +198,27 @@ describe('Beautify (Mode Vitrine) framing math', () => {
     expect(rgbToHex(255, 255, 255)).toBe('#FFFFFF');
     expect(rgbToHex(-10, 300, 127.6)).toBe('#00FF80');
   });
+
+  it('supports moving, resizing, and hit-testing pixel ruler annotations', () => {
+    const ruler: Annotation = {
+      id: 'ruler-1',
+      kind: 'ruler',
+      color: '#0ea5e9',
+      width: 3,
+      x0: 20,
+      y0: 40,
+      x1: 220,
+      y1: 40,
+    };
+    expect(hitTestAnnotation([ruler], { x: 120, y: 40 })).toBe('ruler-1');
+    expect(getAnnotationHandles(ruler)).toHaveLength(2);
+    const moved = translateAnnotation(ruler, 10, 15);
+    expect(moved).toMatchObject({ x0: 30, y0: 55, x1: 230, y1: 55 });
+    const resized = resizeAnnotationByHandle(ruler, 'end', { x: 300, y: 48 }, true);
+    expect(resized.kind).toBe('ruler');
+    if (resized.kind === 'ruler') {
+      expect(resized.y1).toBe(40);
+      expect(resized.x1).toBeGreaterThan(299);
+    }
+  });
 });

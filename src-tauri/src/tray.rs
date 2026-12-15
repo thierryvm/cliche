@@ -1330,11 +1330,54 @@ pub fn clear_tray(app: AppHandle, webview: Webview) -> Result<usize, String> {
     tray.clear(&app)
 }
 
+/// Encodes raw PNG bytes into the requested export format (`png`, `jpeg`, or `webp`).
+pub fn encode_export_bytes(
+    png_bytes: &[u8],
+    format: &str,
+    quality: u8,
+) -> Result<(Vec<u8>, &'static str), String> {
+    match format.trim().to_ascii_lowercase().as_str() {
+        "jpeg" | "jpg" => {
+            let decoded = image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
+                .map_err(|e| format!("PNG source illisible : {e}"))?;
+            let rgb = decoded.to_rgb8();
+            let mut buf = Vec::new();
+            let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(
+                &mut buf,
+                quality.clamp(60, 100),
+            );
+            encoder
+                .encode_image(&rgb)
+                .map_err(|e| format!("encodage JPEG échoué : {e}"))?;
+            Ok((buf, "jpg"))
+        }
+        "webp" => {
+            let decoded = image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
+                .map_err(|e| format!("PNG source illisible : {e}"))?;
+            let rgba = decoded.to_rgba8();
+            let mut buf = Vec::new();
+            let encoder = image::codecs::webp::WebPEncoder::new_lossless(&mut buf);
+            encoder
+                .encode(
+                    rgba.as_raw(),
+                    rgba.width(),
+                    rgba.height(),
+                    image::ExtendedColorType::Rgba8,
+                )
+                .map_err(|e| format!("encodage WebP échoué : {e}"))?;
+            Ok((buf, "webp"))
+        }
+        _ => Ok((png_bytes.to_vec(), "png")),
+    }
+}
+
 #[tauri::command]
 pub fn export_tray_item(
     app: AppHandle,
     webview: Webview,
     id: String,
+    format: Option<String>,
+    quality: Option<u8>,
 ) -> Result<ExportResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "export_tray_item")?;
     let tray = app
@@ -1343,6 +1386,14 @@ pub fn export_tray_item(
     let item = tray
         .find(&id)
         .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+
+    let (pref_format, pref_quality) = app
+        .try_state::<crate::prefs::StudioPrefs>()
+        .map(|p| p.export_format_and_quality())
+        .unwrap_or_else(|| ("png".to_owned(), 90));
+
+    let chosen_format = format.unwrap_or(pref_format);
+    let chosen_quality = quality.unwrap_or(pref_quality);
 
     let export_dir = app
         .path()
@@ -1354,9 +1405,12 @@ pub fn export_tray_item(
     fs::create_dir_all(&export_dir)
         .map_err(|error| format!("impossible de créer le dossier d'export : {error}"))?;
 
-    let filename = format!("cliche-{}.png", item.created_at_ms);
+    let raw_png = fs::read(&item.path)
+        .map_err(|error| format!("impossible de lire la capture source : {error}"))?;
+    let (encoded, ext) = encode_export_bytes(&raw_png, &chosen_format, chosen_quality)?;
+    let filename = format!("cliche-{}.{ext}", item.created_at_ms);
     let dest = export_dir.join(&filename);
-    fs::copy(&item.path, &dest).map_err(|error| format!("export PNG échoué : {error}"))?;
+    fs::write(&dest, &encoded).map_err(|error| format!("export {ext} échoué : {error}"))?;
 
     Ok(ExportResult {
         path: dest.to_string_lossy().into_owned(),
@@ -1482,5 +1536,23 @@ mod tests {
         let png = capture::encode_png(&frame).unwrap();
         let decoded = validate_import_png(&png).expect("valid PNG should pass");
         assert_eq!((decoded.width(), decoded.height()), (8, 6));
+    }
+
+    #[test]
+    fn encode_export_bytes_produces_png_jpeg_and_webp() {
+        let frame = Frame::new(16, 12, vec![180; 16 * 12 * 4]).unwrap();
+        let png = capture::encode_png(&frame).unwrap();
+
+        let (p_bytes, p_ext) = encode_export_bytes(&png, "png", 90).unwrap();
+        assert_eq!(p_ext, "png");
+        assert!(p_bytes.starts_with(b"\x89PNG"));
+
+        let (j_bytes, j_ext) = encode_export_bytes(&png, "jpeg", 85).unwrap();
+        assert_eq!(j_ext, "jpg");
+        assert!(j_bytes.starts_with(&[0xFF, 0xD8]));
+
+        let (w_bytes, w_ext) = encode_export_bytes(&png, "webp", 90).unwrap();
+        assert_eq!(w_ext, "webp");
+        assert!(w_bytes.starts_with(b"RIFF") && &w_bytes[8..12] == b"WEBP");
     }
 }

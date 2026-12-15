@@ -16,7 +16,10 @@ import {
   Pin,
   Pipette,
   Redo2,
+  Ruler,
+  ScanText,
   Search,
+  ShieldAlert,
   ShieldOff,
   Sparkles,
   Square,
@@ -32,7 +35,14 @@ import type { LucideIcon } from 'lucide-react';
 
 import { Glyph, ICON } from '../design/Glyph';
 import { UI_STRINGS } from '../strings';
-import { pinTrayItem, readTrayPngBytes, renameTrayItem, saveEditedItem } from './api';
+import {
+  detectTraySecrets,
+  ocrTrayItem,
+  pinTrayItem,
+  readTrayPngBytes,
+  renameTrayItem,
+  saveEditedItem,
+} from './api';
 import type { TrayItem } from './api';
 import {
   ANNOTATION_COLORS,
@@ -135,6 +145,7 @@ const TOOLS: readonly {
   { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', Icon: SunMedium },
   { kind: 'magnifier', label: 'Loupe', keyHint: 'M', Icon: Search },
   { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', Icon: Pipette },
+  { kind: 'ruler', label: 'Règle', keyHint: 'D', Icon: Ruler },
   { kind: 'eraser', label: 'Gomme', keyHint: 'E', Icon: Eraser },
   { kind: 'crop', label: 'Recadrer', keyHint: 'C', Icon: Crop },
 ];
@@ -225,6 +236,8 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const [eraseHoverId, setEraseHoverId] = useState<string | undefined>(undefined);
   const [cropBox, setCropBox] = useState<CropBox | null>(null);
+  const [ocrBusy, setOcrBusy] = useState<'ocr' | 'secrets' | null>(null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
   const [pendingText, setPendingText] = useState<{
     readonly editingId?: string;
@@ -784,6 +797,18 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           y1: pt.y,
         });
         break;
+      case 'ruler':
+        setDraft({
+          id,
+          kind: 'ruler',
+          color: color === '#0f172a' ? '#0ea5e9' : color,
+          width: strokeWidth,
+          x0: pt.x,
+          y0: pt.y,
+          x1: pt.x,
+          y1: pt.y,
+        });
+        break;
       case 'rect':
         setDraft({
           id,
@@ -949,7 +974,8 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       if (!prev) return null;
       switch (prev.kind) {
         case 'arrow':
-        case 'line': {
+        case 'line':
+        case 'ruler': {
           const endPt = event.shiftKey ? constrainLinePoint(drag.start, pt) : pt;
           return { ...prev, x1: endPt.x, y1: endPt.y };
         }
@@ -1017,7 +1043,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       const keep =
         draft.kind === 'pen' || draft.kind === 'highlighter'
           ? draft.points.length >= 2
-          : draft.kind === 'arrow' || draft.kind === 'line'
+          : draft.kind === 'arrow' || draft.kind === 'line' || draft.kind === 'ruler'
             ? Math.hypot(draft.x1 - draft.x0, draft.y1 - draft.y0) >= 6
             : draft.kind === 'rect' ||
                 draft.kind === 'ellipse' ||
@@ -1256,6 +1282,60 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           : tool === 'text'
             ? 'text'
             : 'crosshair';
+
+  const handleAutoMaskSecrets = useCallback(async () => {
+    setOcrBusy('secrets');
+    setLoadError(null);
+    try {
+      const scan = await detectTraySecrets(item.id);
+      if (scan.boxes.length === 0) {
+        setStatusBanner(`Aucun secret détecté (${scan.wordsScanned} mots analysés · ${scan.engine})`);
+        return;
+      }
+      const added: Annotation[] = scan.boxes.map((box) => ({
+        id: uid(),
+        kind: 'blur',
+        color,
+        width: strokeWidth,
+        x: box.x,
+        y: box.y,
+        w: Math.max(12, box.w),
+        h: Math.max(12, box.h),
+        blockSize: Math.max(12, strokeWidth * 3),
+        mode: blurMode,
+      }));
+      setHistory((prev) => commitHistory(prev, [...prev.present, ...added]));
+      const kinds = Array.from(new Set(scan.boxes.map((b) => b.kind))).join(', ');
+      setStatusBanner(
+        `${scan.boxes.length} secret${scan.boxes.length > 1 ? 's' : ''} masqué${scan.boxes.length > 1 ? 's' : ''} (${kinds}) — Ctrl+Z pour annuler`,
+      );
+    } catch (error: unknown) {
+      setLoadError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setOcrBusy(null);
+    }
+  }, [blurMode, color, item.id, strokeWidth]);
+
+  const handleExtractOcr = useCallback(async () => {
+    setOcrBusy('ocr');
+    setLoadError(null);
+    try {
+      const res = await ocrTrayItem(item.id, true);
+      if (res.fullText.trim().length === 0) {
+        setStatusBanner(`Aucun texte reconnu dans cette vue (${res.engine})`);
+      } else {
+        const preview =
+          res.fullText.length > 90 ? `${res.fullText.slice(0, 90).replace(/\s+/g, ' ')}…` : res.fullText.replace(/\s+/g, ' ');
+        setStatusBanner(
+          `OCR ${UI_STRINGS.copied} (${res.words.length} mots · ${res.engine}) : « ${preview} »`,
+        );
+      }
+    } catch (error: unknown) {
+      setLoadError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setOcrBusy(null);
+    }
+  }, [item.id]);
 
   const commitTitleRename = useCallback(async () => {
     const trimmed = titleDraft.trim();
@@ -1550,6 +1630,32 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           <button
             type="button"
             className="s-tool-btn s-tool-btn--compact"
+            disabled={ocrBusy !== null}
+            title="Détecte localement les clés API, tokens, e-mails, IP et mots de passe via OCR et pose un masquage destructif en 1 clic"
+            onClick={() => {
+              void handleAutoMaskSecrets();
+            }}
+          >
+            <ShieldAlert size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{ocrBusy === 'secrets' ? 'Analyse…' : 'Masquer secrets'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="s-tool-btn s-tool-btn--compact"
+            disabled={ocrBusy !== null}
+            title="Extrait 100 % localement tout le texte visible sur cette image et le copie dans le presse-papiers"
+            onClick={() => {
+              void handleExtractOcr();
+            }}
+          >
+            <ScanText size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{ocrBusy === 'ocr' ? 'OCR…' : 'OCR Texte'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="s-tool-btn s-tool-btn--compact"
             aria-pressed={beautify.enabled || beautifyBarOpen}
             title="Mode Vitrine : ajoute un fond dégradé, des coins arrondis et une ombre douce"
             onClick={() => {
@@ -1691,6 +1797,20 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           </div>
         )}
       </div>
+
+      {statusBanner !== null && (
+        <div className="c-note" role="status" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <span>{statusBanner}</span>
+          <button
+            type="button"
+            className="s-btn-compact s-btn-compact--icon"
+            aria-label={UI_STRINGS.dismissMessage}
+            onClick={() => setStatusBanner(null)}
+          >
+            <X size={13} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {loadError !== null && (
         <div className="c-note c-note--danger" role="alert">

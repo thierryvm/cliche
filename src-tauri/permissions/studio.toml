@@ -146,3 +146,68 @@ commands.allow = ["check_for_update"]
 identifier = "allow-download-and-install-update"
 description = "Downloads a verified GitHub Release installer over HTTPS, checks SHA-256, and launches the upgrade."
 commands.allow = ["download_and_install_update"]
+
+[[permission]]
+identifier = "allow-set-minimize-to-tray"
+description = "Toggles whether closing the main window hides Cliché to the system tray."
+commands.allow = ["set_minimize_to_tray"]
+
+[[permission]]
+identifier = "allow-set-launch-at-startup"
+description = "Toggles launching Cliché Studio automatically at OS login."
+commands.allow = ["set_launch_at_startup"]
+
+[[permission]]
+identifier = "allow-set-export-format"
+description = "Sets the default export format (png, webp, or jpeg) and JPEG quality."
+commands.allow = ["set_export_format"]
+
+[[permission]]
+identifier = "allow-ocr-tray-item"
+description = "Runs 100% local OS-native OCR on a tray capture and optionally copies the extracted text."
+commands.allow = ["ocr_tray_item"]
+
+[[permission]]
+identifier = "allow-detect-tray-secrets"
+description = "Scans a tray capture locally with OCR to detect sensitive secrets for 1-click redaction."
+commands.allow = ["detect_tray_secrets"]
+
+[[permission]]
+identifier = "allow-start-scroll-capture"
+description = "Starts a manual scrolling capture session on the selected monitor."
+commands.allow = ["start_scroll_capture"]
+
+[[permission]]
+identifier = "allow-capture-scroll-step"
+description = "Captures the next scrolling step frame for the active scrolling capture session."
+commands.allow = ["capture_scroll_step"]
+
+[[permission]]
+identifier = "allow-finish-scroll-capture"
+description = "Stitches all captured scrolling frames seamlessly into one tall PNG in the session tray."
+commands.allow = ["finish_scroll_capture"]
+
+[[permission]]
+identifier = "allow-cancel-scroll-capture"
+description = "Cancels an in-progress scrolling capture session without saving."
+commands.allow = ["cancel_scroll_capture"]
+
+[[permission]]
+identifier = "allow-run-auto-scroll-capture"
+description = "Performs an automated scrolling capture and stitches the resulting tall PNG into the tray."
+commands.allow = ["run_auto_scroll_capture"]
+
+[[permission]]
+identifier = "allow-start-recording"
+description = "Starts recording the target display into an animated GIF in pure Rust."
+commands.allow = ["start_recording"]
+
+[[permission]]
+identifier = "allow-stop-recording"
+description = "Stops recording, encodes the animated GIF locally, and places it in the file clipboard."
+commands.allow = ["stop_recording"]
+
+[[permission]]
+identifier = "allow-get-recording-status"
+description = "Reads the live recording status (active flag, elapsed ms, frame count)."
+commands.allow = ["get_recording_status"]

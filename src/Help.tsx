@@ -15,10 +15,14 @@ import {
   Pencil,
   Pin,
   RefreshCw,
+  Ruler,
+  ScanText,
+  ScrollText,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Timer,
+  Video,
 } from 'lucide-react';
 
 import DisplaysProbe from './DisplaysProbe';
@@ -50,6 +54,7 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
   { keys: ['S'], label: 'Projecteur (assombrit tout sauf la zone clé)' },
   { keys: ['M'], label: 'Loupe grossissante (×2 ou ×3 · déplaçable directement)' },
   { keys: ['I'], label: 'Pipette couleur (copie le code #HEX + RGB)' },
+  { keys: ['D'], label: 'Règle de mesure en pixels (Maj : alignement horizontal/vertical)' },
   { keys: ['E'], label: 'Gomme (cliquer ou balayer pour effacer un élément précis)' },
   { keys: ['C'], label: 'Recadrer l’image' },
   { keys: ['Ctrl', 'Molette'], label: 'Zoomer sur le curseur (25 % à 600 %)' },
@@ -62,7 +67,7 @@ const EDITOR_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.5.7');
+  const [appVersion, setAppVersion] = useState('0.6.0');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
 
@@ -221,20 +226,96 @@ export default function Help() {
           <article className="s-guide-card">
             <div className="s-guide-card__head">
               <Pencil size={17} strokeWidth={2} aria-hidden="true" />
-              <h3 className="s-guide-card__title">Éditeur Pro (15 outils) &amp; Masquage</h3>
+              <h3 className="s-guide-card__title">Éditeur Pro (16 outils) &amp; Règle pixels</h3>
             </div>
             <p className="s-guide-card__body">
               Flèches, lignes, cadres et cercles (contour ou teinté), stylet, surligneur, textes
               ré-éditables au double-clic, pastilles <strong>① Étape 1·2·3</strong>,{' '}
               <strong>Masquer</strong> (Mosaïque, Flou doux destructif ou Noir plein opaque),{' '}
-              <strong>Projecteur</strong> (assombrit tout sauf la zone mise en avant),{' '}
-              <strong>Loupe ×2/×3</strong>, <strong>Pipette couleur</strong> (#HEX) et{' '}
-              <strong>Gomme</strong> pour effacer un seul trait ou une forme précise.
+              <strong>Projecteur</strong>, <strong>Loupe ×2/×3</strong>,{' '}
+              <strong>Pipette #HEX</strong>, <strong>Règle pixels (D)</strong> pour mesurer
+              précisément des écarts en pixels et <strong>Gomme (E)</strong> pour effacer un
+              élément isolé.
             </p>
             <p className="s-guide-card__example">
               <strong>Astuce Pro :</strong> chaque objet sélectionné se déplace directement à la
               souris et se redimensionne via ses poignées ; maintenez <strong>Maj</strong> pour un
-              carré parfait ou une flèche à 45°. Cliquez sur le titre en haut pour renommer.
+              carré parfait ou une mesure parfaitement horizontale/verticale.
+            </p>
+          </article>
+
+          <article className="s-guide-card">
+            <div className="s-guide-card__head">
+              <ScanText size={17} strokeWidth={2} aria-hidden="true" />
+              <h3 className="s-guide-card__title">OCR local &amp; Masquage auto des secrets</h3>
+            </div>
+            <p className="s-guide-card__body">
+              Le bouton <strong>OCR Texte</strong> extrait le texte d&apos;une image 100 %
+              localement (via le moteur natif Windows OCR, macOS Vision ou Tesseract sous Linux)
+              et le copie dans votre presse-papiers. Dans l&apos;éditeur,{' '}
+              <strong>Masquer secrets</strong> repère automatiquement clés API, tokens GitHub/JWT,
+              e-mails, IP, IBAN et variables <code>.env</code> pour poser un flou destructif en
+              1 clic.
+            </p>
+            <p className="s-guide-card__example">
+              <strong>Cas concret :</strong> vous partagez un fichier <code>.env</code> ou des logs
+              d&apos;erreur → cliquez <strong>Masquer secrets</strong> → vérifiez ou ajustez les
+              zones (Ctrl+Z possible) → Enregistrer &amp; Copier.
+            </p>
+          </article>
+
+          <article className="s-guide-card">
+            <div className="s-guide-card__head">
+              <ScrollText size={17} strokeWidth={2} aria-hidden="true" />
+              <h3 className="s-guide-card__title">Page défilante (Auto &amp; Manuelle)</h3>
+            </div>
+            <p className="s-guide-card__body">
+              Assemble automatiquement plusieurs vues verticales en une seule longue image sans
+              couture, en détectant le chevauchement exact au pixel près. Le mode{' '}
+              <strong>Auto</strong> fait défiler la page sous votre curseur après 1,5 s (Windows),
+              tandis que <strong>Défilante manuelle</strong> fonctionne pas à pas sur Windows,
+              macOS et Linux.
+            </p>
+            <p className="s-guide-card__example">
+              <strong>Cas concret :</strong> immortaliser une longue page web, une documentation ou
+              une trace d&apos;erreur complète en un seul PNG net.
+            </p>
+          </article>
+
+          <article className="s-guide-card">
+            <div className="s-guide-card__head">
+              <Video size={17} strokeWidth={2} aria-hidden="true" />
+              <h3 className="s-guide-card__title">Enregistreur GIF animé &amp; Export multi-formats</h3>
+            </div>
+            <p className="s-guide-card__body">
+              Cliquez sur <strong>Enregistrer GIF</strong> pour filmer votre moniteur (8 images/s,
+              jusqu&apos;à 15 s) en 100 % local sans aucun outil externe : le GIF animé est enregistré
+              dans votre dossier et placé prêt à coller en <strong>Ctrl+V</strong> dans GitHub,
+              Slack ou Discord. Dans <strong>{UI_STRINGS.settingsTitle}</strong>, choisissez aussi
+              votre format d&apos;export par défaut : <strong>PNG</strong>, <strong>WebP</strong> ou{' '}
+              <strong>JPEG</strong>.
+            </p>
+            <p className="s-guide-card__example">
+              <strong>Cas concret :</strong> montrer un bug d&apos;animation ou une micro-interaction
+              UI en 6 secondes au lieu d&apos;écrire un paragraphe.
+            </p>
+          </article>
+
+          <article className="s-guide-card">
+            <div className="s-guide-card__head">
+              <Ruler size={17} strokeWidth={2} aria-hidden="true" />
+              <h3 className="s-guide-card__title">Barre système &amp; Démarrage automatique</h3>
+            </div>
+            <p className="s-guide-card__body">
+              Cliché Studio reste discret près de l&apos;horloge (icône barre système) avec un menu
+              clic droit rapide : ouvrir, zone, moniteur complet, copier le lot ou quitter. Activez
+              ou désactivez la réduction en barre système et le lancement au démarrage dans{' '}
+              <strong>{UI_STRINGS.settingsTitle}</strong>.
+            </p>
+            <p className="s-guide-card__example">
+              <strong>Confidentialité (RGPD) :</strong> zéro compte, zéro télémétrie. Le seul appel
+              réseau optionnel vérifie les mises à jour sur GitHub Releases (désactivable dans{' '}
+              {UI_STRINGS.settingsTitle}).
             </p>
           </article>
 

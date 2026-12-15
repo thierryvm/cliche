@@ -1,0 +1,348 @@
+//! Pure-Rust animated GIF screen recorder (zero FFmpeg or external binary
+//! required across Windows, macOS, and Linux). Saves straight into the active
+//! Cliché folder and puts the resulting `.gif` file into the OS file clipboard
+//! for instant `Ctrl+V` / `Cmd+V` sharing in GitHub, Slack, or Discord.
+
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use image::codecs::gif::{GifEncoder, Repeat};
+use image::imageops::FilterType;
+use image::{Delay, Frame as GifFrame, RgbaImage};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, Webview};
+
+use crate::capture::{self, Frame};
+use crate::{ipc, prefs, tray};
+
+pub const RECORDING_TICK_EVENT: &str = "cliche://recording-tick";
+
+const MAX_RECORD_WIDTH: u32 = 960;
+const MIN_FPS: u8 = 4;
+const MAX_FPS: u8 = 12;
+const MAX_SECONDS_LIMIT: u8 = 30;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordingStatus {
+    pub active: bool,
+    pub elapsed_ms: u64,
+    pub frame_count: u32,
+    pub max_seconds: u8,
+    pub fps: u8,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordingResult {
+    pub path: String,
+    pub filename: String,
+    pub width: u32,
+    pub height: u32,
+    pub frames: usize,
+    pub duration_ms: u64,
+    pub bytes: usize,
+    pub copied_to_clipboard: bool,
+}
+
+struct ActiveRecording {
+    stop_flag: Arc<AtomicBool>,
+    elapsed_ms: Arc<AtomicU64>,
+    frame_count: Arc<AtomicU32>,
+    max_seconds: u8,
+    fps: u8,
+    worker: JoinHandle<Result<RecordingResult, String>>,
+}
+
+/// Managed runtime state for the built-in animated GIF recorder.
+pub struct Recorder {
+    inner: Mutex<Option<ActiveRecording>>,
+}
+
+impl Recorder {
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(None),
+        }
+    }
+}
+
+impl Default for Recorder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Downscales a captured frame to at most `max_width` preserving aspect ratio.
+pub fn scale_frame_for_gif(frame: &Frame, max_width: u32) -> RgbaImage {
+    let img = RgbaImage::from_raw(frame.width(), frame.height(), frame.pixels().to_vec())
+        .unwrap_or_else(|| RgbaImage::new(1, 1));
+    if frame.width() <= max_width {
+        return img;
+    }
+    let ratio = max_width as f64 / frame.width() as f64;
+    let target_h = ((frame.height() as f64 * ratio).round() as u32).max(1);
+    image::imageops::resize(&img, max_width, target_h, FilterType::Triangle)
+}
+
+/// Encodes a slice of RGBA frames into a looping animated GIF file.
+pub fn encode_animated_gif(
+    frames: &[RgbaImage],
+    frame_delay_ms: u32,
+    dest: &Path,
+) -> Result<usize, String> {
+    if frames.is_empty() {
+        return Err("aucune image enregistrée pour créer le GIF".to_owned());
+    }
+    let file =
+        File::create(dest).map_err(|e| format!("impossible de créer le fichier GIF : {e}"))?;
+    let mut encoder = GifEncoder::new_with_speed(file, 15);
+    encoder
+        .set_repeat(Repeat::Infinite)
+        .map_err(|e| format!("configuration GIF échouée : {e}"))?;
+
+    let delay = Delay::from_numer_denom_ms(frame_delay_ms.max(40), 1);
+    for img in frames {
+        let gif_frame = GifFrame::from_parts(img.clone(), 0, 0, delay);
+        encoder
+            .encode_frame(gif_frame)
+            .map_err(|e| format!("encodage d'une image GIF échoué : {e}"))?;
+    }
+    drop(encoder);
+
+    let meta = std::fs::metadata(dest)
+        .map_err(|e| format!("impossible de lire la taille du GIF : {e}"))?;
+    Ok(meta.len() as usize)
+}
+
+#[tauri::command]
+pub fn get_recording_status(app: AppHandle, webview: Webview) -> Result<RecordingStatus, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "get_recording_status",
+    )?;
+    let recorder = app
+        .try_state::<Recorder>()
+        .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
+    let guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+    match guard.as_ref() {
+        Some(active) => Ok(RecordingStatus {
+            active: !active.stop_flag.load(Ordering::Relaxed),
+            elapsed_ms: active.elapsed_ms.load(Ordering::Relaxed),
+            frame_count: active.frame_count.load(Ordering::Relaxed),
+            max_seconds: active.max_seconds,
+            fps: active.fps,
+        }),
+        None => Ok(RecordingStatus {
+            active: false,
+            elapsed_ms: 0,
+            frame_count: 0,
+            max_seconds: 15,
+            fps: 8,
+        }),
+    }
+}
+
+#[tauri::command]
+pub fn start_recording(
+    app: AppHandle,
+    webview: Webview,
+    monitor_id: Option<u32>,
+    fps: Option<u8>,
+    max_seconds: Option<u8>,
+) -> Result<RecordingStatus, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "start_recording")?;
+
+    let recorder = app
+        .try_state::<Recorder>()
+        .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
+
+    let mut guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+    if guard.is_some() {
+        return Err("un enregistrement est déjà en cours".to_owned());
+    }
+
+    let fps_val = fps.unwrap_or(8).clamp(MIN_FPS, MAX_FPS);
+    let max_sec = max_seconds.unwrap_or(15).clamp(3, MAX_SECONDS_LIMIT);
+    let effective_monitor = monitor_id.or_else(|| {
+        app.try_state::<prefs::StudioPrefs>()
+            .and_then(|p| p.selected_monitor_id())
+    });
+
+    let save_dir: PathBuf = app
+        .try_state::<tray::Tray>()
+        .map(|t| t.dir())
+        .unwrap_or_else(|| std::env::temp_dir().join("cliche-recordings"));
+
+    let stop_flag = Arc::new(AtomicBool::new(false));
+    let elapsed_ms = Arc::new(AtomicU64::new(0));
+    let frame_count = Arc::new(AtomicU32::new(0));
+
+    let stop_c = Arc::clone(&stop_flag);
+    let elapsed_c = Arc::clone(&elapsed_ms);
+    let frames_c = Arc::clone(&frame_count);
+    let app_c = app.clone();
+
+    let worker = std::thread::spawn(move || {
+        let interval = Duration::from_millis((1000 / fps_val as u64).max(80));
+        let max_duration = Duration::from_secs(max_sec as u64);
+        let started = Instant::now();
+        let mut captured: Vec<RgbaImage> = Vec::new();
+
+        while !stop_c.load(Ordering::Relaxed) && started.elapsed() < max_duration {
+            let tick_start = Instant::now();
+            if let Ok((frame, _)) = capture::capture_monitor(effective_monitor) {
+                captured.push(scale_frame_for_gif(&frame, MAX_RECORD_WIDTH));
+                let count = captured.len() as u32;
+                let elapsed = started.elapsed().as_millis() as u64;
+                frames_c.store(count, Ordering::Relaxed);
+                elapsed_c.store(elapsed, Ordering::Relaxed);
+                let _ = app_c.emit(
+                    RECORDING_TICK_EVENT,
+                    RecordingStatus {
+                        active: true,
+                        elapsed_ms: elapsed,
+                        frame_count: count,
+                        max_seconds: max_sec,
+                        fps: fps_val,
+                    },
+                );
+            }
+            let spent = tick_start.elapsed();
+            if spent < interval && !stop_c.load(Ordering::Relaxed) {
+                std::thread::sleep(interval - spent);
+            }
+        }
+
+        stop_c.store(true, Ordering::Relaxed);
+        let total_ms = started.elapsed().as_millis() as u64;
+        let _ = app_c.emit(
+            RECORDING_TICK_EVENT,
+            RecordingStatus {
+                active: false,
+                elapsed_ms: total_ms,
+                frame_count: captured.len() as u32,
+                max_seconds: max_sec,
+                fps: fps_val,
+            },
+        );
+
+        std::fs::create_dir_all(&save_dir)
+            .map_err(|e| format!("impossible de créer le dossier d'enregistrement : {e}"))?;
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let filename = format!("cliche-rec-{stamp}.gif");
+        let dest = save_dir.join(&filename);
+
+        let actual_delay = if captured.is_empty() {
+            125
+        } else {
+            ((total_ms / captured.len() as u64) as u32).clamp(80, 400)
+        };
+        let bytes = encode_animated_gif(&captured, actual_delay, &dest)?;
+        let (width, height) = captured
+            .first()
+            .map(|img| (img.width(), img.height()))
+            .unwrap_or((0, 0));
+
+        let copied = tray::write_hdrop_clipboard(std::slice::from_ref(&dest)).is_ok();
+
+        Ok(RecordingResult {
+            path: dest.to_string_lossy().into_owned(),
+            filename,
+            width,
+            height,
+            frames: captured.len(),
+            duration_ms: total_ms,
+            bytes,
+            copied_to_clipboard: copied,
+        })
+    });
+
+    *guard = Some(ActiveRecording {
+        stop_flag,
+        elapsed_ms,
+        frame_count,
+        max_seconds: max_sec,
+        fps: fps_val,
+        worker,
+    });
+
+    Ok(RecordingStatus {
+        active: true,
+        elapsed_ms: 0,
+        frame_count: 0,
+        max_seconds: max_sec,
+        fps: fps_val,
+    })
+}
+
+#[tauri::command]
+pub async fn stop_recording(app: AppHandle, webview: Webview) -> Result<RecordingResult, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "stop_recording")?;
+
+    let active = {
+        let recorder = app
+            .try_state::<Recorder>()
+            .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
+        let mut guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+        guard
+            .take()
+            .ok_or_else(|| "aucun enregistrement en cours".to_owned())?
+    };
+
+    active.stop_flag.store(true, Ordering::Relaxed);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        active
+            .worker
+            .join()
+            .map_err(|_| "le thread d'enregistrement s'est interrompu".to_owned())?
+    })
+    .await
+    .map_err(|e| format!("arrêt de l'enregistrement interrompu : {e}"))?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encodes_valid_animated_gif_with_gif89a_header() {
+        let mut f1 = RgbaImage::new(32, 24);
+        let mut f2 = RgbaImage::new(32, 24);
+        for p in f1.pixels_mut() {
+            *p = image::Rgba([20, 120, 220, 255]);
+        }
+        for p in f2.pixels_mut() {
+            *p = image::Rgba([240, 90, 40, 255]);
+        }
+
+        let dir = std::env::temp_dir().join("cliche-test-gif");
+        let _ = std::fs::create_dir_all(&dir);
+        let out = dir.join("test-anim.gif");
+        let size = encode_animated_gif(&[f1, f2], 120, &out).expect("gif encoding succeeds");
+        assert!(size > 40);
+        let raw = std::fs::read(&out).expect("gif readable");
+        assert!(raw.starts_with(b"GIF89a"), "expected GIF89a header");
+        let _ = std::fs::remove_file(&out);
+    }
+
+    #[test]
+    fn scale_frame_downscales_wide_frames_and_preserves_small_ones() {
+        let small = Frame::new(400, 300, vec![255; 400 * 300 * 4]).unwrap();
+        let s = scale_frame_for_gif(&small, 960);
+        assert_eq!((s.width(), s.height()), (400, 300));
+
+        let wide = Frame::new(1920, 1080, vec![255; 1920 * 1080 * 4]).unwrap();
+        let w = scale_frame_for_gif(&wide, 960);
+        assert_eq!((w.width(), w.height()), (960, 540));
+    }
+}

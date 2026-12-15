@@ -25,9 +25,14 @@ import {
   Monitor,
   Pencil,
   Pin,
+  Plus,
   RefreshCw,
+  ScanText,
+  ScrollText,
+  Square,
   Timer,
   Trash2,
+  Video,
   X,
 } from 'lucide-react';
 
@@ -41,14 +46,17 @@ import AnnotationEditor from './studio/AnnotationEditor';
 import MonitorPicker from './studio/MonitorPicker';
 import WindowPicker from './studio/WindowPicker';
 import {
+  cancelScrollCapture,
   captureFullscreen,
   captureRegionDelayed,
+  captureScrollStep,
   captureWindowById,
   clearTray,
   copyTrayBatch,
   copyTrayItem,
   deleteTrayItem,
   exportTrayItem,
+  finishScrollCapture,
   formatBytes,
   formatTime,
   getStudioPrefs,
@@ -56,14 +64,26 @@ import {
   importTrayPng,
   listCaptureMonitors,
   listTray,
+  ocrTrayItem,
+  onRecordingTick,
   onTrayUpdated,
   openTrayFolder,
   pinTrayItem,
+  runAutoScrollCapture,
   setSelectedMonitor,
+  startRecording,
+  startScrollCapture,
   stitchTrayItems,
+  stopRecording,
   trayImageUrl,
 } from './studio/api';
-import type { MonitorCandidate, StitchLayout, TrayItem } from './studio/api';
+import type {
+  MonitorCandidate,
+  RecordingStatus,
+  ScrollSessionStatus,
+  StitchLayout,
+  TrayItem,
+} from './studio/api';
 
 import './design/components.css';
 import './studio/studio.css';
@@ -89,6 +109,8 @@ function sourceBadgeLabel(source: string): string {
       return 'Annotée';
     case 'import':
       return 'Importée';
+    case 'scroll':
+      return 'Défilante';
     default:
       return 'PNG';
   }
@@ -131,6 +153,8 @@ export default function Launcher() {
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | null>(null);
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
+  const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(null);
+  const [recording, setRecording] = useState<RecordingStatus | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const selfCaptureInFlightRef = useRef(false);
@@ -221,6 +245,25 @@ export default function Launcher() {
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, [editingItem, handleImportClipboard, handleImportFiles]);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    onRecordingTick((status) => {
+      if (!active) return;
+      setRecording(status.active ? status : null);
+    }).then(
+      (fn) => {
+        if (active) unlisten = fn;
+        else fn();
+      },
+      () => {},
+    );
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -485,6 +528,117 @@ export default function Launcher() {
     }
   };
 
+  const handleOcrOne = async (item: TrayItem) => {
+    setBusy('ocr');
+    try {
+      const res = await ocrTrayItem(item.id, true);
+      if (res.fullText.trim().length === 0) {
+        showToast('danger', `Aucun texte reconnu (${res.engine})`);
+      } else {
+        showToast(
+          'success',
+          `Texte OCR ${UI_STRINGS.copied} (${res.words.length} mots · ${res.engine})`,
+        );
+      }
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleAutoScroll = async () => {
+    setBusy('scroll-auto');
+    showToast('success', 'Défilement auto dans 1,5 s — placez le curseur sur la page à défiler…');
+    try {
+      const created = await runAutoScrollCapture(selectedMonitorId, 10);
+      showToast('success', `${created.label} (${created.width}×${created.height}) ajoutée au bac`);
+      if (openEditorAfter) setEditingItem(created);
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleStartManualScroll = async () => {
+    setBusy('scroll-step');
+    try {
+      const status = await startScrollCapture(selectedMonitorId);
+      setScrollSession(status);
+      showToast('success', `Défilement démarré (1/${status.maxSteps}) — faites défiler puis cliquez + Étape`);
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleScrollStep = async () => {
+    setBusy('scroll-step');
+    try {
+      const status = await captureScrollStep();
+      setScrollSession(status);
+      showToast(
+        'success',
+        status.duplicateSkipped
+          ? `Vue identique ignorée (${status.stepCount} étapes) — faites défiler davantage`
+          : `Étape ${status.stepCount}/${status.maxSteps} ajoutée`,
+      );
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleFinishScroll = async () => {
+    setBusy('scroll-finish');
+    try {
+      const created = await finishScrollCapture();
+      setScrollSession(null);
+      showToast('success', `${created.label} (${created.width}×${created.height}) assemblée et copiée`);
+      if (openEditorAfter) setEditingItem(created);
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleCancelScroll = async () => {
+    await cancelScrollCapture().catch(() => {});
+    setScrollSession(null);
+  };
+
+  const handleToggleRecording = async () => {
+    if (recording?.active) {
+      setBusy('rec-stop');
+      try {
+        const res = await stopRecording();
+        setRecording(null);
+        showToast(
+          'success',
+          `GIF enregistré : ${res.filename} (${res.frames} img · ${formatBytes(res.bytes)})${res.copiedToClipboard ? ' — prêt pour Ctrl+V' : ''}`,
+        );
+      } catch (error: unknown) {
+        setRecording(null);
+        showToast('danger', error instanceof Error ? error.message : String(error));
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
+
+    try {
+      const status = await startRecording(selectedMonitorId, 8, 15);
+      setRecording(status);
+      showToast('success', 'Enregistrement GIF démarré (8 img/s · max 15 s)');
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const handleDeleteOne = async (item: TrayItem) => {
     try {
       await deleteTrayItem(item.id);
@@ -685,6 +839,112 @@ export default function Launcher() {
               <span className="s-capture-card__sub">Choisir une fenêtre ouverte</span>
             </span>
           </button>
+        </div>
+
+        <div className="s-batch-bar" role="toolbar" aria-label="Outils avancés de prise de vue">
+          <div className="s-batch-bar__group">
+            {scrollSession?.active ? (
+              <>
+                <span className="s-badge s-badge--accent">
+                  Défilante · {scrollSession.stepCount}/{scrollSession.maxSteps} vues
+                </span>
+                <button
+                  type="button"
+                  className="s-btn-compact s-btn-compact--primary"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    void handleScrollStep();
+                  }}
+                >
+                  <Plus size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>+ Étape</span>
+                </button>
+                <button
+                  type="button"
+                  className="s-btn-compact"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    void handleFinishScroll();
+                  }}
+                >
+                  <Check size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Assembler</span>
+                </button>
+                <button
+                  type="button"
+                  className="s-btn-compact s-btn-compact--danger"
+                  onClick={() => {
+                    void handleCancelScroll();
+                  }}
+                >
+                  <X size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Annuler</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="s-btn-compact"
+                  disabled={busy !== null || recording?.active === true}
+                  title="Fait défiler automatiquement la page sous le curseur (délai 1,5 s) et assemble une longue image sans couture"
+                  onClick={() => {
+                    void handleAutoScroll();
+                  }}
+                >
+                  <ScrollText size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>{busy === 'scroll-auto' ? 'Défilement…' : 'Page défilante (Auto)'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="s-btn-compact"
+                  disabled={busy !== null || recording?.active === true}
+                  title="Mode pas à pas compatible Windows, macOS et Linux : faites défiler manuellement entre chaque étape"
+                  onClick={() => {
+                    void handleStartManualScroll();
+                  }}
+                >
+                  <Plus size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Défilante manuelle</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          <span className="s-batch-bar__spacer" />
+
+          <div className="s-batch-bar__group">
+            {recording?.active ? (
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--danger"
+                disabled={busy === 'rec-stop'}
+                onClick={() => {
+                  void handleToggleRecording();
+                }}
+              >
+                <Square size={13} strokeWidth={2.2} aria-hidden="true" />
+                <span>
+                  {busy === 'rec-stop'
+                    ? 'Encodage GIF…'
+                    : `Arrêter GIF (${(recording.elapsedMs / 1000).toFixed(1)} s · ${recording.frameCount} img)`}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="s-btn-compact"
+                disabled={busy !== null || scrollSession?.active === true}
+                title="Enregistre le moniteur cible en GIF animé 100 % local (8 img/s, max 15 s) prêt à coller en Ctrl+V"
+                onClick={() => {
+                  void handleToggleRecording();
+                }}
+              >
+                <Video size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Enregistrer GIF</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="s-hero__footer">
@@ -962,6 +1222,19 @@ export default function Launcher() {
                       >
                         <Pencil size={14} strokeWidth={2} aria-hidden="true" />
                         <span>Annoter</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="s-card__action"
+                        title="Copier le texte de cette image (OCR 100 % local)"
+                        aria-label="OCR Texte"
+                        disabled={busy === 'ocr'}
+                        onClick={() => {
+                          void handleOcrOne(item);
+                        }}
+                      >
+                        <ScanText size={14} strokeWidth={2} aria-hidden="true" />
                       </button>
 
                       <button

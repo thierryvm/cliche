@@ -234,7 +234,7 @@ impl MainWindowClaim {
 /// put back, and the user would be left with an application that has vanished.
 /// Without the instrument, this path does the OLD thing - it captures with
 /// Cliche in the frame - and says so.
-fn hide_main_window(app: &AppHandle) -> bool {
+pub(crate) fn hide_main_window(app: &AppHandle) -> bool {
     let Some(claim) = app.try_state::<MainWindowClaim>() else {
         eprintln!(
             "[cliche] launch: no window claim is managed, so nothing could put the window back \
@@ -414,7 +414,10 @@ fn clamp_delay(delay_ms: u64) -> Duration {
 /// never accidentally covers the capture). When Cliché sits on a DIFFERENT
 /// monitor from the one being captured (e.g. Cliché on Écran 2 while capturing
 /// Outlook on Écran 1), hiding Cliché is unnecessary.
-fn main_window_overlaps_monitor(app: &AppHandle, target_monitor_id: Option<u32>) -> bool {
+pub(crate) fn main_window_overlaps_monitor(
+    app: &AppHandle,
+    target_monitor_id: Option<u32>,
+) -> bool {
     let Ok((_, target)) = capture::resolve_monitor(target_monitor_id) else {
         return true;
     };

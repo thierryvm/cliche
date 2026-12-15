@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger-v0.5.7_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.5.7 pour Windows, macOS et Linux" />
+      <img src="https://img.shields.io/badge/Télécharger-v0.6.0_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.6.0 pour Windows, macOS et Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -104,7 +104,11 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 | **Presse-papiers multi-fichiers natif** | Clique sur **Copier le lot** (ou `Ctrl+Maj+4`) pour charger toutes tes captures empilées dans le presse-papiers fichiers du système (`CF_HDROP` sur Windows, `NSPasteboard` sur macOS, `text/uri-list` via `wl-copy`/`xclip` sur Linux) et coller 5+ images en **un seul geste** dans Antigravity, Claude, ChatGPT, Slack, Discord ou GitHub. |
 | **Planches contact numérotées** | Fusionne 2 captures ou plus en un seul PNG propre — **Storyboard vertical** (reproduction de bug étape par étape) ou **Grille 2×2** (comparaisons avant/après) — avec badges `#1`, `#2`, `#3` rendus en Rust pur. |
 | **Multi-écrans, menus, Admin & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, fige les menus déroulants `<select>` et popups (`GetDC + CAPTUREBLT` avec délai `3 s / 5 s`), capture automatiquement les **fenêtres Administrateur** (PowerShell / Windows Terminal) via bascule DWM sans demander d'élévation UAC, importe le **Presse-papiers** en 1 clic et filtre les overlays fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
-| **Éditeur Pro 15 outils + Mode Vitrine** | Poignées de redimensionnement (`V`), Flèche (`A`), Ligne (`L`), Cadre (`R`) & Cercle (`O`) contour/teinté, Stylet (`P`), Surligneur (`H`), Texte ré-éditable (`T`), Étape (`N`, `① ② ③`), Masque destructif 3 modes (`B` : Mosaïque, Flou doux, Noir plein), Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette couleur `#HEX` (`I`), Gomme précise (`E`), Recadrage (`C`), **Mode Vitrine** (**12 dégradés**, marges, coins arrondis, ombre), **import `Ctrl+V`/glisser-déposer** et Zoom 600 %. |
+| **Éditeur Pro 16 outils + Mode Vitrine** | Poignées de redimensionnement (`V`), Flèche (`A`), Ligne (`L`), Cadre (`R`) & Cercle (`O`) contour/teinté, Stylet (`P`), Surligneur (`H`), Texte ré-éditable (`T`), Étape (`N`, `① ② ③`), Masque destructif 3 modes (`B` : Mosaïque, Flou doux, Noir plein), Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette couleur `#HEX` (`I`), **Règle pixels (`D`)**, Gomme précise (`E`), Recadrage (`C`), **Mode Vitrine** (**12 dégradés**, marges, coins arrondis, ombre), **import `Ctrl+V`/glisser-déposer** et Zoom 600 %. |
+| **OCR 100 % local & Masquage auto des secrets** | Extrait le texte de n'importe quelle capture dans ton presse-papiers via l'OCR natif du système (**Windows WinRT OCR**, **macOS Vision** ou **Tesseract** sous Linux — zéro cloud). Dans l'éditeur, clique sur **Masquer secrets** pour détecter et flouter en 1 clic clés API (`sk-…`, `ghp_…`, `AKIA…`, JWT), variables `.env`, e-mails, IP et IBAN (`Ctrl+Z` possible). |
+| **Capture défilante (Auto & Manuelle)** | Assemble sans couture de longues pages web, terminaux ou discussions en un seul PNG net par détection de chevauchement en Rust pur (ignore les en-têtes fixes) — mode **Auto** sous Windows et **Pas à pas** sur tous les OS. |
+| **Enregistreur GIF animé intégré** | Filme ton moniteur en **`.gif` animé** léger en Rust pur (8 img/s, jusqu'à 15 s, sans FFmpeg), enregistré localement et placé prêt à coller en **un seul `Ctrl+V`** dans GitHub, Slack ou Discord. |
+| **Barre système, Démarrage auto & Export multi-formats** | Reste discret près de l'horloge avec menu clic droit rapide, lancement automatique optionnel au démarrage (Registre Windows, LaunchAgent macOS, Autostart Linux) et choix du format d'export **PNG / WebP / JPEG** dans **Réglages**. |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
 | **Notifications & mise à jour intégrée** | Vérification automatique au démarrage et toutes les 30 minutes dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et installation en 1 clic. |
@@ -118,7 +122,9 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 | **Windows · macOS · Linux** | ✅ Natif (Rust) | ❌ macOS seul | ✅ | ❌ Win seul | ⚠️ Win/Mac |
 | **Bac multi-captures + collage en lot IA** | ✅ 1 clic | ⚠️ Partiel | ❌ | ❌ | ❌ |
 | **Planches contact numérotées (`#1 #2 #3`)** | ✅ Vertical & Grille | ❌ | ❌ | ❌ | ⚠️ Manuel |
-| **Éditeur Pro (15 outils, Projecteur, Loupe, Gomme)** | ✅ | ✅ | ⚠️ Basique | ⚠️ Daté | ✅ |
+| **Éditeur Pro (16 outils, Projecteur, Loupe, Règle, Gomme)** | ✅ | ✅ | ⚠️ Basique | ⚠️ Daté | ✅ |
+| **OCR 100 % local + Masquage auto des secrets** | ✅ Local + Auto | ⚠️ OCR seul | ❌ | ⚠️ OCR seul | ⚠️ OCR seul |
+| **Capture défilante & Enregistreur GIF animé** | ✅ Rust pur | ✅ | ❌ | ✅ | ✅ |
 | **Mode Vitrine (12 dégradés, coins arrondis, ombre)** | ✅ 1 clic | ✅ | ❌ | ❌ | ❌ |
 | **Masquage destructif 3 modes (anti-fuite secrets)** | ✅ | ✅ | ⚠️ Flou seul | ✅ | ✅ |
 | **100 % local · zéro compte · zéro télémétrie** | ✅ | ❌ Cloud | ✅ | ✅ | ❌ Compte |
@@ -141,7 +147,7 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 | --- | --- |
 | `V` · `A` · `L` · `R` · `O` | Déplacer · Flèche · Ligne · Cadre · Cercle |
 | `P` · `H` · `T` · `N` | Stylet · Surligneur · Texte · Étape numérotée (`① ② ③`) |
-| `B` · `S` · `M` · `I` · `E` · `C` | Masquer (Mosaïque / Flou / Noir) · Projecteur · Loupe · Pipette `#HEX` · Gomme · Recadrer |
+| `B` · `S` · `M` · `I` · `D` · `E` · `C` | Masquer (Mosaïque / Flou / Noir) · Projecteur · Loupe · Pipette `#HEX` · Règle pixels · Gomme · Recadrer |
 | `+` / `-` / `0` ou `Ctrl + Molette` | Zoom centré sur le curseur (25 %–600 %) · `+`/`-` centré · Ajuster à la fenêtre (`0`) |
 | `Espace + Glisser` ou `Clic molette` | Déplacer la capture zoomée avec fluidité |
 | `Ctrl + Z` / `Ctrl + Y` | Annuler / Rétablir |
@@ -152,13 +158,13 @@ Modifie les 3 raccourcis globaux (dont `Impr. écran` et `F1–F12`), définis t
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Ouvre la **[dernière release GitHub (v0.5.7)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
+Ouvre la **[dernière release GitHub (v0.6.0)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
 | Système | Installeur | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (64 bits)** | `Cliche_0.5.7_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.5.7_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
-| **Linux (x86_64)** | `Cliche_0.5.7_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.5.7_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11). Note : les raccourcis globaux fonctionnent de manière optimale sous X11. |
+| **Windows 10 / 11 (64 bits)** | `Cliche_0.6.0_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.6.0_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **Linux (x86_64)** | `Cliche_0.6.0_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.6.0_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
@@ -195,7 +201,7 @@ pnpm tauri dev
 
 # Lancer la suite complète de vérifications locales
 # (synchro version, 143 vérifications contraste WCAG, invariants textes/icônes,
-#  TypeScript strict, 135 tests Vitest, 216 tests Rust)
+#  TypeScript strict, 136 tests Vitest, 224 tests Rust)
 pnpm typecheck
 pnpm test
 
@@ -209,7 +215,7 @@ pnpm tauri build
 
 Les fichiers compilés sont générés dans :
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.5.7_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.6.0_x64-setup.exe`
 
 ### Documentation technique
 
