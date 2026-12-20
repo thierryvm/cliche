@@ -43,7 +43,17 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Window as TauriWindow } from '@tauri-apps/api/window';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 
-import { BookOpen, Camera, Download, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import {
+  Aperture,
+  BookOpen,
+  Camera,
+  Check,
+  Download,
+  Monitor,
+  Moon,
+  SlidersHorizontal,
+  Sun,
+} from 'lucide-react';
 
 import { Glyph, ICON } from './design/Glyph';
 import type { ScreenKey, ScreenTab } from './screen-tabs';
@@ -92,6 +102,8 @@ type TitleBarProps = {
   readonly onCycleTheme: () => void;
   readonly availableUpdateVersion?: string | null;
   readonly onOpenUpdate?: () => void;
+  readonly onCaptureSelf?: () => void;
+  readonly selfCaptureState?: 'idle' | 'busy' | 'done';
 };
 
 function TabIcon({ screen }: { readonly screen: ScreenKey }) {
@@ -161,6 +173,8 @@ export default function TitleBar({
   onCycleTheme,
   availableUpdateVersion = null,
   onOpenUpdate,
+  onCaptureSelf,
+  selfCaptureState = 'idle',
 }: TitleBarProps) {
   // Starts at `false` and is corrected by the first probe below. The starting
   // value is a guess and is treated as one - it is why the effect probes on
@@ -241,6 +255,30 @@ export default function TitleBar({
           >
             <Download size={13} strokeWidth={2.2} aria-hidden="true" />
             <span>v{availableUpdateVersion}</span>
+          </button>
+        )}
+        {onCaptureSelf && (
+          <button
+            type="button"
+            className={
+              selfCaptureState === 'done'
+                ? 'c-btn c-btn--ghost c-btn--icon c-winbtn s-winbtn--ok'
+                : 'c-btn c-btn--ghost c-btn--icon c-winbtn'
+            }
+            disabled={selfCaptureState === 'busy'}
+            aria-label="Photographier cette fenêtre Cliché"
+            title={
+              selfCaptureState === 'done'
+                ? `Fenêtre Cliché ${UI_STRINGS.copied} et ajoutée au bac`
+                : 'Photographier cette fenêtre Cliché (presse-papiers + bac)'
+            }
+            onClick={onCaptureSelf}
+          >
+            {selfCaptureState === 'done' ? (
+              <Check size={15} strokeWidth={2.4} aria-hidden="true" />
+            ) : (
+              <Aperture size={15} strokeWidth={2} aria-hidden="true" />
+            )}
           </button>
         )}
         <button

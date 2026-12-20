@@ -1993,6 +1993,10 @@
   border-color: var(--accent);
 }
 
+.s-winbtn--ok {
+  color: var(--success);
+}
+
 .s-update-notice {
   display: flex;
   align-items: center;

@@ -214,8 +214,16 @@ export function listCaptureWindows(): Promise<readonly WindowCandidate[]> {
   return invoke<readonly WindowCandidate[]>('list_capture_windows');
 }
 
+/** Sentinel window ID handled in Rust (`capture::SELF_WINDOW_ID`) to photograph Cliché's own window cleanly. */
+export const SELF_WINDOW_ID = 0xffff_ffff;
+
 export function captureWindowById(windowId: number, delayMs: number): Promise<TrayItem> {
   return invoke<TrayItem>('capture_window', { windowId, delayMs });
+}
+
+/** Photographs Cliché's own visible window in 1 click (copies to clipboard + adds to tray). */
+export function captureSelfWindow(): Promise<TrayItem> {
+  return captureWindowById(SELF_WINDOW_ID, 0);
 }
 
 export function getStudioPrefs(): Promise<StudioPrefsSnapshot> {

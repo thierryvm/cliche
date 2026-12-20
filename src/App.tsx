@@ -21,6 +21,7 @@ import TitleBar from './TitleBar';
 import Showcase from './design/Showcase';
 import {
   applyDocumentTheme,
+  captureSelfWindow,
   checkForUpdate,
   formatBytes,
   getStudioPrefs,
@@ -64,6 +65,7 @@ export default function App() {
   const [autoInstallRequested, setAutoInstallRequested] = useState(false);
 
   const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
+  const [selfCaptureState, setSelfCaptureState] = useState<'idle' | 'busy' | 'done'>('idle');
 
   useEffect(() => {
     let cancelled = false;
@@ -151,6 +153,21 @@ export default function App() {
     handleThemeChange(next);
   };
 
+  const handleCaptureSelf = () => {
+    if (selfCaptureState === 'busy') return;
+    setSelfCaptureState('busy');
+    void captureSelfWindow().then(
+      () => {
+        setSelfCaptureState('done');
+        window.setTimeout(() => setSelfCaptureState('idle'), 1800);
+      },
+      (error: unknown) => {
+        console.error('[cliche] self-capture failed', error);
+        setSelfCaptureState('idle');
+      },
+    );
+  };
+
   if (route === SHOWCASE_ROUTE) {
     return <Showcase />;
   }
@@ -168,6 +185,8 @@ export default function App() {
           window.location.hash = '#/reglages';
         }}
         onCycleTheme={cycleTheme}
+        onCaptureSelf={handleCaptureSelf}
+        selfCaptureState={selfCaptureState}
         onGoTo={(hash) => {
           window.location.hash = hash;
         }}

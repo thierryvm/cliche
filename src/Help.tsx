@@ -137,7 +137,7 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     category: 'capture',
     tag: 'Multi-moniteurs',
     title: 'Multi-moniteurs, Menus & Fenêtres Admin',
-    body: 'Choisissez le moniteur cible (ou Auto), figez vos menus déroulants avec le délai 3 s / 5 s, et photographiez même un terminal Administrateur sans vue noire.',
+    body: 'Choisissez le moniteur cible (ou Auto), figez vos menus déroulants avec le délai 3 s / 5 s, photographiez même un terminal Administrateur sans vue noire ou cliquez l’icône diaphragme en haut à droite pour photographier Cliché lui-même en 1 clic (même éditeur ouvert).',
     exampleLabel: 'Cas concret',
     example: 'Délai 3 s → cliquez sur le bouton → ouvrez votre menu déroulant → prise nette au bon moment.',
     Icon: Timer,
@@ -205,7 +205,7 @@ const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; reado
 ];
 
 export default function Help() {
-  const [appVersion, setAppVersion] = useState('0.6.4');
+  const [appVersion, setAppVersion] = useState('0.6.5');
   const [activeTab, setActiveTab] = useState<HelpTab>('guide');
   const [category, setCategory] = useState<FeatureCategory>('all');
   const [query, setQuery] = useState('');
@@ -639,14 +639,14 @@ export default function Help() {
                 <div className="s-guide-card__head">
                   <div className="s-guide-card__head-left">
                     <Cpu size={17} strokeWidth={2} aria-hidden="true" />
-                    <h3 className="s-guide-card__title">Hors AI Act &amp; Licence propriétaire</h3>
+                    <h3 className="s-guide-card__title">Hors AI Act &amp; Licence libre GPL-3.0</h3>
                   </div>
                   <span className="s-guide-card__tag">v{appVersion}</span>
                 </div>
                 <p className="s-guide-card__body">
                   Cliché Studio n&apos;embarque aucun modèle d&apos;IA ni profilage (hors périmètre
-                  AI Act européen). Logiciel distribué sous licence propriétaire à code consultable
-                  (© 2026 Thierry VM — Tous droits réservés).
+                  AI Act européen). Logiciel libre distribué sous GNU GPL v3 (GPL-3.0-only · © 2026
+                  Thierry VM).
                 </p>
                 <p className="s-guide-card__example">
                   <strong>Détails :</strong> consultez PRIVACY.md et LICENSE sur le dépôt officiel

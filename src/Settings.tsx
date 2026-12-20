@@ -150,7 +150,7 @@ export default function Settings({
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
-  const [appVersion, setAppVersion] = useState('0.6.4');
+  const [appVersion, setAppVersion] = useState('0.6.5');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [saveDirDraft, setSaveDirDraft] = useState('');
