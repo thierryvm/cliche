@@ -202,7 +202,7 @@ pnpm tauri dev
 
 # Run the complete local verification suite
 # (version sync, 143 WCAG contrast checks, string/icon/hidden invariants,
-#  TypeScript strict check, 136 Vitest tests, 229 Rust tests)
+#  TypeScript strict check, 136 Vitest tests, 230 Rust tests)
 pnpm typecheck
 pnpm test
 
