@@ -23,7 +23,6 @@ import {
   applyDocumentTheme,
   captureSelfWindow,
   checkForUpdate,
-  formatBytes,
   getStudioPrefs,
   setStudioTheme,
 } from './studio/api';
@@ -197,11 +196,7 @@ export default function App() {
             <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
             <span>
               <strong>Nouvelle version Cliché Studio v{availableUpdate.latestVersion}</strong>{' '}
-              disponible
-              {availableUpdate.installerSize
-                ? ` (${formatBytes(availableUpdate.installerSize)})`
-                : ''}
-              .
+              disponible{availableUpdate.signed ? ' (signée minisign)' : ''}.
             </span>
           </div>
           <div className="s-update-notice__actions">

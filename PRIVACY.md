@@ -1,6 +1,6 @@
 # Privacy Policy · Politique de confidentialité
 
-**Cliché Studio** — *Last updated / Dernière mise à jour : 2026-12-15*
+**Cliché Studio** — *Last updated / Dernière mise à jour : 2026-12-20*
 
 ---
 
@@ -14,10 +14,10 @@
 
 ### 2. Unique flux réseau sortant (Vérification des mises à jour)
 Le **seul** appel réseau effectué par Cliché Studio sert à vérifier si une nouvelle version est disponible sur GitHub Releases :
-- **Hôtes autorisés exclusivement en HTTPS :** `api.github.com`, `github.com`, `objects.githubusercontent.com` et `release-assets.githubusercontent.com`.
-- **Donnée technique exposée :** lors de cette requête HTTPS publique, ton **adresse IP** et l'en-tête technique `User-Agent: Cliche-Studio/<version>` sont reçus par GitHub (Microsoft) conformément à la politique de confidentialité de GitHub. Aucun identifiant unique, aucune capture et aucune donnée personnelle ne sont envoyés.
+- **Hôtes autorisés exclusivement en HTTPS :** `github.com/thierryvm/cliche/releases/...`, `objects.githubusercontent.com` et `release-assets.githubusercontent.com` via le client Rust `reqwest` intégré à `tauri-plugin-updater` (aucun appel `curl` externe).
+- **Donnée technique exposée :** lors de cette requête HTTPS publique vers le manifeste statique `latest.json`, ton **adresse IP** et l'en-tête technique `User-Agent` sont reçus par GitHub (Microsoft) conformément à la politique de confidentialité de GitHub. Aucun identifiant unique, aucune capture et aucune donnée personnelle ne sont envoyés.
 - **Contrôle complet :** tu peux désactiver la vérification automatique à tout moment dans **Réglages → Vérifier les mises à jour au démarrage** (mode 100 % manuel / hors ligne).
-- **Intégrité :** tout installeur téléchargé est vérifié obligatoirement par empreinte **SHA-256** avant exécution ; en cas d'empreinte absente ou invalide, l'installation est immédiatement refusée.
+- **Authenticité cryptographique (fail-closed) :** tout paquet de mise à jour téléchargé est vérifié obligatoirement par signature **Ed25519 minisign** contre la clé publique embarquée dans le binaire ; toute signature absente, altérée ou émise par une autre clé bloque immédiatement l'installation.
 
 ### 3. Statut vis-à-vis de l'AI Act européen
 Cliché Studio **n'embarque aucun modèle d'intelligence artificielle**, n'effectue aucun appel vers une API d'IA et ne réalise aucun profilage ni décision automatisée. Il copie uniquement des fichiers PNG dans le presse-papiers local de ton système. L'application est donc **hors du champ d'application du règlement européen sur l'IA (EU AI Act)**.
@@ -38,10 +38,10 @@ Cliché Studio **n'embarque aucun modèle d'intelligence artificielle**, n'effec
 
 ### 2. Sole Outbound Network Call (Update Checks)
 The **only** outbound network request made by Cliché Studio checks public GitHub Releases for newer versions:
-- **Strict HTTPS-only host allow-list:** `api.github.com`, `github.com`, `objects.githubusercontent.com`, and `release-assets.githubusercontent.com`.
-- **Technical metadata involved:** like any standard HTTPS request, your **IP address** and the generic header `User-Agent: Cliche-Studio/<version>` are received by GitHub (Microsoft) under GitHub's privacy statement. No unique identifier, screenshot, filename, or personal data is ever transmitted.
+- **Strict HTTPS-only host allow-list:** `github.com/thierryvm/cliche/releases/...`, `objects.githubusercontent.com`, and `release-assets.githubusercontent.com` over Rust `reqwest` via `tauri-plugin-updater` (zero external `curl` subprocess).
+- **Technical metadata involved:** like any standard HTTPS request to the static `latest.json` manifest, your **IP address** and standard `User-Agent` header are received by GitHub (Microsoft) under GitHub's privacy statement. No unique identifier, screenshot, filename, or personal data is ever transmitted.
 - **Full user control:** automatic startup/periodic checks can be disabled in one click under **Settings → Check for updates at startup** for strict offline / manual-only operation.
-- **Integrity:** every downloaded installer requires a valid **SHA-256** checksum verified in pure Rust before writing or launching; missing or mismatched digests abort installation immediately.
+- **Cryptographic authenticity (fail-closed):** every downloaded update package is verified against an **Ed25519 minisign** signature using the public key embedded in the binary; missing, tampered, or untrusted signatures abort installation immediately.
 
 ### 3. EU AI Act Status
 Cliché Studio **embeds zero AI models**, makes zero calls to AI APIs, and performs zero profiling or automated decision-making. It strictly copies local PNG files to your operating system clipboard. It is therefore **out of scope of the EU AI Act**.

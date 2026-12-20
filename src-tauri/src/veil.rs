@@ -987,19 +987,17 @@ const BASE64_ALPHABET: [u8; 64] =
 /// Every index into [`BASE64_ALPHABET`] is masked to six bits, so it is in
 /// 0..=63 by construction and cannot be out of bounds.
 fn push_base64(bytes: &[u8], out: &mut String) {
-    let mut chunks = bytes.chunks_exact(3);
+    let (chunks, remainder) = bytes.as_chunks::<3>();
 
-    for chunk in chunks.by_ref() {
-        if let [first, second, third] = *chunk {
-            let group = (u32::from(first) << 16) | (u32::from(second) << 8) | u32::from(third);
-            out.push(char::from(BASE64_ALPHABET[(group >> 18) as usize & 0x3F]));
-            out.push(char::from(BASE64_ALPHABET[(group >> 12) as usize & 0x3F]));
-            out.push(char::from(BASE64_ALPHABET[(group >> 6) as usize & 0x3F]));
-            out.push(char::from(BASE64_ALPHABET[group as usize & 0x3F]));
-        }
+    for &[first, second, third] in chunks {
+        let group = (u32::from(first) << 16) | (u32::from(second) << 8) | u32::from(third);
+        out.push(char::from(BASE64_ALPHABET[(group >> 18) as usize & 0x3F]));
+        out.push(char::from(BASE64_ALPHABET[(group >> 12) as usize & 0x3F]));
+        out.push(char::from(BASE64_ALPHABET[(group >> 6) as usize & 0x3F]));
+        out.push(char::from(BASE64_ALPHABET[group as usize & 0x3F]));
     }
 
-    match *chunks.remainder() {
+    match *remainder {
         [first] => {
             let group = u32::from(first) << 16;
             out.push(char::from(BASE64_ALPHABET[(group >> 18) as usize & 0x3F]));

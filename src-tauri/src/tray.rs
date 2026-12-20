@@ -1534,8 +1534,10 @@ mod tests {
         assert_eq!(i32::from_le_bytes(bytes[16..20].try_into().unwrap()), 1);
 
         let units: Vec<u16> = bytes[20..]
-            .chunks_exact(2)
-            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&pair| u16::from_le_bytes(pair))
             .collect();
         let mut expected: Vec<u16> = "C:\\tmp\\a.png".encode_utf16().collect();
         expected.push(0);

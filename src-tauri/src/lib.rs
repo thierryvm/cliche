@@ -115,6 +115,11 @@ pub fn run() {
         // them is granted by name to ONE window in `capabilities/`. `ipc.rs`
         // has the full reading, and the reasons the Rust guard stays alongside.
         .plugin(tauri_plugin_clipboard_manager::init())
+        // Authenticated updates via `tauri-plugin-updater` (Ed25519 minisign +
+        // `reqwest` HTTPS). Strictly driven from Rust behind our own `main`-only
+        // IPC commands (`updater::check_for_update` / `download_and_install_update`);
+        // no `updater:*` plugin permission is granted to any webview.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // The frozen frame is served from MEMORY on this scheme; nothing is
         // written to disk and nothing leaves the process. On Windows the
         // webview reaches it at `http://cliche.localhost/frame/<n>.bmp`, which
@@ -234,6 +239,7 @@ pub fn run() {
             // Best-effort background cleanup of any leftover installer from a
             // previous upgrade so %TEMP%/cliche-update does not accumulate.
             std::thread::spawn(updater::cleanup_stale_update_dir);
+            app.manage(updater::PendingUpdate::new());
 
             // Logged from the backend, before the webview has had a chance to
             // render. If the window comes up blank - a CSP mistake, a dev

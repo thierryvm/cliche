@@ -412,8 +412,7 @@ export interface UpdateCheckResult {
   readonly publishedAt: string | null;
   readonly installerName: string | null;
   readonly downloadUrl: string | null;
-  readonly installerSize: number | null;
-  readonly expectedSha256: string | null;
+  readonly signed: boolean;
 }
 
 export interface UpdateProgressEvent {
@@ -427,16 +426,8 @@ export function checkForUpdate(): Promise<UpdateCheckResult> {
   return invoke<UpdateCheckResult>('check_for_update');
 }
 
-export function downloadAndInstallUpdate(
-  downloadUrl: string,
-  installerName: string,
-  expectedSha256: string | null,
-): Promise<void> {
-  return invoke<void>('download_and_install_update', {
-    downloadUrl,
-    installerName,
-    expectedSha256,
-  });
+export function downloadAndInstallUpdate(): Promise<void> {
+  return invoke<void>('download_and_install_update');
 }
 
 export function onUpdateProgress(

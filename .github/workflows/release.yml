@@ -1,0 +1,367 @@
+# Cliché Studio — Authenticated 4-OS Release Pipeline
+#
+# Strict cryptographic signing order (NEVER re-sign an installer twice):
+#   1. Build Windows NSIS (.exe), macOS (.app.tar.gz + .dmg), Linux (.AppImage + .deb)
+#      on GitHub-hosted runners.
+#   2. Windows Authenticode FIRST (via SignPath Foundation when configured), because
+#      Authenticode embeds the certificate inside the PE binary and changes its bytes.
+#   3. Single minisign pass LAST on the FINAL artifacts (Windows .exe, macOS .app.tar.gz,
+#      Linux .AppImage) using `TAURI_SIGNING_PRIVATE_KEY` stored only in GitHub Secrets.
+#   4. Mandatory CI verification (`scripts/verify-updater-sig.mjs`) checks EVERY `.sig`
+#      and EVERY entry in `latest.json` against the final artifact bytes and the public
+#      key embedded in `src-tauri/tauri.conf.json`. Publication aborts on any mismatch.
+#   5. Publish GitHub Release with `latest.json`, `.sig` files, installers, and SHA-256
+#      checksums (required during the one-time v0.6.5 -> minisign transition release).
+
+name: Release (Authenticated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build, sign, verify & publish (e.g. v0.6.6)'
+        required: true
+        type: string
+      notes:
+        description: 'Short release notes embedded in latest.json'
+        required: false
+        default: 'Authenticated release signed with Ed25519 minisign.'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Build Windows NSIS
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload-win.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify version matches tag
+        shell: pwsh
+        run: |
+          node scripts/check-version.mjs
+          $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tagVer = "${{ inputs.tag }}".TrimStart('v', 'V')
+          if ($pkgVer -ne $tagVer) {
+            Write-Error "Tag ${{ inputs.tag }} does not match package.json version $pkgVer"
+            exit 1
+          }
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build Windows NSIS installer (unsigned, pre-Authenticode)
+        run: pnpm tauri build --bundles nsis
+
+      - name: Verify NSIS embedded application manifest
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          python scripts/inspect-nsis.py $exe.FullName
+
+      - name: Upload unsigned Windows installer
+        id: upload-win
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-unsigned
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  sign-windows-authenticode:
+    name: Sign Windows Authenticode (SignPath, before minisign)
+    needs: build-windows
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Check whether SignPath Foundation is configured
+        id: check
+        env:
+          HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+          HAS_ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = "true" ] && [ "$HAS_ORG" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SignPath Foundation not yet configured — continuing with unsigned Authenticode installer (minisign will still authenticate the final binary)."
+          fi
+
+      - name: Submit Windows installer to SignPath Foundation
+        if: steps.check.outputs.configured == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: 'cliche'
+          signing-policy-slug: 'release-signing'
+          github-artifact-id: ${{ needs.build-windows.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: './signed-windows'
+
+      - name: Upload Authenticode-signed Windows installer
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-final
+          path: ./signed-windows/*-setup.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  build-macos:
+    name: Build macOS (.app.tar.gz + .dmg)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build macOS app bundle and DMG
+        run: pnpm tauri build --bundles app,dmg
+
+      - name: Package .app.tar.gz for Tauri updater
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p ./release-macos
+          cp src-tauri/target/release/bundle/dmg/*.dmg ./release-macos/
+          tar -czf "./release-macos/Cliche_${VERSION}_aarch64.app.tar.gz" \
+            -C src-tauri/target/release/bundle/macos "Cliche.app"
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-final
+          path: ./release-macos/*
+          if-no-files-found: error
+          retention-days: 3
+
+  build-linux:
+    name: Build Linux (.AppImage + .deb)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Install Linux Tauri & capture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxcb1-dev \
+            libxcb-randr0-dev \
+            libxcb-shm0-dev \
+            libxcb-xfixes0-dev \
+            libdbus-1-dev \
+            libpipewire-0.3-dev \
+            libgbm-dev \
+            libclang-dev
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build Linux DEB and AppImage
+        env:
+          NO_STRIP: "true"
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: pnpm tauri build --bundles deb,appimage
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-final
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 3
+
+  sign-minisign-verify-and-publish:
+    name: Minisign (single pass), verify .sig & publish
+    needs: [build-windows, sign-windows-authenticode, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    environment: release-signing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install CLI dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download Authenticode-signed Windows installer
+        if: needs.sign-windows-authenticode.outputs.signed == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: release-windows-final
+          path: ./release-artifacts
+
+      - name: Download unsigned Windows installer (SignPath pending)
+        if: needs.sign-windows-authenticode.outputs.signed != 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: release-windows-unsigned
+          path: ./release-artifacts
+
+      - name: Download macOS final artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: release-macos-final
+          path: ./release-artifacts
+
+      - name: Download Linux final artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: release-linux-final
+          path: ./release-artifacts
+
+      - name: Check minisign secret is configured
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY secret is required in GitHub Actions (environment release-signing)."
+            exit 1
+          fi
+
+      - name: Sign final updater artifacts ONCE with minisign (LAST step)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          shopt -s nullglob
+          for artifact in \
+            ./release-artifacts/*-setup.exe \
+            ./release-artifacts/*.app.tar.gz \
+            ./release-artifacts/*.AppImage; do
+            echo "Minisign signing final artifact: $artifact"
+            pnpm tauri signer sign "$artifact"
+          done
+
+      - name: Generate latest.json updater manifest
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          node scripts/generate-latest-json.mjs \
+            --version "$VERSION" \
+            --tag "${{ inputs.tag }}" \
+            --dir ./release-artifacts \
+            --out ./release-artifacts/latest.json \
+            --notes "${{ inputs.notes }}"
+
+      - name: CI test — verify every .sig and latest.json entry against final artifacts
+        run: |
+          node scripts/verify-updater-sig.mjs \
+            --manifest ./release-artifacts/latest.json \
+            --dir ./release-artifacts
+
+      - name: Compute SHA-256 checksums (transition v0.6.5 + manual audit)
+        run: |
+          cd ./release-artifacts
+          sha256sum *.exe *.dmg *.app.tar.gz *.deb *.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          {
+            echo "## Cliché Studio v${VERSION}"
+            echo ""
+            echo "${{ inputs.notes }}"
+            echo ""
+            echo "### Verification"
+            echo "- In-app updates are cryptographically authenticated via **Ed25519 minisign** (\`latest.json\` + \`.sig\`)."
+            echo "- Windows Authenticode (SignPath Foundation): \`${{ needs.sign-windows-authenticode.outputs.signed }}\`."
+            echo ""
+            echo "### SHA-256 Checksums"
+            echo '```text'
+            cat ./release-artifacts/SHA256SUMS.txt
+            echo '```'
+          } > release-notes.md
+
+          if gh release view "${{ inputs.tag }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.tag }}" ./release-artifacts/* --clobber
+            gh release edit "${{ inputs.tag }}" --notes-file release-notes.md
+          else
+            gh release create "${{ inputs.tag }}" ./release-artifacts/* \
+              --title "Cliché Studio v${VERSION}" \
+              --notes-file release-notes.md
+          fi

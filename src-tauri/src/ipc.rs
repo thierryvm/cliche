@@ -386,6 +386,21 @@ mod tests {
                 "the resolver said yes to a command that does not exist, from `{window}`: it is \
                  the instrument that is broken, and every other assertion here is worthless"
             );
+            // `tauri-plugin-updater` is driven strictly from Rust behind our
+            // own `main`-only commands; no webview may invoke its plugin IPC
+            // surface directly.
+            for plugin_cmd in [
+                "plugin:updater|check",
+                "plugin:updater|download",
+                "plugin:updater|install",
+                "plugin:updater|download_and_install",
+            ] {
+                assert!(
+                    !granted(&mut context, plugin_cmd, window),
+                    "`{plugin_cmd}` must NOT be granted directly to `{window}`: updates must go \
+                     through our own Rust commands enforcing the GitHub HTTPS allow-list"
+                );
+            }
         }
     }
 

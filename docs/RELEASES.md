@@ -4,9 +4,8 @@ Ce document est la procédure de publication. Il est écrit pour être exécutab
 par quelqu'un d'autre que son auteur, et pour rester valable le jour où la
 décision sur les mises à jour automatiques s'inversera.
 
-**Décision en vigueur (2 septembre 2026) : option A — aucun updater.**
-L'arbitrage complet est dans [`UPDATES.md`](UPDATES.md). Ce document applique A,
-et §6 ci-dessous dit exactement ce qui change le jour du passage à B.
+**Décision en vigueur (mise à jour du 20 décembre 2026) : updater authentifié Ed25519 minisign (`tauri-plugin-updater` + `reqwest`).**
+L'arbitrage historique et la mise à jour du 20 décembre 2026 (dont le risque résiduel de transition depuis v0.6.5) sont documentés dans [`UPDATES.md §9`](UPDATES.md#9-mise-à-jour-de-la-décision--20-décembre-2026-passage-à-lupdater-authentifié-minisign).
 
 ---
 
@@ -14,10 +13,11 @@ et §6 ci-dessous dit exactement ce qui change le jour du passage à B.
 
 | Élément | Pourquoi |
 | --- | --- |
-| L'installeur NSIS `.exe` | c'est ce qu'un humain télécharge |
-| Sa somme **SHA-256**, publiée dans le corps de la release | contrôle d'intégrité — voir l'avertissement §4 |
-| Les notes de version | ce qui a changé, en clair |
-| Le tag `vX.Y.Z` | il doit correspondre aux trois numéros de version du dépôt |
+| Installeurs 4 OS (`.exe`, `.dmg`, `.app.tar.gz`, `.deb`, `.AppImage`) | téléchargement humain + paquets updater |
+| Signatures **minisign `.sig`** + manifeste **`latest.json`** | **authenticité cryptographique** vérifiée par l'app (fail-closed) |
+| **Ordre strict des signatures** | Authenticode (SignPath) d'abord sur `.exe`, puis **une seule passe minisign en dernier** sur l'artefact final, vérifiée en CI par `scripts/verify-updater-sig.mjs` |
+| Fichier `SHA256SUMS.txt` + sommes dans les notes | audit humain + transition unique depuis les clients v0.6.5 (voir `UPDATES.md §9`, retiré ensuite) |
+| Les notes de version & tag `vX.Y.Z` | alignés sur les 3 fichiers de version (`scripts/check-version.mjs`) |
 
 ---
 

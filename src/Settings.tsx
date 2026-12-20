@@ -631,16 +631,16 @@ export default function Settings({
   };
 
   const handleInstallUpdate = async (info: UpdateCheckResult) => {
-    if (!info.downloadUrl || !info.installerName) {
+    if (!info.downloadUrl || !info.signed) {
       setUpdateState({
         kind: 'error',
-        message: 'Aucun installeur Windows (.exe) trouvé dans cette release.',
+        message: 'Aucun installeur signé minisign trouvé dans cette release.',
       });
       return;
     }
     setUpdateState({ kind: 'downloading', info, progress: null });
     try {
-      await downloadAndInstallUpdate(info.downloadUrl, info.installerName, info.expectedSha256);
+      await downloadAndInstallUpdate();
     } catch (error: unknown) {
       setUpdateState({
         kind: 'error',
@@ -1313,10 +1313,10 @@ export default function Settings({
                 `Cliché Studio v${updateState.info.currentVersion} est déjà à jour (vérifié à ${updateState.checkedAt}).`}
               {updateState.kind === 'checked' &&
                 updateState.info.updateAvailable &&
-                `Nouvelle version v${updateState.info.latestVersion} prête à installer${updateState.info.installerSize ? ` (${formatBytes(updateState.info.installerSize)})` : ''}.`}
+                `Nouvelle version v${updateState.info.latestVersion} prête à installer (signature minisign).`}
               {updateState.kind === 'downloading' &&
                 (updateState.progress?.stage === 'verifying'
-                  ? 'Vérification de la somme cryptographique SHA-256…'
+                  ? 'Vérification de la signature cryptographique minisign…'
                   : updateState.progress?.stage === 'launching'
                     ? 'Lancement de l’installeur Cliché Studio…'
                     : `Téléchargement de ${updateState.info.installerName ?? 'la mise à jour'}…`)}
@@ -1374,8 +1374,8 @@ export default function Settings({
           <div className="s-update-card">
             <div className="s-update-card__head">
               <strong>{updateState.info.releaseTitle}</strong>
-              {updateState.info.expectedSha256 && (
-                <span className="s-badge s-badge--accent">SHA-256 vérifié</span>
+              {updateState.info.signed && (
+                <span className="s-badge s-badge--accent">Minisign Ed25519</span>
               )}
             </div>
             {updateState.info.releaseNotes && (

@@ -630,8 +630,9 @@ export default function Help() {
                   Releases (désactivable en 1 clic dans {UI_STRINGS.settingsTitle}).
                 </p>
                 <p className="s-guide-card__example">
-                  <strong>Intégrité :</strong> chaque mise à jour exige une empreinte SHA-256
-                  vérifiée avant installation.
+                  <strong>Authenticité :</strong> chaque mise à jour est vérifiée en Rust par
+                  signature cryptographique Ed25519 (minisign) contre la clé publique embarquée
+                  avant installation (refus strict en cas d’anomalie).
                 </p>
               </article>
 

@@ -802,7 +802,7 @@ fn capture_rect_gdi_with_popups(x: i32, y: i32, width: u32, height: u32) -> Resu
         }
 
         // Convert BGRA (Win32 32bpp DIB) to opaque RGBA8 in place.
-        for px in pixels.chunks_exact_mut(4) {
+        for px in pixels.as_chunks_mut::<4>().0 {
             px.swap(0, 2);
             px[3] = 255;
         }
@@ -1983,8 +1983,10 @@ mod tests {
         // only - and say so, rather than quietly comparing a subset.
         let actual = decoded.into_raw();
         for (index, (got, want)) in actual
-            .chunks_exact(4)
-            .zip(expected.chunks_exact(4))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(expected.as_chunks::<4>().0)
             .enumerate()
         {
             assert_eq!(
