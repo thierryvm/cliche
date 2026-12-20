@@ -32,6 +32,7 @@
     "allow-clear-tray",
     "allow-export-tray-item",
     "allow-open-tray-folder",
+    "allow-open-project-repo",
     "allow-pin-tray-item",
     "allow-list-capture-monitors",
     "allow-get-studio-prefs",

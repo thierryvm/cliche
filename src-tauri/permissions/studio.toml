@@ -88,6 +88,11 @@ description = "Opens the local tray folder in Windows Explorer."
 commands.allow = ["open_tray_folder"]
 
 [[permission]]
+identifier = "allow-open-project-repo"
+description = "Opens the official Cliché Studio GitHub repository in the default browser."
+commands.allow = ["open_project_repo"]
+
+[[permission]]
 identifier = "allow-pin-tray-item"
 description = "Opens an always-on-top floating pin window for a tray capture."
 commands.allow = ["pin_tray_item"]

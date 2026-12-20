@@ -188,6 +188,10 @@ export function openTrayFolder(): Promise<void> {
   return invoke<void>('open_tray_folder');
 }
 
+export function openProjectRepo(): Promise<void> {
+  return invoke<void>('open_project_repo');
+}
+
 export function pinTrayItem(id: string): Promise<string> {
   return invoke<string>('pin_tray_item', { id });
 }

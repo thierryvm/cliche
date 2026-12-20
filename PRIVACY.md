@@ -23,7 +23,7 @@ Le **seul** appel réseau effectué par Cliché Studio sert à vérifier si une 
 Cliché Studio **n'embarque aucun modèle d'intelligence artificielle**, n'effectue aucun appel vers une API d'IA et ne réalise aucun profilage ni décision automatisée. Il copie uniquement des fichiers PNG dans le presse-papiers local de ton système. L'application est donc **hors du champ d'application du règlement européen sur l'IA (EU AI Act)**.
 
 ### 4. Contact & droits RGPD
-Éditeur : **Thierry VM** — Contact via [github.com/thierryvm/cliche](https://github.com/thierryvm/cliche).  
+Éditeur : **thierryvm** — Contact via [github.com/thierryvm/cliche](https://github.com/thierryvm/cliche).  
 Étant donné qu'aucune donnée personnelle n'est collectée ni conservée par l'éditeur, tu gardes un contrôle total et direct sur tes fichiers locaux à tout moment.
 
 ---
@@ -47,5 +47,5 @@ The **only** outbound network request made by Cliché Studio checks public GitHu
 Cliché Studio **embeds zero AI models**, makes zero calls to AI APIs, and performs zero profiling or automated decision-making. It strictly copies local PNG files to your operating system clipboard. It is therefore **out of scope of the EU AI Act**.
 
 ### 4. Contact & GDPR Rights
-Publisher: **Thierry VM** — Contact via [github.com/thierryvm/cliche](https://github.com/thierryvm/cliche).  
+Publisher: **thierryvm** — Contact via [github.com/thierryvm/cliche](https://github.com/thierryvm/cliche).  
 Because no personal data is collected or stored by the publisher, you retain direct, complete control over all local files at all times.

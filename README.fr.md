@@ -232,7 +232,7 @@ Les fichiers compilés sont générés dans :
 
 ## 📜 Licence
 
-**Copyright © 2026 Thierry VM.**
+**Copyright © 2026 [thierryvm](https://github.com/thierryvm/cliche).**
 
 Cliché Studio est un logiciel libre, distribué sous la **licence GNU General Public License version 3 (GPL-3.0-only)** — voir [`LICENSE`](LICENSE) pour le texte complet. Tu peux l'utiliser, le copier, l'étudier, le modifier et le redistribuer librement ; si tu diffuses une version modifiée, tu dois partager tes modifications sous la même licence GPL-3.0 et rendre le code source correspondant disponible. Le programme est fourni **sans aucune garantie**, comme l'indique la licence.
 
@@ -241,6 +241,6 @@ Cliché Studio est développé par une seule personne, sur son temps libre. S'il
 ---
 
 <div align="center">
-  <sub>Conçu avec ❤️ en Rust &amp; React par <a href="https://github.com/thierryvm">Thierry VM</a> · 100 % Local · <a href="LICENSE">GPL-3.0</a></sub>
+  <sub>Conçu avec ❤️ en Rust &amp; React par <a href="https://github.com/thierryvm/cliche">thierryvm</a> · 100 % Local · <a href="LICENSE">GPL-3.0</a></sub>
 </div>
 

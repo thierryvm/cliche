@@ -30,7 +30,7 @@
   },
   "bundle": {
     "active": true,
-    "copyright": "Copyright © 2026 Thierry VM. Licensed under GPL-3.0-only.",
+    "copyright": "Copyright © 2026 thierryvm. Licensed under GPL-3.0-only.",
     "targets": ["nsis", "dmg", "deb", "appimage"],
     "windows": {
       "nsis": {

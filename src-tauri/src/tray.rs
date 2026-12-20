@@ -1455,6 +1455,44 @@ pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> 
     }
 }
 
+/// Opens the official Cliché Studio GitHub repository (`https://github.com/thierryvm/cliche`)
+/// in the system's default web browser. URL is hardcoded on purpose (zero arbitrary-URL surface).
+#[tauri::command]
+pub fn open_project_repo(webview: Webview) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "open_project_repo")?;
+    const REPO_URL: &str = "https://github.com/thierryvm/cliche";
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("cmd.exe")
+            .creation_flags(CREATE_NO_WINDOW)
+            .args(["/C", "start", "", REPO_URL])
+            .spawn()
+            .map_err(|error| format!("impossible d'ouvrir le navigateur : {error}"))?;
+        Ok(())
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(REPO_URL)
+            .spawn()
+            .map_err(|error| format!("impossible d'ouvrir le navigateur : {error}"))?;
+        Ok(())
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(REPO_URL)
+            .spawn()
+            .map_err(|error| format!("impossible d'ouvrir le navigateur : {error}"))?;
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

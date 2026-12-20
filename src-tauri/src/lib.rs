@@ -166,6 +166,7 @@ pub fn run() {
             tray::clear_tray,
             tray::export_tray_item,
             tray::open_tray_folder,
+            tray::open_project_repo,
             pin::pin_tray_item,
             prefs::get_studio_prefs,
             prefs::set_studio_theme,

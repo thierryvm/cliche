@@ -41,7 +41,7 @@ import type { RegistryRead } from './shortcut-hint';
 import { describeShortcuts, describeShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import BrandLogo from './studio/BrandLogo';
-import { getStudioPrefs } from './studio/api';
+import { getStudioPrefs, openProjectRepo } from './studio/api';
 import type { ExtraShortcutState } from './studio/api';
 
 import './design/components.css';
@@ -645,8 +645,20 @@ export default function Help() {
                 </div>
                 <p className="s-guide-card__body">
                   Cliché Studio n&apos;embarque aucun modèle d&apos;IA ni profilage (hors périmètre
-                  AI Act européen). Logiciel libre distribué sous GNU GPL v3 (GPL-3.0-only · © 2026
-                  Thierry VM).
+                  AI Act européen). Logiciel libre distribué sous GNU GPL v3 (GPL-3.0-only · © 2026{' '}
+                  <button
+                    type="button"
+                    className="s-inline-link"
+                    title="Ouvrir https://github.com/thierryvm/cliche"
+                    onClick={() => {
+                      void openProjectRepo().catch(() => {
+                        window.open('https://github.com/thierryvm/cliche', '_blank', 'noopener');
+                      });
+                    }}
+                  >
+                    thierryvm
+                  </button>
+                  ).
                 </p>
                 <p className="s-guide-card__example">
                   <strong>Détails :</strong> consultez PRIVACY.md et LICENSE sur le dépôt officiel
