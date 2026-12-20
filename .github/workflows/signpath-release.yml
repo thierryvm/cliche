@@ -121,15 +121,49 @@ jobs:
             pnpm tauri signer sign "$exe"
           done
 
-      - name: Step 3 — CI test verifying .sig against final signed .exe
+      - name: Step 3 — Update latest.json (when present on the release) and verify .sig
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for exe in ./signed-windows/*-setup.exe; do
-            node scripts/verify-updater-sig.mjs --file "$exe" --sig "${exe}.sig"
-          done
+          EXE=$(ls ./signed-windows/*-setup.exe | head -n 1)
+          node scripts/verify-updater-sig.mjs --file "$EXE" --sig "${EXE}.sig"
 
-      - name: Upload signed Windows installer and .sig to GitHub Release
+          if gh release download "${{ inputs.tag }}" -p latest.json -D ./signed-windows 2>/dev/null; then
+            node -e '
+              const fs = require("node:fs");
+              const exe = process.argv[1];
+              const fileName = exe.split("/").pop();
+              const sig = fs.readFileSync(`${exe}.sig`, "utf8").trim();
+              const manifestPath = "./signed-windows/latest.json";
+              const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+              if (!manifest.platforms || !manifest.platforms["windows-x86_64"]) {
+                throw new Error("latest.json is missing platforms.windows-x86_64");
+              }
+              manifest.platforms["windows-x86_64"].signature = sig;
+              manifest.platforms["windows-x86_64"].url =
+                `https://github.com/thierryvm/cliche/releases/download/${process.argv[2]}/${fileName}`;
+              fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+            ' "$EXE" "${{ inputs.tag }}"
+
+            # Verify the updated manifest windows-x86_64 signature against the exact signed .exe
+            node -e '
+              import("./scripts/verify-updater-sig.mjs").then(({ readRepoPubkey, verifyMinisignBytes }) => {
+                const fs = require("node:fs");
+                const manifest = JSON.parse(fs.readFileSync("./signed-windows/latest.json", "utf8"));
+                const bytes = fs.readFileSync(process.argv[1]);
+                verifyMinisignBytes(bytes, manifest.platforms["windows-x86_64"].signature, readRepoPubkey(process.cwd()));
+                console.log("PASS: updated latest.json windows-x86_64 matches Authenticode-signed .exe");
+              });
+            ' "$EXE"
+          fi
+
+      - name: Upload signed Windows installer, .sig, and synced latest.json to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum ./signed-windows/*-setup.exe
-          gh release upload "${{ inputs.tag }}" ./signed-windows/*-setup.exe ./signed-windows/*-setup.exe.sig --clobber
+          UPLOAD_FILES=(./signed-windows/*-setup.exe ./signed-windows/*-setup.exe.sig)
+          if [ -f ./signed-windows/latest.json ]; then
+            UPLOAD_FILES+=(./signed-windows/latest.json)
+          fi
+          gh release upload "${{ inputs.tag }}" "${UPLOAD_FILES[@]}" --clobber
