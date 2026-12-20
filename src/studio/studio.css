@@ -1993,6 +1993,28 @@
   border-color: var(--accent);
 }
 
+.s-winbtn--ok {
+  color: var(--success);
+}
+
+.s-inline-link {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.s-inline-link:hover {
+  color: var(--accent-hover);
+}
+
 .s-update-notice {
   display: flex;
   align-items: center;

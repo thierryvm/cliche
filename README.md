@@ -5,7 +5,7 @@
   </p>
 
   <a href="https://github.com/thierryvm/cliche/releases/latest">
-    <img src="docs/assets/hero-banner-en.png" alt="Cliché Studio v0.6.4 — 100% local cross-platform screenshot studio for Windows, macOS, and Linux" width="100%" />
+    <img src="docs/assets/hero-banner-en.png" alt="Cliché Studio v0.6.5 — 100% local cross-platform screenshot studio for Windows, macOS, and Linux" width="100%" />
   </a>
 
   <br />
@@ -19,7 +19,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Download-v0.6.4_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.6.4 for Windows, macOS, and Linux" />
+      <img src="https://img.shields.io/badge/Download-v0.6.5_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Download Cliché Studio v0.6.5 for Windows, macOS, and Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="CI Status" />
@@ -56,7 +56,7 @@ Most screenshot utilities force a painful tradeoff: either **basic single-shot c
 
 ## 🖼️ Interactive Feature Demos
 
-Every animation below is recorded directly from the **real Cliché Studio v0.6.4 desktop interface** — zero mockups, zero fake renders.
+Every animation below is recorded directly from the **real Cliché Studio v0.6.5 desktop interface** — zero mockups, zero fake renders.
 
 ### 1. Multi-Monitor Capture, Popups/Dropdowns, Self-Capture & AI Batch Paste (`CF_HDROP`)
 Choose any display (`Auto`, `Écran 1`, `Écran 2`), freeze open `<select>` dropdowns and context menus with `3 s / 5 s` delay (`GetDC + CAPTUREBLT`), screenshot Cliché itself, import `PrintScreen` directly via **Presse-papiers**, copy your entire batch for your AI assistant in **one `Ctrl+V`**, or stitch numbered contact sheets (`#1 #2 #3`).
@@ -87,13 +87,13 @@ Rebind all **3 global hotkeys** (including standalone `PrintScreen` and `F1–F1
 </div>
 
 <details>
-<summary><strong>📸 View High-Resolution v0.6.4 Screenshots (Workspace · Multi-Monitor · 16-Tool Editor · Settings · Help Center)</strong></summary>
+<summary><strong>📸 View High-Resolution v0.6.5 Screenshots (Workspace · Multi-Monitor · 16-Tool Editor · Settings · Help Center)</strong></summary>
 <br />
-<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio v0.6.4 Workspace with Scrolling Capture, GIF Recorder, and Session Tray" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio v0.6.5 Workspace with Scrolling Capture, GIF Recorder, and Session Tray" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" /></p>
-<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Cliché Studio v0.6.4 16-Tool Pro Editor with Flouter, Auto-secrets, OCR Texte, Pixel Ruler, and Beautify Mode" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Cliché Studio v0.6.4 Settings Screen with 19 Customizable Shortcuts" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-help.png" alt="Cliché Studio v0.6.4 Redesigned 3-Tab Searchable Help Center" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Cliché Studio v0.6.5 16-Tool Pro Editor with Flouter, Auto-secrets, OCR Texte, Pixel Ruler, and Beautify Mode" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-settings.png" alt="Cliché Studio v0.6.5 Settings Screen with 19 Customizable Shortcuts" width="94%" /></p>
+<p align="center"><img src="docs/assets/screenshot-help.png" alt="Cliché Studio v0.6.5 Redesigned 3-Tab Searchable Help Center" width="94%" /></p>
 </details>
 
 ---
@@ -114,7 +114,7 @@ Rebind all **3 global hotkeys** (including standalone `PrintScreen` and `F1–F1
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
 | **Update Alerts & 1-Click Updater** | Non-blocking startup & 5-minute background alert (plus refocus check) whenever a new GitHub Release is published (toggleable in **Réglages**), live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation. |
 | **Structured Searchable Help Center** | Tabbed French onboarding & reference center (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**) with live search, category filters, customized shortcut display, and hardware display diagnostics. |
-| **Self-Capture Ready** | Pick **Cliché · Cette fenêtre** directly in **Capturer une fenêtre** (cleanly captures Cliché's own window without hiding it), or press `Ctrl+Shift+2` / `Ctrl+Shift+3` while Cliché is open. |
+| **1-Click Self-Capture** | Click the **shutter icon** in the top title bar from any screen (including inside the open Pro Editor, Settings, or Help) to photograph Cliché's own window cleanly in 1 click (copied to clipboard + stacked in tray), or use **Cliché · Cette fenêtre** / `Ctrl+Shift+2` / `Ctrl+Shift+3`. |
 
 ### 📊 How Cliché Studio Compares
 
@@ -159,13 +159,13 @@ Rebind all **3 global hotkeys** (including standalone `PrintScreen` and `F1–F1
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Open the **[Latest GitHub Release (v0.6.4)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
+Open the **[Latest GitHub Release (v0.6.5)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | `Cliche_0.6.4_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.6.4_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
-| **Linux (x86_64)** | `Cliche_0.6.4_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.6.4_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11); for local OCR, install `tesseract-ocr`. |
+| **Windows 10 / 11 (x64)** | `Cliche_0.6.5_x64-setup.exe` | French NSIS installer; automatically detects previous versions and offers clean uninstall before upgrading. If SmartScreen warns *"Windows a protégé votre ordinateur"*, click **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.6.5_aarch64.dmg` | Drag **Cliché** into **Applications**. On first launch (unsigned build), allow it in **System Settings → Privacy & Security**, and grant **Screen Recording** permission so Cliché can capture displays. |
+| **Linux (x86_64)** | `Cliche_0.6.5_amd64.AppImage` or `.deb` | Run `chmod +x *.AppImage && ./*.AppImage` or install via `sudo apt install ./Cliche_0.6.5_amd64.deb`. For multi-file batch paste, install `wl-copy` (Wayland) or `xclip` (X11); for local OCR, install `tesseract-ocr`. |
 
 Every release publishes **SHA-256 checksums** for integrity verification.
 
@@ -202,7 +202,7 @@ pnpm tauri dev
 
 # Run the complete local verification suite
 # (version sync, 143 WCAG contrast checks, string/icon/hidden invariants,
-#  TypeScript strict check, 136 Vitest tests, 229 Rust tests)
+#  TypeScript strict check, 136 Vitest tests, 230 Rust tests)
 pnpm typecheck
 pnpm test
 
@@ -216,7 +216,7 @@ pnpm tauri build
 
 Built artifacts are emitted to:
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.6.4_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.6.5_x64-setup.exe`
 
 ### Documentation
 
@@ -232,7 +232,7 @@ Built artifacts are emitted to:
 
 ## 📜 License
 
-**Copyright © 2026 Thierry VM.**
+**Copyright © 2026 [thierryvm](https://github.com/thierryvm/cliche).**
 
 Cliché Studio is free software, distributed under the **GNU General Public License version 3 (GPL-3.0-only)** — see [`LICENSE`](LICENSE) for the full text. You are free to use, copy, study, modify and redistribute it; if you distribute a modified version, you must share your changes under the same GPL-3.0 license and make the corresponding source code available. The program comes with **no warranty**, as stated in the license.
 
@@ -241,6 +241,6 @@ Cliché Studio is developed by one person, in his spare time. If it is useful to
 ---
 
 <div align="center">
-  <sub>Built with ❤️ in Rust &amp; React by <a href="https://github.com/thierryvm">Thierry VM</a> · 100% Local · <a href="LICENSE">GPL-3.0</a></sub>
+  <sub>Built with ❤️ in Rust &amp; React by <a href="https://github.com/thierryvm/cliche">thierryvm</a> · 100% Local · <a href="LICENSE">GPL-3.0</a></sub>
 </div>
 

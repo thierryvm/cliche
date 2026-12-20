@@ -442,6 +442,35 @@ pub(crate) fn main_window_overlaps_monitor(
     cx >= mx && cx < mx + mw && cy >= my && cy < my + mh
 }
 
+/// Prevents overlapping desktop captures (e.g. a 1-click TitleBar self-capture
+/// colliding with a simultaneous region or fullscreen capture while waiting for
+/// the compositor settle delay).
+static CAPTURE_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
+
+struct CaptureGuard<'a>(&'a AtomicBool);
+
+impl<'a> CaptureGuard<'a> {
+    fn try_acquire_on(flag: &'a AtomicBool) -> Result<Self, String> {
+        if flag
+            .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_err()
+        {
+            return Err("une autre capture est déjà en cours".to_owned());
+        }
+        Ok(Self(flag))
+    }
+
+    fn try_acquire() -> Result<Self, String> {
+        Self::try_acquire_on(&CAPTURE_IN_FLIGHT)
+    }
+}
+
+impl Drop for CaptureGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
 /// Starts a region capture on the selected monitor after an optional countdown delay.
 #[tauri::command]
 pub fn capture_region_delayed(
@@ -455,9 +484,11 @@ pub fn capture_region_delayed(
         ipc::MAIN_WINDOW_LABEL,
         "capture_region_delayed",
     )?;
+    let guard = CaptureGuard::try_acquire()?;
     let extra = clamp_delay(delay_ms);
 
     std::thread::spawn(move || {
+        let _guard = guard;
         let should_hide = main_window_overlaps_monitor(&app, monitor_id);
         let hidden = if should_hide {
             hide_main_window(&app)
@@ -500,9 +531,11 @@ pub async fn capture_fullscreen(
         ipc::MAIN_WINDOW_LABEL,
         "capture_fullscreen",
     )?;
+    let guard = CaptureGuard::try_acquire()?;
     let extra = clamp_delay(delay_ms);
 
     tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
         let should_hide = main_window_overlaps_monitor(&app, monitor_id);
         let hidden = if should_hide {
             hide_main_window(&app)
@@ -578,9 +611,11 @@ pub async fn capture_window(
     delay_ms: u64,
 ) -> Result<TrayItem, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "capture_window")?;
+    let guard = CaptureGuard::try_acquire()?;
     let extra = clamp_delay(delay_ms);
 
     tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
         // When the user explicitly chose Cliché's own window to screenshot it,
         // keep it visible and wait briefly so the WindowPicker modal closes and
         // repaints cleanly, then crop its exact bounds from its host monitor.
@@ -604,6 +639,13 @@ pub async fn capture_window(
                 let main_win = app
                     .get_webview_window(ipc::MAIN_WINDOW_LABEL)
                     .ok_or_else(|| "la fenêtre Cliché n'est plus disponible".to_owned())?;
+                if !main_win.is_visible().unwrap_or(false)
+                    || main_win.is_minimized().unwrap_or(false)
+                {
+                    return Err(
+                        "la fenêtre Cliché a été masquée avant la fin de l'auto-capture".to_owned(),
+                    );
+                }
                 let pos = main_win
                     .inner_position()
                     .or_else(|_| main_win.outer_position())
@@ -754,6 +796,21 @@ mod tests {
             RECOMPOSE_SETTLE <= Duration::from_millis(200),
             "{RECOMPOSE_SETTLE:?} is a delay the user feels on every click of the tile. Past a \
              fifth of a second the remedy costs more than the defect"
+        );
+    }
+
+    #[test]
+    fn capture_guard_serializes_concurrent_captures_and_releases_on_drop() {
+        let flag = AtomicBool::new(false);
+        let first = CaptureGuard::try_acquire_on(&flag).expect("first capture should acquire");
+        assert!(
+            CaptureGuard::try_acquire_on(&flag).is_err(),
+            "a second concurrent capture must be rejected while the first is in flight"
+        );
+        drop(first);
+        assert!(
+            CaptureGuard::try_acquire_on(&flag).is_ok(),
+            "once the guard drops, the next capture must succeed"
         );
     }
 }
