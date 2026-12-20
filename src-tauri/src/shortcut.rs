@@ -115,7 +115,7 @@ static PRESSES: AtomicUsize = AtomicUsize::new(0);
 /// is where the batch is counted. The rule itself stays here, next to the
 /// constant it reads and the tests that pin it.
 pub(crate) fn report_due(run_number: usize) -> bool {
-    run_number > 0 && run_number % RUNS_PER_REPORT == 0
+    run_number > 0 && run_number.is_multiple_of(RUNS_PER_REPORT)
 }
 
 /// What this application knows about its capture shortcut: the three answers

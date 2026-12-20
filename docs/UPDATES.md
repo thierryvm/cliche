@@ -679,3 +679,29 @@ Toutes consultées le **2 septembre 2026**.
 | SSL.com, page produit EV code signing | **commerciale**, primaire pour son tarif | 349 $/an ; YubiKey +379 $ ; l'affirmation sur mars 2024 (§8, point 7) |
 | Recherche web, comparateurs de certificats | **secondaire, agrégée** | OV dès ~219 $/an ; exigence matérielle CA/B Forum (§8, point 6) |
 | État du dépôt (`git log`, `git remote`, lecture des fichiers) | primaire, mesurée | aucun commit, aucun remote ; CSP, cibles de bundle, `.gitignore` lignes 25-26 |
+
+---
+
+## 9. Mise à jour de la décision — 20 décembre 2026 (passage à l'updater authentifié minisign)
+
+Le dépôt `thierryvm/cliche` étant désormais public et distribué sur Windows, macOS et Linux sous licence `GPL-3.0-only`, la recommandation d'origine (§6) a franchi son déclencheur. La revue externe du 20 décembre 2026 a mis en évidence la limite exacte de l'updater maison introduit entre v0.3.0 et v0.6.5 : **vérifier un SHA-256 publié sur la même release GitHub protège d'un transfert corrompu, pas d'une compromission du dépôt ou d'un jeton de publication**.
+
+### Ce qui est désormais en place (PR 1a)
+1. **Authentification Ed25519 minisign bloquante (fail-closed)** via `tauri-plugin-updater` 2.14.1 (`minisign-verify` 0.3 + `reqwest` 0.13) :
+   - La clé publique est compilée dans `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`, identifiant de clé `FA8B8951F34CE080`).
+   - La clé privée n'a jamais touché le dépôt ni le chat : elle est générée localement par `thierryvm`, conservée dans `DevContext` et déposée uniquement en secret GitHub Actions (`TAURI_SIGNING_PRIVATE_KEY` + `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` dans l'environnement protégé `release-signing`).
+   - Le plugin est piloté **uniquement depuis Rust** derrière nos commandes `main`-only (`check_for_update`, `download_and_install_update`) avec allow-list HTTPS stricte sur `thierryvm/cliche` ; aucune permission `plugin:updater|*` n'est exposée au webview (vérifié par sentinelle dans `src-tauri/src/ipc.rs`).
+2. **Suppression de `curl` et du client WinHTTP manuel** : plus aucun appel `Command::new("curl")` sur macOS/Linux ni code WinHTTP sur Windows ; tout transite par `reqwest` (TLS Rust).
+3. **Ordre strict des signatures en CI (`.github/workflows/release.yml`)** :
+   - **Signature Authenticode Windows (SignPath Foundation) en premier** (lorsque configuré), car Authenticode modifie l'exécutable PE.
+   - **Une seule passe minisign en dernier** sur l'artefact final (Windows `.exe`, macOS `.app.tar.gz`, Linux `.AppImage`) — jamais de re-signature après coup.
+   - **Test CI obligatoire avant publication** (`scripts/verify-updater-sig.mjs`) vérifiant chaque `.sig` et chaque entrée de `latest.json` contre les octets finaux et la clé publique de `tauri.conf.json`.
+4. **Deux signatures complémentaires** : minisign authentifie la mise à jour dans Cliché ; Authenticode (SignPath) authentifie l'installeur auprès de Windows/SmartScreen (et fera l'objet du contrôle `WinVerifyTrust` + sujet éditeur dans la PR 1b).
+
+### Risque résiduel de la release de transition depuis la v0.6.5
+> **Point d'attention documenté (transition unique) :** les installations existantes en **v0.6.5** ne connaissent pas encore minisign et vérifient encore l'empreinte **SHA-256** publiée dans la release GitHub.
+
+- Pour permettre aux postes en v0.6.5 de basculer vers la release de transition (qui embarque la clé publique minisign et `tauri-plugin-updater`), **cette unique release de transition** continue d'inclure les empreintes SHA-256 dans le corps de release et les actifs attendus par v0.6.5.
+- **Risque résiduel assumé et borné** : pendant ce seul saut `v0.6.5 → release de transition`, un client v0.6.5 ne bénéficie pas encore de l'authentification minisign (seule la vérif SHA-256 + HTTPS GitHub s'applique). Les utilisateurs souhaitant éviter cette fenêtre peuvent télécharger manuellement la release de transition et vérifier son `.sig` avec la clé publique publiée.
+- **Clôture planifiée** : dès la release suivante (après la release de transition), l'ancien chemin de compatibilité SHA-256 côté release sera supprimé et seules les mises à jour authentifiées `latest.json` + `.sig` minisign feront foi.
+

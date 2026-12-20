@@ -54,8 +54,8 @@ export default defineConfig({
     environment: 'node',
 
     // Tests sit next to what they test, as they do in Rust. Restricted to
-    // `src` so the runner never wanders into `src-tauri/target`, which holds
-    // build output measured in gigabytes.
-    include: ['src/**/*.test.ts'],
+    // `src` and `scripts` so the runner never wanders into `src-tauri/target`,
+    // which holds build output measured in gigabytes.
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
   },
 });

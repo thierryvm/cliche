@@ -4,7 +4,7 @@ version = "0.6.5"
 description = "Cross-platform local screenshot studio for Windows, macOS, and Linux"
 license = "GPL-3.0-only"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.90"
 publish = false
 
 # The logic lives in a library so it can be unit-tested with `cargo test`
@@ -65,6 +65,16 @@ tauri-plugin-clipboard-manager = "2.3.3"
 # finds nothing new there.
 tauri-plugin-single-instance = "2.4.4"
 
+# Cryptographically authenticated updates (Ed25519 minisign + reqwest HTTPS).
+# Driven strictly from Rust behind `updater::check_for_update` and
+# `updater::download_and_install_update` (scoped to `main` via app ACL +
+# `ipc::ensure_from`), with zero updater plugin permission granted to webviews.
+tauri-plugin-updater = "2.14.1"
+# Direct deps unified with `tauri-plugin-updater`'s copies so our unit tests and
+# fail-closed helpers exercise the exact same minisign verifier.
+minisign-verify = "0.3"
+base64 = "0.23"
+
 # Screen capture. A one-shot API, and cross-platform, which keeps the capture
 # layer behind a seam even though only Windows ships. `windows-capture` aims at
 # continuous capture and costs more to set up; moving to it would be the result
@@ -80,8 +90,10 @@ xcap = "0.9.8"
 # a screenshot tool never reads.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 
-# No networking crate, no telemetry, no logging backend: this application talks
-# to nobody. Startup diagnostics go to stdout, which `pnpm tauri dev` shows.
+# No telemetry, no analytics, no logging backend. The sole optional outbound
+# HTTPS channel is `tauri-plugin-updater` (`reqwest` + `minisign-verify`),
+# restricted to public GitHub Releases of `thierryvm/cliche`. Startup
+# diagnostics go to stdout, which `pnpm tauri dev` shows.
 
 # --- The FIRST native dependency of this crate, 7 September 2026 ---
 #
@@ -105,12 +117,13 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 # dependency, so `Win32_Foundation` - which is where the `HWND` those signatures
 # take is declared - is named here rather than hoped for. Features are additive
 # across the graph, so naming one Tauri may already enable costs nothing.
+# `0.62` to match `tauri 2.13.x`'s own `windows` dependency so the graph unifies
+# onto ONE copy and `WebviewWindow::hwnd()` is literally our `HWND` type.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
-    "Win32_Networking_WinHttp",
     "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_Memory",

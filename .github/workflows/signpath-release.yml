@@ -1,17 +1,14 @@
 # Cliché Studio — Signed Windows Release Workflow (SignPath Foundation OSS)
 #
-# Ready-to-use GitHub-hosted workflow for free Authenticode code signing via
-# SignPath Foundation once your project application is approved at:
-#   https://about.signpath.io/product/open-source
+# NOTE: Full 4-OS releases use `.github/workflows/release.yml`, which enforces
+# the strict single-pass signing order:
+#   1. Windows Authenticode (SignPath) FIRST
+#   2. Ed25519 minisign LAST on the final .exe (no re-signing)
+#   3. Mandatory CI verification of `.sig` against the final artifact
 #
-# Required repository settings after SignPath approval:
-#   - Secret:   SIGNPATH_API_TOKEN
-#   - Variable: SIGNPATH_ORGANIZATION_ID
-#   - SignPath project slug:        cliche
-#   - SignPath signing policy slug: release-signing
-#
-# Triggered manually from Actions -> "Signed Windows Release (SignPath)" by
-# entering the published tag (e.g. v0.6.5) built exclusively from protected `main`.
+# This standalone workflow exists only when you need to trigger the SignPath
+# Windows pipeline explicitly while still respecting the exact same signing
+# order (Authenticode -> single minisign pass -> CI .sig verification).
 
 name: Signed Windows Release (SignPath)
 
@@ -19,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build & sign (e.g. v0.6.5)'
+        description: 'Release tag to build, Authenticode-sign, minisign & verify (e.g. v0.6.6)'
         required: true
         type: string
 
@@ -63,23 +60,48 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: cliche-windows-unsigned
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 3
 
-  sign-windows:
-    name: Sign via SignPath Foundation
+  sign-authenticode-then-minisign:
+    name: Authenticode (SignPath) -> Minisign -> Verify .sig
     needs: build-unsigned-windows
     runs-on: ubuntu-latest
+    environment: release-signing
     steps:
-      - name: Check SignPath configuration
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install CLI dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check SignPath and minisign configuration
+        env:
+          HAS_SP_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+          HAS_SP_ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+          HAS_MS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
         run: |
-          if [ -z "${{ secrets.SIGNPATH_API_TOKEN }}" ] || [ -z "${{ vars.SIGNPATH_ORGANIZATION_ID }}" ]; then
+          if [ "$HAS_SP_TOKEN" != "true" ] || [ "$HAS_SP_ORG" != "true" ]; then
             echo "::error::SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID variable must be configured after SignPath Foundation approval."
             exit 1
           fi
+          if [ "$HAS_MS_KEY" != "true" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY secret must be configured in environment release-signing."
+            exit 1
+          fi
 
-      - name: Submit signing request to SignPath.io
+      - name: Step 1 — Sign Windows installer with SignPath Authenticode
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -90,10 +112,58 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: './signed-windows'
 
-      - name: Upload signed Windows installer & SHA-256 to GitHub Release
+      - name: Step 2 — Single minisign pass LAST on the Authenticode-signed .exe
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          for exe in ./signed-windows/*-setup.exe; do
+            pnpm tauri signer sign "$exe"
+          done
+
+      - name: Step 3 — Update latest.json (when present on the release) and verify .sig
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la ./signed-windows
-          sha256sum ./signed-windows/*.exe
-          gh release upload "${{ inputs.tag }}" ./signed-windows/*.exe --clobber
+          EXE=$(ls ./signed-windows/*-setup.exe | head -n 1)
+          node scripts/verify-updater-sig.mjs --file "$EXE" --sig "${EXE}.sig"
+
+          if gh release download "${{ inputs.tag }}" -p latest.json -D ./signed-windows 2>/dev/null; then
+            node -e '
+              const fs = require("node:fs");
+              const exe = process.argv[1];
+              const fileName = exe.split("/").pop();
+              const sig = fs.readFileSync(`${exe}.sig`, "utf8").trim();
+              const manifestPath = "./signed-windows/latest.json";
+              const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+              if (!manifest.platforms || !manifest.platforms["windows-x86_64"]) {
+                throw new Error("latest.json is missing platforms.windows-x86_64");
+              }
+              manifest.platforms["windows-x86_64"].signature = sig;
+              manifest.platforms["windows-x86_64"].url =
+                `https://github.com/thierryvm/cliche/releases/download/${process.argv[2]}/${fileName}`;
+              fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+            ' "$EXE" "${{ inputs.tag }}"
+
+            # Verify the updated manifest windows-x86_64 signature against the exact signed .exe
+            node -e '
+              import("./scripts/verify-updater-sig.mjs").then(({ readRepoPubkey, verifyMinisignBytes }) => {
+                const fs = require("node:fs");
+                const manifest = JSON.parse(fs.readFileSync("./signed-windows/latest.json", "utf8"));
+                const bytes = fs.readFileSync(process.argv[1]);
+                verifyMinisignBytes(bytes, manifest.platforms["windows-x86_64"].signature, readRepoPubkey(process.cwd()));
+                console.log("PASS: updated latest.json windows-x86_64 matches Authenticode-signed .exe");
+              });
+            ' "$EXE"
+          fi
+
+      - name: Upload signed Windows installer, .sig, and synced latest.json to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum ./signed-windows/*-setup.exe
+          UPLOAD_FILES=(./signed-windows/*-setup.exe ./signed-windows/*-setup.exe.sig)
+          if [ -f ./signed-windows/latest.json ]; then
+            UPLOAD_FILES+=(./signed-windows/latest.json)
+          fi
+          gh release upload "${{ inputs.tag }}" "${UPLOAD_FILES[@]}" --clobber

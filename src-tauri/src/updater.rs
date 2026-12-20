@@ -1,37 +1,58 @@
-//! Self-contained updater against public GitHub Releases.
+//! Cryptographically authenticated updater backed by `tauri-plugin-updater`.
 //!
 //! # Privacy & Security Contract
 //!
 //! - **Single external endpoint (toggleable):** the only outbound network call in
-//!   Cliché Studio checks public GitHub Releases (`api.github.com`) for newer
-//!   versions (on startup and every 30 minutes when enabled in Settings, or
-//!   strictly on manual click when disabled). No screenshot, filename, account,
-//!   or telemetry ever leaves the machine.
-//! - **Native OS TLS:** uses Windows WinHTTP on Windows and HTTPS-only `curl`
-//!   (`--proto =https --proto-redir =https`) on macOS/Linux.
-//! - **Strict HTTPS host allow-list:** only `api.github.com`, `github.com`,
+//!   Cliché Studio checks public GitHub Releases (`latest.json`) via `reqwest`
+//!   (Rust TLS, zero external `curl` subprocess, zero custom WinHTTP code). No
+//!   screenshot, filename, account, or telemetry ever leaves the machine.
+//! - **Strict HTTPS host allow-list:** only `github.com/thierryvm/cliche/releases/download/...`,
 //!   `objects.githubusercontent.com`, and `release-assets.githubusercontent.com`
-//!   over HTTPS are accepted.
-//! - **Mandatory SHA-256 integrity verification (fail-closed):** every downloaded
-//!   installer must carry a valid 64-character hex SHA-256 digest (from the
-//!   GitHub asset `digest` field or release notes) verified in pure Rust before
-//!   writing or launching. A missing or mismatched digest aborts immediately.
+//!   over HTTPS are accepted for update artifacts.
+//! - **Mandatory Ed25519 minisign verification (fail-closed):** every downloaded
+//!   package is verified against the minisign public key embedded in
+//!   `tauri.conf.json` (`plugins.updater.pubkey`). A missing, malformed, or
+//!   invalid signature aborts before installation.
+//! - **Zero webview plugin surface:** `tauri-plugin-updater` is driven strictly
+//!   from Rust behind our own `main`-window-only IPC commands; no `updater:*`
+//!   plugin capability is granted to any webview.
 
 use std::fs;
-use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Webview};
+use base64::Engine;
+use minisign_verify::{PublicKey, Signature};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, Webview};
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::ipc;
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
-const GITHUB_API_HOST: &str = "api.github.com";
-const GITHUB_LATEST_RELEASE_PATH: &str = "/repos/thierryvm/cliche/releases/latest";
-const GITHUB_RELEASES_PAGE: &str = "https://github.com/thierryvm/cliche/releases";
-const MAX_JSON_BYTES: usize = 512 * 1024;
-const MAX_INSTALLER_BYTES: usize = 120 * 1024 * 1024;
+pub const GITHUB_RELEASES_PAGE: &str = "https://github.com/thierryvm/cliche/releases";
+pub const UPDATER_ENDPOINT: &str =
+    "https://github.com/thierryvm/cliche/releases/latest/download/latest.json";
+/// Base64-encoded minisign public key matching `src-tauri/tauri.conf.json`
+/// (`plugins.updater.pubkey`). Held in sync by unit tests.
+pub const EMBEDDED_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZBOEI4OTUxRjM0Q0UwODAKUldTQTRFenpVWW1MK3FaekJKY3VlOEx1WHR1RVRLdWRjZjMrQWVRQUVQamROV003WWVEcVhudmwK";
 pub const UPDATE_PROGRESS_EVENT: &str = "studio://update-progress";
+
+/// Holds the latest validated [`Update`] returned by `check_for_update` so
+/// `download_and_install_update` never trusts a URL or digest supplied by JS.
+pub struct PendingUpdate(tauri::async_runtime::Mutex<Option<Update>>);
+
+impl PendingUpdate {
+    pub fn new() -> Self {
+        Self(tauri::async_runtime::Mutex::new(None))
+    }
+}
+
+impl Default for PendingUpdate {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,8 +66,7 @@ pub struct UpdateCheckResult {
     pub published_at: Option<String>,
     pub installer_name: Option<String>,
     pub download_url: Option<String>,
-    pub installer_size: Option<u64>,
-    pub expected_sha256: Option<String>,
+    pub signed: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -58,27 +78,8 @@ pub struct UpdateProgressEvent {
     pub stage: String,
 }
 
-#[derive(Debug, Deserialize)]
-struct GitHubRelease {
-    tag_name: String,
-    name: Option<String>,
-    body: Option<String>,
-    html_url: Option<String>,
-    published_at: Option<String>,
-    #[serde(default)]
-    assets: Vec<GitHubAsset>,
-}
-
-#[derive(Debug, Deserialize)]
-struct GitHubAsset {
-    name: String,
-    browser_download_url: String,
-    size: u64,
-    digest: Option<String>,
-}
-
 // ---------------------------------------------------------------------------
-// Semver, URL allow-list, and SHA-256 (pure Rust, zero external crates)
+// Semver, URL allow-list, and minisign helpers
 // ---------------------------------------------------------------------------
 
 pub fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
@@ -112,6 +113,10 @@ fn parse_https_url(url: &str) -> Option<(&str, &str)> {
     Some((host, path))
 }
 
+/// Enforces HTTPS-only downloads from GitHub Releases of `thierryvm/cliche`.
+///
+/// `tauri-plugin-updater` v2 logs a warning on non-HTTPS download URLs without
+/// aborting; this guard makes HTTPS + repository allow-list fail-closed.
 pub fn is_allowed_download_url(url: &str) -> bool {
     let Some((host, path)) = parse_https_url(url) else {
         return false;
@@ -130,160 +135,65 @@ pub fn is_allowed_download_url(url: &str) -> bool {
     let path_without_query = path.split('?').next().unwrap_or(path);
     let lower_path = path_without_query.to_ascii_lowercase();
     lower_path.ends_with(".exe")
+        || lower_path.ends_with(".msi")
+        || lower_path.ends_with(".app.tar.gz")
         || lower_path.ends_with(".dmg")
         || lower_path.ends_with(".deb")
         || lower_path.ends_with(".appimage")
+        || lower_path.ends_with(".appimage.tar.gz")
 }
 
-fn is_safe_installer_name(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    !name.is_empty()
-        && name.len() <= 128
-        && !name.starts_with('.')
-        && !name.contains("..")
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
-        && (lower.ends_with(".exe")
-            || lower.ends_with(".dmg")
-            || lower.ends_with(".deb")
-            || lower.ends_with(".appimage"))
+/// Extracts the artifact filename from an allowed download URL.
+pub fn artifact_name_from_url(url: &str) -> Option<String> {
+    let (_, path) = parse_https_url(url)?;
+    let without_query = path.split('?').next().unwrap_or(path);
+    let file = without_query.rsplit('/').next()?;
+    if file.is_empty() || file.contains("..") {
+        return None;
+    }
+    Some(file.to_owned())
 }
 
-/// Fail-closed SHA-256 check: rejects missing, malformed, or mismatched digests.
-pub fn verify_installer_sha256(bytes: &[u8], expected_sha256: Option<&str>) -> Result<(), String> {
-    let expected = expected_sha256
-        .map(|s| s.trim().to_ascii_uppercase())
-        .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        .ok_or_else(|| {
-            "empreinte SHA-256 absente ou invalide — installation refusée par sécurité".to_owned()
-        })?;
-    let actual = sha256_hex(bytes);
-    if actual != expected {
-        return Err(format!(
-            "somme SHA-256 invalide (attendu {}, reçu {}) — installation annulée",
-            &expected[..12],
-            &actual[..12]
-        ));
-    }
-    Ok(())
+fn decode_base64_utf8(encoded: &str) -> Result<String, String> {
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded.trim())
+        .map_err(|e| format!("encodage base64 invalide : {e}"))?;
+    String::from_utf8(bytes).map_err(|e| format!("contenu UTF-8 invalide : {e}"))
 }
 
-/// Removes leftover temporary installers from previous upgrades. Best-effort:
-/// ignores missing directories or files still locked by an active installer.
-pub fn cleanup_stale_update_dir() {
-    let dir = std::env::temp_dir().join("cliche-update");
-    if let Ok(entries) = fs::read_dir(&dir) {
-        for entry in entries.flatten() {
-            let _ = fs::remove_file(entry.path());
-        }
-    }
+/// Verifies a base64-encoded minisign signature against raw payload bytes using
+/// a base64-encoded minisign public key (the exact Tauri updater format).
+pub fn verify_minisign_bytes(
+    data: &[u8],
+    signature_b64: &str,
+    pubkey_b64: &str,
+) -> Result<(), String> {
+    let pubkey_text = decode_base64_utf8(pubkey_b64)
+        .map_err(|e| format!("clé publique minisign invalide : {e}"))?;
+    let public_key = PublicKey::decode(&pubkey_text)
+        .map_err(|e| format!("clé publique minisign illisible : {e}"))?;
+
+    let sig_text = decode_base64_utf8(signature_b64)
+        .map_err(|e| format!("signature minisign absente ou mal formée : {e}"))?;
+    let signature =
+        Signature::decode(&sig_text).map_err(|e| format!("signature minisign invalide : {e}"))?;
+
+    public_key
+        .verify(data, &signature, true)
+        .map_err(|e| format!("vérification de la signature minisign échouée : {e}"))
 }
 
-pub fn extract_expected_sha256(asset_digest: Option<&str>, body: &str) -> Option<String> {
-    if let Some(digest) = asset_digest {
-        let hex = digest
-            .trim()
-            .strip_prefix("sha256:")
-            .or_else(|| digest.trim().strip_prefix("SHA256:"))
-            .unwrap_or(digest.trim());
-        if hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Some(hex.to_ascii_uppercase());
-        }
+/// Validates that a base64-encoded minisign signature is syntactically sound
+/// before proposing an update in the UI.
+fn validate_signature_format(signature_b64: &str) -> Result<(), String> {
+    if signature_b64.trim().is_empty() {
+        return Err("signature minisign absente du manifeste de mise à jour".to_owned());
     }
-
-    for token in body.split_whitespace() {
-        let cleaned = token.trim_matches(|ch: char| !ch.is_ascii_alphanumeric());
-        if cleaned.len() == 64 && cleaned.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Some(cleaned.to_ascii_uppercase());
-        }
-    }
-    None
-}
-
-/// Pure-Rust FIPS 180-4 SHA-256 returning an uppercase 64-character hex string.
-pub fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut padded = Vec::with_capacity(data.len() + 72);
-    padded.extend_from_slice(data);
-    padded.push(0x80);
-    while (padded.len() % 64) != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-
-    for chunk in padded.chunks_exact(64) {
-        let mut w = [0u32; 64];
-        for (i, slot) in w.iter_mut().take(16).enumerate() {
-            let b = &chunk[i * 4..i * 4 + 4];
-            *slot = u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let temp1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let temp2 = s0.wrapping_add(maj);
-
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(temp1);
-            d = c;
-            c = b;
-            b = a;
-            a = temp1.wrapping_add(temp2);
-        }
-
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
-
-    let mut out = String::with_capacity(64);
-    for word in h {
-        use std::fmt::Write;
-        let _ = write!(&mut out, "{word:08X}");
-    }
-    out
+    let sig_text = decode_base64_utf8(signature_b64)
+        .map_err(|e| format!("signature minisign mal formée : {e}"))?;
+    Signature::decode(&sig_text)
+        .map(|_| ())
+        .map_err(|e| format!("signature minisign illisible : {e}"))
 }
 
 fn summarize_release_notes(body: &str) -> String {
@@ -299,267 +209,28 @@ fn summarize_release_notes(body: &str) -> String {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Native Windows HTTPS client via WinHTTP (zero external network crates)
-// ---------------------------------------------------------------------------
-
-#[cfg(windows)]
-fn winhttp_get<F>(
-    host: &str,
-    path: &str,
-    accept: &str,
-    max_bytes: usize,
-    mut on_progress: F,
-) -> Result<Vec<u8>, String>
-where
-    F: FnMut(u64, Option<u64>),
-{
-    use std::ffi::c_void;
-    use windows::core::{HSTRING, PCWSTR};
-    use windows::Win32::Networking::WinHttp::{
-        WinHttpAddRequestHeaders, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen,
-        WinHttpOpenRequest, WinHttpQueryDataAvailable, WinHttpQueryHeaders, WinHttpReadData,
-        WinHttpReceiveResponse, WinHttpSendRequest, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-        WINHTTP_ADDREQ_FLAG_ADD, WINHTTP_FLAG_SECURE, WINHTTP_QUERY_CONTENT_LENGTH,
-        WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
-    };
-
-    struct Handle(*mut c_void);
-    impl Drop for Handle {
-        fn drop(&mut self) {
-            if !self.0.is_null() {
-                unsafe {
-                    let _ = WinHttpCloseHandle(self.0);
-                }
-            }
+/// Removes leftover temporary installers from legacy pre-0.6.6 upgrades.
+/// Best-effort: ignores missing directories or files locked by an installer.
+pub fn cleanup_stale_update_dir() {
+    let dir = std::env::temp_dir().join("cliche-update");
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let _ = fs::remove_file(entry.path());
         }
-    }
-
-    unsafe {
-        let ua = HSTRING::from(format!("Cliche-Studio/{CURRENT_VERSION}"));
-        let session = Handle(WinHttpOpen(
-            &ua,
-            WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-            PCWSTR::null(),
-            PCWSTR::null(),
-            0,
-        ));
-        if session.0.is_null() {
-            return Err("impossible d'initialiser WinHTTP".to_owned());
-        }
-
-        let host_h = HSTRING::from(host);
-        let connect = Handle(WinHttpConnect(session.0, &host_h, 443, 0));
-        if connect.0.is_null() {
-            return Err("impossible de joindre GitHub (vérifiez votre connexion)".to_owned());
-        }
-
-        let verb = HSTRING::from("GET");
-        let path_h = HSTRING::from(path);
-        let request = Handle(WinHttpOpenRequest(
-            connect.0,
-            &verb,
-            &path_h,
-            PCWSTR::null(),
-            PCWSTR::null(),
-            std::ptr::null(),
-            WINHTTP_FLAG_SECURE,
-        ));
-        if request.0.is_null() {
-            return Err("impossible de préparer la requête HTTPS".to_owned());
-        }
-
-        let headers_wide: Vec<u16> = format!("Accept: {accept}\r\n").encode_utf16().collect();
-        let _ = WinHttpAddRequestHeaders(request.0, &headers_wide, WINHTTP_ADDREQ_FLAG_ADD);
-
-        WinHttpSendRequest(request.0, None, None, 0, 0, 0)
-            .map_err(|e| format!("impossible de contacter GitHub (hors ligne ?) : {e}"))?;
-        WinHttpReceiveResponse(request.0, std::ptr::null_mut())
-            .map_err(|e| format!("aucune réponse de GitHub : {e}"))?;
-
-        let mut status: u32 = 0;
-        let mut status_len = std::mem::size_of::<u32>() as u32;
-        WinHttpQueryHeaders(
-            request.0,
-            WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-            PCWSTR::null(),
-            Some((&mut status as *mut u32).cast::<c_void>()),
-            &mut status_len,
-            std::ptr::null_mut(),
-        )
-        .map_err(|e| format!("statut HTTP illisible : {e}"))?;
-
-        if status != 200 {
-            return Err(format!("GitHub a répondu HTTP {status}"));
-        }
-
-        let mut total_len_val: u32 = 0;
-        let mut total_len_size = std::mem::size_of::<u32>() as u32;
-        let total_opt = if WinHttpQueryHeaders(
-            request.0,
-            WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
-            PCWSTR::null(),
-            Some((&mut total_len_val as *mut u32).cast::<c_void>()),
-            &mut total_len_size,
-            std::ptr::null_mut(),
-        )
-        .is_ok()
-            && total_len_val > 0
-        {
-            Some(u64::from(total_len_val))
-        } else {
-            None
-        };
-
-        let mut out =
-            Vec::with_capacity(total_opt.unwrap_or(16_384).min(max_bytes as u64) as usize);
-        let mut chunk = vec![0u8; 32_768];
-
-        loop {
-            let mut available: u32 = 0;
-            WinHttpQueryDataAvailable(request.0, &mut available)
-                .map_err(|e| format!("lecture réseau interrompue : {e}"))?;
-            if available == 0 {
-                break;
-            }
-
-            let want = (available as usize).min(chunk.len());
-            let mut read_now: u32 = 0;
-            WinHttpReadData(
-                request.0,
-                chunk.as_mut_ptr().cast::<c_void>(),
-                want as u32,
-                &mut read_now,
-            )
-            .map_err(|e| format!("téléchargement interrompu : {e}"))?;
-            if read_now == 0 {
-                break;
-            }
-            if out.len().saturating_add(read_now as usize) > max_bytes {
-                return Err("fichier distant trop volumineux — téléchargement annulé".to_owned());
-            }
-            out.extend_from_slice(&chunk[..read_now as usize]);
-            on_progress(out.len() as u64, total_opt);
-        }
-
-        Ok(out)
     }
 }
 
-#[cfg(not(windows))]
-fn winhttp_get<F>(
-    host: &str,
-    path: &str,
-    accept: &str,
-    max_bytes: usize,
-    mut on_progress: F,
-) -> Result<Vec<u8>, String>
-where
-    F: FnMut(u64, Option<u64>),
-{
-    use std::io::Read;
-    use std::process::{Command, Stdio};
-
-    let url = format!("https://{host}{path}");
-    let mut child = Command::new("curl")
-        .args([
-            "-fsSL",
-            "--proto",
-            "=https",
-            "--proto-redir",
-            "=https",
-            "--max-time",
-            "120",
-            "-A",
-            &format!("Cliche-Studio/{CURRENT_VERSION}"),
-            "-H",
-            &format!("Accept: {accept}"),
-            &url,
-        ])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("impossible de lancer curl pour vérifier GitHub : {e}"))?;
-
-    let mut out = Vec::with_capacity(16_384);
-    let mut chunk = vec![0u8; 32_768];
-    if let Some(mut stdout) = child.stdout.take() {
-        loop {
-            let read_now = stdout
-                .read(&mut chunk)
-                .map_err(|e| format!("lecture réseau interrompue : {e}"))?;
-            if read_now == 0 {
-                break;
-            }
-            if out.len().saturating_add(read_now) > max_bytes {
-                let _ = child.kill();
-                return Err("fichier distant trop volumineux — téléchargement annulé".to_owned());
-            }
-            out.extend_from_slice(&chunk[..read_now]);
-            on_progress(out.len() as u64, None);
-        }
-    }
-
-    let output = child
-        .wait_with_output()
-        .map_err(|e| format!("téléchargement interrompu : {e}"))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!(
-            "impossible de contacter GitHub (hors ligne ?) : {}",
-            stderr.trim()
-        ));
-    }
-
-    Ok(out)
+fn release_tag_url(version: &str) -> String {
+    let clean = version.trim().trim_start_matches(['v', 'V']);
+    format!("https://github.com/thierryvm/cliche/releases/tag/v{clean}")
 }
 
-fn select_platform_asset(assets: &[GitHubAsset]) -> Option<&GitHubAsset> {
-    let allowed: Vec<&GitHubAsset> = assets
-        .iter()
-        .filter(|asset| is_allowed_download_url(&asset.browser_download_url))
-        .collect();
-
-    #[cfg(target_os = "windows")]
-    {
-        allowed.into_iter().find(|asset| {
-            let lower = asset.name.to_ascii_lowercase();
-            lower.ends_with(".exe") && (lower.contains("setup") || lower.contains("cliche"))
-        })
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let preferred_arch = if cfg!(target_arch = "aarch64") {
-            "aarch64"
-        } else {
-            "x64"
-        };
-        allowed
-            .iter()
-            .copied()
-            .find(|asset| {
-                let lower = asset.name.to_ascii_lowercase();
-                lower.ends_with(".dmg") && lower.contains(preferred_arch)
-            })
-            .or_else(|| {
-                allowed
-                    .into_iter()
-                    .find(|asset| asset.name.to_ascii_lowercase().ends_with(".dmg"))
-            })
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        allowed
-            .iter()
-            .copied()
-            .find(|asset| asset.name.to_ascii_lowercase().ends_with(".appimage"))
-            .or_else(|| {
-                allowed
-                    .into_iter()
-                    .find(|asset| asset.name.to_ascii_lowercase().ends_with(".deb"))
-            })
+fn format_updater_error(err: tauri_plugin_updater::Error) -> String {
+    let raw = err.to_string();
+    if raw.to_ascii_lowercase().contains("signature") {
+        format!("Signature minisign invalide — installation refusée par sécurité ({raw})")
+    } else {
+        format!("Vérification de mise à jour impossible : {raw}")
     }
 }
 
@@ -568,190 +239,181 @@ fn select_platform_asset(assets: &[GitHubAsset]) -> Option<&GitHubAsset> {
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-pub async fn check_for_update(webview: Webview) -> Result<UpdateCheckResult, String> {
+pub async fn check_for_update(
+    app: AppHandle,
+    webview: Webview,
+) -> Result<UpdateCheckResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "check_for_update")?;
 
-    tauri::async_runtime::spawn_blocking(move || {
-        let raw = winhttp_get(
-            GITHUB_API_HOST,
-            GITHUB_LATEST_RELEASE_PATH,
-            "application/vnd.github+json",
-            MAX_JSON_BYTES,
-            |_, _| {},
-        )?;
+    let updater = app
+        .updater()
+        .map_err(|e| format!("impossible d'initialiser l'updater : {e}"))?;
 
-        let release: GitHubRelease = serde_json::from_slice(&raw)
-            .map_err(|e| format!("réponse GitHub Releases illisible : {e}"))?;
+    let maybe_update = updater.check().await.map_err(format_updater_error)?;
 
-        let latest_version = release
-            .tag_name
-            .trim()
-            .trim_start_matches(['v', 'V'])
-            .to_owned();
-        let update_available = is_newer_version(CURRENT_VERSION, &latest_version);
+    let pending_state = app.state::<PendingUpdate>();
+    let mut guard = pending_state.0.lock().await;
 
-        let installer = select_platform_asset(&release.assets);
-
-        let body = release.body.as_deref().unwrap_or("");
-        let expected_sha256 =
-            installer.and_then(|asset| extract_expected_sha256(asset.digest.as_deref(), body));
-
-        Ok(UpdateCheckResult {
+    let Some(update) = maybe_update else {
+        *guard = None;
+        return Ok(UpdateCheckResult {
             current_version: CURRENT_VERSION.to_owned(),
-            latest_version: latest_version.clone(),
-            update_available,
-            release_title: release
-                .name
-                .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| format!("Cliché Studio v{latest_version}")),
-            release_notes: summarize_release_notes(body),
-            release_url: release
-                .html_url
-                .unwrap_or_else(|| GITHUB_RELEASES_PAGE.to_owned()),
-            published_at: release.published_at,
-            installer_name: installer.map(|a| a.name.clone()),
-            download_url: installer.map(|a| a.browser_download_url.clone()),
-            installer_size: installer.map(|a| a.size),
-            expected_sha256,
-        })
+            latest_version: CURRENT_VERSION.to_owned(),
+            update_available: false,
+            release_title: format!("Cliché Studio v{CURRENT_VERSION}"),
+            release_notes: String::new(),
+            release_url: GITHUB_RELEASES_PAGE.to_owned(),
+            published_at: None,
+            installer_name: None,
+            download_url: None,
+            signed: false,
+        });
+    };
+
+    let download_url = update.download_url.to_string();
+    if !is_allowed_download_url(&download_url) {
+        *guard = None;
+        return Err(
+            "URL de téléchargement refusée (domaine GitHub HTTPS de thierryvm/cliche requis)"
+                .to_owned(),
+        );
+    }
+
+    validate_signature_format(&update.signature)?;
+
+    let latest_version = update
+        .version
+        .trim()
+        .trim_start_matches(['v', 'V'])
+        .to_owned();
+    let installer_name = artifact_name_from_url(&download_url);
+    let release_notes = summarize_release_notes(update.body.as_deref().unwrap_or(""));
+    let published_at = update.date.map(|d| d.to_string());
+    let release_url = release_tag_url(&latest_version);
+
+    *guard = Some(update);
+
+    Ok(UpdateCheckResult {
+        current_version: CURRENT_VERSION.to_owned(),
+        latest_version: latest_version.clone(),
+        update_available: true,
+        release_title: format!("Cliché Studio v{latest_version}"),
+        release_notes,
+        release_url,
+        published_at,
+        installer_name,
+        download_url: Some(download_url),
+        signed: true,
     })
-    .await
-    .map_err(|e| format!("vérification interrompue : {e}"))?
 }
 
 #[tauri::command]
-pub async fn download_and_install_update(
-    app: AppHandle,
-    webview: Webview,
-    download_url: String,
-    installer_name: String,
-    expected_sha256: Option<String>,
-) -> Result<(), String> {
+pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Result<(), String> {
     ipc::ensure_from(
         webview.label(),
         ipc::MAIN_WINDOW_LABEL,
         "download_and_install_update",
     )?;
 
+    let update = {
+        let pending_state = app.state::<PendingUpdate>();
+        let mut guard = pending_state.0.lock().await;
+        guard.take()
+    };
+
+    let update = match update {
+        Some(existing) => existing,
+        None => {
+            let updater = app
+                .updater()
+                .map_err(|e| format!("impossible d'initialiser l'updater : {e}"))?;
+            updater
+                .check()
+                .await
+                .map_err(format_updater_error)?
+                .ok_or_else(|| "Aucune mise à jour disponible à installer.".to_owned())?
+        }
+    };
+
+    let download_url = update.download_url.to_string();
     if !is_allowed_download_url(&download_url) {
-        return Err("URL de téléchargement refusée (domaine GitHub HTTPS requis)".to_owned());
-    }
-    if !is_safe_installer_name(&installer_name) {
-        return Err("nom d'installeur invalide".to_owned());
+        return Err(
+            "URL de téléchargement refusée (domaine GitHub HTTPS de thierryvm/cliche requis)"
+                .to_owned(),
+        );
     }
 
-    let app_clone = app.clone();
-    let installer_path: PathBuf = tauri::async_runtime::spawn_blocking(move || {
-        let (host, path) =
-            parse_https_url(&download_url).ok_or_else(|| "URL HTTPS invalide".to_owned())?;
+    validate_signature_format(&update.signature)?;
 
-        let mut last_percent: Option<u8> = None;
-        let bytes = winhttp_get(
-            host,
-            path,
-            "application/octet-stream",
-            MAX_INSTALLER_BYTES,
-            |downloaded, total| {
+    let downloaded = Arc::new(AtomicU64::new(0));
+    let downloaded_for_chunk = Arc::clone(&downloaded);
+    let downloaded_for_finish = Arc::clone(&downloaded);
+    let app_for_chunk = app.clone();
+    let app_for_finish = app.clone();
+
+    // `Update::download` streams over HTTPS via `reqwest` and runs fail-closed
+    // Ed25519 minisign verification against `plugins.updater.pubkey`.
+    let bytes = update
+        .download(
+            move |chunk_len, total| {
+                let total_so_far = downloaded_for_chunk
+                    .fetch_add(chunk_len as u64, Ordering::Relaxed)
+                    .saturating_add(chunk_len as u64);
                 let percent = total.map(|t| {
-                    downloaded
+                    total_so_far
                         .saturating_mul(100)
                         .checked_div(t)
                         .unwrap_or(0)
                         .min(100) as u8
                 });
-                if percent != last_percent || percent.is_none() {
-                    last_percent = percent;
-                    let _ = app_clone.emit(
-                        UPDATE_PROGRESS_EVENT,
-                        UpdateProgressEvent {
-                            downloaded,
-                            total,
-                            percent,
-                            stage: "downloading".to_owned(),
-                        },
-                    );
-                }
+                let _ = app_for_chunk.emit(
+                    UPDATE_PROGRESS_EVENT,
+                    UpdateProgressEvent {
+                        downloaded: total_so_far,
+                        total,
+                        percent,
+                        stage: "downloading".to_owned(),
+                    },
+                );
             },
-        )?;
-
-        let _ = app_clone.emit(
-            UPDATE_PROGRESS_EVENT,
-            UpdateProgressEvent {
-                downloaded: bytes.len() as u64,
-                total: Some(bytes.len() as u64),
-                percent: Some(100),
-                stage: "verifying".to_owned(),
+            move || {
+                let final_len = downloaded_for_finish.load(Ordering::Relaxed);
+                let _ = app_for_finish.emit(
+                    UPDATE_PROGRESS_EVENT,
+                    UpdateProgressEvent {
+                        downloaded: final_len,
+                        total: Some(final_len),
+                        percent: Some(100),
+                        stage: "verifying".to_owned(),
+                    },
+                );
             },
-        );
+        )
+        .await
+        .map_err(format_updater_error)?;
 
-        verify_installer_sha256(&bytes, expected_sha256.as_deref())?;
+    // Explicit defense-in-depth re-check before launching the installer.
+    update.verify(&bytes).map_err(format_updater_error)?;
 
-        let dir = std::env::temp_dir().join("cliche-update");
-        fs::create_dir_all(&dir)
-            .map_err(|e| format!("impossible de créer le dossier temporaire : {e}"))?;
-        let dest = dir.join(&installer_name);
-        fs::write(&dest, &bytes).map_err(|e| format!("impossible d'écrire l'installeur : {e}"))?;
+    // PR 1b hook: Windows Authenticode (`WinVerifyTrust` + expected publisher)
+    // verification will run right here on `bytes` before `update.install`.
 
-        let _ = app_clone.emit(
-            UPDATE_PROGRESS_EVENT,
-            UpdateProgressEvent {
-                downloaded: bytes.len() as u64,
-                total: Some(bytes.len() as u64),
-                percent: Some(100),
-                stage: "launching".to_owned(),
-            },
-        );
+    let _ = app.emit(
+        UPDATE_PROGRESS_EVENT,
+        UpdateProgressEvent {
+            downloaded: bytes.len() as u64,
+            total: Some(bytes.len() as u64),
+            percent: Some(100),
+            stage: "launching".to_owned(),
+        },
+    );
 
-        Ok::<PathBuf, String>(dest)
-    })
-    .await
-    .map_err(|e| format!("téléchargement interrompu : {e}"))??;
+    update.install(&bytes).map_err(format_updater_error)?;
 
-    #[cfg(windows)]
-    {
-        std::process::Command::new(&installer_path)
-            .spawn()
-            .map_err(|e| format!("impossible de lancer l'installeur : {e}"))?;
-
-        // Give the installer process a moment to start, then exit cleanly so
-        // NSIS can replace cliche.exe without any file lock conflict.
-        let app_exit = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(350));
-            app_exit.exit(0);
-        });
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let _ = app;
-        std::process::Command::new("open")
-            .arg(&installer_path)
-            .spawn()
-            .map_err(|e| format!("impossible d'ouvrir l'image disque macOS : {e}"))?;
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = app;
-        if installer_path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("appimage"))
-        {
-            if let Ok(meta) = fs::metadata(&installer_path) {
-                let mut perms = meta.permissions();
-                perms.set_mode(0o755);
-                let _ = fs::set_permissions(&installer_path, perms);
-            }
-        }
-        let target = installer_path.parent().unwrap_or(installer_path.as_path());
-        std::process::Command::new("xdg-open")
-            .arg(target)
-            .spawn()
-            .map_err(|e| format!("impossible d'ouvrir le dossier de mise à jour : {e}"))?;
-    }
+    // On Windows, `tauri-plugin-updater` spawns the NSIS installer and exits.
+    // On macOS/Linux, restart cleanly into the replaced bundle/AppImage.
+    #[cfg(not(windows))]
+    app.restart();
 
     Ok(())
 }
@@ -759,6 +421,18 @@ pub async fn download_and_install_update(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Official throwaway minisign test vector (payload = b"test", non-prehashed).
+    const TEST_PUBKEY_TEXT: &str = "untrusted comment: minisign public key: A49EF4746FA6E6D7\nRWTX5qZvdPSepDGWg2bz8n6ArQnBMwgQK1geVosorcbLzcunD+KJ+cYe";
+    const TEST_SIG_TEXT: &str = "untrusted comment: signature from tauri secret key\nRUTX5qZvdPSepPF2zsjvP/L/TQtBLRnWRvaq+4omK1UEugtQp/USrGiI1v762sDy3id3aor7bRC9ETyeot6lMHHrWoZ5hjUM1Qc=\ntrusted comment: timestamp:1791649051\tfile:payload\tversion:2.0.0\nDDq2CLOEl5cQmC2eJRHlnZPVViOZsu1CjpPKQoei4A/XBfkDqGO0B+QMrcrHgEQ5qV3mne75tdFWhJpqUXh9AA==";
+
+    // Official minisign-verify prehashed test vector (payload = b"test").
+    const PREHASHED_PUBKEY_TEXT: &str = "untrusted comment: minisign public key E7620F1842B4E81F\nRWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
+    const PREHASHED_SIG_TEXT: &str = "untrusted comment: signature from minisign secret key\nRUQf6LRCGA9i559r3g7V1qNyJDApGip8MfqcadIgT9CuhV3EMhHoN1mGTkUidF/z7SrlQgXdy8ofjb7bNJJylDOocrCo8KLzZwo=\ntrusted comment: timestamp:1633700835\tfile:test\tprehashed\nwLMDjy9FLAuxZ3q4NlEvkgtyhrr0gtTu6KC4KBJdITbbOeAi1zBIYo0v4iTgt8jJpIidRJnp94ABQkJAgAooBQ==";
+
+    fn b64(text: &str) -> String {
+        base64::engine::general_purpose::STANDARD.encode(text)
+    }
 
     #[test]
     fn semver_comparison_handles_v_prefix_and_ordering() {
@@ -772,82 +446,88 @@ mod tests {
     #[test]
     fn allowed_download_url_enforces_https_github_installers_only() {
         assert!(is_allowed_download_url(
-            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_x64-setup.exe"
+            "https://github.com/thierryvm/cliche/releases/download/v0.6.6/Cliche_0.6.6_x64-setup.exe"
         ));
         assert!(is_allowed_download_url(
-            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_aarch64.dmg"
+            "https://github.com/thierryvm/cliche/releases/download/v0.6.6/Cliche_0.6.6_aarch64.app.tar.gz"
         ));
         assert!(is_allowed_download_url(
-            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_amd64.AppImage"
+            "https://github.com/thierryvm/cliche/releases/download/v0.6.6/Cliche_0.6.6_amd64.AppImage"
         ));
         assert!(is_allowed_download_url(
-            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_amd64.deb"
-        ));
-        assert!(is_allowed_download_url(
-            "https://objects.githubusercontent.com/github-production-release-asset/foo/Cliche_0.4.0_x64-setup.exe?X-Amz=1"
+            "https://objects.githubusercontent.com/github-production-release-asset/foo/Cliche_0.6.6_x64-setup.exe?X-Amz=1"
         ));
         assert!(!is_allowed_download_url(
-            "http://github.com/thierryvm/cliche/releases/download/v0.4.0/Cliche_0.4.0_x64-setup.exe"
+            "http://github.com/thierryvm/cliche/releases/download/v0.6.6/Cliche_0.6.6_x64-setup.exe"
         ));
         assert!(!is_allowed_download_url(
-            "https://github.com/other/repo/releases/download/v0.4.0/Cliche_0.4.0_x64-setup.exe"
+            "https://github.com/other/repo/releases/download/v0.6.6/Cliche_0.6.6_x64-setup.exe"
         ));
         assert!(!is_allowed_download_url(
-            "https://evil.example.com/Cliche_0.4.0_x64-setup.exe"
+            "https://evil.example.com/Cliche_0.6.6_x64-setup.exe"
         ));
         assert!(!is_allowed_download_url(
-            "https://github.com/thierryvm/cliche/releases/download/v0.4.0/script.ps1"
+            "https://github.com/thierryvm/cliche/releases/download/v0.6.6/script.ps1"
         ));
     }
 
     #[test]
-    fn sha256_matches_nist_test_vectors() {
-        assert_eq!(
-            sha256_hex(b""),
-            "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
-        );
-        assert_eq!(
-            sha256_hex(b"abc"),
-            "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
-        );
+    fn minisign_verification_accepts_valid_and_rejects_tampering_or_wrong_key() {
+        let pubkey = b64(TEST_PUBKEY_TEXT);
+        let sig = b64(TEST_SIG_TEXT);
+        assert!(verify_minisign_bytes(b"test", &sig, &pubkey).is_ok());
+
+        // Prehashed signature vector also succeeds.
+        assert!(verify_minisign_bytes(
+            b"test",
+            &b64(PREHASHED_SIG_TEXT),
+            &b64(PREHASHED_PUBKEY_TEXT)
+        )
+        .is_ok());
+
+        // Single-byte payload tampering is rejected (fail-closed).
+        assert!(verify_minisign_bytes(b"Test", &sig, &pubkey).is_err());
+        assert!(verify_minisign_bytes(b"test!", &sig, &pubkey).is_err());
+
+        // Wrong public key (including Cliché's production key) is rejected.
+        assert!(verify_minisign_bytes(b"test", &sig, EMBEDDED_PUBKEY).is_err());
+
+        // Missing or malformed signature is rejected.
+        assert!(verify_minisign_bytes(b"test", "", &pubkey).is_err());
+        assert!(verify_minisign_bytes(b"test", "not-valid-base64!!!", &pubkey).is_err());
     }
 
     #[test]
-    fn extract_expected_sha256_reads_digest_field_or_release_body() {
-        let digest = "sha256:aef61f5085b505da2496f90de5539f68e01d7857ade971fe26f6a8a0caee346d";
-        assert_eq!(
-            extract_expected_sha256(Some(digest), "").as_deref(),
-            Some("AEF61F5085B505DA2496F90DE5539F68E01D7857ADE971FE26F6A8A0CAEE346D")
-        );
+    fn embedded_pubkey_decodes_cleanly_and_matches_tauri_conf() {
+        let decoded = decode_base64_utf8(EMBEDDED_PUBKEY)
+            .expect("EMBEDDED_PUBKEY must be valid base64 UTF-8");
+        PublicKey::decode(&decoded).expect("EMBEDDED_PUBKEY must decode as a valid minisign key");
 
-        let body =
-            "Somme:\nSHA-256  F993C3F61AEAC34CC7079ADE77EECE35B357C003EDA14E4EF447303EEB39DB72\n";
-        assert_eq!(
-            extract_expected_sha256(None, body).as_deref(),
-            Some("F993C3F61AEAC34CC7079ADE77EECE35B357C003EDA14E4EF447303EEB39DB72")
-        );
+        let conf_raw = include_str!("../tauri.conf.json");
+        let conf: serde_json::Value =
+            serde_json::from_str(conf_raw).expect("tauri.conf.json must parse");
+
+        let conf_pubkey = conf["plugins"]["updater"]["pubkey"]
+            .as_str()
+            .expect("plugins.updater.pubkey must be set in tauri.conf.json");
+        assert_eq!(conf_pubkey, EMBEDDED_PUBKEY);
+
+        let endpoints = conf["plugins"]["updater"]["endpoints"]
+            .as_array()
+            .expect("plugins.updater.endpoints must be an array");
+        assert_eq!(endpoints.len(), 1);
+        assert_eq!(endpoints[0].as_str(), Some(UPDATER_ENDPOINT));
     }
 
     #[test]
-    fn verify_installer_sha256_is_fail_closed() {
-        let valid = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        assert!(verify_installer_sha256(b"abc", Some(valid)).is_ok());
-        assert!(verify_installer_sha256(b"abc", None).is_err());
-        assert!(verify_installer_sha256(b"abc", Some("short")).is_err());
-        assert!(verify_installer_sha256(b"tampered", Some(valid)).is_err());
-    }
-
-    #[test]
-    fn safe_installer_name_rejects_traversal_and_invalid_extensions() {
-        assert!(is_safe_installer_name("Cliche_0.5.7_x64-setup.exe"));
-        assert!(is_safe_installer_name("Cliche_0.5.7_aarch64.dmg"));
-        assert!(is_safe_installer_name("Cliche_0.5.7_amd64.deb"));
-        assert!(is_safe_installer_name("Cliche_0.5.7_amd64.AppImage"));
-        assert!(!is_safe_installer_name("../evil.exe"));
-        assert!(!is_safe_installer_name(".hidden.exe"));
-        assert!(!is_safe_installer_name("sub/Cliche.exe"));
-        assert!(!is_safe_installer_name("sub\\Cliche.exe"));
-        assert!(!is_safe_installer_name("script.ps1"));
-        assert!(!is_safe_installer_name(""));
+    fn artifact_name_is_extracted_without_query_string() {
+        assert_eq!(
+            artifact_name_from_url(
+                "https://github.com/thierryvm/cliche/releases/download/v0.6.6/Cliche_0.6.6_x64-setup.exe?token=1"
+            )
+            .as_deref(),
+            Some("Cliche_0.6.6_x64-setup.exe")
+        );
+        assert!(artifact_name_from_url("http://insecure/foo.exe").is_none());
     }
 }
