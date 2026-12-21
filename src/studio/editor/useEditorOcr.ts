@@ -1,0 +1,94 @@
+import { useCallback, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+
+import { UI_STRINGS } from '../../strings';
+import { commitHistory } from '../annotations';
+import type { Annotation, BlurMode, EditorHistory } from '../annotations';
+import { detectTraySecrets, ocrTrayItem } from '../api';
+import type { OcrResult, SecretScanResult } from '../api';
+import { uid } from './constants';
+import type { OcrBusyKind } from './types';
+
+export function formatAutoSecretsStatus(scan: SecretScanResult): string {
+  if (scan.boxes.length === 0) {
+    return `Aucun secret détecté (${scan.wordsScanned} mots analysés · ${scan.engine})`;
+  }
+  const kinds = Array.from(new Set(scan.boxes.map((b) => b.kind))).join(', ');
+  return `${scan.boxes.length} secret${scan.boxes.length > 1 ? 's' : ''} masqué${scan.boxes.length > 1 ? 's' : ''} (${kinds}) — Ctrl+Z pour annuler`;
+}
+
+export function formatOcrStatus(res: OcrResult): string {
+  if (res.fullText.trim().length === 0) {
+    return `Aucun texte reconnu dans cette vue (${res.engine})`;
+  }
+  const preview =
+    res.fullText.length > 90
+      ? `${res.fullText.slice(0, 90).replace(/\s+/g, ' ')}…`
+      : res.fullText.replace(/\s+/g, ' ');
+  return `OCR ${UI_STRINGS.copied} (${res.words.length} mots · ${res.engine}) : « ${preview} »`;
+}
+
+interface UseEditorOcrParams {
+  readonly itemId: string;
+  readonly color: string;
+  readonly strokeWidth: number;
+  readonly blurMode: BlurMode;
+  readonly setHistory: Dispatch<SetStateAction<EditorHistory>>;
+  readonly setStatusBanner: Dispatch<SetStateAction<string | null>>;
+  readonly setLoadError: Dispatch<SetStateAction<string | null>>;
+}
+
+export function useEditorOcr({
+  itemId,
+  color,
+  strokeWidth,
+  blurMode,
+  setHistory,
+  setStatusBanner,
+  setLoadError,
+}: UseEditorOcrParams) {
+  const [ocrBusy, setOcrBusy] = useState<OcrBusyKind>(null);
+
+  const handleAutoMaskSecrets = useCallback(async () => {
+    setOcrBusy('secrets');
+    setLoadError(null);
+    try {
+      const scan = await detectTraySecrets(itemId);
+      if (scan.boxes.length > 0) {
+        const added: Annotation[] = scan.boxes.map((box) => ({
+          id: uid(),
+          kind: 'blur',
+          color,
+          width: strokeWidth,
+          x: box.x,
+          y: box.y,
+          w: Math.max(12, box.w),
+          h: Math.max(12, box.h),
+          blockSize: Math.max(12, strokeWidth * 3),
+          mode: blurMode,
+        }));
+        setHistory((prev) => commitHistory(prev, [...prev.present, ...added]));
+      }
+      setStatusBanner(formatAutoSecretsStatus(scan));
+    } catch (error: unknown) {
+      setLoadError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setOcrBusy(null);
+    }
+  }, [blurMode, color, itemId, setHistory, setLoadError, setStatusBanner, strokeWidth]);
+
+  const handleExtractOcr = useCallback(async () => {
+    setOcrBusy('ocr');
+    setLoadError(null);
+    try {
+      const res = await ocrTrayItem(itemId, true);
+      setStatusBanner(formatOcrStatus(res));
+    } catch (error: unknown) {
+      setLoadError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setOcrBusy(null);
+    }
+  }, [itemId, setLoadError, setStatusBanner]);
+
+  return { ocrBusy, handleAutoMaskSecrets, handleExtractOcr };
+}
