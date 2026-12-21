@@ -8,6 +8,7 @@ import type { EditorPanState, PendingTextState } from './types';
 
 interface UseEditorKeyboardParams {
   readonly pendingText: PendingTextState | null;
+  readonly beautifyBarOpen: boolean;
   readonly cropBox: CropBox | null;
   readonly selectedId: string | undefined;
   readonly resolvedTools: readonly ToolMeta[];
@@ -16,6 +17,7 @@ interface UseEditorKeyboardParams {
   readonly setZoom: Dispatch<SetStateAction<number | null>>;
   readonly setSpacePressed: Dispatch<SetStateAction<boolean>>;
   readonly setIsPanning: Dispatch<SetStateAction<boolean>>;
+  readonly setBeautifyBarOpen: Dispatch<SetStateAction<boolean>>;
   readonly setCropBox: Dispatch<SetStateAction<CropBox | null>>;
   readonly setSelectedId: Dispatch<SetStateAction<string | undefined>>;
   readonly setTool: Dispatch<SetStateAction<ToolKind>>;
@@ -26,6 +28,7 @@ interface UseEditorKeyboardParams {
 
 export function useEditorKeyboard({
   pendingText,
+  beautifyBarOpen,
   cropBox,
   selectedId,
   resolvedTools,
@@ -34,6 +37,7 @@ export function useEditorKeyboard({
   setZoom,
   setSpacePressed,
   setIsPanning,
+  setBeautifyBarOpen,
   setCropBox,
   setSelectedId,
   setTool,
@@ -106,7 +110,9 @@ export function useEditorKeyboard({
       }
 
       if (event.key === 'Escape') {
-        if (cropBox) {
+        if (beautifyBarOpen) {
+          setBeautifyBarOpen(false);
+        } else if (cropBox) {
           setCropBox(null);
         } else if (selectedId) {
           setSelectedId(undefined);
@@ -156,6 +162,7 @@ export function useEditorKeyboard({
     };
   }, [
     pendingText,
+    beautifyBarOpen,
     cropBox,
     selectedId,
     resolvedTools,
@@ -164,6 +171,7 @@ export function useEditorKeyboard({
     setZoom,
     setSpacePressed,
     setIsPanning,
+    setBeautifyBarOpen,
     setCropBox,
     setSelectedId,
     setTool,

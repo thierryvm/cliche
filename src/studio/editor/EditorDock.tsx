@@ -1,3 +1,4 @@
+import { Fragment, useRef } from 'react';
 import { Maximize2, ScanText, ShieldAlert, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 
 import { ANNOTATION_COLORS, STROKE_WEIGHTS } from '../annotations';
@@ -41,6 +42,7 @@ interface EditorDockProps {
   readonly onAutoMaskSecrets: () => void;
   readonly onExtractOcr: () => void;
   readonly onToggleBeautifyBar: () => void;
+  readonly onCloseBeautifyBar: () => void;
   readonly onChangeBeautify: (updater: (prev: BeautifyOptions) => BeautifyOptions) => void;
   readonly onZoomStep: (direction: 1 | -1) => void;
   readonly onToggleZoomFit: () => void;
@@ -74,32 +76,41 @@ export default function EditorDock({
   onAutoMaskSecrets,
   onExtractOcr,
   onToggleBeautifyBar,
+  onCloseBeautifyBar,
   onChangeBeautify,
   onZoomStep,
   onToggleZoomFit,
   onResetZoomFit,
 }: EditorDockProps) {
+  const frameTriggerRef = useRef<HTMLButtonElement | null>(null);
+
   return (
     <div className="s-editor__dock" role="toolbar" aria-label="Outils d'annotation">
       <div className="s-editor__dock-row s-editor__dock-row--tools">
-        {tools.map((t) => {
+        {tools.map((t, index) => {
           const IconComp = t.Icon;
+          const prevTool = index > 0 ? tools[index - 1] : undefined;
+          const needsGroupDivider = prevTool !== undefined && prevTool.group !== t.group;
           return (
-            <button
-              key={t.kind}
-              type="button"
-              className="s-tool-btn"
-              aria-pressed={activeTool === t.kind}
-              title={
-                t.kind === 'blur'
-                  ? `Flouter manuellement une zone (${t.keyHint}) · Mosaïque, Flou doux ou Noir plein`
-                  : `${t.label} (${t.keyHint}) · Maintenez Maj pour contraindre`
-              }
-              onClick={() => onSelectTool(t.kind)}
-            >
-              <IconComp size={15} strokeWidth={2} aria-hidden="true" />
-              <span>{t.label}</span>
-            </button>
+            <Fragment key={t.kind}>
+              {needsGroupDivider && (
+                <span className="s-editor__divider s-editor__divider--tools" aria-hidden="true" />
+              )}
+              <button
+                type="button"
+                className="s-tool-btn"
+                aria-pressed={activeTool === t.kind}
+                title={
+                  t.kind === 'blur'
+                    ? `Flouter manuellement une zone (${t.keyHint}) · Mosaïque, Flou doux ou Noir plein`
+                    : `${t.label} (${t.keyHint}) · Maintenez Maj pour contraindre`
+                }
+                onClick={() => onSelectTool(t.kind)}
+              >
+                <IconComp size={15} strokeWidth={2} aria-hidden="true" />
+                <span>{t.label}</span>
+              </button>
+            </Fragment>
           );
         })}
       </div>
@@ -238,14 +249,17 @@ export default function EditorDock({
         </button>
 
         <button
+          ref={frameTriggerRef}
           type="button"
           className="s-tool-btn s-tool-btn--compact"
           aria-pressed={beautify.enabled || beautifyBarOpen}
-          title="Mode Vitrine : ajoute un fond dégradé, des coins arrondis et une ombre douce"
+          aria-expanded={beautifyBarOpen}
+          aria-haspopup="dialog"
+          title="Cadre (Mode Vitrine) : fond dégradé, marges, coins arrondis et ombre (sans déplacer l'image)"
           onClick={onToggleBeautifyBar}
         >
           <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{beautify.enabled ? 'Vitrine active' : 'Vitrine'}</span>
+          <span>{beautify.enabled ? 'Cadre actif' : 'Cadre'}</span>
         </button>
 
         <span className="s-editor__divider" aria-hidden="true" />
@@ -291,7 +305,14 @@ export default function EditorDock({
         </div>
       </div>
 
-      {beautifyBarOpen && <BeautifyBar beautify={beautify} onChange={onChangeBeautify} />}
+      {beautifyBarOpen && (
+        <BeautifyBar
+          beautify={beautify}
+          triggerRef={frameTriggerRef}
+          onChange={onChangeBeautify}
+          onClose={onCloseBeautifyBar}
+        />
+      )}
     </div>
   );
 }
