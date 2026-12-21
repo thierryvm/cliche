@@ -35,6 +35,7 @@
     <a href="#️-keyboard-shortcuts">Shortcuts</a> ·
     <a href="#-installation-windows--macos--linux">Install</a> ·
     <a href="#-privacy--security-architecture">Privacy</a> ·
+    <a href="#code-signing-policy">Code signing policy</a> ·
     <a href="#️-development">Development</a>
   </p>
 
@@ -112,7 +113,7 @@ Rebind all **3 global hotkeys** (including standalone `PrintScreen` and `F1–F1
 | **System Tray, Autostart & Multi-Format Export** | Stays quietly ready near your clock with a native quick-action menu, optional OS launch-at-startup (Windows Registry, macOS LaunchAgent, Linux XDG autostart), and configurable **PNG / WebP / JPEG** export format in **Réglages**. |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **Customizable Global Shortcuts** | Rebind region capture, full-monitor capture, and batch copy globally — supporting `PrintScreen` and `F1–F12` standalone keys with instant rollback if Windows refuses a combo. |
-| **Update Alerts & 1-Click Updater** | Non-blocking startup & 5-minute background alert (plus refocus check) whenever a new GitHub Release is published (toggleable in **Réglages**), live download progress, HTTPS-only host allow-list, pure-Rust **SHA-256 verification**, and 1-click installation. |
+| **Update Alerts & 1-Click Updater** | Non-blocking startup & periodic alert whenever a new GitHub Release is published (toggleable in **Réglages**), live download progress, HTTPS-only host allow-list over Rust `reqwest` (`tauri-plugin-updater`, zero external `curl`), fail-closed **Ed25519 minisign** verification, and 1-click installation. |
 | **Structured Searchable Help Center** | Tabbed French onboarding & reference center (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**) with live search, category filters, customized shortcut display, and hardware display diagnostics. |
 | **1-Click Self-Capture** | Click the **shutter icon** in the top title bar from any screen (including inside the open Pro Editor, Settings, or Help) to photograph Cliché's own window cleanly in 1 click (copied to clipboard + stacked in tray), or use **Cliché · Cette fenêtre** / `Ctrl+Shift+2` / `Ctrl+Shift+3`. |
 
@@ -175,11 +176,23 @@ Every release publishes **SHA-256 checksums** for integrity verification.
 
 **Your screenshots never leave your machine. Ever.**
 
-- **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`api.github.com` / `github.com`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks), using native OS TLS (`WinHTTP` / HTTPS-only `curl`) and mandatory fail-closed pure-Rust **SHA-256** verification before running any installer. See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
+- **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`github.com/thierryvm/cliche/releases/latest/download/latest.json`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks), using Rust `reqwest` TLS via `tauri-plugin-updater` (no external `curl` subprocess) and mandatory fail-closed **Ed25519 minisign** verification before running any update. See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
 - **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
 - **True destructive redaction:** The Blur tool (`B`) averages raw pixel blocks directly into the saved RGBA bitmap — no reversible CSS filter or hidden layers.
 - **Verified WCAG AA contrast:** Every light and dark design token pairing is programmatically verified by `scripts/check-contrast.mjs` (**143/143 pairings passing**).
+
+---
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+> **Current status:** the SignPath Foundation application for `thierryvm/cliche` is currently **pending review**. Existing published installers (including `v0.6.5`) are **NOT yet Authenticode-signed**.
+
+- **Committer, Reviewer and Approver:** [thierryvm](https://github.com/thierryvm)
+- **Approval policy:** every code signing request is reviewed and approved manually before publication, exclusively from automated builds on GitHub-hosted runners.
+- **Privacy policy:** see [`PRIVACY.md`](PRIVACY.md). Cliché Studio collects no personal data and makes only one optional outbound HTTPS request to check for newer versions on GitHub Releases (which can be disabled in **Settings** for strict offline / manual-only operation).
 
 ---
 
