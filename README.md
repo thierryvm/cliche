@@ -152,6 +152,22 @@ Open the **[Latest GitHub Release (v0.6.5)](https://github.com/thierryvm/cliche/
 
 Every release publishes **SHA-256 checksums** for integrity verification.
 
+### Package Managers (`winget` & Homebrew Tap)
+
+Manifest generators live in `scripts/generate-winget-manifests.mjs` and `scripts/generate-homebrew-cask.mjs` (automated via `.github/workflows/publish-packages.yml`):
+
+```powershell
+# Windows (once published to microsoft/winget-pkgs)
+winget install thierryvm.Cliche
+```
+
+```bash
+# macOS Apple Silicon (via thierryvm/homebrew-tap)
+brew install --cask thierryvm/tap/cliche
+```
+
+> **macOS Gatekeeper note:** Cliché Studio is free GPL-3.0 open-source software and is **not Apple-notarized** (no paid Apple Developer subscription). On first launch after installing via Homebrew or `.dmg`, right-click `/Applications/Cliche.app` → **Open** (or allow it in **System Settings → Privacy & Security**, or run `xattr -cr /Applications/Cliche.app`), then grant **Screen Recording** permission.
+
 ---
 
 ## 🔒 Privacy & Security Architecture

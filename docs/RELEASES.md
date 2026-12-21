@@ -182,7 +182,26 @@ la garder coûte tous les jours d'ici là.
 
 ## 7. Signature de code Windows
 
-Non résolue. Sans certificat Authenticode, SmartScreen avertit à chaque
-installation. C'est supportable pour l'auteur du binaire, ça ne l'est pas pour
-un client payant. Voir [`UPDATES.md §5`](UPDATES.md) : c'est une décision qui
-arrive **en même temps** que l'updater, et c'est la plus urgente des deux.
+Demande gratuite Open Source **SignPath Foundation** déposée le 21 décembre 2026 (`GPL-3.0-only`, section `Code signing policy` publiée dans `README.md` / `README.fr.md`). En attendant l'approbation, les installeurs publiés restent non signés Authenticode (SmartScreen avertit à l'installation), tandis que l'updater in-app authentifie déjà chaque mise à jour via **Ed25519 minisign**. Voir [`UPDATES.md §9`](UPDATES.md).
+
+---
+
+## 8. Distribution gestionnaires de paquets (`winget` & Homebrew Cask)
+
+Après publication d'une release GitHub `vX.Y.Z`, le workflow `.github/workflows/publish-packages.yml` (ou les scripts locaux) génère les manifestes à partir des empreintes SHA-256 réelles des binaires publiés :
+
+```powershell
+# Manifestes winget 1.9.0 (`thierryvm.Cliche`) pour PR vers microsoft/winget-pkgs
+node scripts/generate-winget-manifests.mjs `
+  --version 0.6.5 `
+  --sha256 <SHA256_WINDOWS_NSIS> `
+  --out ./dist-packages/winget/manifests/t/thierryvm/Cliche/0.6.5
+
+# Cask Homebrew (`Casks/cliche.rb`) pour thierryvm/homebrew-tap (inclut la notice Gatekeeper)
+node scripts/generate-homebrew-cask.mjs `
+  --version 0.6.5 `
+  --sha256 <SHA256_MACOS_DMG> `
+  --out ./dist-packages/homebrew/Casks/cliche.rb
+```
+
+Les générateurs refusent tout numéro de version invalide, toute empreinte SHA-256 mal formée et toute URL hors `https://github.com/thierryvm/cliche/releases/download/`. Le Cask macOS embarque un bloc `caveats` honnête documentant le contournement Gatekeeper (application non notarisée).

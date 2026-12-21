@@ -152,6 +152,22 @@ Ouvre la **[dernière release GitHub (v0.6.5)](https://github.com/thierryvm/clic
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
+### Gestionnaires de paquets (`winget` & Homebrew Tap)
+
+Les générateurs de manifestes sont inclus dans `scripts/generate-winget-manifests.mjs` et `scripts/generate-homebrew-cask.mjs` (automatisés via `.github/workflows/publish-packages.yml`) :
+
+```powershell
+# Windows (une fois le manifeste publié sur microsoft/winget-pkgs)
+winget install thierryvm.Cliche
+```
+
+```bash
+# macOS Apple Silicon (via thierryvm/homebrew-tap)
+brew install --cask thierryvm/tap/cliche
+```
+
+> **Note Gatekeeper macOS :** Cliché Studio est un logiciel libre GPL-3.0 gratuit et n'est **pas notarisé chez Apple** (aucun compte Apple Developer payant). Au premier lancement après installation via Homebrew ou `.dmg`, fais un clic droit sur `/Applications/Cliche.app` → **Ouvrir** (ou autorise l'app dans **Réglages Système → Confidentialité et sécurité**, ou exécute `xattr -cr /Applications/Cliche.app`), puis accorde la permission **Enregistrement de l'écran**.
+
 ---
 
 ## 🔒 Confidentialité & Architecture de sécurité

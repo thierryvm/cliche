@@ -1,0 +1,114 @@
+# Cliché Studio — Generate & Publish Package Manager Manifests (winget + Homebrew Cask)
+#
+# Runs on demand for any published GitHub Release tag (e.g. v0.6.5 or v0.6.6):
+#   1. Downloads the actual published Windows NSIS (.exe) and macOS (.dmg) release assets
+#      and computes their real SHA-256 digests.
+#   2. Generates Microsoft winget ManifestVersion 1.9.0 YAML files (`thierryvm.Cliche`)
+#      and the Homebrew Cask Ruby definition (`Casks/cliche.rb`, with honest Gatekeeper caveat).
+#   3. Uploads both manifest bundles as downloadable workflow artifacts for audit/submission.
+#   4. Optionally pushes `Casks/cliche.rb` to `thierryvm/homebrew-tap` when `HOMEBREW_TAP_TOKEN`
+#      is configured in repository secrets.
+
+name: Publish Package Manifests (winget & Homebrew)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published release tag (e.g. v0.6.5)'
+        required: true
+        type: string
+      push_homebrew_tap:
+        description: 'Push Casks/cliche.rb to thierryvm/homebrew-tap (requires HOMEBREW_TAP_TOKEN)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  generate-manifests:
+    name: Generate winget & Homebrew manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Download published release installers and compute SHA-256
+        id: hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          VERSION="${VERSION#V}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          mkdir -p ./downloaded-release
+          gh release download "$TAG" \
+            --pattern "Cliche_${VERSION}_x64-setup.exe" \
+            --pattern "Cliche_${VERSION}_aarch64.dmg" \
+            --dir ./downloaded-release
+
+          WIN_EXE="./downloaded-release/Cliche_${VERSION}_x64-setup.exe"
+          MAC_DMG="./downloaded-release/Cliche_${VERSION}_aarch64.dmg"
+
+          WIN_SHA=$(sha256sum "$WIN_EXE" | awk '{print $1}')
+          MAC_SHA=$(sha256sum "$MAC_DMG" | awk '{print $1}')
+
+          echo "win_sha256=${WIN_SHA}" >> "$GITHUB_OUTPUT"
+          echo "mac_sha256=${MAC_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Windows NSIS SHA-256: ${WIN_SHA}"
+          echo "macOS DMG SHA-256:    ${MAC_SHA}"
+
+      - name: Generate winget 1.9.0 YAML manifests (thierryvm.Cliche)
+        run: |
+          VERSION="${{ steps.hashes.outputs.version }}"
+          node scripts/generate-winget-manifests.mjs \
+            --version "$VERSION" \
+            --sha256 "${{ steps.hashes.outputs.win_sha256 }}" \
+            --out "./dist-packages/winget/manifests/t/thierryvm/Cliche/${VERSION}"
+
+      - name: Generate Homebrew Cask (Casks/cliche.rb)
+        run: |
+          VERSION="${{ steps.hashes.outputs.version }}"
+          node scripts/generate-homebrew-cask.mjs \
+            --version "$VERSION" \
+            --sha256 "${{ steps.hashes.outputs.mac_sha256 }}" \
+            --out "./dist-packages/homebrew/Casks/cliche.rb"
+
+      - name: Upload generated manifests as workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-manifests-${{ inputs.tag }}
+          path: ./dist-packages
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Push Casks/cliche.rb to thierryvm/homebrew-tap (optional)
+        if: ${{ inputs.push_homebrew_tap }}
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.hashes.outputs.version }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::notice::HOMEBREW_TAP_TOKEN secret is not configured — skipping push to thierryvm/homebrew-tap (Casks/cliche.rb is still uploaded as a workflow artifact)."
+            exit 0
+          fi
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/thierryvm/homebrew-tap.git" ./homebrew-tap
+          mkdir -p ./homebrew-tap/Casks
+          cp ./dist-packages/homebrew/Casks/cliche.rb ./homebrew-tap/Casks/cliche.rb
+          cd ./homebrew-tap
+          git config user.name "thierryvm"
+          git config user.email "46031203+thierryvm@users.noreply.github.com"
+          git add Casks/cliche.rb
+          if git diff --cached --quiet; then
+            echo "Homebrew Cask already up to date for v${VERSION}."
+          else
+            git commit -m "chore(cliche): update cask to v${VERSION}"
+            git push origin HEAD
+          fi
