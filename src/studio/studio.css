@@ -359,6 +359,94 @@
   flex-wrap: wrap;
 }
 
+.s-batch-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  box-shadow: var(--elev-1);
+}
+
+.s-batch-hero__primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+
+.s-batch-hero__sub {
+  font-size: var(--size-caption);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.s-batch-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--text-on-solid);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  box-shadow: var(--elev-1);
+  transition-property: transform, background-color, border-color, box-shadow;
+  transition-duration: var(--dur-instant);
+  transition-timing-function: var(--ease-out);
+}
+
+.s-batch-cta:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  box-shadow: var(--elev-2);
+  transform: translateY(-1px);
+}
+
+.s-batch-cta:active:not(:disabled) {
+  background: var(--accent-active);
+  transform: scale(0.985);
+}
+
+.s-batch-cta:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.s-batch-cta:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.s-batch-cta__label {
+  white-space: nowrap;
+}
+
+.s-batch-cta__kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.18);
+  font-family: var(--font-numeric);
+  font-size: 0.72rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
+}
+
 .s-batch-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1423,6 +1511,8 @@
 }
 
 .s-editor__dock {
+  position: relative;
+  z-index: var(--layer-floating);
   display: flex;
   flex-direction: column;
   gap: 0.38rem;
@@ -1566,14 +1656,67 @@
   font-size: 0.72rem;
 }
 
-.s-editor__beautify-bar {
+.s-editor__frame-popover {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: var(--space-2);
+  z-index: var(--layer-floating);
+  width: min(26.5rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--elev-3);
+}
+
+.s-editor__frame-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.s-editor__frame-popover-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.s-editor__frame-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.s-grad-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.42rem;
+}
+
+.s-grad-grid .s-grad-swatch {
+  width: 100%;
+  height: 1.55rem;
+}
+
+.s-editor__frame-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding-top: 0.38rem;
-  border-top: 1px dashed var(--border);
+  gap: 0.35rem;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.s-editor__divider--tools {
+  height: 1.1rem;
+  margin-inline: 0.16rem;
 }
 
 .s-editor__cluster {

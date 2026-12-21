@@ -313,6 +313,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
   useEditorKeyboard({
     pendingText,
+    beautifyBarOpen,
     cropBox,
     selectedId,
     resolvedTools,
@@ -321,6 +322,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     setZoom,
     setSpacePressed,
     setIsPanning,
+    setBeautifyBarOpen,
     setCropBox,
     setSelectedId,
     setTool,
@@ -488,6 +490,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
             setBeautifyBarOpen((prev) => !prev);
           }
         }}
+        onCloseBeautifyBar={() => setBeautifyBarOpen(false)}
         onChangeBeautify={setBeautify}
         onZoomStep={zoomByStepCentered}
         onToggleZoomFit={() => setZoom((prev) => (prev === null ? 1 : null))}

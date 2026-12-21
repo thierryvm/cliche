@@ -9,10 +9,14 @@ import {
 import { AUTO_SECRETS_WARNING, formatAutoSecretsStatus, formatOcrStatus } from './useEditorOcr';
 
 describe('editor constants and pure draft helpers', () => {
-  it('lists all 16 tools with distinct kinds and default key hints', () => {
+  it('lists all 16 tools with distinct kinds, default key hints, and 4 logical groups', () => {
     expect(TOOLS).toHaveLength(16);
     expect(new Set(TOOLS.map((t) => t.kind)).size).toBe(16);
     expect(new Set(TOOLS.map((t) => t.keyHint)).size).toBe(16);
+    expect(new Set(TOOLS.map((t) => t.group))).toEqual(
+      new Set(['select', 'draw', 'privacy', 'measure']),
+    );
+    expect(TOOLS.find((t) => t.kind === 'rect')?.label).toBe('Rectangle');
   });
 
   it('resolves user shortcut overrides without mutating defaults', () => {

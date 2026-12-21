@@ -43,6 +43,7 @@ import { readRegistry, waiting } from './shortcut-probe';
 import { describeShortcuts, describeShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import AnnotationEditor from './studio/AnnotationEditor';
+import { describeBatchCta } from './studio/batch-cta';
 import MonitorPicker from './studio/MonitorPicker';
 import WindowPicker from './studio/WindowPicker';
 import {
@@ -354,6 +355,7 @@ export default function Launcher() {
 
   const activeBatchIds =
     selectedIds.length > 0 ? selectedIds : items.map((item) => item.id);
+  const batchCta = describeBatchCta(items.length, selectedIds.length);
 
   const refreshMonitors = useCallback(async () => {
     try {
@@ -1174,56 +1176,54 @@ export default function Launcher() {
           </div>
         </div>
 
-        {items.length > 0 && (
-          <div className="s-batch-bar" role="toolbar" aria-label="Actions groupées">
-            <div className="s-batch-bar__group">
-              <button
-                type="button"
-                className="s-btn-compact s-btn-compact--primary"
-                onClick={() => {
-                  void handleBatchCopy();
-                }}
-              >
-                <Layers size={15} strokeWidth={2} aria-hidden="true" />
-                <span>
-                  Copier le lot ({activeBatchIds.length}) · Ctrl+V IA
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className="s-btn-compact"
-                disabled={activeBatchIds.length < 2 || busy !== null}
-                title="Fusionner en une image verticale numérotée #1, #2… (scénario étape par étape)"
-                onClick={() => {
-                  void handleStitch('vertical');
-                }}
-              >
-                <Columns2 size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Planche verticale</span>
-              </button>
-
-              <button
-                type="button"
-                className="s-btn-compact"
-                disabled={activeBatchIds.length < 2 || busy !== null}
-                title="Fusionner en grille 2 colonnes numérotée #1, #2… (comparaison Avant/Après)"
-                onClick={() => {
-                  void handleStitch('grid');
-                }}
-              >
-                <Grid2x2 size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Planche grille</span>
-              </button>
-            </div>
-
-            <span className="s-batch-bar__spacer" />
-
-            <span className="s-card__dims">
-              Cliquez une vignette pour annoter · flou destructif inclus
-            </span>
+        <div className="s-batch-hero" role="toolbar" aria-label="Actions groupées">
+          <div className="s-batch-hero__primary">
+            <button
+              type="button"
+              className="s-batch-cta"
+              disabled={batchCta.disabled}
+              title="Charge toutes vos captures du lot dans le presse-papiers fichiers (Ctrl+Maj+4) pour un seul Ctrl+V"
+              onClick={() => {
+                void handleBatchCopy();
+              }}
+            >
+              <Layers size={18} strokeWidth={2.2} aria-hidden="true" />
+              <span className="s-batch-cta__label">{batchCta.label}</span>
+              <span className="s-batch-cta__kbd" aria-hidden="true">
+                Ctrl+Maj+4
+              </span>
+            </button>
+            <span className="s-batch-hero__sub">{batchCta.sublabel}</span>
           </div>
-        )}
+
+          <div className="s-batch-bar__group">
+            <button
+              type="button"
+              className="s-btn-compact"
+              disabled={activeBatchIds.length < 2 || busy !== null}
+              title="Fusionner en une image verticale numérotée #1, #2… (scénario étape par étape)"
+              onClick={() => {
+                void handleStitch('vertical');
+              }}
+            >
+              <Columns2 size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Planche verticale</span>
+            </button>
+
+            <button
+              type="button"
+              className="s-btn-compact"
+              disabled={activeBatchIds.length < 2 || busy !== null}
+              title="Fusionner en grille 2 colonnes numérotée #1, #2… (comparaison Avant/Après)"
+              onClick={() => {
+                void handleStitch('grid');
+              }}
+            >
+              <Grid2x2 size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Planche grille</span>
+            </button>
+          </div>
+        </div>
 
         {items.length === 0 ? (
           <div className="s-empty">

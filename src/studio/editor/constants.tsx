@@ -56,30 +56,33 @@ export function StepBadgeIcon({
 
 export type ToolIconComp = LucideIcon | typeof StepBadgeIcon;
 
+export type ToolGroup = 'select' | 'draw' | 'privacy' | 'measure';
+
 export interface ToolMeta {
   readonly kind: ToolKind;
   readonly label: string;
   readonly keyHint: string;
+  readonly group: ToolGroup;
   readonly Icon: ToolIconComp;
 }
 
 export const TOOLS: readonly ToolMeta[] = [
-  { kind: 'select', label: 'Déplacer', keyHint: 'V', Icon: MousePointer2 },
-  { kind: 'arrow', label: 'Flèche', keyHint: 'A', Icon: ArrowUpRight },
-  { kind: 'line', label: 'Ligne', keyHint: 'L', Icon: Minus },
-  { kind: 'rect', label: 'Cadre', keyHint: 'R', Icon: Square },
-  { kind: 'ellipse', label: 'Cercle', keyHint: 'O', Icon: Circle },
-  { kind: 'pen', label: 'Stylet', keyHint: 'P', Icon: Pen },
-  { kind: 'highlighter', label: 'Surligner', keyHint: 'H', Icon: Highlighter },
-  { kind: 'text', label: 'Texte', keyHint: 'T', Icon: Type },
-  { kind: 'step', label: 'Étape', keyHint: 'N', Icon: StepBadgeIcon },
-  { kind: 'blur', label: 'Flouter', keyHint: 'B', Icon: ShieldOff },
-  { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', Icon: SunMedium },
-  { kind: 'magnifier', label: 'Loupe', keyHint: 'M', Icon: Search },
-  { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', Icon: Pipette },
-  { kind: 'ruler', label: 'Règle', keyHint: 'D', Icon: Ruler },
-  { kind: 'eraser', label: 'Gomme', keyHint: 'E', Icon: Eraser },
-  { kind: 'crop', label: 'Recadrer', keyHint: 'C', Icon: Crop },
+  { kind: 'select', label: 'Déplacer', keyHint: 'V', group: 'select', Icon: MousePointer2 },
+  { kind: 'arrow', label: 'Flèche', keyHint: 'A', group: 'draw', Icon: ArrowUpRight },
+  { kind: 'line', label: 'Ligne', keyHint: 'L', group: 'draw', Icon: Minus },
+  { kind: 'rect', label: 'Rectangle', keyHint: 'R', group: 'draw', Icon: Square },
+  { kind: 'ellipse', label: 'Cercle', keyHint: 'O', group: 'draw', Icon: Circle },
+  { kind: 'pen', label: 'Stylet', keyHint: 'P', group: 'draw', Icon: Pen },
+  { kind: 'highlighter', label: 'Surligner', keyHint: 'H', group: 'draw', Icon: Highlighter },
+  { kind: 'text', label: 'Texte', keyHint: 'T', group: 'draw', Icon: Type },
+  { kind: 'step', label: 'Étape', keyHint: 'N', group: 'draw', Icon: StepBadgeIcon },
+  { kind: 'blur', label: 'Flouter', keyHint: 'B', group: 'privacy', Icon: ShieldOff },
+  { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', group: 'privacy', Icon: SunMedium },
+  { kind: 'magnifier', label: 'Loupe', keyHint: 'M', group: 'privacy', Icon: Search },
+  { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', group: 'measure', Icon: Pipette },
+  { kind: 'ruler', label: 'Règle', keyHint: 'D', group: 'measure', Icon: Ruler },
+  { kind: 'eraser', label: 'Gomme', keyHint: 'E', group: 'measure', Icon: Eraser },
+  { kind: 'crop', label: 'Recadrer', keyHint: 'C', group: 'measure', Icon: Crop },
 ];
 
 export const BLUR_MODES: readonly { readonly id: BlurMode; readonly label: string }[] = [

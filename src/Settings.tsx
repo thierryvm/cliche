@@ -126,7 +126,7 @@ const EDITOR_TOOL_META: readonly {
   { id: 'select', label: 'Déplacer / Redimensionner', defaultKey: 'V' },
   { id: 'arrow', label: 'Flèche', defaultKey: 'A' },
   { id: 'line', label: 'Ligne droite', defaultKey: 'L' },
-  { id: 'rect', label: 'Cadre (rectangle)', defaultKey: 'R' },
+  { id: 'rect', label: 'Rectangle', defaultKey: 'R' },
   { id: 'ellipse', label: 'Cercle (ellipse)', defaultKey: 'O' },
   { id: 'pen', label: 'Stylet libre', defaultKey: 'P' },
   { id: 'highlighter', label: 'Surligneur', defaultKey: 'H' },
