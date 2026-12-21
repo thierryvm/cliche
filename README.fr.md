@@ -35,6 +35,7 @@
     <a href="#️-raccourcis-clavier">Raccourcis</a> ·
     <a href="#-installation-windows--macos--linux">Installation</a> ·
     <a href="#-confidentialité--architecture-de-sécurité">Sécurité</a> ·
+    <a href="#code-signing-policy">Code signing policy</a> ·
     <a href="#️-développement">Développement</a>
   </p>
 
@@ -112,7 +113,7 @@ Modifie les **3 raccourcis globaux** (dont `Impr. écran` et `F1–F12`) ainsi q
 | **Barre système, Démarrage auto & Export multi-formats** | Reste discret près de l'horloge avec menu clic droit rapide, lancement automatique optionnel au démarrage (Registre Windows, LaunchAgent macOS, Autostart Linux) et choix du format d'export **PNG / WebP / JPEG** dans **Réglages**. |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **Raccourcis globaux 100 % modifiables** | Personnalise la capture de zone, la capture d'écran complet et la copie de lot — y compris `Impr. écran` et `F1–F12`, avec retour automatique en arrière si Windows refuse une combinaison. |
-| **Notifications & mise à jour intégrée** | Vérification automatique au démarrage, au retour sur la fenêtre et toutes les 5 minutes dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), barre de progression, liste blanche HTTPS stricte, **vérification SHA-256 en Rust pur** et installation en 1 clic. |
+| **Notifications & mise à jour intégrée** | Vérification automatique au démarrage et périodique dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), barre de progression, liste blanche HTTPS stricte via le client Rust `reqwest` (`tauri-plugin-updater`, sans `curl` externe), **vérification cryptographique Ed25519 minisign** (fail-closed) et installation en 1 clic. |
 | **Centre d'aide interactif avec recherche** | Centre d'aide structuré en 3 onglets (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**) avec recherche instantanée, filtres par catégorie, affichage en direct de tes raccourcis personnalisés et diagnostic matériel. |
 | **Auto-capture en 1 clic** | Clique sur l'**icône diaphragme** en haut à droite depuis n'importe quel onglet (y compris pendant que l'Éditeur Pro est ouvert) pour photographier proprement la fenêtre Cliché en 1 clic (copiée + ajoutée au bac), ou utilise **Cliché · Cette fenêtre** / `Ctrl+Maj+2` / `Ctrl+Maj+3`. |
 
@@ -175,11 +176,23 @@ Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité de
 
 **Tes captures d'écran ne quittent jamais ton ordinateur. Jamais.**
 
-- **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`api.github.com` / `github.com`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel), via TLS natif (`WinHTTP` / `curl` HTTPS strict) et vérification **SHA-256 obligatoire** en Rust pur avant exécution. Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
+- **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`github.com/thierryvm/cliche/releases/latest/download/latest.json`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel), via le client Rust `reqwest` de `tauri-plugin-updater` (sans sous-processus `curl` externe) et vérification cryptographique **Ed25519 minisign** obligatoire avant exécution. Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
 - **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.
 - **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
 - **Vrai masquage destructif :** l'outil Floutage (`B`) moyenne directement les blocs de pixels RGBA dans l'image enregistrée — aucun filtre CSS réversible ni calque caché.
 - **Contraste WCAG AA vérifié :** chaque paire de couleurs des thèmes clair et sombre est contrôlée automatiquement par `scripts/check-contrast.mjs` (**143/143 paires conformes**).
+
+---
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) *(signature de code gratuite fournie par SignPath.io, certificat émis par SignPath Foundation)*.
+
+> **Statut actuel :** la demande auprès de SignPath Foundation pour `thierryvm/cliche` est **en cours d'examen**. Les installeurs actuellement publiés (y compris `v0.6.5`) ne sont **PAS encore** signés Authenticode.
+
+- **Committer, Reviewer et Approver :** [thierryvm](https://github.com/thierryvm)
+- **Politique d'approbation :** chaque demande de signature est vérifiée et approuvée manuellement avant publication, exclusivement à partir de builds automatisés sur runners hébergés GitHub Actions.
+- **Politique de confidentialité :** voir [`PRIVACY.md`](PRIVACY.md). Cliché Studio ne collecte aucune donnée personnelle et n'effectue qu'un seul appel réseau HTTPS optionnel pour vérifier les mises à jour sur GitHub Releases (désactivable en 1 clic dans **Réglages** pour un fonctionnement 100 % hors ligne / manuel).
 
 ---
 
