@@ -696,7 +696,14 @@ Le dépôt `thierryvm/cliche` étant désormais public et distribué sur Windows
    - **Signature Authenticode Windows (SignPath Foundation) en premier** (lorsque configuré), car Authenticode modifie l'exécutable PE.
    - **Une seule passe minisign en dernier** sur l'artefact final (Windows `.exe`, macOS `.app.tar.gz`, Linux `.AppImage`) — jamais de re-signature après coup.
    - **Test CI obligatoire avant publication** (`scripts/verify-updater-sig.mjs`) vérifiant chaque `.sig` et chaque entrée de `latest.json` contre les octets finaux et la clé publique de `tauri.conf.json`.
-4. **Deux signatures complémentaires** : minisign authentifie la mise à jour dans Cliché ; Authenticode (SignPath) authentifie l'installeur auprès de Windows/SmartScreen (et fera l'objet du contrôle `WinVerifyTrust` + sujet éditeur dans la PR 1b).
+4. **Deux signatures complémentaires** : minisign authentifie la mise à jour dans Cliché ; Authenticode (SignPath) authentifie l'installeur auprès de Windows/SmartScreen.
+
+### Contrôle Authenticode + sujet éditeur avant lancement (PR 1b)
+- Le module `src-tauri/src/authenticode.rs` vérifie sur Windows les octets téléchargés (juste après la validation minisign et avant `update.install`) via `WinVerifyTrust` (`WTD_REVOKE_WHOLECHAIN`, fermeture RAII `WTD_STATEACTION_CLOSE`) **et** contrôle le `Subject` (`CN`) exact du certificat feuille extrait directement de la chaîne validée (`WTHelperProvDataFromStateData` / `WTHelperGetProvSignerFromChain` / `WTHelperGetProvCertFromChain`).
+- **Pourquoi le `CN` exact et jamais `O=SignPath Foundation` seul** : l'organisation `SignPath Foundation` signe de nombreux projets open source tiers ; accepter l'organisation seule permettrait d'accepter un binaire valide signé pour un autre projet.
+- **Déploiement en deux temps** :
+  - Phase 1 (actuelle, avant approbation SignPath) : `REQUIRE_AUTHENTICODE = false` — le contrôle s'exécute et journalise le verdict exact sans bloquer les mises à jour déjà authentifiées par minisign.
+  - Phase 2 (dès la première release signée par SignPath) : renseigner le `CN` exact lu sur le certificat SignPath de Cliché dans `EXPECTED_PUBLISHER_CNS` et passer `REQUIRE_AUTHENTICODE = true` (refus strict fail-closed).
 
 ### Risque résiduel de la release de transition depuis la v0.6.5
 > **Point d'attention documenté (transition unique) :** les installations existantes en **v0.6.5** ne connaissent pas encore minisign et vérifient encore l'empreinte **SHA-256** publiée dans la release GitHub.

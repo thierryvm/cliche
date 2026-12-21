@@ -395,8 +395,10 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
     // Explicit defense-in-depth re-check before launching the installer.
     update.verify(&bytes).map_err(format_updater_error)?;
 
-    // PR 1b hook: Windows Authenticode (`WinVerifyTrust` + expected publisher)
-    // verification will run right here on `bytes` before `update.install`.
+    // Windows Authenticode (`WinVerifyTrust` + expected publisher subject).
+    // Currently runs in verify-and-log mode (`REQUIRE_AUTHENTICODE = false`)
+    // until the first SignPath-signed release, then flips to fail-closed.
+    crate::authenticode::check_windows_installer_bytes(&bytes)?;
 
     let _ = app.emit(
         UPDATE_PROGRESS_EVENT,
