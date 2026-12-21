@@ -9,12 +9,15 @@ import type { OcrResult, SecretScanResult } from '../api';
 import { uid } from './constants';
 import type { OcrBusyKind } from './types';
 
+export const AUTO_SECRETS_WARNING =
+  'Vérifie toujours visuellement avant de partager — la détection automatique par motifs peut manquer des secrets.';
+
 export function formatAutoSecretsStatus(scan: SecretScanResult): string {
   if (scan.boxes.length === 0) {
-    return `Aucun secret détecté (${scan.wordsScanned} mots analysés · ${scan.engine})`;
+    return `Aucun secret détecté (${scan.wordsScanned} mots analysés · ${scan.engine}). ${AUTO_SECRETS_WARNING}`;
   }
   const kinds = Array.from(new Set(scan.boxes.map((b) => b.kind))).join(', ');
-  return `${scan.boxes.length} secret${scan.boxes.length > 1 ? 's' : ''} masqué${scan.boxes.length > 1 ? 's' : ''} (${kinds}) — Ctrl+Z pour annuler`;
+  return `${scan.boxes.length} secret${scan.boxes.length > 1 ? 's' : ''} masqué${scan.boxes.length > 1 ? 's' : ''} (${kinds} · Ctrl+Z pour annuler). ${AUTO_SECRETS_WARNING}`;
 }
 
 export function formatOcrStatus(res: OcrResult): string {

@@ -97,9 +97,9 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     category: 'editor',
     tag: '100 % local',
     title: 'OCR Texte, Floutage manuel (B) & Auto-secrets',
-    body: 'Floutez librement n’importe quelle zone à la souris via « Flouter » (B : Mosaïque, Flou doux, Noir plein), extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer clés API, JWT, .env, e-mails, IP et IBAN en 1 clic.',
-    exampleLabel: 'Cas concret',
-    example: 'Log technique → « Auto-secrets » floute les clés ; besoin d’une zone libre → cliquez « Flouter » (B) et tracez un rectangle.',
+    body: 'Floutez librement n’importe quelle zone à la souris via « Flouter » (B : Mosaïque, Flou doux, Noir plein), extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.',
+    exampleLabel: 'Vérification',
+    example: 'Après « Auto-secrets », contrôlez toujours la capture à l’œil nu et complétez si besoin avec l’outil manuel « Flouter » (B).',
     Icon: ScanText,
   },
   {

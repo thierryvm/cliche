@@ -219,7 +219,7 @@ export default function EditorDock({
           type="button"
           className="s-tool-btn s-tool-btn--compact"
           disabled={ocrBusy !== null}
-          title="Scanner automatiquement les clés API, tokens, e-mails, IP et IBAN via OCR local (en complément de l'outil manuel Flouter)"
+          title="Détection automatique par motifs via OCR local (clés API, tokens, e-mails, IP, IBAN). Peut manquer certains secrets : vérifie toujours visuellement avant de partager et complète avec Flouter (B)."
           onClick={onAutoMaskSecrets}
         >
           <ShieldAlert size={15} strokeWidth={2} aria-hidden="true" />
