@@ -6,7 +6,7 @@ import {
   isDraftWorthKeeping,
   resolveToolShortcuts,
 } from './constants';
-import { formatAutoSecretsStatus, formatOcrStatus } from './useEditorOcr';
+import { AUTO_SECRETS_WARNING, formatAutoSecretsStatus, formatOcrStatus } from './useEditorOcr';
 
 describe('editor constants and pure draft helpers', () => {
   it('lists all 16 tools with distinct kinds and default key hints', () => {
@@ -107,17 +107,19 @@ describe('editor constants and pure draft helpers', () => {
     ).toBe(false);
   });
 
-  it('formats Auto-secrets and OCR status banners cleanly', () => {
-    expect(
-      formatAutoSecretsStatus({ boxes: [], wordsScanned: 42, engine: 'WinRT' }),
-    ).toContain('Aucun secret détecté');
-    expect(
-      formatAutoSecretsStatus({
-        boxes: [{ x: 0, y: 0, w: 50, h: 20, kind: 'Clé API' }],
-        wordsScanned: 18,
-        engine: 'WinRT',
-      }),
-    ).toContain('1 secret masqué (Clé API)');
+  it('formats Auto-secrets and OCR status banners with explicit visual verification warning', () => {
+    const emptyMsg = formatAutoSecretsStatus({ boxes: [], wordsScanned: 42, engine: 'WinRT' });
+    expect(emptyMsg).toContain('Aucun secret détecté');
+    expect(emptyMsg).toContain(AUTO_SECRETS_WARNING);
+
+    const hitMsg = formatAutoSecretsStatus({
+      boxes: [{ x: 0, y: 0, w: 50, h: 20, kind: 'Clé API' }],
+      wordsScanned: 18,
+      engine: 'WinRT',
+    });
+    expect(hitMsg).toContain('1 secret masqué (Clé API');
+    expect(hitMsg).toContain(AUTO_SECRETS_WARNING);
+
     expect(
       formatOcrStatus({ fullText: '', words: [], engine: 'WinRT', copiedToClipboard: false }),
     ).toContain('Aucun texte reconnu');
