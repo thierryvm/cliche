@@ -90,11 +90,15 @@ jobs:
           retention-days: 30
 
       - name: Push Casks/cliche.rb to thierryvm/homebrew-tap (optional)
-        if: inputs.push_homebrew_tap == true && secrets.HOMEBREW_TAP_TOKEN != ''
+        if: ${{ inputs.push_homebrew_tap }}
         env:
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           VERSION: ${{ steps.hashes.outputs.version }}
         run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::notice::HOMEBREW_TAP_TOKEN secret is not configured — skipping push to thierryvm/homebrew-tap (Casks/cliche.rb is still uploaded as a workflow artifact)."
+            exit 0
+          fi
           git clone "https://x-access-token:${TAP_TOKEN}@github.com/thierryvm/homebrew-tap.git" ./homebrew-tap
           mkdir -p ./homebrew-tap/Casks
           cp ./dist-packages/homebrew/Casks/cliche.rb ./homebrew-tap/Casks/cliche.rb
