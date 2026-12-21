@@ -1,0 +1,297 @@
+import { Maximize2, ScanText, ShieldAlert, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
+
+import { ANNOTATION_COLORS, STROKE_WEIGHTS } from '../annotations';
+import type {
+  BeautifyOptions,
+  BlurMode,
+  MagnifierZoom,
+  ShapeFillMode,
+  TextStyleMode,
+  ToolKind,
+} from '../annotations';
+import BeautifyBar from './BeautifyBar';
+import { BLUR_MODES, FILL_MODES, TEXT_STYLES } from './constants';
+import type { ToolMeta } from './constants';
+import type { OcrBusyKind } from './types';
+
+interface EditorDockProps {
+  readonly tools: readonly ToolMeta[];
+  readonly activeTool: ToolKind;
+  readonly activeColor: string;
+  readonly activeWidth: number;
+  readonly activeBlurMode: BlurMode;
+  readonly activeFillMode: ShapeFillMode;
+  readonly activeTextStyle: TextStyleMode;
+  readonly activeMagZoom: MagnifierZoom;
+  readonly showBlurModes: boolean;
+  readonly showFillModes: boolean;
+  readonly showTextModes: boolean;
+  readonly showMagModes: boolean;
+  readonly ocrBusy: OcrBusyKind;
+  readonly beautify: BeautifyOptions;
+  readonly beautifyBarOpen: boolean;
+  readonly zoom: number | null;
+  readonly onSelectTool: (tool: ToolKind) => void;
+  readonly onSelectColor: (color: string) => void;
+  readonly onSelectWidth: (width: number) => void;
+  readonly onSelectBlurMode: (mode: BlurMode) => void;
+  readonly onSelectFillMode: (mode: ShapeFillMode) => void;
+  readonly onSelectTextStyle: (style: TextStyleMode) => void;
+  readonly onSelectMagnifierZoom: (factor: MagnifierZoom) => void;
+  readonly onAutoMaskSecrets: () => void;
+  readonly onExtractOcr: () => void;
+  readonly onToggleBeautifyBar: () => void;
+  readonly onChangeBeautify: (updater: (prev: BeautifyOptions) => BeautifyOptions) => void;
+  readonly onZoomStep: (direction: 1 | -1) => void;
+  readonly onToggleZoomFit: () => void;
+  readonly onResetZoomFit: () => void;
+}
+
+export default function EditorDock({
+  tools,
+  activeTool,
+  activeColor,
+  activeWidth,
+  activeBlurMode,
+  activeFillMode,
+  activeTextStyle,
+  activeMagZoom,
+  showBlurModes,
+  showFillModes,
+  showTextModes,
+  showMagModes,
+  ocrBusy,
+  beautify,
+  beautifyBarOpen,
+  zoom,
+  onSelectTool,
+  onSelectColor,
+  onSelectWidth,
+  onSelectBlurMode,
+  onSelectFillMode,
+  onSelectTextStyle,
+  onSelectMagnifierZoom,
+  onAutoMaskSecrets,
+  onExtractOcr,
+  onToggleBeautifyBar,
+  onChangeBeautify,
+  onZoomStep,
+  onToggleZoomFit,
+  onResetZoomFit,
+}: EditorDockProps) {
+  return (
+    <div className="s-editor__dock" role="toolbar" aria-label="Outils d'annotation">
+      <div className="s-editor__dock-row s-editor__dock-row--tools">
+        {tools.map((t) => {
+          const IconComp = t.Icon;
+          return (
+            <button
+              key={t.kind}
+              type="button"
+              className="s-tool-btn"
+              aria-pressed={activeTool === t.kind}
+              title={
+                t.kind === 'blur'
+                  ? `Flouter manuellement une zone (${t.keyHint}) · Mosaïque, Flou doux ou Noir plein`
+                  : `${t.label} (${t.keyHint}) · Maintenez Maj pour contraindre`
+              }
+              onClick={() => onSelectTool(t.kind)}
+            >
+              <IconComp size={15} strokeWidth={2} aria-hidden="true" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="s-editor__dock-row s-editor__dock-row--props">
+        <div className="s-swatch-group" role="group" aria-label="Palette de couleurs">
+          {ANNOTATION_COLORS.map((swatch) => (
+            <button
+              key={swatch.id}
+              type="button"
+              className="s-swatch"
+              style={{ backgroundColor: swatch.value }}
+              aria-label={`Couleur ${swatch.label}`}
+              title={swatch.label}
+              aria-pressed={activeColor === swatch.value}
+              onClick={() => onSelectColor(swatch.value)}
+            />
+          ))}
+        </div>
+
+        <span className="s-editor__divider" aria-hidden="true" />
+
+        <div className="s-editor__cluster" role="group" aria-label="Épaisseur du trait">
+          {STROKE_WEIGHTS.map((weight) => (
+            <button
+              key={weight.id}
+              type="button"
+              className="s-tool-btn s-tool-btn--compact"
+              aria-pressed={activeWidth === weight.width}
+              title={`Épaisseur ${weight.label}`}
+              onClick={() => onSelectWidth(weight.width)}
+            >
+              {weight.label}
+            </button>
+          ))}
+        </div>
+
+        {showBlurModes && (
+          <>
+            <span className="s-editor__divider" aria-hidden="true" />
+            <div className="s-editor__cluster" role="group" aria-label="Style de masquage">
+              {BLUR_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="s-tool-btn s-tool-btn--compact"
+                  aria-pressed={activeBlurMode === m.id}
+                  onClick={() => onSelectBlurMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {showFillModes && (
+          <>
+            <span className="s-editor__divider" aria-hidden="true" />
+            <div className="s-editor__cluster" role="group" aria-label="Remplissage de forme">
+              {FILL_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="s-tool-btn s-tool-btn--compact"
+                  aria-pressed={activeFillMode === m.id}
+                  onClick={() => onSelectFillMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {showTextModes && (
+          <>
+            <span className="s-editor__divider" aria-hidden="true" />
+            <div className="s-editor__cluster" role="group" aria-label="Style du texte">
+              {TEXT_STYLES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="s-tool-btn s-tool-btn--compact"
+                  aria-pressed={activeTextStyle === s.id}
+                  onClick={() => onSelectTextStyle(s.id)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {showMagModes && (
+          <>
+            <span className="s-editor__divider" aria-hidden="true" />
+            <div className="s-editor__cluster" role="group" aria-label="Grossissement loupe">
+              {([2, 3] as const).map((factor) => (
+                <button
+                  key={factor}
+                  type="button"
+                  className="s-tool-btn s-tool-btn--compact"
+                  aria-pressed={activeMagZoom === factor}
+                  onClick={() => onSelectMagnifierZoom(factor)}
+                >
+                  ×{factor}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <span className="s-editor__divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="s-tool-btn s-tool-btn--compact"
+          disabled={ocrBusy !== null}
+          title="Scanner automatiquement les clés API, tokens, e-mails, IP et IBAN via OCR local (en complément de l'outil manuel Flouter)"
+          onClick={onAutoMaskSecrets}
+        >
+          <ShieldAlert size={15} strokeWidth={2} aria-hidden="true" />
+          <span>{ocrBusy === 'secrets' ? 'Analyse…' : 'Auto-secrets'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="s-tool-btn s-tool-btn--compact"
+          disabled={ocrBusy !== null}
+          title="Extrait 100 % localement tout le texte visible sur cette image et le copie dans le presse-papiers"
+          onClick={onExtractOcr}
+        >
+          <ScanText size={15} strokeWidth={2} aria-hidden="true" />
+          <span>{ocrBusy === 'ocr' ? 'OCR…' : 'OCR Texte'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="s-tool-btn s-tool-btn--compact"
+          aria-pressed={beautify.enabled || beautifyBarOpen}
+          title="Mode Vitrine : ajoute un fond dégradé, des coins arrondis et une ombre douce"
+          onClick={onToggleBeautifyBar}
+        >
+          <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
+          <span>{beautify.enabled ? 'Vitrine active' : 'Vitrine'}</span>
+        </button>
+
+        <span className="s-editor__divider" aria-hidden="true" />
+
+        <div className="s-zoom-controls" role="group" aria-label="Zoom de l'image">
+          <button
+            type="button"
+            className="s-tool-btn s-tool-btn--compact"
+            title="Dézoomer (- ou Ctrl+Molette sur le point visé)"
+            aria-label="Dézoomer"
+            onClick={() => onZoomStep(-1)}
+          >
+            <ZoomOut size={15} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="s-tool-btn s-tool-btn--compact s-zoom-readout"
+            title="Basculer entre 100 % et ajusté à la fenêtre (0) · Espace+Glisser pour déplacer"
+            onClick={onToggleZoomFit}
+          >
+            {zoom === null ? 'Ajuster' : `${Math.round(zoom * 100)} %`}
+          </button>
+          <button
+            type="button"
+            className="s-tool-btn s-tool-btn--compact"
+            title="Zoomer (+ ou Ctrl+Molette sur le point visé)"
+            aria-label="Zoomer"
+            onClick={() => onZoomStep(1)}
+          >
+            <ZoomIn size={15} strokeWidth={2} aria-hidden="true" />
+          </button>
+          {zoom !== null && (
+            <button
+              type="button"
+              className="s-tool-btn s-tool-btn--compact"
+              title="Ajuster à la fenêtre (0)"
+              aria-label="Ajuster à la fenêtre"
+              onClick={onResetZoomFit}
+            >
+              <Maximize2 size={14} strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {beautifyBarOpen && <BeautifyBar beautify={beautify} onChange={onChangeBeautify} />}
+    </div>
+  );
+}
