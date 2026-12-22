@@ -20,6 +20,8 @@ describe('README.md and README.fr.md invariants', () => {
       expect(content).not.toContain('Free code signing provided by');
       expect(content).not.toContain('pending review');
       expect(content).not.toContain("en cours d'examen");
+      expect(content.toLowerCase()).not.toContain('zéro réseau');
+      expect(content.toLowerCase()).not.toContain('zero network');
     });
 
     it(`${filename} leads with the real batch-paste demo GIF and avoids unsourced competitor comparisons`, () => {
@@ -45,4 +47,22 @@ describe('README.md and README.fr.md invariants', () => {
       }
     });
   }
+
+  it('UI screens never claim zero-network while update checks exist', () => {
+    const launcher = readFileSync(join(root, 'src/Launcher.tsx'), 'utf8');
+    const help = readFileSync(join(root, 'src/Help.tsx'), 'utf8');
+    const settings = readFileSync(join(root, 'src/Settings.tsx'), 'utf8');
+
+    expect(launcher).toContain('100 % local · zéro envoi');
+    expect(settings).toContain('HTTPS + minisign');
+    for (const [name, text] of [
+      ['src/Launcher.tsx', launcher],
+      ['src/Help.tsx', help],
+      ['src/Settings.tsx', settings],
+    ]) {
+      const lower = text.toLowerCase();
+      expect(lower, `${name} must not say zéro réseau`).not.toContain('zéro réseau');
+      expect(lower, `${name} must not say zero network`).not.toContain('zero network');
+    }
+  });
 });

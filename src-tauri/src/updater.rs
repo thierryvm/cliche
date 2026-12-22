@@ -225,13 +225,103 @@ fn release_tag_url(version: &str) -> String {
     format!("https://github.com/thierryvm/cliche/releases/tag/v{clean}")
 }
 
-fn format_updater_error(err: tauri_plugin_updater::Error) -> String {
-    let raw = err.to_string();
-    if raw.to_ascii_lowercase().contains("signature") {
-        format!("Signature minisign invalide — installation refusée par sécurité ({raw})")
-    } else {
-        format!("Vérification de mise à jour impossible : {raw}")
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UpdaterErrorContext {
+    Check,
+    Download,
+    Verify,
+    Install,
+}
+
+impl UpdaterErrorContext {
+    fn tag(self) -> &'static str {
+        match self {
+            Self::Check => "check",
+            Self::Download => "download",
+            Self::Verify => "verify",
+            Self::Install => "install",
+        }
     }
+}
+
+/// Returns `true` when an updater error originates from Ed25519 minisign
+/// signature or key verification. These security failures must NEVER be masked
+/// behind a generic retry message.
+fn is_minisign_security_error(raw: &str) -> bool {
+    let lower = raw.to_ascii_lowercase();
+    lower.contains("signature")
+        || lower.contains("minisign")
+        || lower.contains("public key")
+        || lower.contains("pubkey")
+        || lower.contains("key id")
+        || lower.contains("untrusted comment")
+        || lower.contains("trusted comment")
+        || lower.contains("verify")
+        || lower.contains("verification")
+}
+
+/// Strips local user-profile path segments and URL query strings before writing
+/// technical details to stderr logs so no personal data is ever logged.
+fn sanitize_error_for_log(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while !rest.is_empty() {
+        // Redact URL query strings (`?foo=bar`) up to the next whitespace/delimiter.
+        if let Some(after_q) = rest.strip_prefix('?') {
+            let skip = after_q
+                .find(|c: char| c.is_whitespace() || matches!(c, ')' | '"' | '\'' | ',' | ';'))
+                .unwrap_or(after_q.len());
+            out.push_str("?<redacted>");
+            rest = &after_q[skip..];
+            continue;
+        }
+        // Redact OS user home segments (`\Users\<name>`, `/Users/<name>`, `/home/<name>`).
+        let home_prefix = ["\\Users\\", "/Users/", "/home/"]
+            .into_iter()
+            .find(|prefix| rest.starts_with(prefix));
+        if let Some(prefix) = home_prefix {
+            out.push_str(prefix);
+            let after = &rest[prefix.len()..];
+            let sep = after
+                .find(|c: char| {
+                    matches!(c, '\\' | '/' | ')' | '"' | '\'' | ',' | ';') || c.is_whitespace()
+                })
+                .unwrap_or(after.len());
+            out.push_str("<user>");
+            rest = &after[sep..];
+            continue;
+        }
+        let ch = rest.chars().next().unwrap_or_default();
+        out.push(ch);
+        rest = &rest[ch.len_utf8()..];
+    }
+    out
+}
+
+fn classify_updater_error(raw: &str, context: UpdaterErrorContext) -> String {
+    if context == UpdaterErrorContext::Verify || is_minisign_security_error(raw) {
+        return "Signature minisign invalide — mise à jour bloquée par sécurité.".to_owned();
+    }
+    match context {
+        UpdaterErrorContext::Check => {
+            "Impossible de vérifier les mises à jour pour le moment. Réessayez plus tard."
+                .to_owned()
+        }
+        UpdaterErrorContext::Download | UpdaterErrorContext::Install => {
+            "Impossible de télécharger ou d'installer la mise à jour pour le moment. Réessayez plus tard."
+                .to_owned()
+        }
+        UpdaterErrorContext::Verify => {
+            "Signature minisign invalide — mise à jour bloquée par sécurité.".to_owned()
+        }
+    }
+}
+
+fn format_updater_error(err: tauri_plugin_updater::Error, context: UpdaterErrorContext) -> String {
+    let raw = err.to_string();
+    let sanitized = sanitize_error_for_log(&raw);
+    eprintln!("[cliche] updater ({}): {sanitized}", context.tag());
+    classify_updater_error(&raw, context)
 }
 
 // ---------------------------------------------------------------------------
@@ -247,9 +337,12 @@ pub async fn check_for_update(
 
     let updater = app
         .updater()
-        .map_err(|e| format!("impossible d'initialiser l'updater : {e}"))?;
+        .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))?;
 
-    let maybe_update = updater.check().await.map_err(format_updater_error)?;
+    let maybe_update = updater
+        .check()
+        .await
+        .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))?;
 
     let pending_state = app.state::<PendingUpdate>();
     let mut guard = pending_state.0.lock().await;
@@ -326,11 +419,11 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         None => {
             let updater = app
                 .updater()
-                .map_err(|e| format!("impossible d'initialiser l'updater : {e}"))?;
+                .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))?;
             updater
                 .check()
                 .await
-                .map_err(format_updater_error)?
+                .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))?
                 .ok_or_else(|| "Aucune mise à jour disponible à installer.".to_owned())?
         }
     };
@@ -390,10 +483,12 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
             },
         )
         .await
-        .map_err(format_updater_error)?;
+        .map_err(|e| format_updater_error(e, UpdaterErrorContext::Download))?;
 
     // Explicit defense-in-depth re-check before launching the installer.
-    update.verify(&bytes).map_err(format_updater_error)?;
+    update
+        .verify(&bytes)
+        .map_err(|e| format_updater_error(e, UpdaterErrorContext::Verify))?;
 
     // Windows Authenticode (`WinVerifyTrust` + expected publisher subject).
     // Currently runs in verify-and-log mode (`REQUIRE_AUTHENTICODE = false`)
@@ -410,14 +505,22 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         },
     );
 
-    update.install(&bytes).map_err(format_updater_error)?;
+    update
+        .install(&bytes)
+        .map_err(|e| format_updater_error(e, UpdaterErrorContext::Install))?;
 
     // On Windows, `tauri-plugin-updater` spawns the NSIS installer and exits.
-    // On macOS/Linux, restart cleanly into the replaced bundle/AppImage.
+    // On macOS/Linux, restart cleanly into the replaced bundle/AppImage
+    // (`app.restart()` diverges and returns `!`).
     #[cfg(not(windows))]
-    app.restart();
+    {
+        app.restart()
+    }
 
-    Ok(())
+    #[cfg(windows)]
+    {
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -531,5 +634,70 @@ mod tests {
             Some("Cliche_0.6.6_x64-setup.exe")
         );
         assert!(artifact_name_from_url("http://insecure/foo.exe").is_none());
+    }
+
+    #[test]
+    fn updater_errors_use_friendly_french_without_masking_minisign_failures() {
+        let check_msg = classify_updater_error(
+            "Could not fetch a valid release JSON from the remote",
+            UpdaterErrorContext::Check,
+        );
+        assert_eq!(
+            check_msg,
+            "Impossible de vérifier les mises à jour pour le moment. Réessayez plus tard."
+        );
+        assert!(!check_msg.contains("JSON"));
+        assert!(!check_msg.contains("remote"));
+
+        let net_msg = classify_updater_error(
+            "error sending request for url (https://github.com/thierryvm/cliche/releases/latest/download/latest.json)",
+            UpdaterErrorContext::Download,
+        );
+        assert_eq!(
+            net_msg,
+            "Impossible de télécharger ou d'installer la mise à jour pour le moment. Réessayez plus tard."
+        );
+
+        // Minisign signature errors MUST NEVER be masked, regardless of context.
+        for raw in [
+            "Invalid signature",
+            "minisign verification failed",
+            "invalid public key in updater config",
+            "Signature mismatch on downloaded payload",
+        ] {
+            for ctx in [
+                UpdaterErrorContext::Check,
+                UpdaterErrorContext::Download,
+                UpdaterErrorContext::Verify,
+                UpdaterErrorContext::Install,
+            ] {
+                let msg = classify_updater_error(raw, ctx);
+                assert_eq!(
+                    msg, "Signature minisign invalide — mise à jour bloquée par sécurité.",
+                    "minisign error `{raw}` in {ctx:?} must stay blocking and explicit"
+                );
+            }
+        }
+
+        // Any error during explicit verify() stays blocking even with an unexpected message.
+        assert_eq!(
+            classify_updater_error("unexpected crypto failure", UpdaterErrorContext::Verify),
+            "Signature minisign invalide — mise à jour bloquée par sécurité."
+        );
+    }
+
+    #[test]
+    fn sanitize_error_for_log_redacts_user_paths_and_query_strings() {
+        let win = sanitize_error_for_log(
+            r"io error at C:\Users\alice\AppData\Local\cliche\tmp.exe?token=secret123",
+        );
+        assert!(!win.contains("alice"));
+        assert!(!win.contains("secret123"));
+        assert!(win.contains(r"\Users\<user>"));
+        assert!(win.contains("?<redacted>"));
+
+        let unix = sanitize_error_for_log("failed to open /home/bob/.cache/cliche");
+        assert!(!unix.contains("bob"));
+        assert!(unix.contains("/home/<user>"));
     }
 }

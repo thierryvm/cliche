@@ -1265,13 +1265,13 @@ export default function Settings({
           </div>
           <span className="s-badge">
             <ShieldCheck size={13} strokeWidth={2} aria-hidden="true" />
-            <span>À la demande · HTTPS + SHA-256</span>
+            <span>À la demande · HTTPS + minisign</span>
           </span>
         </div>
 
         <p className="s-panel__sub">
           Vérifiez sur GitHub Releases si une version plus récente est disponible et
-          installez-la en un clic avec contrôle cryptographique SHA-256.
+          installez-la en un clic avec signature cryptographique Ed25519 (minisign).
         </p>
 
         <div className="s-setting-row">
