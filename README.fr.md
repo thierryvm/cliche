@@ -51,7 +51,7 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 
 - **Binaire natif multiplateforme :** Rust + Tauri v2 pour **Windows, macOS et Linux** — sans runtime Electron.
 - **Captures & OCR 100 % locaux :** aucune image et aucun texte OCR ne quittent ta machine (CSP stricte qui bloque le réseau dans les webviews).
-- **Mises à jour authentifiées :** client Rust `reqwest` + vérification cryptographique **Ed25519 minisign** bloquante (`tauri-plugin-updater`).
+- **Mises à jour authentifiées (à partir de la `v0.6.6`) :** client Rust `reqwest` + vérification cryptographique **Ed25519 minisign** bloquante (`tauri-plugin-updater`) ; la `v0.6.5` utilise encore l'ancien contrôle SHA-256.
 - **Masquage destructif réel :** le floutage/noir moyenner directement les pixels RGBA dans le PNG exporté — aucun calque caché.
 - **Accessibilité & tests contrôlés :** **143/143 paires de contraste WCAG AA**, TypeScript strict (`zéro any`), tests Vitest et Rust vérifiés à chaque PR.
 - **Logiciel libre :** **GNU GPL-3.0-only**, code source et workflows de build transparents.
@@ -72,7 +72,7 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 | **Barre système, Démarrage auto & Export multi-formats** | Reste discret près de l'horloge avec menu clic droit rapide, lancement automatique optionnel au démarrage (Registre Windows, LaunchAgent macOS, Autostart Linux) et choix du format d'export **PNG / WebP / JPEG** dans **Réglages**. |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **19 raccourcis clavier personnalisables** | Modifie les **3 raccourcis globaux** (dont `Impr. écran` et `F1–F12`, avec retour arrière si l'OS refuse) et les **16 touches d'outils de l'éditeur** avec protection anti-conflits multi-OS et réinitialisation en 1 clic. |
-| **Notifications & mise à jour authentifiée** | Vérification automatique au démarrage et périodique dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), liste blanche HTTPS stricte via le client Rust `reqwest` (`tauri-plugin-updater`, sans `curl` externe), **vérification cryptographique Ed25519 minisign** (fail-closed) et installation en 1 clic. |
+| **Notifications & mise à jour authentifiée** | Vérification automatique au démarrage et périodique dès qu'une nouvelle version est publiée sur GitHub (désactivable dans **Réglages**), liste blanche HTTPS stricte via le client Rust `reqwest` (`tauri-plugin-updater`, sans `curl` externe), **vérification cryptographique Ed25519 minisign** bloquante à partir de la `v0.6.6` (SHA-256 en `v0.6.5`) et installation en 1 clic. |
 | **Auto-capture en 1 clic & Centre d'aide 3 onglets** | Clique sur l'**icône diaphragme** en haut à droite depuis n'importe quel écran (y compris pendant que l'Éditeur Pro est ouvert) pour photographier proprement Cliché en 1 clic, et explore le Centre d'aide en 3 onglets (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**). |
 
 ---
@@ -174,7 +174,7 @@ brew install --cask thierryvm/tap/cliche
 
 **Tes captures d'écran ne quittent jamais ton ordinateur. Jamais.**
 
-- **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`github.com/thierryvm/cliche/releases/latest/download/latest.json`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel), via le client Rust `reqwest` de `tauri-plugin-updater` (sans sous-processus `curl` externe) et vérification cryptographique **Ed25519 minisign** obligatoire avant exécution. Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
+- **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel). À partir de la `v0.6.6`, les mises à jour transitent par le client Rust `reqwest` de `tauri-plugin-updater` (`latest.json`, sans sous-processus `curl` externe) avec vérification cryptographique **Ed25519 minisign** obligatoire (la `v0.6.5` utilise encore l'ancien contrôle SHA-256). Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
 - **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.
 - **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
 - **Vrai masquage destructif :** l'outil Floutage (`B`) moyenne directement les blocs de pixels RGBA dans l'image enregistrée — aucun filtre CSS réversible ni calque caché.
@@ -184,12 +184,11 @@ brew install --cask thierryvm/tap/cliche
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) *(signature de code gratuite fournie par SignPath.io, certificat émis par SignPath Foundation)*.
+> **Statut actuel :** les installeurs Windows publiés sur GitHub Releases (y compris `v0.6.5`) ne sont **pas signés Authenticode**. Windows SmartScreen peut afficher un avertissement *« Éditeur inconnu »* à l'installation (clique sur **Informations complémentaires** → **Exécuter quand même**).
 
-> **Statut actuel :** la demande auprès de SignPath Foundation pour `thierryvm/cliche` est **en cours d'examen**. Les installeurs actuellement publiés (y compris `v0.6.5`) ne sont **PAS encore** signés Authenticode.
-
-- **Committer, Reviewer et Approver :** [thierryvm](https://github.com/thierryvm)
-- **Politique d'approbation :** chaque demande de signature est vérifiée et approuvée manuellement avant publication, exclusivement à partir de builds automatisés sur runners hébergés GitHub Actions.
+- **Intégrité des téléchargements (SHA-256) :** chaque release publie des empreintes SHA-256 (`SHA256SUMS.txt` / notes de release) permettant de contrôler l'intégrité des fichiers téléchargés.
+- **Mises à jour intégrées authentifiées (Ed25519 minisign, à partir de la `v0.6.6`) :** la `v0.6.5` utilise encore l'ancien contrôle d'intégrité **SHA-256** ; à partir de la `v0.6.6`, les mises à jour automatiques dans Cliché Studio sont vérifiées cryptographiquement par **Ed25519 minisign** (`tauri-plugin-updater` via Rust `reqwest`) contre la clé publique embarquée dans l'application (refus strict en cas d'échec).
+- **Mainteneur & provenance des builds :** [thierryvm](https://github.com/thierryvm) (Committer, Reviewer et Approver). Les binaires de release sont compilés exclusivement sur des runners hébergés GitHub Actions et vérifiés manuellement avant publication.
 - **Politique de confidentialité :** voir [`PRIVACY.md`](PRIVACY.md). Cliché Studio ne collecte aucune donnée personnelle et n'effectue qu'un seul appel réseau HTTPS optionnel pour vérifier les mises à jour sur GitHub Releases (désactivable en 1 clic dans **Réglages** pour un fonctionnement 100 % hors ligne / manuel).
 
 ---
