@@ -510,11 +510,17 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         .map_err(|e| format_updater_error(e, UpdaterErrorContext::Install))?;
 
     // On Windows, `tauri-plugin-updater` spawns the NSIS installer and exits.
-    // On macOS/Linux, restart cleanly into the replaced bundle/AppImage.
+    // On macOS/Linux, restart cleanly into the replaced bundle/AppImage
+    // (`app.restart()` diverges and returns `!`).
     #[cfg(not(windows))]
-    app.restart();
+    {
+        app.restart()
+    }
 
-    Ok(())
+    #[cfg(windows)]
+    {
+        Ok(())
+    }
 }
 
 #[cfg(test)]
