@@ -184,12 +184,11 @@ brew install --cask thierryvm/tap/cliche
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+> **Current status:** Windows installers published on GitHub Releases (including `v0.6.5`) are **not Authenticode-signed**. Windows SmartScreen may display an *"Unknown publisher"* warning during installation (click **More info** → **Run anyway**).
 
-> **Current status:** the SignPath Foundation application for `thierryvm/cliche` is currently **pending review**. Existing published installers (including `v0.6.5`) are **NOT yet Authenticode-signed**.
-
-- **Committer, Reviewer and Approver:** [thierryvm](https://github.com/thierryvm)
-- **Approval policy:** every code signing request is reviewed and approved manually before publication, exclusively from automated builds on GitHub-hosted runners.
+- **Download integrity (SHA-256):** every release publishes SHA-256 checksums (`SHA256SUMS.txt` / release notes) so you can verify file integrity after download.
+- **Authenticated in-app updates (Ed25519 minisign):** automatic updates inside Cliché Studio are cryptographically verified via **Ed25519 minisign** (`tauri-plugin-updater` over Rust `reqwest`) against the public key embedded in the application binary (fail-closed).
+- **Maintainer & release provenance:** [thierryvm](https://github.com/thierryvm) (Committer, Reviewer and Approver). Release binaries are built exclusively on automated GitHub-hosted runners and reviewed manually before publication.
 - **Privacy policy:** see [`PRIVACY.md`](PRIVACY.md). Cliché Studio collects no personal data and makes only one optional outbound HTTPS request to check for newer versions on GitHub Releases (which can be disabled in **Settings** for strict offline / manual-only operation).
 
 ---

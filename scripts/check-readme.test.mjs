@@ -9,14 +9,17 @@ describe('README.md and README.fr.md invariants', () => {
   for (const filename of ['README.md', 'README.fr.md']) {
     const content = readFileSync(join(root, filename), 'utf8');
 
-    it(`${filename} preserves the exact SignPath Foundation Code signing policy and GPL-3.0-only`, () => {
+    it(`${filename} documents an accurate Code signing policy without stale SignPath claims and preserves GPL-3.0-only`, () => {
       expect(content).toContain('## Code signing policy');
-      expect(content).toContain(
-        'Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)',
-      );
+      expect(content).toContain('SmartScreen');
+      expect(content).toContain('SHA-256');
+      expect(content).toContain('minisign');
       expect(content).toContain('[thierryvm](https://github.com/thierryvm)');
       expect(content).toContain('[`PRIVACY.md`](PRIVACY.md)');
       expect(content).toContain('GPL-3.0-only');
+      expect(content).not.toContain('Free code signing provided by');
+      expect(content).not.toContain('pending review');
+      expect(content).not.toContain("en cours d'examen");
     });
 
     it(`${filename} leads with the real batch-paste demo GIF and avoids unsourced competitor comparisons`, () => {

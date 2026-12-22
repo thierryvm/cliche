@@ -273,7 +273,7 @@ jobs:
           name: release-windows-final
           path: ./release-artifacts
 
-      - name: Download unsigned Windows installer (SignPath pending)
+      - name: Download unsigned Windows installer (no Authenticode configured)
         if: needs.sign-windows-authenticode.outputs.signed != 'true'
         uses: actions/download-artifact@v8
         with:
@@ -349,7 +349,7 @@ jobs:
             echo ""
             echo "### Verification"
             echo "- In-app updates are cryptographically authenticated via **Ed25519 minisign** (\`latest.json\` + \`.sig\`)."
-            echo "- Windows Authenticode (SignPath Foundation): \`${{ needs.sign-windows-authenticode.outputs.signed }}\`."
+            echo "- Windows Authenticode signed: \`${{ needs.sign-windows-authenticode.outputs.signed }}\`."
             echo ""
             echo "### SHA-256 Checksums"
             echo '```text'

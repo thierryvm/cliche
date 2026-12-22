@@ -182,7 +182,7 @@ la garder coûte tous les jours d'ici là.
 
 ## 7. Signature de code Windows
 
-Demande gratuite Open Source **SignPath Foundation** déposée le 21 décembre 2026 (`GPL-3.0-only`, section `Code signing policy` publiée dans `README.md` / `README.fr.md`). En attendant l'approbation, les installeurs publiés restent non signés Authenticode (SmartScreen avertit à l'installation), tandis que l'updater in-app authentifie déjà chaque mise à jour via **Ed25519 minisign**. Voir [`UPDATES.md §9`](UPDATES.md).
+Les installeurs Windows publiés sur GitHub Releases ne sont actuellement **pas signés Authenticode** (SmartScreen peut afficher un avertissement à l'installation). La demande Open Source gratuite auprès de SignPath Foundation (déposée le 21 décembre 2026) a été refusée car le projet n'est pas encore suffisamment connu ; une nouvelle demande pourra être tentée plus tard. En attendant, l'intégrité des téléchargements est vérifiable par **SHA-256**, et l'updater in-app authentifie chaque mise à jour par **Ed25519 minisign** (`REQUIRE_AUTHENTICODE` reste à `false`). Voir [`UPDATES.md §9`](UPDATES.md).
 
 ---
 

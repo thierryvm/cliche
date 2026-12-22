@@ -184,12 +184,11 @@ brew install --cask thierryvm/tap/cliche
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) *(signature de code gratuite fournie par SignPath.io, certificat émis par SignPath Foundation)*.
+> **Statut actuel :** les installeurs Windows publiés sur GitHub Releases (y compris `v0.6.5`) ne sont **pas signés Authenticode**. Windows SmartScreen peut afficher un avertissement *« Éditeur inconnu »* à l'installation (clique sur **Informations complémentaires** → **Exécuter quand même**).
 
-> **Statut actuel :** la demande auprès de SignPath Foundation pour `thierryvm/cliche` est **en cours d'examen**. Les installeurs actuellement publiés (y compris `v0.6.5`) ne sont **PAS encore** signés Authenticode.
-
-- **Committer, Reviewer et Approver :** [thierryvm](https://github.com/thierryvm)
-- **Politique d'approbation :** chaque demande de signature est vérifiée et approuvée manuellement avant publication, exclusivement à partir de builds automatisés sur runners hébergés GitHub Actions.
+- **Intégrité des téléchargements (SHA-256) :** chaque release publie des empreintes SHA-256 (`SHA256SUMS.txt` / notes de release) permettant de contrôler l'intégrité des fichiers téléchargés.
+- **Mises à jour intégrées authentifiées (Ed25519 minisign) :** les mises à jour automatiques dans Cliché Studio sont vérifiées cryptographiquement par **Ed25519 minisign** (`tauri-plugin-updater` via Rust `reqwest`) contre la clé publique embarquée dans l'application (refus strict en cas d'échec).
+- **Mainteneur & provenance des builds :** [thierryvm](https://github.com/thierryvm) (Committer, Reviewer et Approver). Les binaires de release sont compilés exclusivement sur des runners hébergés GitHub Actions et vérifiés manuellement avant publication.
 - **Politique de confidentialité :** voir [`PRIVACY.md`](PRIVACY.md). Cliché Studio ne collecte aucune donnée personnelle et n'effectue qu'un seul appel réseau HTTPS optionnel pour vérifier les mises à jour sur GitHub Releases (désactivable en 1 clic dans **Réglages** pour un fonctionnement 100 % hors ligne / manuel).
 
 ---
