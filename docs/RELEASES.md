@@ -182,7 +182,7 @@ la garder coûte tous les jours d'ici là.
 
 ## 7. Signature de code Windows
 
-Les installeurs Windows publiés sur GitHub Releases ne sont actuellement **pas signés Authenticode** (SmartScreen peut afficher un avertissement à l'installation). La demande Open Source gratuite auprès de SignPath Foundation (déposée le 21 décembre 2026) a été refusée car le projet n'est pas encore suffisamment connu ; une nouvelle demande pourra être tentée plus tard. En attendant, l'intégrité des téléchargements est vérifiable par **SHA-256**, et l'updater in-app authentifie chaque mise à jour par **Ed25519 minisign** (`REQUIRE_AUTHENTICODE` reste à `false`). Voir [`UPDATES.md §9`](UPDATES.md).
+Les installeurs Windows publiés sur GitHub Releases ne sont actuellement **pas signés Authenticode** (SmartScreen peut afficher un avertissement à l'installation). La demande Open Source gratuite auprès de SignPath Foundation (déposée le 21 décembre 2026) a été refusée car le projet n'est pas encore suffisamment connu ; une nouvelle demande pourra être tentée plus tard. En attendant, l'intégrité des téléchargements est vérifiable par **SHA-256** ; la `v0.6.5` utilise encore l'ancien contrôle SHA-256 pour ses mises à jour intégrées, et l'authentification cryptographique **Ed25519 minisign** (`tauri-plugin-updater`, avec `REQUIRE_AUTHENTICODE = false`) entre en vigueur à partir de la **`v0.6.6`**. Voir [`UPDATES.md §9`](UPDATES.md).
 
 ---
 

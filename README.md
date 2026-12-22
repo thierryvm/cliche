@@ -51,7 +51,7 @@ Showing a multi-step bug or UI flow to an AI assistant or in a pull request usua
 
 - **Native cross-platform binary:** Rust + Tauri v2 for **Windows, macOS, and Linux** — no Electron runtime.
 - **100% local captures & OCR:** images and OCR text never leave your machine (strict CSP blocks outbound webview network calls).
-- **Authenticated updates:** in-app updater uses Rust `reqwest` + fail-closed **Ed25519 minisign** signature verification (`tauri-plugin-updater`).
+- **Authenticated updates (starting with `v0.6.6`):** in-app updater uses Rust `reqwest` + fail-closed **Ed25519 minisign** signature verification (`tauri-plugin-updater`); `v0.6.5` still uses SHA-256 integrity checks.
 - **Destructive pixel redaction:** blur/blackout averages raw RGBA pixels directly into the exported PNG — no hidden layers.
 - **Verified accessibility & test suite:** **143/143 WCAG AA contrast pairings**, strict TypeScript (`zero any`), Vitest, and Rust unit tests enforced on every PR.
 - **Free software:** **GNU GPL-3.0-only**, transparent source code and build workflows.
@@ -72,7 +72,7 @@ Showing a multi-step bug or UI flow to an AI assistant or in a pull request usua
 | **System Tray, Autostart & Multi-Format Export** | Stays quietly ready near your clock with a native quick-action menu, optional OS launch-at-startup (Windows Registry, macOS LaunchAgent, Linux XDG autostart), and configurable **PNG / WebP / JPEG** export format in **Réglages**. |
 | **Always-On-Top Floating Pins** | Pin any capture as a frameless floating reference window above your code editor or design tool (`Esc` or click `×` to dismiss). |
 | **19 Customizable Shortcuts** | Rebind all **3 global hotkeys** (supporting `PrintScreen` and `F1–F12` with rollback on OS refusal) and all **16 editor tool keys** with cross-OS conflict protection and 1-click reset. |
-| **Update Alerts & Authenticated 1-Click Updater** | Non-blocking startup & periodic alert whenever a new GitHub Release is published (toggleable in **Réglages**), HTTPS-only host allow-list over Rust `reqwest` (`tauri-plugin-updater`, zero external `curl`), fail-closed **Ed25519 minisign** verification, and 1-click installation. |
+| **Update Alerts & Authenticated 1-Click Updater** | Non-blocking startup & periodic alert whenever a new GitHub Release is published (toggleable in **Réglages**), HTTPS-only host allow-list over Rust `reqwest` (`tauri-plugin-updater`, zero external `curl`), fail-closed **Ed25519 minisign** verification starting with `v0.6.6` (SHA-256 in `v0.6.5`), and 1-click installation. |
 | **1-Click Self-Capture & 3-Tab Help Center** | Click the **shutter icon** in the top title bar from any screen (including inside the open Pro Editor) to photograph Cliché cleanly in 1 click, and browse the searchable 3-tab Help Center (**Guide & Outils**, **Raccourcis**, **Système & Confidentialité**). |
 
 ---
@@ -174,7 +174,7 @@ brew install --cask thierryvm/tap/cliche
 
 **Your screenshots never leave your machine. Ever.**
 
-- **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`github.com/thierryvm/cliche/releases/latest/download/latest.json`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks), using Rust `reqwest` TLS via `tauri-plugin-updater` (no external `curl` subprocess) and mandatory fail-closed **Ed25519 minisign** verification before running any update. See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
+- **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks). Starting with `v0.6.6`, updates use Rust `reqwest` TLS via `tauri-plugin-updater` (`latest.json`, no external `curl` subprocess) and mandatory fail-closed **Ed25519 minisign** verification (`v0.6.5` still uses SHA-256 integrity verification). See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
 - **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
 - **True destructive redaction:** The Blur tool (`B`) averages raw pixel blocks directly into the saved RGBA bitmap — no reversible CSS filter or hidden layers.
@@ -187,7 +187,7 @@ brew install --cask thierryvm/tap/cliche
 > **Current status:** Windows installers published on GitHub Releases (including `v0.6.5`) are **not Authenticode-signed**. Windows SmartScreen may display an *"Unknown publisher"* warning during installation (click **More info** → **Run anyway**).
 
 - **Download integrity (SHA-256):** every release publishes SHA-256 checksums (`SHA256SUMS.txt` / release notes) so you can verify file integrity after download.
-- **Authenticated in-app updates (Ed25519 minisign):** automatic updates inside Cliché Studio are cryptographically verified via **Ed25519 minisign** (`tauri-plugin-updater` over Rust `reqwest`) against the public key embedded in the application binary (fail-closed).
+- **Authenticated in-app updates (Ed25519 minisign, starting with `v0.6.6`):** `v0.6.5` still uses the legacy **SHA-256** integrity check; starting with `v0.6.6`, automatic updates inside Cliché Studio are cryptographically verified via **Ed25519 minisign** (`tauri-plugin-updater` over Rust `reqwest`) against the public key embedded in the application binary (fail-closed).
 - **Maintainer & release provenance:** [thierryvm](https://github.com/thierryvm) (Committer, Reviewer and Approver). Release binaries are built exclusively on automated GitHub-hosted runners and reviewed manually before publication.
 - **Privacy policy:** see [`PRIVACY.md`](PRIVACY.md). Cliché Studio collects no personal data and makes only one optional outbound HTTPS request to check for newer versions on GitHub Releases (which can be disabled in **Settings** for strict offline / manual-only operation).
 
