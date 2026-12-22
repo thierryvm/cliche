@@ -1,7 +1,7 @@
 //! Local multi-capture session tray, contact-sheet stitching, and native
 //! Windows `CF_HDROP` batch clipboard support.
 //!
-//! Zero network: every PNG stays on disk inside the application's local data
+//! Local storage only: every PNG stays on disk inside the application's local data
 //! directory, and deleting an item or clearing the tray removes the PNG file
 //! from disk immediately.
 

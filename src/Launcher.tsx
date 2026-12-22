@@ -720,7 +720,7 @@ export default function Launcher() {
             <h1 className="c-screen__name">{UI_STRINGS.capture}</h1>
             <span className="s-badge">
               <span className="s-badge__dot" aria-hidden="true" />
-              100 % local · zéro réseau
+              100 % local · zéro envoi
             </span>
           </div>
 
