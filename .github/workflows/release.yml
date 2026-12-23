@@ -292,6 +292,51 @@ jobs:
           name: release-linux-final
           path: ./release-artifacts
 
+      - name: Flatten downloaded artifacts to ./release-artifacts root (no overwrite)
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            base="$(basename "$file")"
+            dest="./release-artifacts/$base"
+            if [ -e "$dest" ]; then
+              echo "::error::Artifact name collision while flattening: $dest already exists (from $file)"
+              exit 1
+            fi
+            mv -n -- "$file" "$dest"
+          done < <(find ./release-artifacts -mindepth 2 -type f -print0)
+
+          find ./release-artifacts -mindepth 1 -depth -type d -empty -delete
+          remaining_dirs="$(find ./release-artifacts -mindepth 1 -type d)"
+          if [ -n "$remaining_dirs" ]; then
+            echo "::error::Unexpected non-empty subdirectories left in ./release-artifacts:"
+            echo "$remaining_dirs"
+            exit 1
+          fi
+          ls -la ./release-artifacts
+
+      - name: Require all 5 platform installers before signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          check_exact_one() {
+            local pattern="$1"
+            shift
+            local matches=("$@")
+            if [ "${#matches[@]}" -ne 1 ]; then
+              echo "::error::Expected exactly 1 file matching '$pattern' in ./release-artifacts, found ${#matches[@]}."
+              ls -la ./release-artifacts
+              exit 1
+            fi
+            echo "OK ($pattern): ${matches[0]}"
+          }
+          check_exact_one "*-setup.exe" ./release-artifacts/*-setup.exe
+          check_exact_one "*.dmg" ./release-artifacts/*.dmg
+          check_exact_one "*.app.tar.gz" ./release-artifacts/*.app.tar.gz
+          check_exact_one "*.deb" ./release-artifacts/*.deb
+          check_exact_one "*.AppImage" ./release-artifacts/*.AppImage
+
       - name: Check minisign secret is configured
         env:
           HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
@@ -330,6 +375,40 @@ jobs:
           node scripts/verify-updater-sig.mjs \
             --manifest ./release-artifacts/latest.json \
             --dir ./release-artifacts
+
+      - name: Verify all 3 updater platforms and 3 .sig files are present
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const dir = "./release-artifacts";
+            const manifest = JSON.parse(fs.readFileSync(path.join(dir, "latest.json"), "utf8"));
+            const required = ["windows-x86_64", "darwin-aarch64", "linux-x86_64"];
+            for (const target of required) {
+              const entry = manifest?.platforms?.[target];
+              if (!entry || typeof entry.url !== "string" || !entry.url.startsWith("https://")) {
+                throw new Error(`Missing or invalid platform URL in latest.json: ${target}`);
+              }
+              if (typeof entry.signature !== "string" || entry.signature.trim().length === 0) {
+                throw new Error(`Missing or empty minisign signature in latest.json: ${target}`);
+              }
+              const fileName = entry.url.split("?")[0].split("/").pop();
+              const sigPath = path.join(dir, `${fileName}.sig`);
+              if (!fs.existsSync(sigPath)) {
+                throw new Error(`Missing companion .sig file for ${target}: ${sigPath}`);
+              }
+              if (fs.readFileSync(sigPath, "utf8").trim().length === 0) {
+                throw new Error(`Empty companion .sig file for ${target}: ${sigPath}`);
+              }
+              console.log(`OK platform ${target}: ${fileName} + ${fileName}.sig`);
+            }
+            const sigFiles = fs.readdirSync(dir).filter((f) => f.endsWith(".sig"));
+            if (sigFiles.length !== 3) {
+              throw new Error(`Expected exactly 3 .sig files in ${dir}, found ${sigFiles.length}: ${sigFiles.join(", ")}`);
+            }
+          '
 
       - name: Compute SHA-256 checksums (transition v0.6.5 + manual audit)
         run: |
