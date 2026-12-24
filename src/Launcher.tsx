@@ -43,7 +43,12 @@ import { readRegistry, waiting } from './shortcut-probe';
 import { describeShortcuts, describeShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import AnnotationEditor from './studio/AnnotationEditor';
-import { describeBatchCta } from './studio/batch-cta';
+import {
+  describeBatchCta,
+  describeTrayCardState,
+  markCopiedIds,
+  pruneIds,
+} from './studio/batch-cta';
 import MonitorPicker from './studio/MonitorPicker';
 import WindowPicker from './studio/WindowPicker';
 import {
@@ -149,6 +154,7 @@ export default function Launcher() {
   const [openEditorAfter, setOpenEditorAfter] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [copiedIds, setCopiedIds] = useState<readonly string[]>([]);
   const [delayMs, setDelayMs] = useState<number>(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
@@ -282,10 +288,9 @@ export default function Launcher() {
     listTray().then(
       (snapshot) => {
         setItems(snapshot.items);
-        setSelectedIds((prev) => {
-          const valid = new Set(snapshot.items.map((item) => item.id));
-          return prev.filter((id) => valid.has(id));
-        });
+        const valid = new Set(snapshot.items.map((item) => item.id));
+        setSelectedIds((prev) => pruneIds(prev, valid));
+        setCopiedIds((prev) => pruneIds(prev, valid));
       },
       (error: unknown) => {
         console.error('[cliche] studio: could not load session tray', error);
@@ -380,12 +385,12 @@ export default function Launcher() {
     );
   };
 
-  const toggleSelectAll = () => {
-    if (selectedIds.length === items.length && items.length > 0) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(items.map((item) => item.id));
-    }
+  const selectAllItems = () => {
+    setSelectedIds(items.map((item) => item.id));
+  };
+
+  const clearSelection = () => {
+    setSelectedIds([]);
   };
 
   const runRegionOnMonitor = (monitorId: number | null) => {
@@ -481,6 +486,7 @@ export default function Launcher() {
     if (activeBatchIds.length === 0) return;
     try {
       const result = await copyTrayBatch(activeBatchIds);
+      setCopiedIds((prev) => markCopiedIds(prev, activeBatchIds));
       showToast(
         'success',
         `${result.count} fichier${result.count > 1 ? 's' : ''} prêts — faites Ctrl+V dans votre IA`,
@@ -512,6 +518,7 @@ export default function Launcher() {
   const handleCopyOne = async (item: TrayItem) => {
     try {
       await copyTrayItem(item.id);
+      setCopiedIds((prev) => markCopiedIds(prev, [item.id]));
       showToast('success', `${item.width}×${item.height} ${UI_STRINGS.copied}`);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -658,6 +665,7 @@ export default function Launcher() {
     try {
       await deleteTrayItem(item.id);
       setSelectedIds((prev) => prev.filter((id) => id !== item.id));
+      setCopiedIds((prev) => prev.filter((id) => id !== item.id));
       showToast('success', 'Vue supprimée définitivement du disque');
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -669,6 +677,7 @@ export default function Launcher() {
     try {
       const count = await clearTray();
       setSelectedIds([]);
+      setCopiedIds([]);
       showToast('success', `${count} fichier${count > 1 ? 's' : ''} supprimés du disque`);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -681,8 +690,9 @@ export default function Launcher() {
     return (
       <AnnotationEditor
         item={editingItem}
-        onSaved={(_updated, msg) => {
+        onSaved={(updated, msg) => {
           setEditingItem(null);
+          setCopiedIds((prev) => markCopiedIds(prev, [updated.id]));
           refreshTray();
           showToast('success', msg);
         }}
@@ -1141,12 +1151,18 @@ export default function Launcher() {
             </button>
             {items.length > 0 && (
               <>
-                <button type="button" className="s-btn-compact" onClick={toggleSelectAll}>
-                  <CheckSquare size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>
-                    {selectedIds.length === items.length ? 'Tout décocher' : 'Tout cocher'}
-                  </span>
-                </button>
+                {selectedIds.length < items.length && (
+                  <button type="button" className="s-btn-compact" onClick={selectAllItems}>
+                    <CheckSquare size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>Tout cocher</span>
+                  </button>
+                )}
+                {selectedIds.length > 0 && (
+                  <button type="button" className="s-btn-compact" onClick={clearSelection}>
+                    <Square size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>Tout décocher</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="s-btn-compact"
@@ -1242,20 +1258,42 @@ export default function Launcher() {
             {items.map((item) => {
               const selIndex = selectedIds.indexOf(item.id);
               const isSelected = selIndex !== -1;
+              const cardState = describeTrayCardState({
+                isSelected,
+                selectionOrder: selIndex + 1,
+                hasActiveSelection: selectedIds.length > 0,
+                isCopied: copiedIds.includes(item.id),
+              });
+              const cardClass = isSelected
+                ? 's-card s-card--selected'
+                : cardState.isDimmed
+                  ? 's-card s-card--dimmed'
+                  : 's-card';
               return (
-                <article
-                  key={item.id}
-                  className={isSelected ? 's-card s-card--selected' : 's-card'}
-                >
+                <article key={item.id} className={cardClass}>
                   <div className="s-card__overlay-top">
                     <button
                       type="button"
                       className="s-card__select"
                       aria-pressed={isSelected}
-                      aria-label={isSelected ? 'Retirer du lot' : 'Ajouter au lot'}
+                      aria-label={
+                        isSelected
+                          ? `Retirer la vue #${selIndex + 1} du lot`
+                          : 'Sélectionner cette vue pour le lot'
+                      }
+                      title={
+                        isSelected
+                          ? 'Retirer cette capture du lot'
+                          : 'Sélectionner cette capture pour le lot'
+                      }
                       onClick={() => toggleSelect(item.id)}
                     >
-                      {isSelected ? `#${selIndex + 1}` : '○'}
+                      {isSelected ? (
+                        <CheckSquare size={13} strokeWidth={2.4} aria-hidden="true" />
+                      ) : (
+                        <Square size={13} strokeWidth={2.1} aria-hidden="true" />
+                      )}
+                      <span>{cardState.pillLabel}</span>
                     </button>
 
                     <div className="s-card__overlay-right">
@@ -1277,8 +1315,14 @@ export default function Launcher() {
                   <button
                     type="button"
                     className="s-card__media"
-                    title="Ouvrir dans l'éditeur d'annotations"
-                    onClick={() => setEditingItem(item)}
+                    aria-pressed={isSelected}
+                    title={
+                      isSelected
+                        ? `Sélectionnée (#${selIndex + 1}) — cliquer pour retirer du lot · Double-cliquer pour annoter`
+                        : 'Cliquer pour sélectionner dans le lot · Double-cliquer pour annoter'
+                    }
+                    onClick={() => toggleSelect(item.id)}
+                    onDoubleClick={() => setEditingItem(item)}
                   >
                     <img
                       className="s-card__img"
@@ -1286,6 +1330,12 @@ export default function Launcher() {
                       alt={item.label}
                       loading="lazy"
                     />
+                    {cardState.isCopied && (
+                      <span className="s-card__copied-badge">
+                        <Check size={12} strokeWidth={2.6} aria-hidden="true" />
+                        <span>Copiée</span>
+                      </span>
+                    )}
                   </button>
 
                   <div className="s-card__body">
