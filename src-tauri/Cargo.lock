@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "cliche"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "base64 0.23.1",
  "image",

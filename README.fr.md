@@ -14,7 +14,7 @@
 
   <p>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger-v0.6.6_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.6.6 pour Windows, macOS et Linux" />
+      <img src="https://img.shields.io/badge/Télécharger-v0.6.7_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.6.7 pour Windows, macOS et Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -142,13 +142,13 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Ouvre la **[dernière release GitHub (v0.6.6)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
+Ouvre la **[dernière release GitHub (v0.6.7)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
 | Système | Installeur | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (64 bits)** | `Cliche_0.6.6_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.6.6_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
-| **Linux (x86_64)** | `Cliche_0.6.6_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.6.6_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
+| **Windows 10 / 11 (64 bits)** | `Cliche_0.6.7_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.6.7_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **Linux (x86_64)** | `Cliche_0.6.7_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.6.7_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
@@ -184,7 +184,7 @@ brew install --cask thierryvm/tap/cliche
 
 ## Code signing policy
 
-> **Statut actuel :** les installeurs Windows publiés sur GitHub Releases (y compris `v0.6.6`) ne sont **pas signés Authenticode**. Windows SmartScreen peut afficher un avertissement *« Éditeur inconnu »* à l'installation (clique sur **Informations complémentaires** → **Exécuter quand même**).
+> **Statut actuel :** les installeurs Windows publiés sur GitHub Releases (y compris `v0.6.7`) ne sont **pas signés Authenticode**. Windows SmartScreen peut afficher un avertissement *« Éditeur inconnu »* à l'installation (clique sur **Informations complémentaires** → **Exécuter quand même**).
 
 - **Intégrité des téléchargements (SHA-256) :** chaque release publie des empreintes SHA-256 (`SHA256SUMS.txt` / notes de release) permettant de contrôler l'intégrité des fichiers téléchargés.
 - **Mises à jour intégrées authentifiées (Ed25519 minisign, à partir de la `v0.6.6`) :** la `v0.6.5` utilise encore l'ancien contrôle d'intégrité **SHA-256** ; à partir de la `v0.6.6`, les mises à jour automatiques dans Cliché Studio sont vérifiées cryptographiquement par **Ed25519 minisign** (`tauri-plugin-updater` via Rust `reqwest`) contre la clé publique embarquée dans l'application (refus strict en cas d'échec).
@@ -226,7 +226,7 @@ pnpm tauri build
 
 Les fichiers compilés sont générés dans :
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.6.6_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.6.7_x64-setup.exe`
 
 ### Documentation technique
 
