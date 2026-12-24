@@ -67,9 +67,9 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     category: 'workflow',
     tag: 'Partage IA',
     title: 'Bac de session & Copier le lot',
-    body: 'Toutes vos vues s’empilent dans le bac au lieu de s’écraser. « Copier le lot » charge la liste de fichiers dans le presse-papiers du système.',
+    body: 'Toutes vos vues s’empilent dans le bac au lieu de s’écraser. Cliquez sur une miniature (ou sur « Sélectionner ») pour choisir les vues du lot, double-cliquez ou utilisez « Annoter » pour ouvrir l’éditeur. Un badge vert « Copiée » signale les vues déjà copiées.',
     exampleLabel: 'Cas concret',
-    example: 'Prenez 4 vues d’un bug → cliquez « Copier le lot » → un seul Ctrl+V dans votre IA ou Discord.',
+    example: 'Prenez 4 vues d’un bug → cliquez sur celles à garder (ou laissez tout par défaut) → « Copier le lot » → un seul Ctrl+V dans votre IA ou Discord.',
     Icon: Layers,
   },
   {
