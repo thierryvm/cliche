@@ -367,7 +367,7 @@ export function cancelScrollCapture(): Promise<void> {
 
 export function runAutoScrollCapture(
   monitorId: number | null,
-  maxSteps = 25,
+  maxSteps = 40,
 ): Promise<ScrollResult> {
   return invoke<ScrollResult>('run_auto_scroll_capture', { monitorId, maxSteps });
 }

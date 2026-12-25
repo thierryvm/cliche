@@ -67,9 +67,18 @@ const CASES = [
     try { require('node:child_process').execSync('taskkill /F /IM msedge.exe', { stdio: 'ignore' }); } catch {}
     await sleep(1500);
   }
+  const failures = report.filter(({ name, rows, first, jumps, message, size }) => {
+    if (name.includes('short')) return size !== null || !message.includes("n'a pas défilé");
+    const asked = Number(name.split('-').at(-1));
+    const cut = message.includes('Il manque peut-être');
+    // The longest page does not fit: it must be exact as far as it goes, and say so.
+    if (asked > 500) return !cut || first !== 0 || jumps.length > 0 || rows < 400;
+    return cut || rows !== asked || first !== 0 || jumps.length > 0;
+  });
+  for (const { name } of failures) console.log(`FAIL ${name}`);
   writeFileSync(join(evidence, 'scroll.json'), JSON.stringify(report, null, 2));
   await cliche.stop();
-  process.exit(0);
+  process.exit(failures.length ? 1 : 0);
 })().catch((error) => {
   console.error(error);
   process.exit(1);

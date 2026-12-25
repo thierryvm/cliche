@@ -73,6 +73,22 @@ jobs:
         if: always()
         run: node scripts/e2e-windows/gif.cjs src-tauri/target/release/cliche.exe
 
+      # TEMPORARY, to look at them from where the artifact cannot be downloaded.
+      - name: Show a few pictures
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($name in 'limit-zone', 'limit-during', 'limit-after', 'again-zone', 'scroll-sticky-90-before') {
+            $source = [Drawing.Image]::FromFile("$PWD\evidence\$name.png")
+            $small = New-Object Drawing.Bitmap $source, 1280, 720
+            $small.Save("$PWD\$name.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
+            Write-Host "PICTURE $name.jpg $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$name.jpg")))"
+          }
+          foreach ($name in 'limit', 'again') {
+            Write-Host "PICTURE $name.gif $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\evidence\$name.gif")))"
+          }
+
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
