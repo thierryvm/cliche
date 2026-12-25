@@ -17,7 +17,9 @@ use tauri::{AppHandle, Emitter, Manager, Webview};
 
 use crate::capture::{self, Frame};
 use crate::clipboard;
+use crate::disk;
 use crate::ipc;
+use crate::pin;
 
 /// Event emitted to the main window whenever the tray contents change.
 pub const TRAY_UPDATED_EVENT: &str = "cliche://tray-updated";
@@ -220,7 +222,7 @@ impl Tray {
         let dir = self.dir();
         let path = dir.join(&filename);
 
-        fs::write(&path, png)
+        disk::replace_file(&path, png)
             .map_err(|error| format!("could not write capture PNG to tray: {error}"))?;
 
         let item = TrayItem {
@@ -264,7 +266,7 @@ impl Tray {
                 return Err(format!("capture `{id}` not found in tray"));
             };
 
-            fs::write(&item.path, png)
+            disk::replace_file(Path::new(&item.path), png)
                 .map_err(|error| format!("could not overwrite capture PNG: {error}"))?;
 
             item.width = width;
@@ -641,7 +643,7 @@ fn load_index(dir: &Path) -> Vec<TrayItem> {
 fn save_index(dir: &Path, items: &[TrayItem]) {
     let index_path = dir.join(INDEX_FILE);
     let content = render_index(items);
-    if let Err(error) = fs::write(&index_path, content) {
+    if let Err(error) = disk::replace_file(&index_path, content.as_bytes()) {
         eprintln!("[cliche] tray: could not persist tray index: {error}");
     }
 }
@@ -1396,7 +1398,9 @@ pub fn save_edited_item(
             &format!("{base_label} (copie)"),
         )?
     } else {
-        tray.replace_png_bytes(&app, &id, frame.width(), frame.height(), &png_bytes)?
+        let saved = tray.replace_png_bytes(&app, &id, frame.width(), frame.height(), &png_bytes)?;
+        pin::show_saved_image(&app, &saved.id, saved.revision);
+        saved
     };
 
     if also_copy {
@@ -1537,7 +1541,8 @@ pub fn export_tray_item(
     let (encoded, ext) = encode_export_bytes(&raw_png, &chosen_format, chosen_quality)?;
     let filename = format!("cliche-{}.{ext}", item.created_at_ms);
     let dest = export_dir.join(&filename);
-    fs::write(&dest, &encoded).map_err(|error| format!("export {ext} échoué : {error}"))?;
+    disk::replace_file(&dest, &encoded)
+        .map_err(|error| format!("export {ext} échoué : {error}"))?;
 
     Ok(ExportResult {
         path: dest.to_string_lossy().into_owned(),

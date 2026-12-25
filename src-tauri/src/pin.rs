@@ -65,6 +65,18 @@ pub async fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Resu
     Ok(label)
 }
 
+/// Shows the saved image in the window pinned for this capture, if there is one.
+/// It used to keep showing the picture from before the masks were saved.
+pub fn show_saved_image(app: &AppHandle, id: &str, revision: u64) {
+    let Some(window) = app.get_webview_window(&format!("pin-{id}")) else {
+        return;
+    };
+    // An integer is all that goes into the script.
+    if let Err(error) = window.eval(format!("window.__clicheShowRevision?.({revision})")) {
+        eprintln!("[cliche] pin: could not refresh the pinned window: {error}");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -7,6 +7,7 @@ pub mod authenticode;
 pub mod capture;
 pub mod clipboard;
 mod compositor;
+mod disk;
 mod displays;
 pub mod geometry;
 pub mod ipc;

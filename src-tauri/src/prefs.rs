@@ -14,6 +14,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 use crate::capture;
 use crate::clipboard;
+use crate::disk;
 use crate::ipc;
 use crate::shortcuts::Combination;
 use crate::tray::{self, Tray};
@@ -414,7 +415,7 @@ impl StudioPrefs {
             fs::create_dir_all(parent)
                 .map_err(|error| format!("impossible de créer le dossier de config : {error}"))?;
         }
-        fs::write(&self.config_path, render_prefs(persisted))
+        disk::replace_file(&self.config_path, render_prefs(persisted).as_bytes())
             .map_err(|error| format!("impossible d'enregistrer les préférences : {error}"))
     }
 
@@ -479,6 +480,30 @@ impl StudioPrefs {
                 guard.batch_error = Some(err);
             }
         }
+    }
+
+    /// Notes that another application holds the shortcut asked for `id`, and
+    /// returns what the settings page has to show.
+    ///
+    /// The lock is given back BEFORE `snapshot`, which takes it again: holding it
+    /// across that call used to freeze the application for good.
+    fn refuse_extra_shortcut(
+        &self,
+        id: &str,
+        still_registered: bool,
+        refusal: String,
+    ) -> StudioPrefsSnapshot {
+        {
+            let mut guard = self.lock();
+            if id == EXTRA_FULLSCREEN_ID {
+                guard.fullscreen_registered = still_registered;
+                guard.fullscreen_error = Some(refusal);
+            } else {
+                guard.batch_registered = still_registered;
+                guard.batch_error = Some(refusal);
+            }
+        }
+        self.snapshot()
     }
 
     pub fn snapshot(&self) -> StudioPrefsSnapshot {
@@ -1050,21 +1075,11 @@ pub fn set_extra_shortcut(
         if let Err(_err) = register_extra_handler(&app, &id, &wanted.accelerator) {
             // Rollback to previous shortcut cleanly!
             let rollback_ok = register_extra_handler(&app, &id, &previous).is_ok();
-            let mut guard = prefs.lock();
-            if id == EXTRA_FULLSCREEN_ID {
-                guard.fullscreen_registered = rollback_ok;
-                guard.fullscreen_error = Some(format!(
-                    "{} est déjà utilisé par une autre application.",
-                    wanted.keys.join(" + ")
-                ));
-            } else {
-                guard.batch_registered = rollback_ok;
-                guard.batch_error = Some(format!(
-                    "{} est déjà utilisé par une autre application.",
-                    wanted.keys.join(" + ")
-                ));
-            }
-            return Ok(prefs.snapshot());
+            let refusal = format!(
+                "{} est déjà utilisé par une autre application.",
+                wanted.keys.join(" + ")
+            );
+            return Ok(prefs.refuse_extra_shortcut(&id, rollback_ok, refusal));
         }
     }
 
@@ -1161,6 +1176,34 @@ mod tests {
 
         assert!(accept_flexible("KeyA").is_err());
         assert!(accept_flexible("Digit2").is_err());
+    }
+
+    #[test]
+    fn a_shortcut_taken_by_another_application_does_not_freeze_cliche() {
+        // On another thread: the defect this guards against never returned.
+        let (done, answer) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let prefs = StudioPrefs {
+                config_path: PathBuf::from("unused"),
+                default_tray_dir: PathBuf::from("unused"),
+                inner: Mutex::new(PrefsInner {
+                    persisted: PersistedPrefs::default(),
+                    fullscreen_registered: true,
+                    fullscreen_error: None,
+                    batch_registered: true,
+                    batch_error: None,
+                }),
+            };
+            for id in [EXTRA_FULLSCREEN_ID, EXTRA_BATCH_COPY_ID] {
+                prefs.refuse_extra_shortcut(id, true, "pris".to_owned());
+            }
+            let guard = prefs.lock();
+            let _ = done.send((guard.fullscreen_error.clone(), guard.batch_error.clone()));
+        });
+        let errors = answer
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("the settings must answer");
+        assert_eq!(errors, (Some("pris".to_owned()), Some("pris".to_owned())));
     }
 
     #[test]
