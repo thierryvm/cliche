@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 
 import launcher from './Launcher.tsx?raw';
+import editorDock from './studio/editor/EditorDock.tsx?raw';
 import topBar from './studio/editor/EditorTopBar.tsx?raw';
 import editorConstants from './studio/editor/constants.tsx?raw';
 import editorOcr from './studio/editor/useEditorOcr.ts?raw';
@@ -24,6 +25,8 @@ import {
 /** Where each quoted label is drawn. The global shortcut's label is Rust's. */
 const DRAWN_BY: Readonly<Record<string, string | null>> = {
   'Noir plein': editorConstants,
+  'Flou doux': editorConstants,
+  'OCR Texte': editorDock,
   Flouter: editorConstants,
   'Aucun secret détecté': editorOcr,
   'Enregistrer & Copier': topBar,
