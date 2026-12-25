@@ -867,7 +867,7 @@ mod tests {
             for x in 0..w {
                 let mut seed = ((row * 1000 + x / 6) + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
                 seed = (seed ^ (seed >> 29)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                let word = x < 300 && (12..28).contains(&inside) && (seed >> 40) % 5 < 2;
+                let word = x < 120 && (12..28).contains(&inside) && (seed >> 40) % 5 < 2;
                 let ink = if stays {
                     30
                 } else if inside == line - 1 {
