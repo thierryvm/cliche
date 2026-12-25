@@ -20,6 +20,15 @@
 <p><a class="btn" href="/#telecharger">Télécharger la dernière version</a></p>
 <div class="versions">
 <!-- versions:start, written by scripts/changelog.mjs -->
+<details id="v0.7.1">
+<summary><h2>0.7.1</h2> <span>Les longues clés mieux masquées</span> <time datetime="2026-12-25">25 décembre 2026</time></summary>
+<ul>
+<li><b class="kind security">Sécurité</b><span>« Auto-secrets » masque bien mieux les longues clés écrites dans un fichier, comme « github_pat_ ». Windows sautait parfois la ligne entière ou le début de la clé. Un long mot que Windows n'arrive pas à lire est maintenant masqué aussi. Relisez toujours l'image : il peut encore en manquer.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>« Auto-secrets » ne masque plus pour rien l'onglet d'un fichier au nom en majuscules, comme « SECRETS EN CLAIR ».</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Sous Windows, « Capturer une fenêtre » avec le délai garde en entier un menu qui dépasse de la fenêtre. Avant, il était coupé au bord. Ce qui se trouve autour est remplacé par du blanc.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure.</span></li>
+</ul>
+</details>
 <details id="v0.7.0">
 <summary><h2>0.7.0</h2> <span>Vos captures mieux protégées</span> <time datetime="2026-12-25">25 décembre 2026</time></summary>
 <ul>

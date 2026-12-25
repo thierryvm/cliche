@@ -7,7 +7,7 @@
 //! could read.
 
 use super::ink::Ink;
-use super::tokens::is_token_fragment;
+use super::tokens::{find_token, is_token_fragment};
 use super::{padded_box, usual_height, Area};
 use crate::ocr::{OcrWord, SecretBox};
 use image::GrayImage;
@@ -32,7 +32,7 @@ pub fn mask_headless_keys(
 ) {
     let Some(picture) = picture else { return };
     let tall = usual_height(words).max(1.0);
-    for word in words.iter().filter(|word| is_jumble(&word.text)) {
+    for word in words.iter().filter(|word| has_lost_its_head(&word.text)) {
         let area = Area::of(word);
         let Some(ink) = Ink::around(picture, area, tall) else {
             continue;
@@ -57,14 +57,68 @@ pub fn mask_headless_keys(
     }
 }
 
+/// The end of a key, of the kind that a reading returns without its beginning.
+fn has_lost_its_head(text: &str) -> bool {
+    is_jumble(text) || matches!(find_token(text), Some((0, "Jeton / Secret")))
+}
+
+/// The pieces, about ten characters each, of one long word. A single one that no name
+/// of a file could hold is enough, or two that are only odd.
+pub fn are_pieces_of_key(pieces: &[&str]) -> bool {
+    pieces
+        .iter()
+        .any(|piece| is_token_fragment(piece, 5) || is_jumble(piece))
+        || pieces.iter().filter(|piece| is_odd(piece)).count() >= 2
+}
+
+/// `bZeHEozme`, `kuTu7`: capitals that come back in the middle, or next to digits.
+fn is_odd(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let has = |test: fn(&u8) -> bool| bytes.iter().any(test);
+    let climbs = bytes
+        .windows(2)
+        .filter(|pair| pair[0].is_ascii_lowercase() && pair[1].is_ascii_uppercase())
+        .count();
+    bytes.len() >= 5
+        && has(u8::is_ascii_lowercase)
+        && has(u8::is_ascii_uppercase)
+        && (climbs >= 2 || (climbs >= 1 && has(u8::is_ascii_digit)))
+}
+
+/// Long words that no reading could read. A reader gives up on keys, hardly ever on
+/// a word: hidden, because nobody can tell what they say.
+pub fn mask_unreadable(words: impl Iterator<Item = OcrWord>) -> Vec<SecretBox> {
+    words
+        .map(|word| padded_box(&word, "Texte illisible"))
+        .collect()
+}
+
 /// Capitals and digits only, as many as no sign or title of a column holds glued.
 fn is_jumble(text: &str) -> bool {
     let clean = text.trim_end_matches(['.', '…', '_', '-']);
     clean.len() >= 6
+        && !reads_as_a_word(clean)
         && clean
             .bytes()
             .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
         && clean.bytes().any(|b| b.is_ascii_uppercase())
+}
+
+/// `SECRETS`, in the title of a tab named `SECRETS_EN_CLAIR.md`: letters alone, that
+/// can be said out loud. Capitals drawn at random hardly ever can.
+fn reads_as_a_word(text: &str) -> bool {
+    let is_vowel = |b: &u8| matches!(b, b'A' | b'E' | b'I' | b'O' | b'U' | b'Y');
+    let letters = text.as_bytes();
+    let vowels = letters.iter().filter(|b| is_vowel(b)).count();
+    letters.iter().all(u8::is_ascii_uppercase)
+        && vowels * 4 >= letters.len()
+        && vowels * 3 <= letters.len() * 2
+        && letters
+            .split(is_vowel)
+            .all(|consonants| consonants.len() <= 3)
+        && !letters
+            .iter()
+            .any(|b| matches!(b, b'Q' | b'X' | b'Z' | b'K' | b'J'))
 }
 
 /// Adds to `boxes` what stands beside a key and may be another one. `words` are the
@@ -200,5 +254,28 @@ fn area_of(found: &SecretBox) -> Area {
         right: found.x + found.w,
         top: found.y,
         bottom: found.y + found.h,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_in_capitals_is_not_the_rest_of_a_key() {
+        for word in ["SECRETS", "CLAIR", "DEPLACER", "PASSWORD", "MASTER"] {
+            assert!(!is_jumble(word), "{word}");
+        }
+        for key in ["UJZDE8GXD06", "QZKXWV", "BCDFGHA", "A0B1C2D3", "TRLMNPS"] {
+            assert!(is_jumble(key), "{key}");
+        }
+    }
+
+    #[test]
+    fn two_odd_pieces_make_a_key_and_one_does_not() {
+        assert!(are_pieces_of_key(&["bZeHEozme", "Pqcwestwos", "kuTu7qA"]));
+        assert!(!are_pieces_of_key(&["bZeHEozme", "westwos"]));
+        assert!(!are_pieces_of_key(&["MonFichier", "PowerShell", "GitHub"]));
+        assert!(!are_pieces_of_key(&["Capture", "2026-12", "OneDrive"]));
     }
 }
