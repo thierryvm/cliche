@@ -180,7 +180,7 @@ export function useEditorExport({
       framed.width = outDims.width;
       framed.height = outDims.height;
       const framedCtx = framed.getContext('2d');
-      if (!framedCtx) throw new Error('Contexte Vitrine indisponible');
+      if (!framedCtx) throw new Error('Contexte du cadre indisponible');
       renderBeautifiedFrame(framedCtx, target, target.width, target.height, beautify);
       target = framed;
     }
