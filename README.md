@@ -9,7 +9,7 @@
   <p>
     <strong>5 screenshots, 1 <code>Ctrl+V</code>, your AI sees everything.</strong><br />
     A fast, 100% local screenshot studio for Windows, macOS &amp; Linux built with Rust + Tauri v2.<br />
-    Stack captures in your session tray, redact secrets destructively, annotate cleanly, and paste the whole batch in one shot.
+    Stack captures in your session tray, black out secrets before you share, annotate cleanly, and paste the whole batch in one shot.
   </p>
 
   <p>
@@ -52,7 +52,7 @@ Showing a multi-step bug or UI flow to an AI assistant or in a pull request usua
 - **Native cross-platform binary:** Rust + Tauri v2 for **Windows, macOS, and Linux** — no Electron runtime.
 - **100% local captures & OCR:** images and OCR text never leave your machine (strict CSP blocks outbound webview network calls).
 - **Authenticated updates (starting with `v0.6.6`):** in-app updater uses Rust `reqwest` + fail-closed **Ed25519 minisign** signature verification (`tauri-plugin-updater`); `v0.6.5` still uses SHA-256 integrity checks.
-- **Destructive pixel redaction:** blur/blackout averages raw RGBA pixels directly into the exported PNG — no hidden layers.
+- **Masks are part of the picture:** they are written into the pixels of the saved PNG, with no hidden layer to peel off. Use **Solid Blackout** for secrets; Mosaic and Soft Blur are cosmetic, and text under them can sometimes be recovered.
 - **Verified accessibility & test suite:** **143/143 WCAG AA contrast pairings**, strict TypeScript (`zero any`), Vitest, and Rust unit tests enforced on every PR.
 - **Free software:** **GNU GPL-3.0-only**, transparent source code and build workflows.
 
@@ -65,8 +65,8 @@ Showing a multi-step bug or UI flow to an AI assistant or in a pull request usua
 | **Native Batch Clipboard (`Ctrl+Shift+4`)** | Click **Copier le lot · Ctrl+V IA** in the always-visible tray action bar to load all stacked (or checked) screenshots into the OS multi-file clipboard (`CF_HDROP` on Windows, `NSPasteboard` on macOS, `text/uri-list` via `wl-copy`/`xclip` on Linux) and paste them all in **one `Ctrl+V` / `Cmd+V`**. |
 | **Numbered Contact Sheets** | Merge 2 or more captures into a single clean PNG — **Vertical Storyboard** (step-by-step bug reproduction) or **2×2 Comparison Grid** (before/after UI reviews) — complete with crisp `#1`, `#2`, `#3` badges rendered in pure Rust. |
 | **Multi-Monitor, Popups, Admin & Clean Window Picker** | Auto-detects all connected displays with a visual left-to-right picker, captures open `<select>` dropdowns & context menus (`GetDC + CAPTUREBLT` with `3 s / 5 s` delay), captures **elevated Administrator windows** (PowerShell / Windows Terminal) via DWM screen-compositor fallback without requesting UAC elevation, includes **1-click OS Clipboard Import** (`Presse-papiers`), and filters ghost overlays (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
-| **16-Tool Pro Editor + Floating `Cadre` Popover** | Grouped into 4 families (`Select` · `Draw & Text` · `Mask & Focus` · `Measure & Crop`): Move/Resize (`V`), Arrow (`A`), Line (`L`), Outlined/Tinted **Rectangle** (`R`) & Ellipse (`O`), Pen (`P`), Highlighter (`H`), Re-editable Text (`T`), Step (`N`, `① ② ③`), **Manual Destructive Blur (`B`: Mosaic, Soft Blur, Solid Blackout)**, Spotlight (`S`), 2×/3× Magnifier (`M`), Color Eyedropper `#HEX` (`I`), **Pixel Ruler (`D`)**, Precision Eraser (`E`), Crop (`C`), floating **`Cadre` popover** (**12 gradients**, padding, rounded corners, shadow — **0 px canvas shift**), **`Ctrl+V`/Drag-and-Drop import**, and 600% cursor-centered Zoom. |
-| **100% Local OS OCR & 1-Click Auto-Secrets** | Extract text from any screenshot directly into your clipboard using native OS OCR (**Windows WinRT OCR**, **macOS Vision**, or local Linux **Tesseract** — zero cloud). Click **Auto-secrets** in the editor to detect and destructively blur common text patterns such as API keys (`sk-…`, `ghp_…`, `AKIA…`, JWTs, `Bearer …`), `.env` assignments, emails, IPv4 addresses, and IBANs (`Ctrl+Z` undoable). **Pattern-based detection is a helper and can miss secrets — always inspect the image visually before sharing** and complement with manual **Flouter (`B`)**. |
+| **16-Tool Pro Editor + Floating `Cadre` Popover** | Grouped into 4 families (`Select` · `Draw & Text` · `Mask & Focus` · `Measure & Crop`): Move/Resize (`V`), Arrow (`A`), Line (`L`), Outlined/Tinted **Rectangle** (`R`) & Ellipse (`O`), Pen (`P`), Highlighter (`H`), Re-editable Text (`T`), Step (`N`, `① ② ③`), **Manual Masking (`B`: Solid Blackout for secrets, Mosaic and Soft Blur for looks)**, Spotlight (`S`), 2×/3× Magnifier (`M`), Color Eyedropper `#HEX` (`I`), **Pixel Ruler (`D`)**, Precision Eraser (`E`), Crop (`C`), floating **`Cadre` popover** (**12 gradients**, padding, rounded corners, shadow — **0 px canvas shift**), **`Ctrl+V`/Drag-and-Drop import**, and 600% cursor-centered Zoom. |
+| **100% Local OS OCR & 1-Click Auto-Secrets** | Extract text from any screenshot directly into your clipboard using native OS OCR (**Windows WinRT OCR**, **macOS Vision**, or local Linux **Tesseract** — zero cloud). Click **Auto-secrets** in the editor to detect and mask common text patterns such as API keys (`sk-…`, `ghp_…`, `AKIA…`, JWTs, `Bearer …`), `.env` assignments, emails, IPv4 addresses, and IBANs (`Ctrl+Z` undoable). **Pattern-based detection is a helper and can miss secrets — always inspect the image visually before sharing** and cover anything left with **Noir plein** (Solid Blackout, `B`). |
 | **Scrolling Capture (Auto & Manual)** | Seamlessly stitch long web pages, terminals, or chats into one crisp tall PNG using pure-Rust vertical overlap detection (ignores sticky sidebars/headers) — supports **Auto-Scroll** on Windows and universal **Manual Step-by-Step** across all OSes. |
 | **Built-In Animated GIF Recorder** | Record your target monitor directly into a lightweight pure-Rust animated **`.gif`** (8 FPS, up to 15 s, zero FFmpeg required) with a live recording banner, saved locally and placed straight into your file clipboard for 1-step `Ctrl+V` pasting into GitHub, Slack, or Discord. |
 | **System Tray, Autostart & Multi-Format Export** | Stays quietly ready near your clock with a native quick-action menu, optional OS launch-at-startup (Windows Registry, macOS LaunchAgent, Linux XDG autostart), and configurable **PNG / WebP / JPEG** export format in **Réglages**. |
@@ -82,10 +82,10 @@ Showing a multi-step bug or UI flow to an AI assistant or in a pull request usua
 Every recording below comes from the real Cliché Studio desktop interface:
 
 ### 16-Tool Pro Annotation Editor
-Manual Blur (`B` — Mosaic / Soft Blur / Blackout) + Auto-secrets, Arrow (`A`), Line (`L`), Rectangle (`R`), Highlighter (`H`), Circled Steps (`① ② ③`), Spotlight (`S`), 2×/3× Magnifier (`M`), `#HEX` Eyedropper (`I`), Pixel Ruler (`D`), Precision Eraser (`E`), and Crop (`C`).
+Manual Masking (`B` — Blackout for secrets / Mosaic / Soft Blur) + Auto-secrets, Arrow (`A`), Line (`L`), Rectangle (`R`), Highlighter (`H`), Circled Steps (`① ② ③`), Spotlight (`S`), 2×/3× Magnifier (`M`), `#HEX` Eyedropper (`I`), Pixel Ruler (`D`), Precision Eraser (`E`), and Crop (`C`).
 
 <div align="center">
-  <img src="docs/assets/demo-editor-pro.gif" alt="Live demo of the Pro Editor tools: destructive blur, arrows, steps, Spotlight, Magnifier, Eyedropper, Eraser, and Crop" width="96%" />
+  <img src="docs/assets/demo-editor-pro.gif" alt="Live demo of the Pro Editor tools: blur, arrows, steps, Spotlight, Magnifier, Eyedropper, Eraser, and Crop" width="96%" />
 </div>
 
 ### Frame & Gradient Mode (`Cadre` Popover)
@@ -131,7 +131,7 @@ Obsidian Dark & Alabaster Light (143/143 WCAG AA contrasts verified), export for
 | --- | --- |
 | `V` · `A` · `L` · `R` · `O` | Move · Arrow · Line · Rectangle · Ellipse |
 | `P` · `H` · `T` · `N` | Pen · Highlighter · Text · Numbered Step (`① ② ③`) |
-| `B` · `S` · `M` · `I` · `D` · `E` · `C` | Manual Blur (Mosaic / Soft Blur / Blackout) · Spotlight · Magnifier · Eyedropper `#HEX` · Pixel Ruler · Eraser · Crop |
+| `B` · `S` · `M` · `I` · `D` · `E` · `C` | Manual Masking (Blackout for secrets / Mosaic / Soft Blur) · Spotlight · Magnifier · Eyedropper `#HEX` · Pixel Ruler · Eraser · Crop |
 | `+` / `-` / `0` or `Ctrl + Wheel` | Cursor-centered zoom (25%–600%) · Viewport-centered `+`/`-` · Fit to window (`0`) |
 | `Space + Drag` or `Middle-Click Drag` | Pan smoothly across a zoomed screenshot |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
@@ -177,7 +177,7 @@ brew install --cask thierryvm/tap/cliche
 - **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks). Starting with `v0.6.6`, updates use Rust `reqwest` TLS via `tauri-plugin-updater` (`latest.json`, no external `curl` subprocess) and mandatory fail-closed **Ed25519 minisign** verification (`v0.6.5` still uses SHA-256 integrity verification). See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
 - **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
-- **True destructive redaction:** The Blur tool (`B`) averages raw pixel blocks directly into the saved RGBA bitmap — no reversible CSS filter or hidden layers.
+- **Only Solid Blackout hides a secret:** The Blur tool (`B`) rewrites the pixels of the saved bitmap, so no CSS filter or hidden layer is left to remove. Solid Blackout replaces them entirely. Mosaic and Soft Blur are computed from the original pixels, and text under them can sometimes be recovered: never use them for passwords, keys, or personal data.
 - **Verified WCAG AA contrast:** Every light and dark design token pairing is programmatically verified by `scripts/check-contrast.mjs` (**143/143 pairings passing**).
 
 ---

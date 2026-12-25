@@ -1,5 +1,5 @@
 //! 100 % local OS-native OCR and automatic sensitive-secret bounding-box
-//! detection for 1-click destructive redaction.
+//! detection for 1-click masking.
 //!
 //! - **Windows:** native `Windows.Media.Ocr.OcrEngine` (built into Windows 10/11,
 //!   zero cloud, zero external model files).
@@ -36,7 +36,7 @@ pub struct OcrResult {
     pub copied_to_clipboard: bool,
 }
 
-/// One detected secret region (ready to turn into a destructive blur annotation).
+/// One detected secret region (ready to turn into a mask annotation).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SecretBox {

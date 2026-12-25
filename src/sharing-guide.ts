@@ -45,6 +45,97 @@ export const SHARING_GUIDE_WARNING =
 export const SHARING_GUIDE_LEAK =
   'Secret déjà partagé ? Changez d’abord la clé ou le mot de passe auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.';
 
+/** One line of « Quel outil pour quoi faire ? »: what somebody wants, then what does it. */
+export interface ToolChoice {
+  readonly need: string;
+  readonly note: string;
+  /** Labels exactly as the editor draws them. */
+  readonly tools: readonly string[];
+}
+
+export interface ToolChoiceGroup {
+  readonly id: 'hide' | 'show';
+  readonly title: string;
+  readonly hint: string;
+  readonly choices: readonly ToolChoice[];
+}
+
+/** The only mask that removes what it covers; the guide sets it apart. */
+export const SAFE_MASK = 'Noir plein';
+
+export const TOOL_GUIDE_TITLE = 'Quel outil pour quoi faire ?';
+
+/**
+ * Two groups, because the mistake that leaks something is crossing from one to
+ * the other: blurring or tinting a password, and believing it hidden.
+ */
+export const TOOL_CHOICES: readonly ToolChoiceGroup[] = [
+  {
+    id: 'hide',
+    title: 'Pour cacher',
+    hint: 'Une seule règle à retenir : un secret se couvre avec « Noir plein », jamais avec un flou.',
+    choices: [
+      {
+        need: 'Un mot de passe, une clé, un IBAN, une adresse',
+        note: 'Aplat opaque : le texte n’est plus dans l’image enregistrée. Débordez un peu de chaque côté.',
+        tools: [SAFE_MASK],
+      },
+      {
+        need: 'Toute une partie de l’image',
+        note: 'Ce qui est coupé n’est pas dans l’image enregistrée.',
+        tools: ['Recadrer'],
+      },
+      {
+        need: 'Un détail sans importance, pour l’esthétique',
+        note: 'Les pixels sont mélangés, pas effacés : le texte peut parfois être retrouvé. Jamais pour un secret.',
+        tools: ['Mosaïque', 'Flou doux'],
+      },
+      {
+        need: 'Des secrets à repérer vite',
+        note: 'Une aide à la relecture, qui peut en manquer. Choisissez « Noir plein » avant de la lancer.',
+        tools: ['Auto-secrets'],
+      },
+    ],
+  },
+  {
+    id: 'show',
+    title: 'Pour montrer',
+    hint: 'Ces outils ne cachent rien : le texte reste lisible dessous et autour.',
+    choices: [
+      {
+        need: 'Désigner un endroit précis',
+        note: 'Même « Teinté », un rectangle ou un cercle laisse lire le texte.',
+        tools: ['Flèche', 'Rectangle', 'Cercle'],
+      },
+      {
+        need: 'Faire ressortir une zone',
+        note: 'Le reste s’assombrit, mais reste lisible.',
+        tools: ['Projecteur'],
+      },
+      {
+        need: 'Souligner un passage de texte',
+        note: 'La couleur est transparente.',
+        tools: ['Surligner'],
+      },
+      {
+        need: 'Montrer un petit détail en grand',
+        note: 'Grossit ×2 ou ×3 ce qui se trouve sous le cercle.',
+        tools: ['Loupe'],
+      },
+      {
+        need: 'Expliquer dans l’ordre',
+        note: 'Des pastilles numérotées, avec un mot à côté si besoin.',
+        tools: ['Étape', 'Texte'],
+      },
+      {
+        need: 'Donner une taille ou une couleur',
+        note: 'Une mesure en pixels, ou le code de la couleur.',
+        tools: ['Règle', 'Pipette'],
+      },
+    ],
+  },
+];
+
 export const SHARING_TIPS: readonly SharingTip[] = [
   {
     id: 'auto-secrets-limits',
@@ -101,6 +192,20 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     keywords: 'copier, coller, win + v, clipboard',
   },
 ];
+
+/** The rows a search keeps, group by group; a group left empty disappears. */
+export function matchingToolChoices(query: string): readonly ToolChoiceGroup[] {
+  if (query === '') return TOOL_CHOICES;
+  return TOOL_CHOICES.map((group) => ({
+    ...group,
+    choices: group.choices.filter((choice) =>
+      [TOOL_GUIDE_TITLE, group.title, choice.need, choice.note, ...choice.tools]
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    ),
+  })).filter((group) => group.choices.length > 0);
+}
 
 /**
  * The cards a search keeps. `query` arrives trimmed and lowercased, as

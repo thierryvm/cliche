@@ -156,7 +156,8 @@ minuscule. Restent deux points, et ils sont sérieux.
 
 1. **Le flou doit être destructif.** Un flou appliqué comme calque au-dessus de l'image
    laisse les pixels d'origine dans le fichier. Une pixellisation à gros blocs peut se
-   remonter. C'est une **faille**, pas un défaut cosmétique — critère C4.
+   remonter. C'est une **faille**, pas un défaut cosmétique — critère C4. Seul « Noir plein »
+   le satisfait : mosaïque et flou doux se remontent en essai (25 décembre 2026).
 2. **L'historique est un dossier de captures d'écran**, donc potentiellement des mots de
    passe en clair, sous forme d'image. Rétention, effacement réel et « ne pas enregistrer
    automatiquement » existent **dès le lot 5**, pas après.

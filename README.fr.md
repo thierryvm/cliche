@@ -9,7 +9,7 @@
   <p>
     <strong>5 captures, 1 <code>Ctrl+V</code>, ton IA voit tout.</strong><br />
     Un studio de capture d'écran rapide et 100 % local pour Windows, macOS &amp; Linux, écrit en Rust + Tauri v2.<br />
-    Empile tes vues dans le bac de session, floute tes secrets de manière irréversible, annote proprement et colle tout le lot en un seul geste.
+    Empile tes vues dans le bac de session, couvre tes secrets de noir avant de partager, annote proprement et colle tout le lot en un seul geste.
   </p>
 
   <p>
@@ -52,7 +52,7 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 - **Binaire natif multiplateforme :** Rust + Tauri v2 pour **Windows, macOS et Linux** — sans runtime Electron.
 - **Captures & OCR 100 % locaux :** aucune image et aucun texte OCR ne quittent ta machine (CSP stricte qui bloque le réseau dans les webviews).
 - **Mises à jour authentifiées (à partir de la `v0.6.6`) :** client Rust `reqwest` + vérification cryptographique **Ed25519 minisign** bloquante (`tauri-plugin-updater`) ; la `v0.6.5` utilise encore l'ancien contrôle SHA-256.
-- **Masquage destructif réel :** le floutage/noir moyenner directement les pixels RGBA dans le PNG exporté — aucun calque caché.
+- **Les masques font partie de l'image :** ils sont écrits dans les pixels du PNG enregistré, sans calque caché à retirer. Pour un secret, utilise **Noir plein** ; Mosaïque et Flou doux sont esthétiques, et le texte dessous peut parfois être retrouvé.
 - **Accessibilité & tests contrôlés :** **143/143 paires de contraste WCAG AA**, TypeScript strict (`zéro any`), tests Vitest et Rust vérifiés à chaque PR.
 - **Logiciel libre :** **GNU GPL-3.0-only**, code source et workflows de build transparents.
 
@@ -65,8 +65,8 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 | **Presse-papiers multi-fichiers natif (`Ctrl+Maj+4`)** | Clique sur **Copier le lot · Ctrl+V IA** dans la barre d'action toujours visible du bac pour charger toutes tes captures empilées (ou cochées) dans le presse-papiers fichiers du système (`CF_HDROP` sur Windows, `NSPasteboard` sur macOS, `text/uri-list` via `wl-copy`/`xclip` sur Linux) et tout coller en **un seul `Ctrl+V` / `Cmd+V`**. |
 | **Planches contact numérotées** | Fusionne 2 captures ou plus en un seul PNG propre — **Storyboard vertical** (reproduction de bug étape par étape) ou **Grille 2×2** (comparaisons avant/après) — avec badges `#1`, `#2`, `#3` rendus en Rust pur. |
 | **Multi-écrans, menus, Admin & fenêtres propres** | Détecte automatiquement tous les écrans connectés avec sélecteur visuel gauche-droite, fige les menus déroulants `<select>` et popups (`GetDC + CAPTUREBLT` avec délai `3 s / 5 s`), capture automatiquement les **fenêtres Administrateur** (PowerShell / Windows Terminal) via bascule DWM sans demander d'élévation UAC, importe le **Presse-papiers** en 1 clic et filtre les overlays fantômes (`NVIDIA GeForce Overlay`, `Program Manager`, `Shell Handwriting Canvas`). |
-| **Éditeur Pro 16 outils + Popover `Cadre`** | Regroupé en 4 familles (`Sélection` · `Dessin & Texte` · `Masquage & Focus` · `Mesure & Recadrage`) : Déplacer/Redimensionner (`V`), Flèche (`A`), Ligne (`L`), **Rectangle** (`R`) & Cercle (`O`) contour/teinté, Stylet (`P`), Surligneur (`H`), Texte ré-éditable (`T`), Étape (`N`, `① ② ③`), **Floutage destructif manuel (`B` : Mosaïque, Flou doux, Noir plein)**, Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette couleur `#HEX` (`I`), **Règle pixels (`D`)**, Gomme précise (`E`), Recadrage (`C`), **popover flottant `Cadre`** (**12 dégradés**, marges, coins arrondis, ombre — **0 px de saut de canvas**), **import `Ctrl+V`/glisser-déposer** et Zoom 600 %. |
-| **OCR 100 % local & Auto-secrets en 1 clic** | Extrait le texte de n'importe quelle capture dans ton presse-papiers via l'OCR natif du système (**Windows WinRT OCR**, **macOS Vision** ou **Tesseract** sous Linux — zéro cloud). Dans l'éditeur, clique sur **Auto-secrets** pour repérer par motifs et flouter clés API (`sk-…`, `ghp_…`, `AKIA…`, JWT, `Bearer …`), variables `.env`, e-mails, IP et IBAN (`Ctrl+Z` possible). **La détection par motifs est une aide et peut manquer des secrets — vérifie toujours visuellement l'image avant de la partager** et complète si besoin avec l'outil manuel **Flouter (`B`)**. |
+| **Éditeur Pro 16 outils + Popover `Cadre`** | Regroupé en 4 familles (`Sélection` · `Dessin & Texte` · `Masquage & Focus` · `Mesure & Recadrage`) : Déplacer/Redimensionner (`V`), Flèche (`A`), Ligne (`L`), **Rectangle** (`R`) & Cercle (`O`) contour/teinté, Stylet (`P`), Surligneur (`H`), Texte ré-éditable (`T`), Étape (`N`, `① ② ③`), **Masquage manuel (`B` : Noir plein pour les secrets, Mosaïque et Flou doux pour l'esthétique)**, Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette couleur `#HEX` (`I`), **Règle pixels (`D`)**, Gomme précise (`E`), Recadrage (`C`), **popover flottant `Cadre`** (**12 dégradés**, marges, coins arrondis, ombre — **0 px de saut de canvas**), **import `Ctrl+V`/glisser-déposer** et Zoom 600 %. |
+| **OCR 100 % local & Auto-secrets en 1 clic** | Extrait le texte de n'importe quelle capture dans ton presse-papiers via l'OCR natif du système (**Windows WinRT OCR**, **macOS Vision** ou **Tesseract** sous Linux — zéro cloud). Dans l'éditeur, clique sur **Auto-secrets** pour repérer par motifs et masquer clés API (`sk-…`, `ghp_…`, `AKIA…`, JWT, `Bearer …`), variables `.env`, e-mails, IP et IBAN (`Ctrl+Z` possible). **La détection par motifs est une aide et peut manquer des secrets — vérifie toujours visuellement l'image avant de la partager** et couvre ce qui reste avec **Noir plein** (`B`). |
 | **Capture défilante (Auto & Manuelle)** | Assemble sans couture de longues pages web, terminaux ou discussions en un seul PNG net par détection de chevauchement en Rust pur (ignore les barres latérales et en-têtes fixes) — mode **Auto** sous Windows et **Pas à pas** sur tous les OS. |
 | **Enregistreur GIF animé intégré** | Filme ton moniteur en **`.gif` animé** léger en Rust pur (8 img/s, jusqu'à 15 s, sans FFmpeg) avec bandeau d'enregistrement en direct, enregistré localement et placé prêt à coller en **un seul `Ctrl+V`** dans GitHub, Slack ou Discord. |
 | **Barre système, Démarrage auto & Export multi-formats** | Reste discret près de l'horloge avec menu clic droit rapide, lancement automatique optionnel au démarrage (Registre Windows, LaunchAgent macOS, Autostart Linux) et choix du format d'export **PNG / WebP / JPEG** dans **Réglages**. |
@@ -82,10 +82,10 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 Chaque enregistrement ci-dessous provient de la vraie application Cliché Studio :
 
 ### Éditeur Pro 16 outils
-Floutage manuel (`B` — Mosaïque / Flou doux / Noir plein) + Auto-secrets, Flèche (`A`), Ligne (`L`), Rectangle (`R`), Surligneur (`H`), Pastilles numérotées (`① ② ③`), Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette `#HEX` (`I`), Règle pixels (`D`), Gomme précise (`E`) et Recadrage (`C`).
+Masquage manuel (`B` — Noir plein pour les secrets / Mosaïque / Flou doux) + Auto-secrets, Flèche (`A`), Ligne (`L`), Rectangle (`R`), Surligneur (`H`), Pastilles numérotées (`① ② ③`), Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette `#HEX` (`I`), Règle pixels (`D`), Gomme précise (`E`) et Recadrage (`C`).
 
 <div align="center">
-  <img src="docs/assets/demo-editor-pro.gif" alt="Démo réelle des outils de l'Éditeur Pro : floutage destructif, flèches, étapes numérotées, Projecteur, Loupe, Pipette, Gomme et Recadrage" width="96%" />
+  <img src="docs/assets/demo-editor-pro.gif" alt="Démo réelle des outils de l'Éditeur Pro : floutage, flèches, étapes numérotées, Projecteur, Loupe, Pipette, Gomme et Recadrage" width="96%" />
 </div>
 
 ### Cadre & fonds dégradés (Popover `Cadre`)
@@ -131,7 +131,7 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 | --- | --- |
 | `V` · `A` · `L` · `R` · `O` | Déplacer · Flèche · Ligne · Rectangle · Cercle |
 | `P` · `H` · `T` · `N` | Stylet · Surligneur · Texte · Étape numérotée (`① ② ③`) |
-| `B` · `S` · `M` · `I` · `D` · `E` · `C` | Flouter manuellement (Mosaïque / Flou / Noir) · Projecteur · Loupe · Pipette `#HEX` · Règle pixels · Gomme · Recadrer |
+| `B` · `S` · `M` · `I` · `D` · `E` · `C` | Masquer à la main (Noir plein pour les secrets / Mosaïque / Flou doux) · Projecteur · Loupe · Pipette `#HEX` · Règle pixels · Gomme · Recadrer |
 | `+` / `-` / `0` ou `Ctrl + Molette` | Zoom centré sur le curseur (25 %–600 %) · `+`/`-` centré · Ajuster à la fenêtre (`0`) |
 | `Espace + Glisser` ou `Clic molette` | Déplacer la capture zoomée avec fluidité |
 | `Ctrl + Z` / `Ctrl + Y` | Annuler / Rétablir |
@@ -177,7 +177,7 @@ brew install --cask thierryvm/tap/cliche
 - **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel). À partir de la `v0.6.6`, les mises à jour transitent par le client Rust `reqwest` de `tauri-plugin-updater` (`latest.json`, sans sous-processus `curl` externe) avec vérification cryptographique **Ed25519 minisign** obligatoire (la `v0.6.5` utilise encore l'ancien contrôle SHA-256). Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
 - **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.
 - **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
-- **Vrai masquage destructif :** l'outil Floutage (`B`) moyenne directement les blocs de pixels RGBA dans l'image enregistrée — aucun filtre CSS réversible ni calque caché.
+- **Seul « Noir plein » cache un secret :** l'outil Flouter (`B`) réécrit les pixels de l'image enregistrée, il ne reste donc ni filtre CSS ni calque caché à retirer. Noir plein les remplace entièrement. Mosaïque et Flou doux sont calculés à partir des vrais pixels, et le texte dessous peut parfois être retrouvé : jamais pour un mot de passe, une clé ou une donnée personnelle.
 - **Contraste WCAG AA vérifié :** chaque paire de couleurs des thèmes clair et sombre est contrôlée automatiquement par `scripts/check-contrast.mjs` (**143/143 paires conformes**).
 
 ---

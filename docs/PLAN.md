@@ -304,7 +304,7 @@ Flèche, texte, rectangle, surlignage, **flou**.
 
 - Le PNG exporté d'une zone floutée **ne permet plus de relire le texte**, et le
   fichier ne contient **aucune couche réversible** — le flou est appliqué aux pixels
-  à l'export, pas dessiné par-dessus.
+  à l'export, pas dessiné par-dessus. (« Noir plein » seulement : voir C4 du PRD.)
 - Annuler / Rétablir fonctionne sur 20 opérations d'affilée.
 
 **Risque — c'est une faille, pas un défaut cosmétique** : un flou implémenté comme

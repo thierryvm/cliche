@@ -4,6 +4,7 @@
  * draws them with the cards and notes the help page already uses.
  */
 
+import { Fragment } from 'react';
 import {
   AlertTriangle,
   ClipboardList,
@@ -18,10 +19,13 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import {
+  SAFE_MASK,
   SHARING_GUIDE_LEAK,
   SHARING_GUIDE_TITLE,
   SHARING_GUIDE_WARNING,
+  TOOL_GUIDE_TITLE,
   matchingSharingTips,
+  matchingToolChoices,
   typeset,
 } from './sharing-guide';
 import type { SharingTipId } from './sharing-guide';
@@ -42,7 +46,8 @@ interface SharingGuideProps {
 
 export default function SharingGuide({ query }: SharingGuideProps) {
   const tips = matchingSharingTips(query);
-  if (tips.length === 0) return null;
+  const groups = matchingToolChoices(query);
+  if (tips.length === 0 && groups.length === 0) return null;
 
   return (
     <section className="s-panel" aria-label={SHARING_GUIDE_TITLE}>
@@ -55,6 +60,36 @@ export default function SharingGuide({ query }: SharingGuideProps) {
         <AlertTriangle className="c-btn__glyph" strokeWidth={2} aria-hidden="true" />
         <span>{typeset(SHARING_GUIDE_WARNING)}</span>
       </div>
+
+      {groups.length > 0 && <h3 className="s-step-card__title">{typeset(TOOL_GUIDE_TITLE)}</h3>}
+      {groups.map((group) => (
+        <Fragment key={group.id}>
+          <p className="s-step-card__desc">
+            <strong>{typeset(`${group.title}.`)}</strong> {typeset(group.hint)}
+          </p>
+          <div className="s-shortcut-grid">
+            {group.choices.map((choice) => (
+              <div key={choice.need} className="s-shortcut-chip-row">
+                <span className="s-shortcut-chip-label">
+                  <strong>{typeset(choice.need)}</strong>
+                  <br />
+                  {typeset(choice.note)}
+                </span>
+                <span className="s-shortcut-chip-keys">
+                  {choice.tools.map((tool) => (
+                    <span
+                      key={tool}
+                      className={tool === SAFE_MASK ? 's-badge s-badge--accent' : 's-badge'}
+                    >
+                      {tool}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Fragment>
+      ))}
 
       <div className="s-guide-grid">
         {tips.map((tip) => {

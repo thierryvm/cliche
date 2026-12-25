@@ -15,10 +15,13 @@ import topBar from './studio/editor/EditorTopBar.tsx?raw';
 import editorConstants from './studio/editor/constants.tsx?raw';
 import editorOcr from './studio/editor/useEditorOcr.ts?raw';
 import {
+  SAFE_MASK,
   SHARING_GUIDE_LEAK,
   SHARING_GUIDE_WARNING,
   SHARING_TIPS,
+  TOOL_CHOICES,
   matchingSharingTips,
+  matchingToolChoices,
   typeset,
 } from './sharing-guide';
 
@@ -28,6 +31,7 @@ const DRAWN_BY: Readonly<Record<string, string | null>> = {
   'Flou doux': editorConstants,
   'OCR Texte': editorDock,
   Flouter: editorConstants,
+  Teinté: editorConstants,
   'Aucun secret détecté': editorOcr,
   'Enregistrer & Copier': topBar,
   Épingler: topBar,
@@ -42,7 +46,12 @@ function quotedLabels(text: string): readonly string[] {
   return Array.from(text.matchAll(/« ([^»]+) »/g), (match) => match[1] ?? '');
 }
 
-const everyText = SHARING_TIPS.flatMap((tip) => [tip.title, tip.body, tip.action]);
+const everyChoice = TOOL_CHOICES.flatMap((group) => group.choices);
+const everyText = [
+  ...SHARING_TIPS.flatMap((tip) => [tip.title, tip.body, tip.action]),
+  ...TOOL_CHOICES.map((group) => group.hint),
+  ...everyChoice.map((choice) => choice.note),
+];
 
 describe('the sharing guide', () => {
   it('quotes only labels the interface really draws', () => {
@@ -56,6 +65,22 @@ describe('the sharing guide', () => {
         expect(source, `« ${label} » is no longer drawn where the guide says`).toContain(label);
       }
     }
+  });
+
+  it('names only tools the editor really offers', () => {
+    for (const tool of everyChoice.flatMap((choice) => choice.tools)) {
+      const drawn = editorConstants.includes(`label: '${tool}'`) || editorDock.includes(`'${tool}'`);
+      expect(drawn, `« ${tool} » is not a tool of the editor`).toBe(true);
+    }
+  });
+
+  it('sends a secret to « Noir plein » and never to a blur', () => {
+    const secret = everyChoice.find((choice) => choice.need.includes('mot de passe'));
+    expect(secret?.tools).toEqual([SAFE_MASK]);
+
+    const blur = everyChoice.find((choice) => choice.tools.includes('Flou doux'));
+    expect(blur?.tools).toContain('Mosaïque');
+    expect(blur?.note).toContain('Jamais pour un secret');
   });
 
   it('never presents Auto-secrets as a guarantee', () => {
@@ -88,7 +113,15 @@ describe('searching the guide', () => {
     expect(matchingSharingTips(query).map((tip) => tip.id)).toContain(id);
   });
 
+  it('finds the tool from the need, and drops the group left empty', () => {
+    const groups = matchingToolChoices('iban');
+    expect(groups.map((group) => group.id)).toEqual(['hide']);
+    expect(groups[0]?.choices.flatMap((choice) => choice.tools)).toEqual([SAFE_MASK]);
+    expect(matchingToolChoices('')).toEqual(TOOL_CHOICES);
+  });
+
   it('returns nothing rather than everything for an unknown word', () => {
+    expect(matchingToolChoices('zzzz')).toEqual([]);
     expect(matchingSharingTips('zzzz')).toEqual([]);
   });
 });

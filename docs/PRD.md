@@ -109,6 +109,10 @@ irrécupérable**. Ouvrir ce PNG dans un autre éditeur, jouer sur les niveaux, 
 les couches : rien ne ramène le texte. Le flou est appliqué aux pixels, il n'est pas
 dessiné par-dessus une image intacte.
 
+**Constat du 25 décembre 2026** : seul « Noir plein » tient cette promesse. Sous « Flou
+doux », et parfois sous « Mosaïque », le texte a été retrouvé en essai en floutant des
+textes candidats jusqu'à obtenir la même image.
+
 ### Cas 4 — Capturé aujourd'hui, retrouvé jeudi
 
 **Déclencheur, temps 1** : pendant une session de travail, trois ou quatre captures sont
@@ -453,7 +457,7 @@ Un critère qu'on ne sait pas trancher n'est pas un critère.
   dans un éditeur d'images tiers.
   *On doit voir* : un **texte illisible**, et **aucune couche réversible** subsistant
   dans le fichier. Le texte d'origine n'est récupérable par aucune manipulation de
-  l'image.
+  l'image. *Constaté le 25 décembre 2026* : tenu par « Noir plein » seulement.
 
 - **C5 — aide dérivée.** *On lance* : l'ajout d'une entrée au registre des raccourcis,
   puis un redémarrage de l'application, **sans toucher au fichier d'aide**.
