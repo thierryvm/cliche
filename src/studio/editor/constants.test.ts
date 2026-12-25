@@ -6,7 +6,12 @@ import {
   isDraftWorthKeeping,
   resolveToolShortcuts,
 } from './constants';
-import { AUTO_SECRETS_WARNING, formatAutoSecretsStatus, formatOcrStatus } from './useEditorOcr';
+import {
+  AUTO_SECRETS_UNSAVED,
+  AUTO_SECRETS_WARNING,
+  formatAutoSecretsStatus,
+  formatOcrStatus,
+} from './useEditorOcr';
 
 describe('editor constants and pure draft helpers', () => {
   it('lists all 16 tools with distinct kinds, default key hints, and 4 logical groups', () => {
@@ -115,6 +120,7 @@ describe('editor constants and pure draft helpers', () => {
     const emptyMsg = formatAutoSecretsStatus({ boxes: [], wordsScanned: 42, engine: 'WinRT' });
     expect(emptyMsg).toContain('Aucun secret détecté');
     expect(emptyMsg).toContain(AUTO_SECRETS_WARNING);
+    expect(emptyMsg).not.toContain(AUTO_SECRETS_UNSAVED);
 
     const hitMsg = formatAutoSecretsStatus({
       boxes: [{ x: 0, y: 0, w: 50, h: 20, kind: 'Clé API' }],
@@ -123,6 +129,7 @@ describe('editor constants and pure draft helpers', () => {
     });
     expect(hitMsg).toContain('1 secret masqué (Clé API');
     expect(hitMsg).toContain(AUTO_SECRETS_WARNING);
+    expect(hitMsg).toContain(AUTO_SECRETS_UNSAVED);
 
     expect(
       formatOcrStatus({ fullText: '', words: [], engine: 'WinRT', copiedToClipboard: false }),

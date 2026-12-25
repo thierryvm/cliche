@@ -34,6 +34,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import DisplaysProbe from './DisplaysProbe';
 import Keys from './Keys';
+import SharingGuide from './SharingGuide';
 import { helpSections } from './help-rows';
 import type { HelpSection } from './help-rows';
 import { readRegistry, waiting } from './shortcut-probe';
@@ -401,8 +402,9 @@ export default function Help() {
                   <span className="s-step-card__num">2</span>
                   <h3 className="s-step-card__title">Annotez, mesurez ou masquez</h3>
                   <p className="s-step-card__desc">
-                    Cliquez une miniature pour ouvrir les 16 outils Pro, lancer l&apos;OCR local ou
-                    flouter automatiquement vos secrets en 1 clic.
+                    Double-cliquez une miniature (ou « Annoter ») pour ouvrir les 16 outils Pro,
+                    lancer l&apos;OCR local ou repérer vos secrets avec Auto-secrets, à relire
+                    avant de partager.
                   </p>
                 </article>
 
@@ -468,6 +470,9 @@ export default function Help() {
           </section>
         </>
       )}
+
+      {/* SHARING SAFELY: first in the third tab, and reachable by search from any tab */}
+      {(activeTab === 'system' || isSearching) && <SharingGuide query={normalizedQuery} />}
 
       {/* TAB 2: SHORTCUTS (or shown during global search) */}
       {(activeTab === 'shortcuts' || isSearching) && (
