@@ -115,7 +115,7 @@ footer p{font-size:16px}footer p:last-child{display:flex;flex-wrap:wrap;gap:4px 
  .sheet{font-size:clamp(13px,3.5vw,22px)}
 }
 @media(max-width:600px){
- nav a:not(.nav-dl){display:none}.top{padding-block:14px;gap:8px}nav{gap:4px}.brand{gap:8px;font-size:17px}.brand img{width:30px;height:30px}.nav-dl{padding:8px 11px;font-size:15px}
+ nav a:not(.nav-dl,.lang){display:none}.top{padding-block:14px;gap:8px}nav{gap:4px}.brand{gap:8px;font-size:17px}.brand img{width:30px;height:30px}.nav-dl{padding:8px 11px;font-size:15px}
  .facts,.more{grid-template-columns:minmax(0,1fr);gap:24px}
  .styles li{grid-template-columns:minmax(0,1fr)}
  .chat{margin-top:20px;border-radius:16px;padding:12px}.thumbs{gap:7px}.msg{font-size:17px}
@@ -212,6 +212,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:800;font-stretch:112%;fo
 
 /* Links that leave the site keep it open, and say so ------------------------ */
 a[target=_blank]::after{content:"\00a0\2197";content:"\00a0\2197" / " (nouvel onglet)";font-size:.85em}
+:lang(en) a[target=_blank]::after{content:"\00a0\2197";content:"\00a0\2197" / " (new tab)"}
 
 /* Every version ------------------------------------------------------------- */
 .news{max-width:900px}.versions{margin:clamp(34px,5vw,56px) 0}
@@ -222,4 +223,10 @@ a[target=_blank]::after{content:"\00a0\2197";content:"\00a0\2197" / " (nouvel on
 .versions li{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:4px 16px;align-items:baseline;margin-top:12px}
 .kind{font-size:15px;color:var(--text-muted)}.kind.new{color:var(--accent)}.kind.fixed{color:var(--success)}.kind.security{color:var(--warning)}
 @media(max-width:600px){.versions summary{grid-template-columns:auto minmax(0,1fr)}.versions summary>span{grid-column:1/-1;grid-row:2}.versions time{text-align:right}.versions li{grid-template-columns:minmax(0,1fr);margin-top:16px}}
-@media(max-width:340px){.top{gap:4px}.top .brand{font-size:14px;gap:5px}.top .nav-dl{padding-inline:8px;font-size:14px}}
+
+/* The other language: its full name, or two letters on a phone. */
+.lang b{display:none;font-weight:700}
+@media(max-width:600px){nav{gap:0}#theme{width:36px}.top .nav-dl{margin-left:4px;padding-inline:9px}.top .nav-dl::before{inset:-9px}.lang{display:grid;place-items:center;min-width:36px;min-height:44px;padding:0}.lang span{display:none}.lang b{display:block}}
+@media(max-width:370px){.top{gap:4px}.top .brand{font-size:15px;gap:6px}.top .nav-dl{padding-inline:8px;font-size:14px}}
+@media(max-width:340px){.top .brand img{display:none}}
+@media(max-width:760px){.top nav a:not(.nav-dl,.lang){display:none}}

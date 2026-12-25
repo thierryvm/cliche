@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#172d3f" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_BE">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Cliché Studio">
 <meta property="og:description" content="Montrez votre écran à l’IA. Pas vos mots de passe. Logiciel libre et gratuit pour Windows, macOS et Linux.">
 <meta property="og:url" content="https://clichestudio.dev/">
@@ -17,6 +18,9 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://clichestudio.dev/">
+<link rel="alternate" hreflang="fr" href="https://clichestudio.dev/">
+<link rel="alternate" hreflang="en" href="https://clichestudio.dev/en/">
+<link rel="alternate" hreflang="x-default" href="https://clichestudio.dev/en/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="color-scheme" content="light dark">
@@ -56,6 +60,7 @@
     <a href="#masquer">Masquer</a>
     <a href="#outils">Outils</a>
     <a href="#questions">Questions</a>
+    <a class="lang" href="/en/" hreflang="en" lang="en" aria-label="English"><span>English</span><b>EN</b></a>
     <button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="only-light"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></g><g class="only-dark"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><a class="nav-dl" href="#telecharger">Télécharger</a>
   </nav>
 </header>
@@ -83,7 +88,7 @@
         <p>DB_HOTE=<em>base.lune.example</em></p>
         <p>DB_MOT_DE_PASSE=<b data-secret>faux-passe-lune</b></p>
         <p class="c gap"># Boutique</p>
-        <p>PAYS=<em>BE</em></p>
+        <p>DEVISE=<em>EUR</em></p>
         <p>CONTACT=<b data-secret>camille@lune.example</b></p>
       </div>
     </div></div>

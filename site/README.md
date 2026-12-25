@@ -9,6 +9,8 @@ The address is written in `public/index.html` (`canonical`, `og:url`, `og:image`
 - `public/_headers` sets the CSP. The only outside host allowed is `api.github.com`, called when a visitor clicks a download button.
 - Installers stay on GitHub Releases. `app.js` looks up the latest file on click, so nothing here changes when a version ships, unless an installer is renamed (see `FILES`).
 - `public/tokens.css` (colours, « Cadre » backdrops) is generated from the application's sources by `node scripts/site-tokens.mjs`. Never edit it by hand: CI checks it.
+- `public/en/` is the English site, typed by hand. Any change to a French page goes to its English twin in the same pull request. Both use the same section ids, so the language link opens the section being read. Texts written by scripts are chosen from `<html lang>`.
+- The version list stays in French, like `src/changelog.json`. The English home page says the app is in French: remove that when the app speaks English.
 - `/nouveautes` lists every version. `node scripts/changelog.mjs` writes the list from `src/changelog.json`, and CI checks it; only the text around the markers is typed by hand.
 - Links to other sites open in a new tab, so the visitor keeps this one. Download buttons stay in place.
 - `theme.js` holds the light and dark themes (the system's choice unless the visitor picks one). Each screenshot exists in both.

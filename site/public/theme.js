@@ -1,5 +1,6 @@
 // Loaded before the first paint, so a saved choice never flashes the other theme.
 // Without one, the page follows the system. The choice stays in this browser.
+const english = document.documentElement.lang === 'en';
 const saved = (() => {
   try { return localStorage.getItem('theme'); } catch { return null; }
 })();
@@ -11,7 +12,9 @@ addEventListener('DOMContentLoaded', () => {
   const system = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => (document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
   const label = () => {
-    const text = isDark() ? 'Passer au thème clair' : 'Passer au thème sombre';
+    const text = english
+      ? `Switch to the ${isDark() ? 'light' : 'dark'} theme`
+      : `Passer au thème ${isDark() ? 'clair' : 'sombre'}`;
     button.setAttribute('aria-label', text);
     button.title = text;
   };
@@ -37,4 +40,13 @@ addEventListener('DOMContentLoaded', () => {
   system.addEventListener('change', label);
   button.hidden = false;
   label();
+});
+
+// The other language opens at the section being read: both pages use the same ids.
+document.addEventListener('click', (event) => {
+  const link = event.target.closest?.('.lang');
+  if (!link) return;
+  const read = [...document.querySelectorAll('section[id]')]
+    .findLast((section) => section.getBoundingClientRect().top < innerHeight / 2 && section.getBoundingClientRect().bottom > 0);
+  link.hash = read?.id ?? '';
 });
