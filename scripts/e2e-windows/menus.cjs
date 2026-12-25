@@ -205,8 +205,9 @@ function menuKept(before, during, capture) {
           } else {
             await clickCliche(cliche.main.locator('.s-capture-card').nth(mode.card));
           }
-          await sleep(500);
-          if (menu.window === 'notepad' || mode.window) await sleep(100);
+          await sleep(600);
+          // Around a small window Cliché itself was visible, and it has just hidden.
+          if (menu.small) await hands.photograph(`${name}-1-before.png`);
           await menu.open();
           await sleep(Math.max(0, 2200 - (Date.now() - started)));
           await hands.photograph(`${name}-2-menu.png`);
@@ -248,7 +249,9 @@ function menuKept(before, during, capture) {
   edge.kill();
   try { execSync('taskkill /F /IM msedge.exe /IM notepad.exe', { stdio: 'ignore' }); } catch {}
   await cliche.stop();
-  process.exit(0);
+  const lost = report.filter(({ error, menuPixels, kept }) => error || menuPixels < 1000 || kept < 95);
+  if (lost.length) console.error('MENUS LOST', JSON.stringify(lost, null, 2));
+  process.exit(lost.length ? 1 : 0);
 })().catch((error) => {
   console.error(error);
   process.exit(1);
