@@ -53,15 +53,16 @@
 //! this module's distance from the frontend, nor by the absent plugin permission
 //! described just above.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager, Webview};
 use tauri_plugin_global_shortcut::{
     Builder as GlobalShortcutBuilder, GlobalShortcutExt, ShortcutState,
 };
 
+use crate::ipc;
 use crate::settings::{self, SettingsRead};
 use crate::shortcuts::{self, Combination, ShortcutEntry};
 
@@ -661,6 +662,38 @@ impl CaptureShortcut {
     }
 }
 
+/// Set while a settings field waits for a combination.
+static RECORDING: AtomicBool = AtomicBool::new(false);
+
+/// Tells the settings screen that the combination just pressed is one of ours.
+const ALREADY_OURS_EVENT: &str = "cliche://shortcut-already-used";
+
+/// Whether this press belongs to the settings field that is recording one.
+///
+/// The operating system hands our own combinations to us and never to the page, so
+/// the field saw nothing and the action ran instead.
+pub(crate) fn kept_for_the_recorder(app: &AppHandle) -> bool {
+    let recording = RECORDING.load(Ordering::Relaxed);
+    if recording {
+        if let Err(error) = app.emit_to(ipc::MAIN_WINDOW_LABEL, ALREADY_OURS_EVENT, ()) {
+            eprintln!("[cliche] shortcut: could not tell the settings screen: {error}");
+        }
+    }
+    recording
+}
+
+/// A settings field starts or stops waiting for a combination.
+#[tauri::command]
+pub fn set_shortcut_recording(webview: Webview, recording: bool) -> Result<(), String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_shortcut_recording",
+    )?;
+    RECORDING.store(recording, Ordering::Relaxed);
+    Ok(())
+}
+
 /// What a press of the capture combination does.
 ///
 /// A free function since the handler is bound more than once: the same body has
@@ -670,7 +703,7 @@ fn on_press(app: &AppHandle, event_state: ShortcutState) {
     // The plugin reports both edges. Only the press starts a capture; measuring
     // the release would fold in how long the user held the keys down, which is
     // not our latency.
-    if !matches!(event_state, ShortcutState::Pressed) {
+    if !matches!(event_state, ShortcutState::Pressed) || kept_for_the_recorder(app) {
         return;
     }
 

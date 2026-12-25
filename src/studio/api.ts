@@ -72,6 +72,8 @@ export interface StudioPrefsSnapshot {
   readonly theme: ThemeMode;
   readonly customSaveDir: string | null;
   readonly effectiveSaveDir: string;
+  /** The chosen folder, when it could not be opened at this start. */
+  readonly missingSaveDir: string | null;
   readonly openEditorAfterCapture: boolean;
   readonly autoCheckUpdates: boolean;
   readonly minimizeToTray: boolean;
@@ -338,6 +340,13 @@ export interface ScrollSessionStatus {
   readonly maxSteps: number;
   readonly monitorName: string;
   readonly duplicateSkipped: boolean;
+  readonly overlapMissing: boolean;
+}
+
+export interface ScrollResult {
+  readonly item: TrayItem;
+  /** Set when the picture stops before the end of the page. */
+  readonly warning: string | null;
 }
 
 export function startScrollCapture(monitorId: number | null): Promise<ScrollSessionStatus> {
@@ -348,8 +357,8 @@ export function captureScrollStep(): Promise<ScrollSessionStatus> {
   return invoke<ScrollSessionStatus>('capture_scroll_step');
 }
 
-export function finishScrollCapture(): Promise<TrayItem> {
-  return invoke<TrayItem>('finish_scroll_capture');
+export function finishScrollCapture(): Promise<ScrollResult> {
+  return invoke<ScrollResult>('finish_scroll_capture');
 }
 
 export function cancelScrollCapture(): Promise<void> {
@@ -358,9 +367,9 @@ export function cancelScrollCapture(): Promise<void> {
 
 export function runAutoScrollCapture(
   monitorId: number | null,
-  maxSteps = 10,
-): Promise<TrayItem> {
-  return invoke<TrayItem>('run_auto_scroll_capture', { monitorId, maxSteps });
+  maxSteps = 25,
+): Promise<ScrollResult> {
+  return invoke<ScrollResult>('run_auto_scroll_capture', { monitorId, maxSteps });
 }
 
 export interface RecordingStatus {
@@ -471,6 +480,18 @@ export function onUpdateProgress(
 
 export function onTrayUpdated(callback: () => void): Promise<UnlistenFn> {
   return listen('cliche://tray-updated', () => {
+    callback();
+  });
+}
+
+/** While true, Cliché's own shortcuts do nothing but answer the settings field. */
+export function setShortcutRecording(recording: boolean): Promise<void> {
+  return invoke<void>('set_shortcut_recording', { recording });
+}
+
+/** The combination pressed in a settings field already belongs to Cliché. */
+export function onShortcutAlreadyUsed(callback: () => void): Promise<UnlistenFn> {
+  return listen('cliche://shortcut-already-used', () => {
     callback();
   });
 }

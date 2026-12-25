@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 
 import Keys from './Keys';
+import { Glyph, ICON } from './design/Glyph';
 import { hintFor } from './shortcut-hint';
 import type { ShortcutHint } from './shortcut-hint';
 import { readRegistry, waiting } from './shortcut-probe';
@@ -40,6 +41,7 @@ import {
   downloadAndInstallUpdate,
   formatBytes,
   getStudioPrefs,
+  onShortcutAlreadyUsed,
   onUpdateProgress,
   openTrayFolder,
   pickSaveFolder,
@@ -52,6 +54,7 @@ import {
   setMinimizeToTray,
   setOpenEditorAfterCapture,
   setSaveDir,
+  setShortcutRecording,
 } from './studio/api';
 import type {
   ExportFormat,
@@ -300,6 +303,41 @@ export default function Settings({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [listeningPrimary]);
+
+  // The operating system gives Cliché's own combinations to Cliché, never to this
+  // page: they are held while a field listens, and announced instead of running.
+  const recording = listeningPrimary || listeningExtraId !== null;
+  useEffect(() => {
+    if (!recording) return undefined;
+    const hold = (on: boolean) => {
+      setShortcutRecording(on).catch((error: unknown) => {
+        console.error('[cliche] settings: could not hold the shortcuts', error);
+      });
+    };
+    let stop: (() => void) | undefined;
+    let abandoned = false;
+    hold(true);
+    onShortcutAlreadyUsed(() => {
+      setExtraRefusal(UI_STRINGS.shortcutAlreadyUsed);
+      setField((current) =>
+        current.phase === 'listening' ? { ...current, refusal: 'shortcutAlreadyUsed' } : current,
+      );
+    }).then(
+      (unlisten) => {
+        if (abandoned) unlisten();
+        else stop = unlisten;
+      },
+      () => {
+        /* Plain browser tab outside Tauri */
+      },
+    );
+    return () => {
+      abandoned = true;
+      stop?.();
+      hold(false);
+      setExtraRefusal(null);
+    };
+  }, [recording]);
 
   // Recorder listener for the extra Studio global shortcuts (fullscreen & batch copy)
   useEffect(() => {
@@ -604,9 +642,13 @@ export default function Settings({
     let stop: (() => void) | undefined;
     let abandoned = false;
     onUpdateProgress((progress) => {
-      setUpdateState((current) =>
-        current.kind === 'downloading' ? { ...current, progress } : current,
-      );
+      setUpdateState((current) => {
+        if (current.kind === 'downloading') return { ...current, progress };
+        // Back in the settings while the download went on.
+        return current.kind === 'checked' && current.info.updateAvailable
+          ? { kind: 'downloading', info: current.info, progress }
+          : current;
+      });
     }).then(
       (unlisten) => {
         if (abandoned) unlisten();
@@ -1067,6 +1109,16 @@ export default function Settings({
             <span>Appliquer</span>
           </button>
         </form>
+
+        {prefs?.missingSaveDir && (
+          <div className="c-note c-note--danger" role="alert">
+            <Glyph d={ICON.alert} />
+            <span>
+              Le dossier « {prefs.missingSaveDir} » est introuvable. En attendant, vos captures
+              vont dans « {prefs.effectiveSaveDir} ».
+            </span>
+          </div>
+        )}
 
         <div className="s-setting-row__actions">
           <button

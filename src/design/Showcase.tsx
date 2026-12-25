@@ -928,6 +928,11 @@ export default function Showcase() {
                     Cette touche ne peut pas servir de raccourci. Essayez une lettre, un chiffre
                     ou une touche de fonction.
                   </span>
+                  <span className="c-field__message c-field__message--error">
+                    <Glyph d={ICON.alert} />
+                    Cliché utilise déjà cette combinaison. Choisissez-en une autre, ou Échap pour garder
+                    l&apos;actuelle.
+                  </span>
                 </div>
               </Specimen>
 

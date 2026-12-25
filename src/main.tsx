@@ -12,6 +12,13 @@ if (container === null) {
   throw new Error('Cannot mount Cliché: #root is missing from index.html');
 }
 
+// The webview's own menu is in English and offers « Reload », which loses a drawing.
+// Text fields keep it: it is where people paste.
+window.addEventListener('contextmenu', (event) => {
+  const field = event.target instanceof Element && event.target.closest('input, textarea');
+  if (!field) event.preventDefault();
+});
+
 createRoot(container).render(
   <StrictMode>
     <App />

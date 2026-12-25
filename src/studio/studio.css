@@ -84,6 +84,24 @@
   font-size: 0.88rem;
 }
 
+/* In a narrow window the close button was pushed out of sight. The names give
+   way, and stay readable by a screen reader: the icons are enough to go on. */
+@media (max-width: 40rem) {
+  .s-brand__name,
+  .s-brand__tag {
+    display: none;
+  }
+
+  .s-titlebar__tab > span:not(.s-titlebar__dot) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* ==================================================================== *
  * STUDIO WORKSPACE LAYOUT
  * ==================================================================== */

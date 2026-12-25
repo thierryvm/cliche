@@ -16,6 +16,7 @@ use crate::capture;
 use crate::clipboard;
 use crate::disk;
 use crate::ipc;
+use crate::shortcut;
 use crate::shortcuts::Combination;
 use crate::tray::{self, Tray};
 use crate::updater;
@@ -47,6 +48,8 @@ pub struct StudioPrefsSnapshot {
     pub theme: String,
     pub custom_save_dir: Option<String>,
     pub effective_save_dir: String,
+    /// The chosen folder, when it could not be opened at this start.
+    pub missing_save_dir: Option<String>,
     pub open_editor_after_capture: bool,
     pub auto_check_updates: bool,
     pub minimize_to_tray: bool,
@@ -155,6 +158,7 @@ pub struct StudioPrefs {
 
 struct PrefsInner {
     persisted: PersistedPrefs,
+    missing_save_dir: Option<String>,
     fullscreen_registered: bool,
     fullscreen_error: Option<String>,
     batch_registered: bool,
@@ -387,6 +391,7 @@ impl StudioPrefs {
             default_tray_dir,
             inner: Mutex::new(PrefsInner {
                 persisted,
+                missing_save_dir: None,
                 fullscreen_registered: false,
                 fullscreen_error: None,
                 batch_registered: false,
@@ -428,6 +433,15 @@ impl StudioPrefs {
             .as_deref()
             .map(PathBuf::from)
             .unwrap_or_else(|| self.default_tray_dir.clone())
+    }
+
+    /// The chosen folder could not be opened, on an unplugged drive for instance:
+    /// captures go to the default one until the next start, and the screens say so.
+    pub fn note_missing_dir(&self, dir: &Path) {
+        let mut guard = self.lock();
+        if guard.persisted.custom_save_dir.is_some() {
+            guard.missing_save_dir = Some(dir.to_string_lossy().into_owned());
+        }
     }
 
     pub fn selected_monitor_id(&self) -> Option<u32> {
@@ -512,6 +526,7 @@ impl StudioPrefs {
             .persisted
             .custom_save_dir
             .clone()
+            .filter(|_| guard.missing_save_dir.is_none())
             .unwrap_or_else(|| self.default_tray_dir.to_string_lossy().into_owned());
 
         let fs_keys = accept_flexible(&guard.persisted.fullscreen_accel)
@@ -525,6 +540,7 @@ impl StudioPrefs {
             theme: guard.persisted.theme.clone(),
             custom_save_dir: guard.persisted.custom_save_dir.clone(),
             effective_save_dir: effective,
+            missing_save_dir: guard.missing_save_dir.clone(),
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
             minimize_to_tray: guard.persisted.minimize_to_tray,
@@ -560,7 +576,7 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
     let kind = id.to_owned();
     app.global_shortcut()
         .on_shortcut(accelerator, move |handle, _shortcut, event| {
-            if event.state != ShortcutState::Pressed {
+            if event.state != ShortcutState::Pressed || shortcut::kept_for_the_recorder(handle) {
                 return;
             }
             if kind == EXTRA_FULLSCREEN_ID {
@@ -987,6 +1003,7 @@ pub fn set_save_dir(
     {
         let mut guard = prefs.lock();
         guard.persisted.custom_save_dir = stored;
+        guard.missing_save_dir = None;
         prefs.save_locked(&guard.persisted)?;
     }
 
@@ -1034,6 +1051,7 @@ pub async fn pick_save_folder(
     {
         let mut guard = prefs.lock();
         guard.persisted.custom_save_dir = stored;
+        guard.missing_save_dir = None;
         prefs.save_locked(&guard.persisted)?;
     }
 
@@ -1193,6 +1211,7 @@ mod tests {
                 default_tray_dir: PathBuf::from("unused"),
                 inner: Mutex::new(PrefsInner {
                     persisted: PersistedPrefs::default(),
+                    missing_save_dir: None,
                     fullscreen_registered: true,
                     fullscreen_error: None,
                     batch_registered: true,

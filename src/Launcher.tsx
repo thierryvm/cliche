@@ -148,6 +148,17 @@ async function fileToPngBytes(file: Blob): Promise<Uint8Array> {
   }
 }
 
+/** What is ticked, kept while another tab is shown: this screen unmounts then. */
+let keptSelection: readonly string[] = [];
+/** The scrolling capture in progress, kept for the same reason. */
+let keptScroll: ScrollSessionStatus | null = null;
+let missingDirTold = false;
+
+/** Every capture in the order it was taken: the tray lists the newest first. */
+function idsAsTaken(items: readonly TrayItem[]): readonly string[] {
+  return items.map((item) => item.id).reverse();
+}
+
 export default function Launcher() {
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [items, setItems] = useState<readonly TrayItem[]>([]);
@@ -155,14 +166,14 @@ export default function Launcher() {
   const [selectedMonitorId, setSelectedMonitorId] = useState<number | null>(null);
   const [openEditorAfter, setOpenEditorAfter] = useState(false);
 
-  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>(keptSelection);
   const [copiedIds, setCopiedIds] = useState<readonly string[]>([]);
   const [delayMs, setDelayMs] = useState<number>(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | null>(null);
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
-  const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(null);
+  const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(keptScroll);
   const [recording, setRecording] = useState<RecordingStatus | null>(null);
   const [lastGifResult, setLastGifResult] = useState<{
     readonly filename: string;
@@ -189,6 +200,9 @@ export default function Launcher() {
   const openIfFree = useCallback((created: TrayItem) => {
     setEditingItem((current) => current ?? created);
   }, []);
+
+  /** When a zone was asked for here, to open its capture in the editor. */
+  const zoneAskedRef = useRef<number | null>(null);
 
   const showToast = useCallback((tone: 'success' | 'danger', text: string) => {
     setToast({ tone, text });
@@ -305,6 +319,12 @@ export default function Launcher() {
     listTray().then(
       (snapshot) => {
         setItems(snapshot.items);
+        // A zone is drawn in another window: its capture comes back through the tray.
+        const newest = snapshot.items[0];
+        if (newest && zoneAskedRef.current !== null && newest.createdAtMs > zoneAskedRef.current) {
+          zoneAskedRef.current = null;
+          if (newest.source === 'region') openIfFree(newest);
+        }
         const valid = new Set(snapshot.items.map((item) => item.id));
         setSelectedIds((prev) => pruneIds(prev, valid));
         setCopiedIds((prev) => pruneIds(prev, valid));
@@ -313,7 +333,7 @@ export default function Launcher() {
         console.error('[cliche] studio: could not load session tray', error);
       },
     );
-  }, []);
+  }, [openIfFree]);
 
   useEffect(() => {
     refreshTray();
@@ -329,6 +349,13 @@ export default function Launcher() {
       (prefs) => {
         setSelectedMonitorId(prefs.selectedMonitorId);
         setOpenEditorAfter(prefs.openEditorAfterCapture);
+        if (prefs.missingSaveDir && !missingDirTold) {
+          missingDirTold = true;
+          showToast(
+            'danger',
+            `Dossier introuvable : ${prefs.missingSaveDir}. Vos captures vont ailleurs, voyez ${UI_STRINGS.settingsTitle}.`,
+          );
+        }
       },
       () => {
         /* Plain browser tab fallback */
@@ -354,7 +381,7 @@ export default function Launcher() {
       abandoned = true;
       unlisten?.();
     };
-  }, [refreshTray]);
+  }, [refreshTray, showToast]);
 
   useEffect(() => {
     const wait = waiting({
@@ -382,6 +409,7 @@ export default function Launcher() {
 
   // The batch shortcut is printed on « Copier le lot »: it copies what is ticked.
   useEffect(() => {
+    keptSelection = selectedIds;
     setBatchSelection(selectedIds).catch(() => {
       /* Plain browser tab fallback */
     });
@@ -390,7 +418,7 @@ export default function Launcher() {
   const hint = hintFor(read);
 
   const activeBatchIds =
-    selectedIds.length > 0 ? selectedIds : items.map((item) => item.id);
+    selectedIds.length > 0 ? selectedIds : idsAsTaken(items);
   const batchCta = describeBatchCta(items.length, selectedIds.length);
 
   const refreshMonitors = useCallback(async () => {
@@ -417,7 +445,7 @@ export default function Launcher() {
   };
 
   const selectAllItems = () => {
-    setSelectedIds(items.map((item) => item.id));
+    setSelectedIds(idsAsTaken(items));
   };
 
   const clearSelection = () => {
@@ -431,7 +459,9 @@ export default function Launcher() {
         `Déclenchement dans ${Math.round(delayMs / 1000)} s — ouvrez votre menu déroulant…`,
       );
     }
+    zoneAskedRef.current = openEditorAfter ? Date.now() : null;
     captureRegionDelayed(delayMs, monitorId).catch((error: unknown) => {
+      zoneAskedRef.current = null;
       showToast('danger', error instanceof Error ? error.message : String(error));
     });
   };
@@ -593,12 +623,20 @@ export default function Launcher() {
     }
   };
 
+  const followScroll = (status: ScrollSessionStatus | null) => {
+    keptScroll = status;
+    setScrollSession(status);
+  };
+
   const handleAutoScroll = async () => {
     setBusy('scroll-auto');
     showToast('success', 'Défilement auto dans 1,5 s — placez le curseur sur la page à défiler…');
     try {
-      const created = await runAutoScrollCapture(selectedMonitorId, 10);
-      showToast('success', `${created.label} (${created.width}×${created.height}) ajoutée au bac`);
+      const { item: created, warning } = await runAutoScrollCapture(selectedMonitorId);
+      showToast(
+        warning ? 'danger' : 'success',
+        warning ?? `${created.label} (${created.width}×${created.height}) ajoutée au bac`,
+      );
       if (openEditorAfter) openIfFree(created);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -611,7 +649,7 @@ export default function Launcher() {
     setBusy('scroll-step');
     try {
       const status = await startScrollCapture(selectedMonitorId);
-      setScrollSession(status);
+      followScroll(status);
       showToast('success', `Défilement démarré (1/${status.maxSteps}) — faites défiler puis cliquez + Étape`);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -624,7 +662,14 @@ export default function Launcher() {
     setBusy('scroll-step');
     try {
       const status = await captureScrollStep();
-      setScrollSession(status);
+      followScroll(status);
+      if (status.overlapMissing) {
+        showToast(
+          'danger',
+          'Vue refusée : je ne retrouve pas la suite de la page. Remontez un peu, puis refaites + Étape',
+        );
+        return;
+      }
       showToast(
         'success',
         status.duplicateSkipped
@@ -641,9 +686,12 @@ export default function Launcher() {
   const handleFinishScroll = async () => {
     setBusy('scroll-finish');
     try {
-      const created = await finishScrollCapture();
-      setScrollSession(null);
-      showToast('success', `${created.label} (${created.width}×${created.height}) assemblée et copiée`);
+      const { item: created, warning } = await finishScrollCapture();
+      followScroll(null);
+      showToast(
+        warning ? 'danger' : 'success',
+        warning ?? `${created.label} (${created.width}×${created.height}) assemblée et copiée`,
+      );
       if (openEditorAfter) openIfFree(created);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -654,7 +702,7 @@ export default function Launcher() {
 
   const handleCancelScroll = async () => {
     await cancelScrollCapture().catch(() => {});
-    setScrollSession(null);
+    followScroll(null);
   };
 
   /** Collects a finished or running recording, once: a click and the 15 s limit can meet. */

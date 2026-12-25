@@ -1152,3 +1152,6 @@ window.addEventListener('keydown', (event: KeyboardEvent) => {
     console.error('[cliche] veil: could not dismiss', error);
   });
 });
+
+// The webview's own menu has no place over a capture.
+window.addEventListener('contextmenu', (event) => event.preventDefault());

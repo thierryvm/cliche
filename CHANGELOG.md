@@ -33,6 +33,18 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Corrigé** · Choisir un raccourci déjà pris par un autre logiciel ne bloque plus Cliché.
 - **Corrigé** · Une coupure pendant l'enregistrement n'abîme plus la capture.
 - **Corrigé** · L'annonce d'une nouvelle version se voit enfin : elle était cachée derrière la barre du haut.
+- **Corrigé** · Une mise à jour ne redémarre plus Cliché pendant un dessin non enregistré, et une version plus ancienne n'est plus acceptée comme nouvelle.
+- **Corrigé** · Une mise à jour ne reste plus bloquée sans fin quand Internet coupe, et la version Linux .deb peut enfin s'installer depuis l'application.
+- **Corrigé** · « Défilante manuelle » ne photographie plus la fenêtre de Cliché, qui faisait refuser toutes les étapes, et garde sa place quand vous changez d'onglet.
+- **Corrigé** · La capture défilante assemble correctement le code et les tableaux. Quand elle n'est pas sûre de la suite, elle le dit au lieu de coller n'importe où.
+- **Corrigé** · Sous Mac et Linux, « Page défilante (Auto) » annonce qu'elle ne sait pas défiler, au lieu de rendre un seul écran en parlant de succès.
+- **Corrigé** · Déposer une image dans la fenêtre l'ajoute vraiment au bac.
+- **Corrigé** · Sans capture cochée, le lot et la planche suivent l'ordre des prises, et non plus l'ordre inverse. Les captures cochées le restent quand vous changez d'onglet.
+- **Corrigé** · « Ouvrir l'éditeur après une prise » marche aussi pour une zone lancée depuis l'application.
+- **Corrigé** · Un raccourci avec une lettre suit ce qui est écrit sur la touche : sur un clavier AZERTY, A devenait Q.
+- **Corrigé** · Essayer un raccourci déjà pris par Cliché affiche un message, au lieu de lancer l'action.
+- **Corrigé** · Un dossier de captures introuvable ou interdit en écriture est signalé tout de suite.
+- **Corrigé** · Le bouton « Fermer » reste visible dans une fenêtre étroite, la liste des fenêtres se parcourt au clavier, et le menu de navigateur en anglais n'apparaît plus au clic droit.
 - **Amélioré** · Le bouton « Flouter » de l'éditeur s'appelle maintenant « Masquer », puisqu'il commence par un cadre noir. Mosaïque et Flou doux sont toujours là.
 - **Nouveau** · Un guide dans Aide → Système & Confidentialité : quel outil choisir, et quoi vérifier avant de partager une capture.
 - **Nouveau** · Après une mise à jour, une petite fenêtre « Quoi de neuf » présente les changements, une seule fois.

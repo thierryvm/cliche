@@ -156,6 +156,7 @@ pub fn run() {
             shortcuts::describe_shortcuts,
             shortcuts::describe_shortcut_status,
             shortcuts::set_capture_shortcut,
+            shortcut::set_shortcut_recording,
             launch::capture_region,
             launch::capture_region_delayed,
             launch::list_capture_monitors,
@@ -265,9 +266,13 @@ pub fn run() {
             let effective_dir = studio_prefs.effective_save_dir();
             app.manage(studio_prefs);
 
-            match tray::Tray::open_in(effective_dir)
-                .or_else(|_| tray::Tray::open_in(default_tray_dir))
-            {
+            let opened = tray::Tray::open_in(effective_dir.clone()).or_else(|error| {
+                eprintln!("[cliche] tray: {error}");
+                app.state::<prefs::StudioPrefs>()
+                    .note_missing_dir(&effective_dir);
+                tray::Tray::open_in(default_tray_dir)
+            });
+            match opened {
                 Ok(session_tray) => {
                     app.manage(session_tray);
                 }

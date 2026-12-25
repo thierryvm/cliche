@@ -560,6 +560,24 @@ pub async fn capture_fullscreen(
     .map_err(|error| format!("la capture plein écran a été interrompue : {error}"))?
 }
 
+/// Runs a capture of one screen with Cliché's own window out of the way.
+pub(crate) fn without_main_window<T>(
+    app: &AppHandle,
+    monitor_id: Option<u32>,
+    take: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    let _guard = CaptureGuard::try_acquire()?;
+    let hidden = main_window_overlaps_monitor(app, monitor_id) && hide_main_window(app);
+    if hidden {
+        let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+    }
+    let taken = take();
+    if hidden {
+        restore_main_window(app);
+    }
+    taken
+}
+
 /// Lists visible desktop windows for the window picker, always appending
 /// Cliché's own visible main window at the end via [`capture::SELF_WINDOW_ID`]
 /// (since `xcap` on Windows skips windows belonging to the current PID).

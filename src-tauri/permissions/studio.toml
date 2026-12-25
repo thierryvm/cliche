@@ -241,3 +241,8 @@ commands.allow = ["set_editor_shortcut"]
 identifier = "allow-reset-editor-shortcuts"
 description = "Resets all 16 annotation editor tool shortcuts to their defaults."
 commands.allow = ["reset_editor_shortcuts"]
+
+[[permission]]
+identifier = "allow-set-shortcut-recording"
+description = "Holds Cliché's own shortcuts while a settings field records a combination."
+commands.allow = ["set_shortcut_recording"]
