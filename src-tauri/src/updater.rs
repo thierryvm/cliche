@@ -18,15 +18,17 @@
 //!   plugin capability is granted to any webview.
 
 use std::fs;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use base64::Engine;
 use minisign_verify::{PublicKey, Signature};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Webview};
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri_plugin_updater::{Update, Updater, UpdaterExt};
 
+use crate::tray::Tray;
 use crate::{ipc, packaged};
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -183,6 +185,26 @@ pub fn verify_minisign_bytes(
         .map_err(|e| format!("vérification de la signature minisign échouée : {e}"))
 }
 
+/// Refuses an older package announced as a newer one. Its signature is genuine, and
+/// the name of the file it signs is the only thing that tells which one it is:
+/// `trusted comment: timestamp:…\tfile:Cliche_0.6.7_x64-setup.exe`.
+///
+/// Only worth something once the signature was verified.
+fn signs_version(signature_b64: &str, version: &str) -> Result<(), String> {
+    let text = decode_base64_utf8(signature_b64)?;
+    let signature = Signature::decode(&text).map_err(|e| e.to_string())?;
+    let announced = format!("_{}_", version.trim().trim_start_matches(['v', 'V']));
+    let signed = signature
+        .trusted_comment()
+        .split('\t')
+        .find_map(|part| part.strip_prefix("file:"))
+        .is_some_and(|file| file.contains(&announced));
+    signed.then_some(()).ok_or_else(|| {
+        "Le fichier signé n'est pas celui de la version annoncée : mise à jour bloquée par sécurité."
+            .to_owned()
+    })
+}
+
 /// Validates that a base64-encoded minisign signature is syntactically sound
 /// before proposing an update in the UI.
 fn validate_signature_format(signature_b64: &str) -> Result<(), String> {
@@ -298,11 +320,26 @@ fn sanitize_error_for_log(raw: &str) -> String {
     out
 }
 
+fn is_network_error(raw: &str) -> bool {
+    let lower = raw.to_ascii_lowercase();
+    [
+        "error sending request",
+        "error decoding response body",
+        "timed out",
+        "dns error",
+    ]
+    .iter()
+    .any(|sign| lower.contains(sign))
+}
+
 fn classify_updater_error(raw: &str, context: UpdaterErrorContext) -> String {
     if context == UpdaterErrorContext::Verify || is_minisign_security_error(raw) {
         return "Signature minisign invalide — mise à jour bloquée par sécurité.".to_owned();
     }
     match context {
+        _ if is_network_error(raw) => {
+            "GitHub ne répond pas. Vérifiez votre connexion à Internet, puis réessayez.".to_owned()
+        }
         UpdaterErrorContext::Check => {
             "Impossible de vérifier les mises à jour pour le moment. Réessayez plus tard."
                 .to_owned()
@@ -354,6 +391,40 @@ fn up_to_date() -> UpdateCheckResult {
 // Tauri commands (strictly `main` window only)
 // ---------------------------------------------------------------------------
 
+/// Gives up on a server that says nothing. A slow download goes on: the limit is on
+/// silence, not on the whole of it.
+fn build_updater(app: &AppHandle) -> Result<Updater, String> {
+    app.updater_builder()
+        .configure_client(|client| {
+            client
+                .connect_timeout(Duration::from_secs(15))
+                .read_timeout(Duration::from_secs(30))
+        })
+        .build()
+        .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))
+}
+
+/// Held while an update is on its way: leaving the settings hides the download, and
+/// asking again started a second one.
+struct Running;
+
+static RUNNING: AtomicBool = AtomicBool::new(false);
+
+impl Running {
+    fn start() -> Result<Self, String> {
+        if RUNNING.swap(true, Ordering::AcqRel) {
+            return Err("La mise à jour est déjà en cours de téléchargement.".to_owned());
+        }
+        Ok(Self)
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        RUNNING.store(false, Ordering::Release);
+    }
+}
+
 #[tauri::command]
 pub async fn check_for_update(
     app: AppHandle,
@@ -365,9 +436,7 @@ pub async fn check_for_update(
         return Ok(up_to_date());
     }
 
-    let updater = app
-        .updater()
-        .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))?;
+    let updater = build_updater(&app)?;
 
     let maybe_update = updater
         .check()
@@ -426,6 +495,7 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         ipc::MAIN_WINDOW_LABEL,
         "download_and_install_update",
     )?;
+    let _running = Running::start()?;
 
     refuse_in_store_edition()?;
 
@@ -438,9 +508,7 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
     let update = match update {
         Some(existing) => existing,
         None => {
-            let updater = app
-                .updater()
-                .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))?;
+            let updater = build_updater(&app)?;
             updater
                 .check()
                 .await
@@ -510,11 +578,23 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
     update
         .verify(&bytes)
         .map_err(|e| format_updater_error(e, UpdaterErrorContext::Verify))?;
+    signs_version(&update.signature, &update.version)?;
 
     // Windows Authenticode (`WinVerifyTrust` + expected publisher subject).
     // Currently runs in verify-and-log mode (`REQUIRE_AUTHENTICODE = false`)
     // until the first SignPath-signed release, then flips to fail-closed.
     crate::authenticode::check_windows_installer_bytes(&bytes)?;
+
+    // Installing closes the application, and a drawing may have been started since.
+    if app
+        .try_state::<Tray>()
+        .is_some_and(|tray| tray.has_unsaved_drawing())
+    {
+        return Err(
+            "Une annotation n'est pas enregistrée. Enregistrez-la, puis relancez la mise à jour."
+                .to_owned(),
+        );
+    }
 
     let _ = app.emit(
         UPDATE_PROGRESS_EVENT,
@@ -558,6 +638,24 @@ mod tests {
 
     fn b64(text: &str) -> String {
         base64::engine::general_purpose::STANDARD.encode(text)
+    }
+
+    #[test]
+    fn an_older_package_announced_as_a_newer_one_is_refused() {
+        let real = "untrusted comment: signature from tauri secret key\nRUTX5qZvdPSepPF2zsjvP/L/TQtBLRnWRvaq+4omK1UEugtQp/USrGiI1v762sDy3id3aor7bRC9ETyeot6lMHHrWoZ5hjUM1Qc=\ntrusted comment: timestamp:1791649051\tfile:Cliche_0.6.6_x64-setup.exe\nDDq2CLOEl5cQmC2eJRHlnZPVViOZsu1CjpPKQoei4A/XBfkDqGO0B+QMrcrHgEQ5qV3mne75tdFWhJpqUXh9AA==";
+        assert!(signs_version(&b64(real), "0.6.6").is_ok());
+        assert!(signs_version(&b64(real), "v0.6.6").is_ok());
+        assert!(signs_version(&b64(real), "0.6.9").is_err());
+        assert!(signs_version(&b64(real), "0.6").is_err());
+        assert!(signs_version(&b64(TEST_SIG_TEXT), "2.0.0").is_err());
+    }
+
+    #[test]
+    fn a_second_update_waits_for_the_first() {
+        let first = Running::start().expect("nothing is running yet");
+        assert!(Running::start().is_err());
+        drop(first);
+        assert!(Running::start().is_ok());
     }
 
     #[test]
@@ -676,7 +774,7 @@ mod tests {
         );
         assert_eq!(
             net_msg,
-            "Impossible de télécharger ou d'installer la mise à jour pour le moment. Réessayez plus tard."
+            "GitHub ne répond pas. Vérifiez votre connexion à Internet, puis réessayez."
         );
 
         // Minisign signature errors MUST NEVER be masked, regardless of context.

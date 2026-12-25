@@ -17,12 +17,20 @@ use tauri::{AppHandle, Emitter, Manager, Webview};
 
 use crate::capture::{self, Frame};
 use crate::clipboard;
+use crate::disk;
 use crate::ipc;
+use crate::pin;
 
 /// Event emitted to the main window whenever the tray contents change.
 pub const TRAY_UPDATED_EVENT: &str = "cliche://tray-updated";
 
-/// Maximum number of screenshots retained in the active session tray.
+/// Sent when a batch copy left out the capture being masked in the editor.
+const BATCH_LEFT_OUT_EVENT: &str = "cliche://batch-left-out";
+
+/// Maximum number of screenshots shown in the active session tray.
+///
+/// Past it the oldest ones leave the TRAY, never the disk: a screenshot nobody
+/// asked to delete is not ours to delete. « Tout vider » still removes them.
 const MAX_TRAY_ITEMS: usize = 60;
 
 /// Metadata for a single capture stored in the local session tray.
@@ -87,6 +95,22 @@ pub struct Tray {
     dir: Mutex<PathBuf>,
     items: Mutex<Vec<TrayItem>>,
     sequence: AtomicU64,
+    /// The captures ticked in the main window, in the order they were ticked.
+    /// The batch shortcut is printed on the button that copies them, so it has to
+    /// copy the same ones.
+    selection: Mutex<Vec<String>>,
+    /// The capture open in the editor with masks not saved yet. Its file still
+    /// shows what they cover, so no batch may take it.
+    unsaved: Mutex<Option<String>>,
+}
+
+/// Which captures a batch copy takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BatchScope {
+    /// The ticked captures, or the whole tray when none is ticked.
+    Selection,
+    /// The whole tray, whatever is ticked.
+    Everything,
 }
 
 impl Tray {
@@ -107,6 +131,8 @@ impl Tray {
             dir: Mutex::new(dir),
             items: Mutex::new(items),
             sequence: AtomicU64::new(max_seq),
+            selection: Mutex::new(Vec::new()),
+            unsaved: Mutex::new(None),
         })
     }
 
@@ -136,6 +162,7 @@ impl Tray {
     pub fn switch_dir(&self, app: &AppHandle, new_dir: PathBuf) -> Result<(), String> {
         fs::create_dir_all(&new_dir)
             .map_err(|error| format!("impossible de créer le dossier choisi : {error}"))?;
+        check_writable(&new_dir)?;
         let reloaded = load_index(&new_dir);
         let max_seq = reloaded
             .iter()
@@ -208,7 +235,7 @@ impl Tray {
         let dir = self.dir();
         let path = dir.join(&filename);
 
-        fs::write(&path, png)
+        disk::replace_file(&path, png)
             .map_err(|error| format!("could not write capture PNG to tray: {error}"))?;
 
         let item = TrayItem {
@@ -226,13 +253,7 @@ impl Tray {
 
         {
             let mut guard = self.lock_items();
-            guard.insert(0, item.clone());
-
-            while guard.len() > MAX_TRAY_ITEMS {
-                if let Some(evicted) = guard.pop() {
-                    let _ = fs::remove_file(&evicted.path);
-                }
-            }
+            show_newest_first(&mut guard, item.clone());
             save_index(&dir, &guard);
         }
 
@@ -258,7 +279,7 @@ impl Tray {
                 return Err(format!("capture `{id}` not found in tray"));
             };
 
-            fs::write(&item.path, png)
+            disk::replace_file(Path::new(&item.path), png)
                 .map_err(|error| format!("could not overwrite capture PNG: {error}"))?;
 
             item.width = width;
@@ -308,25 +329,20 @@ impl Tray {
 
         let removed = {
             let mut guard = self.lock_items();
-            let before = guard.len();
-            let mut removed_paths = Vec::new();
-            guard.retain(|item| {
-                if item.id == id {
-                    removed_paths.push(item.path.clone());
-                    false
-                } else {
+            match guard.iter().position(|item| item.id == id) {
+                Some(index) => {
+                    // The file first: a capture that could not be deleted has to
+                    // stay in the tray, or it would sit on disk unseen while the
+                    // screen says it is gone.
+                    remove_capture_file(Path::new(&guard[index].path)).map_err(|error| {
+                        format!("la capture n'a pas pu être supprimée du disque : {error}")
+                    })?;
+                    guard.remove(index);
+                    save_index(&self.dir(), &guard);
                     true
                 }
-            });
-            for path in removed_paths {
-                let _ = fs::remove_file(path);
+                None => false,
             }
-            let dir = self.dir();
-            let changed = guard.len() != before;
-            if changed {
-                save_index(&dir, &guard);
-            }
-            changed
         };
 
         if removed {
@@ -336,45 +352,169 @@ impl Tray {
     }
 
     pub fn clear(&self, app: &AppHandle) -> Result<usize, String> {
-        let dir = self.dir();
-        let count = {
-            let mut guard = self.lock_items();
-            let count = guard.len();
-            for item in guard.drain(..) {
-                let _ = fs::remove_file(&item.path);
-            }
-            save_index(&dir, &guard);
-            count
-        };
+        let (removed, kept) = self.clear_files();
+        emit_updated(app);
+        if kept > 0 {
+            return Err(format!(
+                "{kept} capture(s) n'ont pas pu être supprimées du disque. Un autre programme \
+                 les utilise peut-être : fermez-le, puis réessayez."
+            ));
+        }
+        Ok(removed)
+    }
 
-        // Also sweep any orphaned PNGs in the tray directory.
+    /// Deletes every capture Cliché made in the current folder, and nothing else.
+    /// Returns how many files went, and how many refused to.
+    ///
+    /// The folder can be one the user chose - Images, the desktop - so what is
+    /// swept is decided by [`is_capture_filename`] and never by the extension.
+    /// Sweeping every `.png` deleted holiday photos.
+    fn clear_files(&self) -> (usize, usize) {
+        let dir = self.dir();
+        let mut removed = 0;
+        let mut kept = 0;
+
+        let mut guard = self.lock_items();
+        guard.retain(|item| match remove_capture_file(Path::new(&item.path)) {
+            Ok(()) => {
+                removed += 1;
+                false
+            }
+            Err(error) => {
+                eprintln!("[cliche] tray: could not delete a capture: {error}");
+                kept += 1;
+                true
+            }
+        });
+        save_index(&dir, &guard);
+
+        // The captures that had left the tray: past the limit, or lost with a
+        // damaged index. Those still listed above were already tried.
         if let Ok(entries) = fs::read_dir(&dir) {
             for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().and_then(|ext| ext.to_str()) == Some("png") {
-                    let _ = fs::remove_file(path);
+                let name = entry.file_name();
+                let Some(name) = name.to_str() else { continue };
+                if !is_capture_filename(name) || guard.iter().any(|item| item.filename == name) {
+                    continue;
+                }
+                match remove_capture_file(&entry.path()) {
+                    Ok(()) => removed += 1,
+                    Err(error) => {
+                        eprintln!("[cliche] tray: could not delete a capture: {error}");
+                        kept += 1;
+                    }
                 }
             }
         }
+        (removed, kept)
+    }
 
-        emit_updated(app);
-        Ok(count)
+    /// Remembers what is ticked in the main window.
+    pub fn set_selection(&self, ids: Vec<String>) {
+        *self
+            .selection
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = ids;
+    }
+
+    /// Whether a drawing would be lost by closing the application now.
+    pub fn has_unsaved_drawing(&self) -> bool {
+        self.unsaved().is_some()
+    }
+
+    fn unsaved(&self) -> std::sync::MutexGuard<'_, Option<String>> {
+        self.unsaved
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The files a batch copy takes, in the order they are pasted, and whether the
+    /// capture being masked was left out of them.
+    fn batch_paths(&self, scope: BatchScope) -> (Vec<PathBuf>, bool) {
+        let items = self.lock_items();
+        let unsaved = self
+            .unsaved()
+            .as_ref()
+            .and_then(|id| items.iter().find(|item| &item.id == id))
+            .map(|item| PathBuf::from(&item.path));
+        let ticked: Vec<PathBuf> = match scope {
+            BatchScope::Everything => Vec::new(),
+            BatchScope::Selection => self
+                .selection
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .iter()
+                .filter_map(|id| items.iter().find(|item| &item.id == id))
+                .map(|item| PathBuf::from(&item.path))
+                .collect(),
+        };
+        let chosen = if ticked.is_empty() {
+            // In the order they were taken: the tray shows the newest first.
+            items
+                .iter()
+                .rev()
+                .map(|item| PathBuf::from(&item.path))
+                .collect()
+        } else {
+            ticked
+        };
+        let left_out = unsaved.as_ref().is_some_and(|path| chosen.contains(path));
+        let taken = chosen
+            .into_iter()
+            .filter(|path| Some(path) != unsaved.as_ref() && path.is_file())
+            .collect();
+        (taken, left_out)
     }
 }
 
-/// Copies all current tray items to the Windows clipboard via `CF_HDROP`
-/// (used by the global batch-copy shortcut).
-pub fn copy_all_to_batch_clipboard(app: &AppHandle) -> Result<usize, String> {
+/// Refuses a folder where no capture could be saved. It was accepted, and the
+/// failure came later, with the capture lost.
+fn check_writable(dir: &Path) -> Result<(), String> {
+    let probe = dir.join(format!(".cliche-{}.tmp", std::process::id()));
+    fs::write(&probe, b"").map_err(|_| {
+        "Cliché n'a pas le droit d'écrire dans ce dossier : choisissez-en un autre.".to_owned()
+    })?;
+    let _ = fs::remove_file(&probe);
+    Ok(())
+}
+
+/// Puts a capture on top. Past the limit the oldest ones leave the list, and their
+/// files stay in the folder.
+fn show_newest_first(items: &mut Vec<TrayItem>, item: TrayItem) {
+    items.insert(0, item);
+    items.truncate(MAX_TRAY_ITEMS);
+}
+
+/// Deletes one capture. A file that is already gone counts as deleted.
+fn remove_capture_file(path: &Path) -> std::io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// Whether a file name is one Cliché gives its own captures:
+/// `cap-<milliseconds>-<number>.png`, exactly as `push_png_bytes` writes it.
+fn is_capture_filename(name: &str) -> bool {
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    name.strip_prefix("cap-")
+        .and_then(|rest| rest.strip_suffix(".png"))
+        .and_then(|rest| rest.split_once('-'))
+        .is_some_and(|(stamp, sequence)| digits(stamp) && digits(sequence))
+}
+
+/// Copies captures to the clipboard as files, for the batch shortcut and the
+/// system tray menu.
+pub fn copy_to_batch_clipboard(app: &AppHandle, scope: BatchScope) -> Result<usize, String> {
     let tray = app
         .try_state::<Tray>()
         .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
-    let paths: Vec<PathBuf> = tray
-        .snapshot()
-        .items
-        .into_iter()
-        .map(|item| PathBuf::from(item.path))
-        .filter(|pb| pb.is_file())
-        .collect();
+    let (paths, left_out) = tray.batch_paths(scope);
+    if left_out {
+        if let Err(error) = app.emit(BATCH_LEFT_OUT_EVENT, ()) {
+            eprintln!("[cliche] tray: could not say what the batch left out: {error}");
+        }
+    }
     if paths.is_empty() {
         return Err("le bac de session est vide".to_owned());
     }
@@ -402,6 +542,27 @@ pub fn record_capture(
             None
         }
     }
+}
+
+/// Records a capture, THEN copies it.
+///
+/// In that order because another program can hold the clipboard: copying first
+/// threw the capture away with the error, and a 25-step scrolling capture with
+/// it. Here the picture is safe in the tray before anything can fail.
+pub fn record_then_copy(
+    app: &AppHandle,
+    frame: &Frame,
+    source: &str,
+    label: &str,
+) -> Result<TrayItem, String> {
+    let item = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?
+        .push_frame(app, frame, source, label)?;
+    clipboard::copy_selection(app, frame).map_err(|error| {
+        format!("capture ajoutée au bac, mais pas copiée dans le presse-papiers : {error}")
+    })?;
+    Ok(item)
 }
 
 fn emit_updated(app: &AppHandle) {
@@ -538,7 +699,7 @@ fn load_index(dir: &Path) -> Vec<TrayItem> {
 fn save_index(dir: &Path, items: &[TrayItem]) {
     let index_path = dir.join(INDEX_FILE);
     let content = render_index(items);
-    if let Err(error) = fs::write(&index_path, content) {
+    if let Err(error) = disk::replace_file(&index_path, content.as_bytes()) {
         eprintln!("[cliche] tray: could not persist tray index: {error}");
     }
 }
@@ -1293,7 +1454,9 @@ pub fn save_edited_item(
             &format!("{base_label} (copie)"),
         )?
     } else {
-        tray.replace_png_bytes(&app, &id, frame.width(), frame.height(), &png_bytes)?
+        let saved = tray.replace_png_bytes(&app, &id, frame.width(), frame.height(), &png_bytes)?;
+        pin::show_saved_image(&app, &saved.id, saved.revision);
+        saved
     };
 
     if also_copy {
@@ -1324,6 +1487,44 @@ pub fn delete_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<
         .try_state::<Tray>()
         .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
     tray.delete(&app, &id)
+}
+
+/// Tells the tray what is ticked, so that the batch shortcut copies the same
+/// captures as the button it is printed on.
+#[tauri::command]
+pub fn set_batch_selection(
+    app: AppHandle,
+    webview: Webview,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_batch_selection",
+    )?;
+    app.try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?
+        .set_selection(ids.into_iter().filter(|id| is_safe_id(id)).collect());
+    Ok(())
+}
+
+/// Tells the tray which capture is open in the editor with masks not saved yet.
+#[tauri::command]
+pub fn set_unsaved_capture(
+    app: AppHandle,
+    webview: Webview,
+    id: Option<String>,
+) -> Result<(), String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_unsaved_capture",
+    )?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    *tray.unsaved() = id.filter(|id| is_safe_id(id));
+    Ok(())
 }
 
 #[tauri::command]
@@ -1415,7 +1616,8 @@ pub fn export_tray_item(
     let (encoded, ext) = encode_export_bytes(&raw_png, &chosen_format, chosen_quality)?;
     let filename = format!("cliche-{}.{ext}", item.created_at_ms);
     let dest = export_dir.join(&filename);
-    fs::write(&dest, &encoded).map_err(|error| format!("export {ext} échoué : {error}"))?;
+    disk::replace_file(&dest, &encoded)
+        .map_err(|error| format!("export {ext} échoué : {error}"))?;
 
     Ok(ExportResult {
         path: dest.to_string_lossy().into_owned(),
@@ -1511,6 +1713,175 @@ mod tests {
         assert!(!is_safe_id("a/b"));
         assert!(!is_safe_id("a\\b"));
         assert!(!is_safe_id("cap.png"));
+    }
+
+    /// A tray in a folder of its own, removed when the test ends.
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let dir =
+                std::env::temp_dir().join(format!("cliche-tray-{name}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).expect("test folder");
+            Self(dir)
+        }
+
+        fn put(&self, name: &str) -> PathBuf {
+            let path = self.0.join(name);
+            fs::write(&path, b"picture").expect("test file");
+            path
+        }
+
+        /// A tray listing these captures, newest first.
+        fn tray(&self, ids: &[&str]) -> Tray {
+            let items: Vec<TrayItem> = ids
+                .iter()
+                .map(|id| listed(id, &self.put(&format!("{id}.png"))))
+                .collect();
+            save_index(&self.0, &items);
+            Tray::open_in(self.0.clone()).expect("tray opens")
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn listed(id: &str, path: &Path) -> TrayItem {
+        TrayItem {
+            id: id.to_owned(),
+            filename: format!("{id}.png"),
+            path: path.to_string_lossy().into_owned(),
+            width: 1,
+            height: 1,
+            bytes: 7,
+            created_at_ms: 1,
+            source: "region".to_owned(),
+            label: "Zone".to_owned(),
+            revision: 1,
+        }
+    }
+
+    #[test]
+    fn clearing_the_tray_never_touches_a_file_cliche_did_not_make() {
+        let folder = Folder::new("foreign");
+        let mine = [
+            folder.put("photo-mariage.png"),
+            folder.put("cap-vacances.png"),
+            folder.put("cap-2026-plage.png"),
+            folder.put("cliche-rec-1766600000000.gif"),
+        ];
+        let forgotten = folder.put("cap-1700000000000-9.png");
+        let tray = folder.tray(&["cap-1766600000000-2", "cap-1766600000000-1"]);
+
+        assert_eq!(tray.clear_files(), (3, 0));
+        for path in &mine {
+            assert!(path.is_file(), "{} was deleted", path.display());
+        }
+        assert!(
+            !forgotten.exists(),
+            "a capture outside the tray must go too"
+        );
+        assert!(tray.snapshot().items.is_empty());
+    }
+
+    #[test]
+    fn the_whole_tray_is_pasted_in_the_order_it_was_taken() {
+        let folder = Folder::new("order");
+        // The tray lists the newest first.
+        let tray = folder.tray(&["cap-1766600000000-2", "cap-1766600000000-1"]);
+        let names: Vec<_> = tray
+            .batch_paths(BatchScope::Everything)
+            .0
+            .iter()
+            .filter_map(|path| path.file_name().map(|name| name.to_owned()))
+            .collect();
+        assert_eq!(
+            names,
+            ["cap-1766600000000-1.png", "cap-1766600000000-2.png"]
+        );
+    }
+
+    #[test]
+    fn a_folder_where_nothing_can_be_written_is_refused() {
+        let folder = Folder::new("writable");
+        assert!(check_writable(&folder.0).is_ok());
+        assert_eq!(fs::read_dir(&folder.0).expect("lists").count(), 0);
+        assert!(check_writable(&folder.0.join("absent")).is_err());
+    }
+
+    #[test]
+    fn a_capture_that_refuses_to_go_is_reported() {
+        let folder = Folder::new("refused");
+        let tray = folder.tray(&["cap-1766600000000-1"]);
+        // A folder where the file was: `remove_file` refuses it on every system.
+        fs::remove_file(folder.0.join("cap-1766600000000-1.png")).expect("test file");
+        fs::create_dir(folder.0.join("cap-1766600000000-1.png")).expect("test folder");
+
+        assert_eq!(tray.clear_files(), (0, 1));
+        assert_eq!(tray.snapshot().items.len(), 1, "it must stay listed");
+    }
+
+    #[test]
+    fn the_capture_past_the_limit_leaves_the_tray_but_not_the_disk() {
+        let folder = Folder::new("limit");
+        let mut items = Vec::new();
+        for number in 0..=MAX_TRAY_ITEMS {
+            let id = format!("cap-1766600000000-{number}");
+            let path = folder.put(&format!("{id}.png"));
+            show_newest_first(&mut items, listed(&id, &path));
+        }
+
+        assert_eq!(items.len(), MAX_TRAY_ITEMS);
+        assert!(items.iter().all(|item| item.id != "cap-1766600000000-0"));
+        assert!(folder.0.join("cap-1766600000000-0.png").is_file());
+    }
+
+    #[test]
+    fn the_batch_shortcut_copies_what_is_ticked() {
+        let folder = Folder::new("batch");
+        let tray = folder.tray(&["cap-3-3", "cap-2-2", "cap-1-1"]);
+        let names = |scope| -> Vec<String> {
+            tray.batch_paths(scope)
+                .0
+                .iter()
+                .filter_map(|path| Some(path.file_name()?.to_str()?.to_owned()))
+                .collect()
+        };
+
+        assert_eq!(names(BatchScope::Selection).len(), 3, "nothing ticked");
+
+        tray.set_selection(vec!["cap-1-1".to_owned(), "cap-3-3".to_owned()]);
+        assert_eq!(names(BatchScope::Selection), ["cap-1-1.png", "cap-3-3.png"]);
+        assert_eq!(names(BatchScope::Everything).len(), 3);
+
+        // Every ticked capture is gone: the tray, not an empty clipboard.
+        tray.set_selection(vec!["cap-9-9".to_owned()]);
+        assert_eq!(names(BatchScope::Selection).len(), 3);
+    }
+
+    #[test]
+    fn a_capture_being_masked_never_leaves_with_the_batch() {
+        let folder = Folder::new("unsaved");
+        let tray = folder.tray(&["cap-3-3", "cap-2-2", "cap-1-1"]);
+        *tray.unsaved() = Some("cap-2-2".to_owned());
+
+        for scope in [BatchScope::Selection, BatchScope::Everything] {
+            let (paths, left_out) = tray.batch_paths(scope);
+            assert!(left_out);
+            assert_eq!(paths.len(), 2);
+            assert!(paths.iter().all(|path| !path.ends_with("cap-2-2.png")));
+        }
+
+        // Ticked alone, it must not turn into « the whole tray ».
+        tray.set_selection(vec!["cap-2-2".to_owned()]);
+        assert_eq!(tray.batch_paths(BatchScope::Selection), (Vec::new(), true));
+
+        *tray.unsaved() = None;
+        assert_eq!(tray.batch_paths(BatchScope::Selection).0.len(), 1);
     }
 
     #[test]

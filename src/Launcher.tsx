@@ -58,6 +58,8 @@ import {
   captureScrollStep,
   captureWindowById,
   clearTray,
+  setBatchSelection,
+  setUnsavedCapture,
   copyTrayBatch,
   copyTrayItem,
   deleteTrayItem,
@@ -146,6 +148,17 @@ async function fileToPngBytes(file: Blob): Promise<Uint8Array> {
   }
 }
 
+/** What is ticked, kept while another tab is shown: this screen unmounts then. */
+let keptSelection: readonly string[] = [];
+/** The scrolling capture in progress, kept for the same reason. */
+let keptScroll: ScrollSessionStatus | null = null;
+let missingDirTold = false;
+
+/** Every capture in the order it was taken: the tray lists the newest first. */
+function idsAsTaken(items: readonly TrayItem[]): readonly string[] {
+  return items.map((item) => item.id).reverse();
+}
+
 export default function Launcher() {
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [items, setItems] = useState<readonly TrayItem[]>([]);
@@ -153,14 +166,14 @@ export default function Launcher() {
   const [selectedMonitorId, setSelectedMonitorId] = useState<number | null>(null);
   const [openEditorAfter, setOpenEditorAfter] = useState(false);
 
-  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>(keptSelection);
   const [copiedIds, setCopiedIds] = useState<readonly string[]>([]);
   const [delayMs, setDelayMs] = useState<number>(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | null>(null);
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
-  const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(null);
+  const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(keptScroll);
   const [recording, setRecording] = useState<RecordingStatus | null>(null);
   const [lastGifResult, setLastGifResult] = useState<{
     readonly filename: string;
@@ -168,13 +181,28 @@ export default function Launcher() {
     readonly bytes: number;
     readonly copiedToClipboard: boolean;
   } | null>(null);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const selfCaptureInFlightRef = useRef(false);
+  /** A recording whose GIF has not been collected yet. */
+  const uncollectedRef = useRef(false);
+  const collectRecordingRef = useRef<() => Promise<void>>(async () => {});
   const [toast, setToast] = useState<{
     readonly tone: 'success' | 'danger';
     readonly text: string;
   } | null>(null);
+
+  /**
+   * Opens a capture that has just been made, unless one is already being
+   * annotated: a delayed capture used to swap the image under the drawing.
+   */
+  const openIfFree = useCallback((created: TrayItem) => {
+    setEditingItem((current) => current ?? created);
+  }, []);
+
+  /** When a zone was asked for here, to open its capture in the editor. */
+  const zoneAskedRef = useRef<number | null>(null);
 
   const showToast = useCallback((tone: 'success' | 'danger', text: string) => {
     setToast({ tone, text });
@@ -205,11 +233,11 @@ export default function Launcher() {
             : `${importedCount} images importées dans le bac`,
         );
         if (openFirstInEditor || openEditorAfter) {
-          setEditingItem(firstCreated);
+          openIfFree(firstCreated);
         }
       }
     },
-    [openEditorAfter, showToast],
+    [openEditorAfter, openIfFree, showToast],
   );
 
   const handleImportClipboard = useCallback(async () => {
@@ -220,12 +248,12 @@ export default function Launcher() {
         `Presse-papiers importé (${created.width}×${created.height})`,
       );
       if (openEditorAfter) {
-        setEditingItem(created);
+        openIfFree(created);
       }
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
-  }, [openEditorAfter, showToast]);
+  }, [openEditorAfter, openIfFree, showToast]);
 
   // Global Ctrl+V paste of external images into the tray (when not inside editor or text inputs).
   // Falls back to native OS clipboard read so Windows PrintScreen / CF_DIB captures always import.
@@ -265,6 +293,9 @@ export default function Launcher() {
     onRecordingTick((status) => {
       if (!active) return;
       setRecording(status.active ? status : null);
+      // The 15 s limit ends a recording nobody clicked « Arrêter » on: it still
+      // has to be collected, or its GIF is never shown.
+      if (!status.active) void collectRecordingRef.current();
     }).then(
       (fn) => {
         if (active) unlisten = fn;
@@ -288,6 +319,12 @@ export default function Launcher() {
     listTray().then(
       (snapshot) => {
         setItems(snapshot.items);
+        // A zone is drawn in another window: its capture comes back through the tray.
+        const newest = snapshot.items[0];
+        if (newest && zoneAskedRef.current !== null && newest.createdAtMs > zoneAskedRef.current) {
+          zoneAskedRef.current = null;
+          if (newest.source === 'region') openIfFree(newest);
+        }
         const valid = new Set(snapshot.items.map((item) => item.id));
         setSelectedIds((prev) => pruneIds(prev, valid));
         setCopiedIds((prev) => pruneIds(prev, valid));
@@ -296,7 +333,7 @@ export default function Launcher() {
         console.error('[cliche] studio: could not load session tray', error);
       },
     );
-  }, []);
+  }, [openIfFree]);
 
   useEffect(() => {
     refreshTray();
@@ -312,6 +349,13 @@ export default function Launcher() {
       (prefs) => {
         setSelectedMonitorId(prefs.selectedMonitorId);
         setOpenEditorAfter(prefs.openEditorAfterCapture);
+        if (prefs.missingSaveDir && !missingDirTold) {
+          missingDirTold = true;
+          showToast(
+            'danger',
+            `Dossier introuvable : ${prefs.missingSaveDir}. Vos captures vont ailleurs, voyez ${UI_STRINGS.settingsTitle}.`,
+          );
+        }
       },
       () => {
         /* Plain browser tab fallback */
@@ -337,7 +381,7 @@ export default function Launcher() {
       abandoned = true;
       unlisten?.();
     };
-  }, [refreshTray]);
+  }, [refreshTray, showToast]);
 
   useEffect(() => {
     const wait = waiting({
@@ -356,10 +400,25 @@ export default function Launcher() {
     return () => wait.stop();
   }, []);
 
+  // A page loaded again has no editor open, whatever was being masked before.
+  useEffect(() => {
+    setUnsavedCapture(null).catch(() => {
+      /* Plain browser tab fallback */
+    });
+  }, []);
+
+  // The batch shortcut is printed on « Copier le lot »: it copies what is ticked.
+  useEffect(() => {
+    keptSelection = selectedIds;
+    setBatchSelection(selectedIds).catch(() => {
+      /* Plain browser tab fallback */
+    });
+  }, [selectedIds]);
+
   const hint = hintFor(read);
 
   const activeBatchIds =
-    selectedIds.length > 0 ? selectedIds : items.map((item) => item.id);
+    selectedIds.length > 0 ? selectedIds : idsAsTaken(items);
   const batchCta = describeBatchCta(items.length, selectedIds.length);
 
   const refreshMonitors = useCallback(async () => {
@@ -386,7 +445,7 @@ export default function Launcher() {
   };
 
   const selectAllItems = () => {
-    setSelectedIds(items.map((item) => item.id));
+    setSelectedIds(idsAsTaken(items));
   };
 
   const clearSelection = () => {
@@ -400,7 +459,9 @@ export default function Launcher() {
         `Déclenchement dans ${Math.round(delayMs / 1000)} s — ouvrez votre menu déroulant…`,
       );
     }
+    zoneAskedRef.current = openEditorAfter ? Date.now() : null;
     captureRegionDelayed(delayMs, monitorId).catch((error: unknown) => {
+      zoneAskedRef.current = null;
       showToast('danger', error instanceof Error ? error.message : String(error));
     });
   };
@@ -415,7 +476,7 @@ export default function Launcher() {
         `${created.label} (${created.width}×${created.height}) ${UI_STRINGS.copied}`,
       );
       if (openEditorAfter) {
-        setEditingItem(created);
+        openIfFree(created);
       }
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -469,7 +530,7 @@ export default function Launcher() {
       const created = await captureWindowById(windowId, delayMs);
       showToast('success', `Fenêtre ${created.width}×${created.height} ajoutée au bac`);
       if (openEditorAfter) {
-        setEditingItem(created);
+        openIfFree(created);
       }
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -562,13 +623,21 @@ export default function Launcher() {
     }
   };
 
+  const followScroll = (status: ScrollSessionStatus | null) => {
+    keptScroll = status;
+    setScrollSession(status);
+  };
+
   const handleAutoScroll = async () => {
     setBusy('scroll-auto');
     showToast('success', 'Défilement auto dans 1,5 s — placez le curseur sur la page à défiler…');
     try {
-      const created = await runAutoScrollCapture(selectedMonitorId, 10);
-      showToast('success', `${created.label} (${created.width}×${created.height}) ajoutée au bac`);
-      if (openEditorAfter) setEditingItem(created);
+      const { item: created, warning } = await runAutoScrollCapture(selectedMonitorId);
+      showToast(
+        warning ? 'danger' : 'success',
+        warning ?? `${created.label} (${created.width}×${created.height}) ajoutée au bac`,
+      );
+      if (openEditorAfter) openIfFree(created);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     } finally {
@@ -580,7 +649,7 @@ export default function Launcher() {
     setBusy('scroll-step');
     try {
       const status = await startScrollCapture(selectedMonitorId);
-      setScrollSession(status);
+      followScroll(status);
       showToast('success', `Défilement démarré (1/${status.maxSteps}) — faites défiler puis cliquez + Étape`);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -593,7 +662,14 @@ export default function Launcher() {
     setBusy('scroll-step');
     try {
       const status = await captureScrollStep();
-      setScrollSession(status);
+      followScroll(status);
+      if (status.overlapMissing) {
+        showToast(
+          'danger',
+          'Vue refusée : je ne retrouve pas la suite de la page. Remontez un peu, puis refaites + Étape',
+        );
+        return;
+      }
       showToast(
         'success',
         status.duplicateSkipped
@@ -610,10 +686,13 @@ export default function Launcher() {
   const handleFinishScroll = async () => {
     setBusy('scroll-finish');
     try {
-      const created = await finishScrollCapture();
-      setScrollSession(null);
-      showToast('success', `${created.label} (${created.width}×${created.height}) assemblée et copiée`);
-      if (openEditorAfter) setEditingItem(created);
+      const { item: created, warning } = await finishScrollCapture();
+      followScroll(null);
+      showToast(
+        warning ? 'danger' : 'success',
+        warning ?? `${created.label} (${created.width}×${created.height}) assemblée et copiée`,
+      );
+      if (openEditorAfter) openIfFree(created);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     } finally {
@@ -623,37 +702,45 @@ export default function Launcher() {
 
   const handleCancelScroll = async () => {
     await cancelScrollCapture().catch(() => {});
-    setScrollSession(null);
+    followScroll(null);
   };
+
+  /** Collects a finished or running recording, once: a click and the 15 s limit can meet. */
+  const collectRecording = async () => {
+    if (!uncollectedRef.current) return;
+    uncollectedRef.current = false;
+    setBusy('rec-stop');
+    try {
+      const res = await stopRecording();
+      setLastGifResult({
+        filename: res.filename,
+        frames: res.frames,
+        bytes: res.bytes,
+        copiedToClipboard: res.copiedToClipboard,
+      });
+      showToast(
+        'success',
+        `GIF animé enregistré (${res.filename} · ${res.frames} img · ${formatBytes(res.bytes)}) — faites Ctrl+V dans GitHub, Slack ou Discord`,
+      );
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setRecording(null);
+      setBusy(null);
+    }
+  };
+  collectRecordingRef.current = collectRecording;
 
   const handleToggleRecording = async () => {
     if (recording?.active) {
-      setBusy('rec-stop');
-      try {
-        const res = await stopRecording();
-        setRecording(null);
-        setLastGifResult({
-          filename: res.filename,
-          frames: res.frames,
-          bytes: res.bytes,
-          copiedToClipboard: res.copiedToClipboard,
-        });
-        showToast(
-          'success',
-          `GIF animé enregistré (${res.filename} · ${res.frames} img · ${formatBytes(res.bytes)}) — faites Ctrl+V dans GitHub, Slack ou Discord`,
-        );
-      } catch (error: unknown) {
-        setRecording(null);
-        showToast('danger', error instanceof Error ? error.message : String(error));
-      } finally {
-        setBusy(null);
-      }
+      await collectRecording();
       return;
     }
 
     setLastGifResult(null);
     try {
       const status = await startRecording(selectedMonitorId, 8, 15);
+      uncollectedRef.current = true;
       setRecording(status);
       showToast('success', 'Enregistrement GIF en cours (8 img/s · max 15 s)');
     } catch (error: unknown) {
@@ -673,6 +760,7 @@ export default function Launcher() {
   };
 
   const handleClearTray = async () => {
+    setConfirmingClear(false);
     if (items.length === 0) return;
     try {
       const count = await clearTray();
@@ -1180,9 +1268,8 @@ export default function Launcher() {
                   type="button"
                   className="s-btn-compact s-btn-compact--danger"
                   title="Supprimer toutes les vues du bac"
-                  onClick={() => {
-                    void handleClearTray();
-                  }}
+                  aria-expanded={confirmingClear}
+                  onClick={() => setConfirmingClear((shown) => !shown)}
                 >
                   <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
                   <span>Tout vider</span>
@@ -1191,6 +1278,42 @@ export default function Launcher() {
             )}
           </div>
         </div>
+
+        {confirmingClear && items.length > 0 && (
+          <div
+            className="c-note c-note--danger s-note-with-action"
+            role="alertdialog"
+            aria-label="Confirmer la suppression"
+          >
+            <div className="s-note-with-action__text">
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+              <span>
+                <strong>Supprimer toutes les captures de Cliché de ce dossier ?</strong> C&apos;est
+                définitif : elles ne passent pas par la corbeille. Vos autres images et vos GIF
+                restent en place.
+              </span>
+            </div>
+            <div className="s-batch-bar__group">
+              <button
+                type="button"
+                className="s-btn-compact s-btn-compact--danger"
+                onClick={() => {
+                  void handleClearTray();
+                }}
+              >
+                Tout supprimer
+              </button>
+              <button
+                type="button"
+                className="s-btn-compact"
+                autoFocus
+                onClick={() => setConfirmingClear(false)}
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="s-batch-hero" role="toolbar" aria-label="Actions groupées">
           <div className="s-batch-hero__primary">

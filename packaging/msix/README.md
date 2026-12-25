@@ -32,7 +32,7 @@ node scripts/build-msix.mjs --out dist-packages/msix
 
 # Elevated PowerShell. Quit the installed Cliché first: only one edition at a
 # time can hold the global shortcuts.
-Add-AppxPackage -Path dist-packages\msix\ClicheStudio_1.6.7.0_x64_TEST.msix -AllowUnsigned
+Add-AppxPackage -Path dist-packages\msix\ClicheStudio_1.7.0.0_x64_TEST.msix -AllowUnsigned
 
 # To remove it, captures included:
 Get-AppxPackage thierryvm.ClicheStudio.Test | Remove-AppxPackage

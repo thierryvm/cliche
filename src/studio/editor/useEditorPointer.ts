@@ -10,7 +10,6 @@ import {
   hitTestHandle,
   nextStepNumber,
   normaliseBox,
-  patchAnnotation,
   resizeAnnotationByHandle,
   rgbToHex,
   translateAnnotation,
@@ -28,6 +27,7 @@ import type {
   ToolKind,
 } from '../annotations';
 import { createInitialDraft, isDraftWorthKeeping, uid } from './constants';
+import { eraserTarget, mayGrabSelected, withPendingText } from './mask-safety';
 import type {
   EditorDragState,
   EditorPanState,
@@ -121,41 +121,16 @@ export function useEditorPointer({
 
   const commitTextPopover = () => {
     if (!pendingText) return;
-    const trimmed = pendingText.value.trim();
-    if (pendingText.editingId) {
-      if (trimmed === '') {
-        setHistory((prev) =>
-          commitHistory(
-            prev,
-            prev.present.filter((a) => a.id !== pendingText.editingId),
-          ),
-        );
-        setSelectedId(undefined);
-      } else {
-        setHistory((prev) =>
-          commitHistory(
-            prev,
-            prev.present.map((a) =>
-              a.id === pendingText.editingId ? patchAnnotation(a, { text: trimmed }) : a,
-            ),
-          ),
-        );
-      }
-    } else if (trimmed !== '') {
-      const fontSize = Math.max(18, Math.round(strokeWidth * 4.2));
-      const ann: Annotation = {
-        id: uid(),
-        kind: 'text',
-        color,
-        width: strokeWidth,
-        x: pendingText.imgPoint.x,
-        y: pendingText.imgPoint.y,
-        text: trimmed,
-        fontSize,
-        styleMode: textStyle,
-      };
-      setHistory((prev) => commitHistory(prev, [...prev.present, ann]));
-      setSelectedId(ann.id);
+    const isEmpty = pendingText.value.trim() === '';
+    const id = pendingText.editingId ?? uid();
+    if (pendingText.editingId !== undefined || !isEmpty) {
+      setHistory((prev) =>
+        commitHistory(
+          prev,
+          withPendingText(prev.present, pendingText, { id, color, strokeWidth, textStyle }),
+        ),
+      );
+      setSelectedId(isEmpty ? undefined : id);
     }
     setPendingText(null);
   };
@@ -259,7 +234,7 @@ export function useEditorPointer({
 
     if (tool === 'eraser') {
       event.currentTarget.setPointerCapture(event.pointerId);
-      const hit = hitTestAnnotation(history.present, pt, 16);
+      const hit = eraserTarget(history.present, pt);
       const snapshot = history.present;
       if (hit) {
         setHistory((prev) => ({
@@ -277,7 +252,7 @@ export function useEditorPointer({
 
     event.currentTarget.setPointerCapture(event.pointerId);
 
-    if (selectedAnnotation) {
+    if (selectedAnnotation && mayGrabSelected(tool)) {
       const handle = hitTestHandle(selectedAnnotation, pt, 14);
       if (handle) {
         dragRef.current = {
@@ -381,7 +356,7 @@ export function useEditorPointer({
         return;
       }
       if (tool === 'eraser') {
-        const hit = hitTestAnnotation(history.present, pt, 16);
+        const hit = eraserTarget(history.present, pt);
         setEraseHoverId(hit);
         setHoverCursor(hit ? 'pointer' : 'crosshair');
         return;
@@ -389,7 +364,7 @@ export function useEditorPointer({
       if (eraseHoverId !== undefined) {
         setEraseHoverId(undefined);
       }
-      if (selectedAnnotation) {
+      if (selectedAnnotation && mayGrabSelected(tool)) {
         const handle = hitTestHandle(selectedAnnotation, pt, 14);
         if (handle) {
           setHoverCursor(cursorForHandle(handle));
@@ -434,7 +409,7 @@ export function useEditorPointer({
     }
 
     if (drag.mode === 'erase') {
-      const hit = hitTestAnnotation(history.present, pt, 16);
+      const hit = eraserTarget(history.present, pt);
       if (hit) {
         dragRef.current = { ...drag, erasedAny: true };
         setHistory((prev) => ({

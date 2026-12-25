@@ -72,6 +72,8 @@ export interface StudioPrefsSnapshot {
   readonly theme: ThemeMode;
   readonly customSaveDir: string | null;
   readonly effectiveSaveDir: string;
+  /** The chosen folder, when it could not be opened at this start. */
+  readonly missingSaveDir: string | null;
   readonly openEditorAfterCapture: boolean;
   readonly autoCheckUpdates: boolean;
   readonly minimizeToTray: boolean;
@@ -170,6 +172,16 @@ export function renameTrayItem(id: string, label: string): Promise<TrayItem> {
 
 export function deleteTrayItem(id: string): Promise<boolean> {
   return invoke<boolean>('delete_tray_item', { id });
+}
+
+/** Keeps the batch shortcut on the captures ticked in the tray. */
+export function setBatchSelection(ids: readonly string[]): Promise<void> {
+  return invoke<void>('set_batch_selection', { ids });
+}
+
+/** Keeps the capture being masked out of every batch copy. `null`: none. */
+export function setUnsavedCapture(id: string | null): Promise<void> {
+  return invoke<void>('set_unsaved_capture', { id });
 }
 
 export function clearTray(): Promise<number> {
@@ -286,6 +298,8 @@ export interface OcrResult {
   readonly words: readonly OcrWord[];
   readonly engine: string;
   readonly copiedToClipboard: boolean;
+  /** Words left out because a mask not saved yet covers them. */
+  readonly wordsUnderMasks: number;
 }
 
 export interface SecretBox {
@@ -302,8 +316,20 @@ export interface SecretScanResult {
   readonly wordsScanned: number;
 }
 
-export function ocrTrayItem(id: string, copyToClipboard = true): Promise<OcrResult> {
-  return invoke<OcrResult>('ocr_tray_item', { id, copyToClipboard });
+export interface HiddenArea {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** `hidden`: the masks not saved yet, whose words must not be copied. */
+export function ocrTrayItem(
+  id: string,
+  copyToClipboard = true,
+  hidden: readonly HiddenArea[] = [],
+): Promise<OcrResult> {
+  return invoke<OcrResult>('ocr_tray_item', { id, copyToClipboard, hidden });
 }
 
 export function detectTraySecrets(id: string): Promise<SecretScanResult> {
@@ -316,6 +342,13 @@ export interface ScrollSessionStatus {
   readonly maxSteps: number;
   readonly monitorName: string;
   readonly duplicateSkipped: boolean;
+  readonly overlapMissing: boolean;
+}
+
+export interface ScrollResult {
+  readonly item: TrayItem;
+  /** Set when the picture stops before the end of the page. */
+  readonly warning: string | null;
 }
 
 export function startScrollCapture(monitorId: number | null): Promise<ScrollSessionStatus> {
@@ -326,8 +359,8 @@ export function captureScrollStep(): Promise<ScrollSessionStatus> {
   return invoke<ScrollSessionStatus>('capture_scroll_step');
 }
 
-export function finishScrollCapture(): Promise<TrayItem> {
-  return invoke<TrayItem>('finish_scroll_capture');
+export function finishScrollCapture(): Promise<ScrollResult> {
+  return invoke<ScrollResult>('finish_scroll_capture');
 }
 
 export function cancelScrollCapture(): Promise<void> {
@@ -336,9 +369,9 @@ export function cancelScrollCapture(): Promise<void> {
 
 export function runAutoScrollCapture(
   monitorId: number | null,
-  maxSteps = 10,
-): Promise<TrayItem> {
-  return invoke<TrayItem>('run_auto_scroll_capture', { monitorId, maxSteps });
+  maxSteps = 25,
+): Promise<ScrollResult> {
+  return invoke<ScrollResult>('run_auto_scroll_capture', { monitorId, maxSteps });
 }
 
 export interface RecordingStatus {
@@ -449,6 +482,25 @@ export function onUpdateProgress(
 
 export function onTrayUpdated(callback: () => void): Promise<UnlistenFn> {
   return listen('cliche://tray-updated', () => {
+    callback();
+  });
+}
+
+/** While true, Cliché's own shortcuts do nothing but answer the settings field. */
+export function setShortcutRecording(recording: boolean): Promise<void> {
+  return invoke<void>('set_shortcut_recording', { recording });
+}
+
+/** The combination pressed in a settings field already belongs to Cliché. */
+export function onShortcutAlreadyUsed(callback: () => void): Promise<UnlistenFn> {
+  return listen('cliche://shortcut-already-used', () => {
+    callback();
+  });
+}
+
+/** A batch copy left out the capture being masked in the editor. */
+export function onBatchLeftOut(callback: () => void): Promise<UnlistenFn> {
+  return listen('cliche://batch-left-out', () => {
     callback();
   });
 }

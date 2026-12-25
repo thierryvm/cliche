@@ -84,6 +84,24 @@
   font-size: 0.88rem;
 }
 
+/* In a narrow window the close button was pushed out of sight. The names give
+   way, and stay readable by a screen reader: the icons are enough to go on. */
+@media (max-width: 40rem) {
+  .s-brand__name,
+  .s-brand__tag {
+    display: none;
+  }
+
+  .s-titlebar__tab > span:not(.s-titlebar__dot) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* ==================================================================== *
  * STUDIO WORKSPACE LAYOUT
  * ==================================================================== */
@@ -2247,6 +2265,12 @@
   color: var(--accent-hover);
 }
 
+/* Reached from the title bar's update button: the bar is laid over the page. */
+.s-updates {
+  scroll-margin-block-start: calc(var(--titlebar-height) + var(--space-4));
+  outline: none;
+}
+
 .s-update-notice {
   display: flex;
   align-items: center;
@@ -2259,6 +2283,22 @@
   color: var(--text);
   font-size: 0.85rem;
   flex: none;
+  /* The title bar is laid over the top of the window: without this the notice
+     sat exactly behind it, and nobody ever saw it. */
+  margin-block-start: var(--titlebar-height);
+}
+
+/* The page then shares the height with the notice instead of overflowing by it,
+   and no longer has the title bar to clear. */
+.c-shell:has(> .s-update-notice) {
+  display: flex;
+  flex-direction: column;
+}
+
+.s-update-notice + .c-shell__body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding-block-start: var(--space-5);
 }
 
 .s-update-notice__left {
@@ -2292,6 +2332,11 @@
   align-items: center;
   gap: var(--space-2);
   flex: 1 1 18rem;
+}
+
+/* A long sentence squeezed the icon down to a few pixels. */
+.s-note-with-action__text > svg {
+  flex: none;
 }
 
 .s-inline-link {

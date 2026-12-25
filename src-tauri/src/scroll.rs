@@ -3,6 +3,7 @@
 //! scrolling on Windows) and stitches them seamlessly by detecting exact
 //! vertical pixel overlap while ignoring sticky headers/footers.
 
+use std::ops::Range;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -10,11 +11,15 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, Webview};
 
 use crate::capture::{self, Frame};
-use crate::{clipboard, ipc, launch, prefs, tray};
+use crate::{ipc, launch, prefs, tray};
 
 const MAX_SCROLL_FRAMES: usize = 25;
 const MAX_STITCHED_HEIGHT: u32 = 18_000;
-const ROW_SAMPLES: usize = 64;
+/// Columns read across a frame, and how many of those that changed have a vote.
+const COLUMN_SAMPLES: usize = 1280;
+const VOTERS: usize = 160;
+/// How many shifts the quick count hands over to the full one.
+const FINALISTS: usize = 60;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +29,17 @@ pub struct ScrollSessionStatus {
     pub max_steps: usize,
     pub monitor_name: String,
     pub duplicate_skipped: bool,
+    /// The page moved, but nothing says by how much: the view was not kept.
+    pub overlap_missing: bool,
+}
+
+/// A finished scrolling capture, and what the person must know about it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScrollResult {
+    pub item: tray::TrayItem,
+    /// Set when the picture stops before the end of the page.
+    pub warning: Option<String>,
 }
 
 struct ActiveScroll {
@@ -55,221 +71,232 @@ impl Default for ScrollSession {
 // Pure-Rust vertical overlap matcher & seamless stitcher
 // ---------------------------------------------------------------------------
 
-fn compute_row_signatures_in_columns(frame: &Frame, cols: &[usize]) -> Vec<Vec<[u8; 3]>> {
-    let w = frame.width() as usize;
-    let h = frame.height() as usize;
-    let rgba = frame.pixels();
-    let mut sigs = Vec::with_capacity(h);
+type Rgb = [u8; 3];
 
-    for y in 0..h {
-        let mut row = Vec::with_capacity(cols.len());
-        let row_offset = y * w * 4;
-        for &x in cols {
-            let p = row_offset + x * 4;
-            if p + 2 < rgba.len() {
-                row.push([rgba[p], rgba[p + 1], rgba[p + 2]]);
-            } else {
-                row.push([0, 0, 0]);
-            }
+/// Whether two pixels are the same to the eye.
+fn alike(a: Rgb, b: Rgb) -> bool {
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| u16::from(x.abs_diff(y)))
+        .sum::<u16>()
+        <= 30
+}
+
+/// One column of pixels that changed between two frames, inside the band.
+struct Column {
+    before: Vec<Rgb>,
+    after: Vec<Rgb>,
+    /// Rows where the two differ.
+    changed: Vec<usize>,
+}
+
+impl Column {
+    fn read(prev: &Frame, next: &Frame, x: usize, band: Range<usize>) -> Self {
+        let w = prev.width() as usize;
+        let pixels = |frame: &Frame| -> Vec<Rgb> {
+            band.clone()
+                .filter_map(|y| {
+                    let p = (y * w + x) * 4;
+                    frame.pixels().get(p..p + 3)?.try_into().ok()
+                })
+                .collect()
+        };
+        let (before, after) = (pixels(prev), pixels(next));
+        let changed = (0..before.len().min(after.len()))
+            .filter(|&y| !alike(before[y], after[y]))
+            .collect();
+        Self {
+            before,
+            after,
+            changed,
         }
-        sigs.push(row);
     }
-    sigs
+
+    /// Share of the changed pixels that a shift of `dy` rows does not explain, or
+    /// `None` when the shift leaves none of them to look at.
+    fn unexplained(&self, dy: usize) -> Option<f64> {
+        let last = self.before.len() - dy;
+        let seen = self.changed.partition_point(|&y| y < last);
+        let wrong = self.changed[..seen]
+            .iter()
+            .filter(|&&y| !alike(self.before[y + dy], self.after[y]))
+            .count();
+        (seen > 0).then_some(wrong as f64 / seen as f64)
+    }
 }
 
-fn row_diff_slice(a: &[[u8; 3]], b: &[[u8; 3]]) -> u32 {
-    let mut total: u32 = 0;
-    for (pa, pb) in a.iter().zip(b.iter()) {
-        total += pa[0].abs_diff(pb[0]) as u32;
-        total += pa[1].abs_diff(pb[1]) as u32;
-        total += pa[2].abs_diff(pb[2]) as u32;
-    }
-    total
-}
-
-/// Identifies the X sample columns that actually changed between `prev` and
-/// `next` inside the vertical interior band. Automatically excludes static
-/// sidebars (e.g. VS Code / Slack / Antigravity side panels) so overlap
-/// detection locks cleanly onto the scrolling column.
-fn active_scrolling_columns(
-    prev: &Frame,
-    next: &Frame,
-    band_top: usize,
-    band_bottom: usize,
-) -> Vec<usize> {
+/// The columns that changed between two frames. Static sidebars (VS Code, Slack…)
+/// are left out.
+fn changed_columns(prev: &Frame, next: &Frame) -> Vec<Column> {
     let w = prev.width() as usize;
-    let all_cols: Vec<usize> = (0..ROW_SAMPLES)
-        .map(|i| ((i * w) / ROW_SAMPLES).min(w.saturating_sub(1)))
-        .collect();
-    let band_h = band_bottom.saturating_sub(band_top);
-    let y_stride = (band_h / 32).max(1);
-    let pa = prev.pixels();
-    let pb = next.pixels();
-
-    let mut active = Vec::new();
-    for &x in &all_cols {
-        let mut diff_sum: u64 = 0;
-        let mut count: u64 = 0;
-        for y in (band_top..band_bottom).step_by(y_stride) {
-            let p = (y * w + x) * 4;
-            if p + 2 < pa.len() && p + 2 < pb.len() {
-                diff_sum += pa[p].abs_diff(pb[p]) as u64
-                    + pa[p + 1].abs_diff(pb[p + 1]) as u64
-                    + pa[p + 2].abs_diff(pb[p + 2]) as u64;
-                count += 3;
-            }
-        }
-        if count > 0 && (diff_sum as f64 / count as f64) >= 1.8 {
-            active.push(x);
-        }
-    }
-
-    if active.len() >= 4 {
-        active
-    } else {
-        Vec::new()
-    }
+    let h = prev.height().min(next.height()) as usize;
+    let band = edge_rows(h)..h - edge_rows(h);
+    let samples = COLUMN_SAMPLES.min(w);
+    (0..samples)
+        .map(|i| Column::read(prev, next, i * w / samples, band.clone()))
+        .filter(|column| column.changed.len() >= 4)
+        .collect()
 }
 
-/// Estimates how many pixels `next` scrolled downward relative to `prev`.
-/// Returns `0` if the two frames are effectively identical (bottom of page) or
-/// if no clean overlap exists (preventing duplicate repeated blocks).
-/// Returns `(dy, header_rows, footer_rows)`.
-pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> (usize, usize, usize) {
+/// What happened between two frames of the same screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shift {
+    /// The page did not move.
+    Still,
+    /// The page went down by this many pixels.
+    Down(usize),
+    /// Something changed, and no single shift explains it: joining the two frames
+    /// would repeat or lose lines.
+    Unclear,
+}
+
+/// Rows left out at the top and at the bottom: window bars, taskbar.
+fn edge_rows(height: usize) -> usize {
+    (height / 10).min(120)
+}
+
+/// What each shift leaves unexplained, the best first. A shift that leaves most
+/// columns nothing to look at is no answer.
+fn count_votes(voters: &[&Column], shifts: impl Iterator<Item = usize>) -> Vec<(f64, usize)> {
+    let mut scores: Vec<(f64, usize)> = shifts
+        .filter_map(|dy| {
+            let votes: Vec<f64> = voters.iter().filter_map(|c| c.unexplained(dy)).collect();
+            (votes.len() * 2 >= voters.len())
+                .then(|| (votes.iter().sum::<f64>() / votes.len() as f64, dy))
+        })
+        .collect();
+    scores.sort_by(|x, y| x.0.total_cmp(&y.0));
+    scores
+}
+
+/// How far `next` scrolled down relative to `prev`.
+///
+/// Only the pixels that CHANGED are asked for an explanation, so a fixed header is
+/// not held against the right answer. Every column has one vote, so a scrollbar,
+/// which never moves like the page, is outvoted. The answer must also stand clear
+/// of every other: lines of code and table rows are alike and evenly spaced, and
+/// taking the first shift that looked right lost whole rows.
+pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> Shift {
     let h = prev.height().min(next.height()) as usize;
     if h < 24 || prev.width() != next.width() {
-        return (0, 0, 0);
+        return Shift::Unclear;
+    }
+    let columns = changed_columns(prev, next);
+    let rows = h - 2 * edge_rows(h);
+
+    // A clock or a blinking cursor is not a page that moved: a page changes over most
+    // of its height. In a log, where every line starts alike, a few digits are all
+    // that changes, so the width says nothing.
+    let mut moved = vec![false; rows];
+    for &y in columns.iter().flat_map(|column| &column.changed) {
+        moved[y] = true;
+    }
+    if moved.iter().filter(|moved| **moved).count() * 10 < rows {
+        return Shift::Still;
     }
 
-    // Ignore sticky header/footer bands (and OS taskbar) when matching content.
-    let margin = (h / 10).min(120);
-    let band_top = margin;
-    let band_bottom = h.saturating_sub(margin);
-    let band_h = band_bottom.saturating_sub(band_top);
-    if band_h < 16 {
-        return (0, 0, 0);
+    let voters: Vec<&Column> = columns
+        .iter()
+        .step_by(columns.len().div_ceil(VOTERS))
+        .collect();
+    // A quick count with a few voters ranks every shift, all of them settle the best.
+    let few: Vec<&Column> = voters.iter().copied().step_by(4).collect();
+    let mut ranked = count_votes(&few, 1..=rows * 4 / 5);
+    // Measured against an ordinary wrong shift: on a page that is mostly white, even
+    // that one explains a lot.
+    let usual = ranked
+        .get(ranked.len() / 2)
+        .map_or(0.0, |(score, _)| *score);
+    ranked.truncate(FINALISTS);
+    let scores = count_votes(&voters, ranked.into_iter().map(|(_, dy)| dy));
+
+    let Some(&(best, dy)) = scores.first() else {
+        return Shift::Unclear;
+    };
+    let rival = scores
+        .iter()
+        .find(|(_, other)| other.abs_diff(dy) > 2)
+        .map_or(f64::MAX, |(score, _)| *score);
+    if best > usual * 0.3 || rival - best < usual * 0.15 {
+        return Shift::Unclear;
     }
-
-    // Lock strictly onto columns that actually moved (ignores static sidebars).
-    let active_cols = active_scrolling_columns(prev, next, band_top, band_bottom);
-    if active_cols.is_empty() {
-        return (0, margin, margin);
-    }
-
-    let sig_a = compute_row_signatures_in_columns(prev, &active_cols);
-    let sig_b = compute_row_signatures_in_columns(next, &active_cols);
-    let channels_per_row = (active_cols.len() * 3) as u64;
-
-    let min_dy = 8usize;
-    let max_dy = (band_h * 4 / 5)
-        .max(min_dy + 1)
-        .min(band_h.saturating_sub(8));
-
-    let mut best_dy = 0usize;
-    let mut best_score = f64::MAX;
-
-    // Coarse search (step 2) over the active scrolling columns only.
-    for dy in (min_dy..=max_dy).step_by(2) {
-        let overlap = band_h - dy;
-        let stride = (overlap / 40).max(1);
-        let mut err: u64 = 0;
-        let mut samples: u64 = 0;
-        for off in (0..overlap).step_by(stride) {
-            let ya = band_top + dy + off;
-            let yb = band_top + off;
-            err += row_diff_slice(&sig_a[ya], &sig_b[yb]) as u64;
-            samples += channels_per_row;
-        }
-        if samples > 0 {
-            let score = err as f64 / samples as f64;
-            if score < best_score {
-                best_score = score;
-                best_dy = dy;
-            }
-        }
-    }
-
-    let refine_lo = best_dy.saturating_sub(3).max(min_dy);
-    let refine_hi = (best_dy + 3).min(max_dy);
-    for dy in refine_lo..=refine_hi {
-        let overlap = band_h - dy;
-        let stride = (overlap / 64).max(1);
-        let mut err: u64 = 0;
-        let mut samples: u64 = 0;
-        for off in (0..overlap).step_by(stride) {
-            let ya = band_top + dy + off;
-            let yb = band_top + off;
-            err += row_diff_slice(&sig_a[ya], &sig_b[yb]) as u64;
-            samples += channels_per_row;
-        }
-        if samples > 0 {
-            let score = err as f64 / samples as f64;
-            if score < best_score {
-                best_score = score;
-                best_dy = dy;
-            }
-        }
-    }
-
-    // Require a genuinely confident pixel-overlap match: never blindly append a
-    // fallback chunk that would duplicate content vertically.
-    if best_score > 16.0 {
-        return (0, margin, margin);
-    }
-
-    (best_dy, margin, margin)
+    Shift::Down(dy)
 }
 
-/// Stitches a sequence of vertically-scrolled frames into one tall RGBA image.
-pub fn stitch_scroll_frames(frames: &[Frame]) -> Result<Frame, String> {
+/// Rows at the bottom that stayed put between two steps, a message bar for instance:
+/// they must appear once, at the very end.
+fn fixed_foot(prev: &Frame, next: &Frame) -> usize {
+    let h = prev.height().min(next.height()) as usize;
+    let edge = edge_rows(h);
+    let columns = changed_columns(prev, next);
+    let mut moved = vec![0usize; h - 2 * edge];
+    for &y in columns.iter().flat_map(|column| &column.changed) {
+        moved[y] += 1;
+    }
+    // A scrollbar alone does not make a row that scrolls.
+    let enough = (columns.len() / 20).max(1);
+    let still = moved.iter().rev().take_while(|&&n| n < enough).count();
+    (edge + still).min(h / 3)
+}
+
+/// Stitches a sequence of vertically-scrolled frames into one tall RGBA image, and
+/// says whether every frame is in it.
+pub fn stitch_scroll_frames(frames: &[Frame]) -> Result<(Frame, bool), String> {
     let first = frames
         .first()
         .ok_or_else(|| "aucune étape capturée pour l'assemblage défilant".to_owned())?;
     if frames.len() == 1 {
-        return Frame::new(first.width(), first.height(), first.pixels().to_vec());
+        let only = Frame::new(first.width(), first.height(), first.pixels().to_vec())?;
+        return Ok((only, true));
     }
 
     let width = first.width() as usize;
     let first_h = first.height() as usize;
     let row_bytes = width * 4;
 
-    // Collect `(frame_idx, dy, header_rows, footer_rows)` for non-duplicate steps.
-    let mut strips: Vec<(usize, usize, usize, usize)> = Vec::new();
+    let mut footer = edge_rows(first_h);
+    // `(frame_idx, dy)` for the frames that brought something new.
+    let mut strips: Vec<(usize, usize)> = Vec::new();
     let mut prev_idx = 0usize;
     let mut total_height = first_h;
+    let mut complete = true;
 
     for idx in 1..frames.len() {
-        let (dy, header_rows, footer_rows) =
-            detect_vertical_scroll(&frames[prev_idx], &frames[idx]);
-        if dy == 0 {
-            continue;
-        }
+        let dy = match detect_vertical_scroll(&frames[prev_idx], &frames[idx]) {
+            Shift::Down(dy) => dy,
+            Shift::Still => continue,
+            Shift::Unclear => {
+                complete = false;
+                break;
+            }
+        };
         if (total_height + dy) as u32 > MAX_STITCHED_HEIGHT {
+            complete = false;
             break;
         }
-        strips.push((idx, dy, header_rows, footer_rows));
+        footer = footer.max(fixed_foot(&frames[prev_idx], &frames[idx]));
+        strips.push((idx, dy));
         total_height += dy;
         prev_idx = idx;
     }
 
     if strips.is_empty() {
-        return Frame::new(first.width(), first.height(), first.pixels().to_vec());
+        let only = Frame::new(first.width(), first.height(), first.pixels().to_vec())?;
+        return Ok((only, complete));
     }
 
     let mut out = vec![0u8; total_height * row_bytes];
 
     // Copy the first frame up to the interior bottom (saving the footer for the very end).
-    let last_footer = strips.last().map(|s| s.3).unwrap_or(0).min(first_h / 4);
-    let initial_body_h = first_h.saturating_sub(last_footer);
+    let initial_body_h = first_h - footer;
     out[..initial_body_h * row_bytes]
         .copy_from_slice(&first.pixels()[..initial_body_h * row_bytes]);
     let mut cursor_y = initial_body_h;
 
-    for &(frame_idx, dy, _header_rows, footer_rows) in &strips {
+    for &(frame_idx, dy) in &strips {
         let frame = &frames[frame_idx];
         let fh = frame.height() as usize;
-        let effective_footer = footer_rows.min(fh / 4);
-        let content_end = fh.saturating_sub(effective_footer);
+        let content_end = fh.saturating_sub(footer);
         let src_start = content_end.saturating_sub(dy);
         let copy_rows = content_end
             .saturating_sub(src_start)
@@ -285,7 +312,7 @@ pub fn stitch_scroll_frames(frames: &[Frame]) -> Result<Frame, String> {
     }
 
     // Append the final frame's bottom footer cleanly.
-    if let Some(&(last_idx, _, _, _)) = strips.last() {
+    if let Some(&(last_idx, _)) = strips.last() {
         let last_frame = &frames[last_idx];
         let lh = last_frame.height() as usize;
         let remain = total_height.saturating_sub(cursor_y).min(lh);
@@ -299,7 +326,10 @@ pub fn stitch_scroll_frames(frames: &[Frame]) -> Result<Frame, String> {
         }
     }
 
-    Frame::new(first.width(), total_height as u32, out)
+    Ok((
+        Frame::new(first.width(), total_height as u32, out)?,
+        complete,
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -332,13 +362,22 @@ fn send_wheel_down(notches: i32) {
 }
 
 #[cfg(not(windows))]
-fn send_wheel_down(_notches: i32) {
-    // Non-Windows platforms use the manual step-by-step scroll capture flow.
-}
+fn send_wheel_down(_notches: i32) {}
 
 // ---------------------------------------------------------------------------
 // Tauri IPC commands
 // ---------------------------------------------------------------------------
+
+/// Photographs a screen without Cliché in it. The window was left in the picture,
+/// and as it never scrolls, no two steps could be joined.
+fn photograph(
+    app: &AppHandle,
+    monitor_id: Option<u32>,
+) -> Result<(Frame, capture::MonitorCandidate), String> {
+    launch::without_main_window(app, monitor_id, || capture::capture_monitor(monitor_id))
+}
+
+const CUT_SHORT: &str = "Il manque peut-être le bas de la page : vérifiez la fin de l'image.";
 
 #[tauri::command]
 pub async fn start_scroll_capture(
@@ -357,8 +396,9 @@ pub async fn start_scroll_capture(
             .and_then(|p| p.selected_monitor_id())
     });
 
+    let handle = app.clone();
     let (frame, monitor) =
-        tauri::async_runtime::spawn_blocking(move || capture::capture_monitor(effective_monitor))
+        tauri::async_runtime::spawn_blocking(move || photograph(&handle, effective_monitor))
             .await
             .map_err(|e| format!("capture défilante interrompue : {e}"))??;
 
@@ -379,6 +419,7 @@ pub async fn start_scroll_capture(
         max_steps: MAX_SCROLL_FRAMES,
         monitor_name,
         duplicate_skipped: false,
+        overlap_missing: false,
     })
 }
 
@@ -408,15 +449,16 @@ pub async fn capture_scroll_step(
                 max_steps: MAX_SCROLL_FRAMES,
                 monitor_name: active.monitor_name.clone(),
                 duplicate_skipped: true,
+                overlap_missing: false,
             });
         }
         active.monitor_id
     };
 
-    let (frame, _) =
-        tauri::async_runtime::spawn_blocking(move || capture::capture_monitor(monitor_id))
-            .await
-            .map_err(|e| format!("étape défilante interrompue : {e}"))??;
+    let handle = app.clone();
+    let (frame, _) = tauri::async_runtime::spawn_blocking(move || photograph(&handle, monitor_id))
+        .await
+        .map_err(|e| format!("étape défilante interrompue : {e}"))??;
 
     let session = app
         .try_state::<ScrollSession>()
@@ -426,13 +468,11 @@ pub async fn capture_scroll_step(
         .as_mut()
         .ok_or_else(|| "aucune capture défilante en cours".to_owned())?;
 
-    let duplicate = active
+    let shift = active
         .frames
         .last()
-        .map(|prev| detect_vertical_scroll(prev, &frame).0 == 0)
-        .unwrap_or(false);
-
-    if !duplicate {
+        .map_or(Shift::Unclear, |prev| detect_vertical_scroll(prev, &frame));
+    if matches!(shift, Shift::Down(_)) {
         active.frames.push(frame);
     }
 
@@ -441,7 +481,8 @@ pub async fn capture_scroll_step(
         step_count: active.frames.len(),
         max_steps: MAX_SCROLL_FRAMES,
         monitor_name: active.monitor_name.clone(),
-        duplicate_skipped: duplicate,
+        duplicate_skipped: shift == Shift::Still,
+        overlap_missing: shift == Shift::Unclear,
     })
 }
 
@@ -449,7 +490,7 @@ pub async fn capture_scroll_step(
 pub async fn finish_scroll_capture(
     app: AppHandle,
     webview: Webview,
-) -> Result<tray::TrayItem, String> {
+) -> Result<ScrollResult, String> {
     ipc::ensure_from(
         webview.label(),
         ipc::MAIN_WINDOW_LABEL,
@@ -468,15 +509,16 @@ pub async fn finish_scroll_capture(
 
     let step_count = taken.frames.len();
     let monitor_name = taken.monitor_name;
-    let stitched =
+    let (stitched, complete) =
         tauri::async_runtime::spawn_blocking(move || stitch_scroll_frames(&taken.frames))
             .await
             .map_err(|e| format!("assemblage interrompu : {e}"))??;
 
-    clipboard::copy_selection(&app, &stitched)?;
     let label = format!("Défilante ({step_count} vues) · {monitor_name}");
-    tray::record_capture(&app, &stitched, "scroll", &label)
-        .ok_or_else(|| "impossible d'enregistrer la capture défilante dans le bac".to_owned())
+    Ok(ScrollResult {
+        item: tray::record_then_copy(&app, &stitched, "scroll", &label)?,
+        warning: (!complete).then(|| CUT_SHORT.to_owned()),
+    })
 }
 
 #[tauri::command]
@@ -502,69 +544,103 @@ pub async fn run_auto_scroll_capture(
     webview: Webview,
     monitor_id: Option<u32>,
     max_steps: Option<u32>,
-) -> Result<tray::TrayItem, String> {
+) -> Result<ScrollResult, String> {
     ipc::ensure_from(
         webview.label(),
         ipc::MAIN_WINDOW_LABEL,
         "run_auto_scroll_capture",
     )?;
 
+    // Only Windows lets Cliché turn the wheel. Elsewhere it photographed the same
+    // screen three times and announced a success.
+    if !cfg!(windows) {
+        return Err(
+            "Le défilement automatique ne marche que sous Windows. Utilisez « Défilante \
+             manuelle » : vous faites défiler, Cliché assemble."
+                .to_owned(),
+        );
+    }
+
     let effective_monitor = monitor_id.or_else(|| {
         app.try_state::<prefs::StudioPrefs>()
             .and_then(|p| p.selected_monitor_id())
     });
-    let limit = max_steps.unwrap_or(10).clamp(2, MAX_SCROLL_FRAMES as u32) as usize;
+    let limit = max_steps
+        .unwrap_or(MAX_SCROLL_FRAMES as u32)
+        .clamp(2, MAX_SCROLL_FRAMES as u32) as usize;
 
-    let should_hide = launch::main_window_overlaps_monitor(&app, effective_monitor);
-    let hid = if should_hide {
-        launch::hide_main_window(&app)
-    } else {
-        false
-    };
-
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        // Give the user 1.5 s to position the mouse cursor on the scrollable area.
-        std::thread::sleep(Duration::from_millis(1500));
-
-        let (first, monitor) = capture::capture_monitor(effective_monitor)?;
-        let mut frames = vec![first];
-        let mut consecutive_same = 0u8;
-
-        for _ in 1..limit {
-            send_wheel_down(3);
-            std::thread::sleep(Duration::from_millis(450));
-            let (next, _) = capture::capture_monitor(Some(monitor.id))?;
-            let dy = frames
-                .last()
-                .map(|prev| detect_vertical_scroll(prev, &next).0)
-                .unwrap_or(0);
-            if dy == 0 {
-                consecutive_same += 1;
-                if consecutive_same >= 2 {
-                    break;
-                }
-            } else {
-                consecutive_same = 0;
-                frames.push(next);
-            }
-        }
-
-        let count = frames.len();
-        let stitched = stitch_scroll_frames(&frames)?;
-        Ok::<(Frame, String, usize), String>((stitched, monitor.name, count))
+    let handle = app.clone();
+    let (frames, monitor_name, reached_end) = tauri::async_runtime::spawn_blocking(move || {
+        launch::without_main_window(&handle, effective_monitor, || {
+            scroll_to_the_end(effective_monitor, limit)
+        })
     })
     .await
-    .map_err(|e| format!("capture défilante auto interrompue : {e}"));
+    .map_err(|e| format!("capture défilante auto interrompue : {e}"))??;
 
-    if hid {
-        launch::restore_main_window(&app);
+    let count = frames.len();
+    if count == 1 {
+        return Err(
+            "La page n'a pas défilé. Recommencez en laissant la souris posée au milieu de la \
+             page, ou utilisez « Défilante manuelle »."
+                .to_owned(),
+        );
     }
+    let (stitched, complete) =
+        tauri::async_runtime::spawn_blocking(move || stitch_scroll_frames(&frames))
+            .await
+            .map_err(|e| format!("assemblage interrompu : {e}"))??;
 
-    let (stitched, monitor_name, count) = result??;
-    clipboard::copy_selection(&app, &stitched)?;
     let label = format!("Défilante auto ({count} vues) · {monitor_name}");
-    tray::record_capture(&app, &stitched, "scroll", &label)
-        .ok_or_else(|| "impossible d'enregistrer la capture défilante dans le bac".to_owned())
+    Ok(ScrollResult {
+        item: tray::record_then_copy(&app, &stitched, "scroll", &label)?,
+        warning: (!complete || !reached_end).then(|| CUT_SHORT.to_owned()),
+    })
+}
+
+/// Turns the wheel and photographs until the page stops moving. The last value says
+/// whether it did, or whether the capture had to stop before.
+fn scroll_to_the_end(
+    monitor_id: Option<u32>,
+    limit: usize,
+) -> Result<(Vec<Frame>, String, bool), String> {
+    // Give the user 1.5 s to position the mouse cursor on the scrollable area.
+    std::thread::sleep(Duration::from_millis(1500));
+
+    let (first, monitor) = capture::capture_monitor(monitor_id)?;
+    let mut last = first;
+    let mut frames = Vec::new();
+    let mut still = 0u8;
+    let mut reached_end = false;
+
+    while frames.len() + 1 < limit {
+        send_wheel_down(3);
+        std::thread::sleep(Duration::from_millis(450));
+        let (mut next, _) = capture::capture_monitor(Some(monitor.id))?;
+        let mut shift = detect_vertical_scroll(&last, &next);
+        if shift == Shift::Unclear {
+            // Often a page still sliding or an image still loading.
+            std::thread::sleep(Duration::from_millis(600));
+            next = capture::capture_monitor(Some(monitor.id))?.0;
+            shift = detect_vertical_scroll(&last, &next);
+        }
+        match shift {
+            Shift::Down(_) => {
+                still = 0;
+                frames.push(std::mem::replace(&mut last, next));
+            }
+            Shift::Still => {
+                still += 1;
+                if still >= 2 {
+                    reached_end = true;
+                    break;
+                }
+            }
+            Shift::Unclear => break,
+        }
+    }
+    frames.push(last);
+    Ok((frames, monitor.name, reached_end))
 }
 
 #[cfg(test)]
@@ -600,13 +676,10 @@ mod tests {
         let f2 = synthetic_page_frame(200, 200, 80);
         let f3 = synthetic_page_frame(200, 200, 160);
 
-        let (dy1, _, _) = detect_vertical_scroll(&f1, &f2);
-        assert_eq!(dy1, 80, "expected exact 80px scroll offset");
+        assert_eq!(detect_vertical_scroll(&f1, &f2), Shift::Down(80));
+        assert_eq!(detect_vertical_scroll(&f3, &f3), Shift::Still);
 
-        let (dy_dup, _, _) = detect_vertical_scroll(&f3, &f3);
-        assert_eq!(dy_dup, 0, "identical frame must report 0px scroll");
-
-        let stitched = stitch_scroll_frames(&[f1, f2, f3]).expect("stitch succeeds");
+        let (stitched, _) = stitch_scroll_frames(&[f1, f2, f3]).expect("stitch succeeds");
         assert_eq!(stitched.width(), 200);
         assert_eq!(stitched.height(), 360);
     }
@@ -646,8 +719,84 @@ mod tests {
         let a = make(0);
         let b = make(64);
         let c = make(128);
-        assert_eq!(detect_vertical_scroll(&a, &b).0, 64);
-        let stitched = stitch_scroll_frames(&[a, b, c]).expect("sidebar stitch succeeds");
+        assert_eq!(detect_vertical_scroll(&a, &b), Shift::Down(64));
+        let (stitched, _) = stitch_scroll_frames(&[a, b, c]).expect("sidebar stitch succeeds");
         assert_eq!(stitched.height(), 240 + 64 + 64);
+    }
+    /// A page of evenly spaced lines, as code or a table: same height, same indent,
+    /// only the words change. `same` makes every line identical.
+    fn lines_page(rows: usize, same: bool) -> Vec<u8> {
+        let (w, line) = (400usize, 20usize);
+        let mut page = vec![255u8; w * rows * line * 4];
+        for row in 0..rows {
+            for glyph in 0..40usize {
+                let cell = if same { glyph } else { row * 40 + glyph };
+                // Scrambled twice, so that no two lines look alike.
+                let mut seed = (cell + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                seed = (seed ^ (seed >> 29)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                let seed = (seed >> 40) & 0xffff;
+                if seed % 5 < 2 {
+                    continue;
+                }
+                for y in 5..14 {
+                    let x = 20 + glyph * 8 + (seed * 7 + y * 3) % 5;
+                    let at = ((row * line + y) * w + x) * 4;
+                    page[at..at + 3].fill(40);
+                }
+            }
+        }
+        page
+    }
+
+    fn view(page: &[u8], from: usize, height: usize) -> Frame {
+        let row = 400 * 4;
+        Frame::new(
+            400,
+            height as u32,
+            page[from * row..(from + height) * row].to_vec(),
+        )
+        .expect("valid view")
+    }
+
+    #[test]
+    fn joins_lines_of_code_without_losing_or_repeating_one() {
+        let page = lines_page(120, false);
+        let stops = [0usize, 207, 300, 521, 844, 853, 1100];
+        let frames: Vec<Frame> = stops.iter().map(|&y| view(&page, y, 600)).collect();
+
+        let (stitched, complete) = stitch_scroll_frames(&frames).expect("stitches");
+
+        assert!(complete);
+        assert_eq!(stitched.height(), 1700);
+        assert_eq!(stitched.pixels(), &page[..1700 * 400 * 4]);
+    }
+
+    #[test]
+    fn a_clock_in_a_corner_is_not_a_scroll() {
+        let page = lines_page(40, false);
+        let before = view(&page, 0, 600);
+        let mut after = page.clone();
+        for y in 300..320 {
+            after[(y * 400 + 300) * 4..(y * 400 + 380) * 4].fill(0);
+        }
+        assert_eq!(
+            detect_vertical_scroll(&before, &view(&after, 0, 600)),
+            Shift::Still
+        );
+    }
+
+    #[test]
+    fn says_so_when_nothing_tells_the_lines_apart() {
+        let page = lines_page(120, true);
+        let (a, b) = (view(&page, 0, 600), view(&page, 47, 600));
+        assert_eq!(detect_vertical_scroll(&a, &b), Shift::Unclear);
+        assert!(!stitch_scroll_frames(&[a, b]).expect("stitches").1);
+    }
+
+    #[test]
+    fn says_so_when_the_page_went_too_far() {
+        let page = lines_page(120, false);
+        let shift = detect_vertical_scroll(&view(&page, 0, 600), &view(&page, 900, 600));
+        assert_eq!(shift, Shift::Unclear);
     }
 }

@@ -16,7 +16,7 @@ import { Download, Sparkles, X } from 'lucide-react';
 
 import Help from './Help';
 import Launcher from './Launcher';
-import { RELEASES_ROUTE, screenFor, screenTabs } from './screen-tabs';
+import { RELEASES_ROUTE, SETTINGS_ROUTE, screenFor, screenTabs } from './screen-tabs';
 import Settings from './Settings';
 import TitleBar from './TitleBar';
 import WhatsNew from './WhatsNew';
@@ -32,6 +32,7 @@ import {
   setStudioTheme,
 } from './studio/api';
 import type { ThemeMode, UpdateCheckResult } from './studio/api';
+import { leaveThrough } from './studio/leave-guard';
 
 import './design/components.css';
 import './studio/theme.css';
@@ -61,12 +62,20 @@ function useHashRoute(): string {
   return hash;
 }
 
+/** Every way out of a screen goes through here: the editor may hold unsaved masks. */
+function goTo(hash: string): void {
+  leaveThrough(() => {
+    window.location.hash = hash;
+  });
+}
+
 export default function App() {
   const route = useHashRoute();
   const [theme, setTheme] = useState<ThemeMode>('system');
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const [autoInstallRequested, setAutoInstallRequested] = useState(false);
+  const [updatesRequested, setUpdatesRequested] = useState(false);
 
   const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
   const [selfCaptureState, setSelfCaptureState] = useState<'idle' | 'busy' | 'done'>('idle');
@@ -114,13 +123,13 @@ export default function App() {
     });
   }, []);
 
-  // Proactive non-blocking update checks (1.2s after startup, every 5 min, and on refocus after 2 min).
+  // Proactive non-blocking update checks (1.2s after startup, every 30 min, and on refocus after as long).
   useEffect(() => {
     if (!autoCheckUpdates) return;
     let cancelled = false;
     let lastCheckedAt = 0;
-    const PERIODIC_INTERVAL_MS = 5 * 60 * 1000;
-    const REFOCUS_COOLDOWN_MS = 2 * 60 * 1000;
+    const PERIODIC_INTERVAL_MS = 30 * 60 * 1000;
+    const REFOCUS_COOLDOWN_MS = PERIODIC_INTERVAL_MS;
 
     const runQuietCheck = (minCooldownMs: number) => {
       if (cancelled) return;
@@ -201,6 +210,16 @@ export default function App() {
     return <Showcase />;
   }
 
+  // The updates are the last section of a long screen: opening the settings at
+  // the top, or already being there, looked like a button that does nothing.
+  const openUpdates = (install: boolean) => {
+    leaveThrough(() => {
+      setUpdatesRequested(true);
+      if (install) setAutoInstallRequested(true);
+      window.location.hash = SETTINGS_ROUTE;
+    });
+  };
+
   const screen = screenFor(route);
   const [latestNews, ...earlierNews] = news;
 
@@ -211,15 +230,11 @@ export default function App() {
         tabs={screenTabs(route)}
         theme={theme}
         availableUpdateVersion={availableUpdate?.latestVersion ?? null}
-        onOpenUpdate={() => {
-          window.location.hash = '#/reglages';
-        }}
+        onOpenUpdate={() => openUpdates(false)}
         onCycleTheme={cycleTheme}
         onCaptureSelf={handleCaptureSelf}
         selfCaptureState={selfCaptureState}
-        onGoTo={(hash) => {
-          window.location.hash = hash;
-        }}
+        onGoTo={goTo}
       />
       {availableUpdate && !updateBannerDismissed && screen !== 'settings' && (
         <div className="s-update-notice" role="status" aria-live="polite">
@@ -234,10 +249,7 @@ export default function App() {
             <button
               type="button"
               className="s-btn-compact s-btn-compact--primary"
-              onClick={() => {
-                setAutoInstallRequested(true);
-                window.location.hash = '#/reglages';
-              }}
+              onClick={() => openUpdates(true)}
             >
               <Download size={14} strokeWidth={2} aria-hidden="true" />
               <span>Installer maintenant</span>
@@ -245,9 +257,7 @@ export default function App() {
             <button
               type="button"
               className="s-btn-compact"
-              onClick={() => {
-                window.location.hash = '#/reglages';
-              }}
+              onClick={() => openUpdates(false)}
             >
               <span>Voir les détails</span>
             </button>
@@ -271,6 +281,8 @@ export default function App() {
             initialUpdate={availableUpdate}
             autoInstallRequested={autoInstallRequested}
             onAutoInstallConsumed={() => setAutoInstallRequested(false)}
+            updatesRequested={updatesRequested}
+            onUpdatesShown={() => setUpdatesRequested(false)}
             onUpdateDetected={(info) => {
               setAvailableUpdate(info && info.updateAvailable ? info : null);
             }}
@@ -290,7 +302,7 @@ export default function App() {
           onClose={closeNews}
           onOpenHistory={() => {
             closeNews();
-            window.location.hash = RELEASES_ROUTE;
+            goTo(RELEASES_ROUTE);
           }}
         />
       )}

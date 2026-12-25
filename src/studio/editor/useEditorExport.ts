@@ -15,6 +15,10 @@ interface UseEditorExportParams {
   readonly canvasRef: RefObject<HTMLCanvasElement | null>;
   readonly workCanvasRef: MutableRefObject<HTMLCanvasElement | null>;
   readonly annotations: readonly Annotation[];
+  /** `annotations` plus the note still being typed, if any. */
+  readonly annotationsToSave: readonly Annotation[];
+  /** While secrets are being looked for: saving then would save without the masks. */
+  readonly locked: boolean;
   readonly draft: Annotation | null;
   readonly selectedId: string | undefined;
   readonly cropBox: CropBox | null;
@@ -30,6 +34,8 @@ export function useEditorExport({
   canvasRef,
   workCanvasRef,
   annotations,
+  annotationsToSave,
+  locked,
   draft,
   selectedId,
   cropBox,
@@ -150,7 +156,7 @@ export function useEditorExport({
     const fullCtx = full.getContext('2d', { willReadFrequently: true });
     if (!fullCtx) throw new Error('Contexte 2D indisponible');
 
-    renderAnnotations(fullCtx, bitmap, bitmap.width, bitmap.height, annotations);
+    renderAnnotations(fullCtx, bitmap, bitmap.width, bitmap.height, annotationsToSave);
 
     let target: HTMLCanvasElement = full;
     if (cropBox && cropBox.w >= 16 && cropBox.h >= 16) {
@@ -187,11 +193,11 @@ export function useEditorExport({
     });
 
     return new Uint8Array(await blob.arrayBuffer());
-  }, [bitmap, annotations, cropBox, beautify]);
+  }, [bitmap, annotationsToSave, cropBox, beautify]);
 
   const handleSave = useCallback(
-    async (asCopy: boolean, alsoCopy: boolean) => {
-      if (saving) return;
+    async (asCopy: boolean, alsoCopy: boolean): Promise<boolean> => {
+      if (saving || locked) return false;
       setSaving(true);
       try {
         const pngBytes = await exportFlattenedPng();
@@ -200,13 +206,15 @@ export function useEditorExport({
           ? `Copie annotée ajoutée (${updated.width}×${updated.height})`
           : `Image annotée enregistrée et copiée (${updated.width}×${updated.height})`;
         onSaved(updated, msg);
+        return true;
       } catch (error: unknown) {
         onError(error instanceof Error ? error.message : String(error));
+        return false;
       } finally {
         setSaving(false);
       }
     },
-    [saving, exportFlattenedPng, item.id, onSaved, onError],
+    [saving, locked, exportFlattenedPng, item.id, onSaved, onError],
   );
 
   return { bitmap, saving, handleSave };

@@ -78,6 +78,16 @@ description = "Deletes all captures and PNG files from the local tray."
 commands.allow = ["clear_tray"]
 
 [[permission]]
+identifier = "allow-set-batch-selection"
+description = "Tells the local tray which captures are ticked, so the batch shortcut copies the same ones."
+commands.allow = ["set_batch_selection"]
+
+[[permission]]
+identifier = "allow-set-unsaved-capture"
+description = "Tells the local tray which capture has masks not saved yet, so that no batch copy takes its unmasked file."
+commands.allow = ["set_unsaved_capture"]
+
+[[permission]]
 identifier = "allow-export-tray-item"
 description = "Exports a tray capture PNG to the user's local Pictures/Cliche folder."
 commands.allow = ["export_tray_item"]
@@ -231,3 +241,8 @@ commands.allow = ["set_editor_shortcut"]
 identifier = "allow-reset-editor-shortcuts"
 description = "Resets all 16 annotation editor tool shortcuts to their defaults."
 commands.allow = ["reset_editor_shortcuts"]
+
+[[permission]]
+identifier = "allow-set-shortcut-recording"
+description = "Holds Cliché's own shortcuts while a settings field records a combination."
+commands.allow = ["set_shortcut_recording"]

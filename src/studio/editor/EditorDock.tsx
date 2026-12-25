@@ -102,7 +102,7 @@ export default function EditorDock({
                 aria-pressed={activeTool === t.kind}
                 title={
                   t.kind === 'blur'
-                    ? `Flouter manuellement une zone (${t.keyHint}) · Mosaïque, Flou doux ou Noir plein`
+                    ? `Masquer une zone (${t.keyHint}) · Noir plein pour un secret, Mosaïque ou Flou doux pour l’esthétique seulement`
                     : `${t.label} (${t.keyHint}) · Maintenez Maj pour contraindre`
                 }
                 onClick={() => onSelectTool(t.kind)}
@@ -158,6 +158,7 @@ export default function EditorDock({
                   type="button"
                   className="s-tool-btn s-tool-btn--compact"
                   aria-pressed={activeBlurMode === m.id}
+                  title={m.hint}
                   onClick={() => onSelectBlurMode(m.id)}
                 >
                   {m.label}
@@ -230,7 +231,7 @@ export default function EditorDock({
           type="button"
           className="s-tool-btn s-tool-btn--compact"
           disabled={ocrBusy !== null}
-          title="Détection automatique par motifs via OCR local (clés API, tokens, e-mails, IP, IBAN). Peut manquer certains secrets : vérifie toujours visuellement avant de partager et complète avec Flouter (B)."
+          title="Détection automatique par motifs via OCR local (clés API, tokens, e-mails, IP, IBAN). Peut manquer certains secrets : vérifiez toujours visuellement avant de partager et couvrez ce qui reste avec Masquer (B), puis Noir plein."
           onClick={onAutoMaskSecrets}
         >
           <ShieldAlert size={15} strokeWidth={2} aria-hidden="true" />

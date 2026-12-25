@@ -7,9 +7,10 @@
  *
  * NOT `/// <reference types="vite/client" />`, which is the usual answer and
  * declares far more than this repository uses: `*?raw` for every extension,
- * `*?url`, `*?worker`, every asset type, and `import.meta.env`. Two suffixes are
- * imported in this project, both by `src/documents.test.ts`, and a declaration
- * that says exactly that is one a reader can hold against the code.
+ * `*?url`, `*?worker`, every asset type, and `import.meta.env`. Three suffixes are
+ * imported in this project, by `src/documents.test.ts` and
+ * `src/sharing-guide.test.ts`, and a declaration that says exactly that is one
+ * a reader can hold against the code.
  */
 
 declare module '*.html?raw' {
@@ -18,6 +19,11 @@ declare module '*.html?raw' {
 }
 
 declare module '*.ts?raw' {
+  const source: string;
+  export default source;
+}
+
+declare module '*.tsx?raw' {
   const source: string;
   export default source;
 }

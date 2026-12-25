@@ -37,6 +37,8 @@ export function buildLatestManifest({
   const macTarGz = findAsset((n) => n.toLowerCase().endsWith('.app.tar.gz'));
   const linuxAppImage = findAsset((n) => n.toLowerCase().endsWith('.appimage'));
 
+  const linuxDeb = findAsset((n) => n.toLowerCase().endsWith('.deb'));
+
   const platforms = {};
   const addPlatform = (targetKey, fileName) => {
     if (!fileName) return;
@@ -54,6 +56,9 @@ export function buildLatestManifest({
   addPlatform('windows-x86_64', winExe);
   addPlatform('darwin-aarch64', macTarGz);
   addPlatform('linux-x86_64', linuxAppImage);
+  // The updater looks for its own package first. Without this entry an installed
+  // .deb was handed the AppImage and refused it, every time.
+  addPlatform('linux-x86_64-deb', linuxDeb);
 
   if (Object.keys(platforms).length === 0) {
     throw new Error(`No signed updater artifacts found in ${artifactsDir}`);

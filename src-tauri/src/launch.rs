@@ -83,7 +83,6 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Webview};
 
 use crate::capture;
-use crate::clipboard;
 use crate::compositor;
 use crate::ipc;
 use crate::tray::{self, TrayItem};
@@ -135,7 +134,7 @@ use crate::veil;
 /// show that a flush speaks for what THIS process queued in DirectX, and our
 /// `hide()` is not that. Nothing about waiting for presentations licenses
 /// lowering this figure, and nothing has measured it either.
-const RECOMPOSE_SETTLE: Duration = Duration::from_millis(120);
+pub(crate) const RECOMPOSE_SETTLE: Duration = Duration::from_millis(120);
 
 /// One presentation at 60 Hz, the slower of the two refresh rates
 /// [`RECOMPOSE_SETTLE`] is argued against.
@@ -550,12 +549,8 @@ pub async fn capture_fullscreen(
 
         let result = (|| -> Result<TrayItem, String> {
             let (frame, monitor) = capture::capture_monitor(monitor_id)?;
-            clipboard::copy_selection(&app, &frame)?;
-            let tray = app
-                .try_state::<tray::Tray>()
-                .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
             let label = format!("Écran · {}", monitor.name);
-            tray.push_frame(&app, &frame, "screen", &label)
+            tray::record_then_copy(&app, &frame, "screen", &label)
         })();
 
         restore_main_window(&app);
@@ -563,6 +558,24 @@ pub async fn capture_fullscreen(
     })
     .await
     .map_err(|error| format!("la capture plein écran a été interrompue : {error}"))?
+}
+
+/// Runs a capture of one screen with Cliché's own window out of the way.
+pub(crate) fn without_main_window<T>(
+    app: &AppHandle,
+    monitor_id: Option<u32>,
+    take: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    let _guard = CaptureGuard::try_acquire()?;
+    let hidden = main_window_overlaps_monitor(app, monitor_id) && hide_main_window(app);
+    if hidden {
+        let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+    }
+    let taken = take();
+    if hidden {
+        restore_main_window(app);
+    }
+    taken
 }
 
 /// Lists visible desktop windows for the window picker, always appending
@@ -675,11 +688,7 @@ pub async fn capture_window(
             } else {
                 capture::capture_window(window_id)?
             };
-            clipboard::copy_selection(&app, &frame)?;
-            let tray = app
-                .try_state::<tray::Tray>()
-                .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
-            tray.push_frame(&app, &frame, "window", &title)
+            tray::record_then_copy(&app, &frame, "window", &title)
         })();
 
         if hidden {

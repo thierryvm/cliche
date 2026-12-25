@@ -1,0 +1,231 @@
+/**
+ * What to check before a capture leaves the machine, as data.
+ *
+ * # Why this is a module and not markup inside `Help.tsx`
+ *
+ * Same rule as `help-rows.ts`: what is worth a test lives outside the
+ * component. Two things are worth one here. The guide quotes the interface
+ * (« Noir plein », « Tout vider »), and a guide that names a button nobody can
+ * find is worse than no guide - `sharing-guide.test.ts` holds every quoted
+ * label against the source that draws it. And the help search has to reach
+ * these cards, because somebody who needs them types « mot de passe », not
+ * « confidentialité ».
+ *
+ * # Every sentence describes what the application does TODAY
+ *
+ * Nothing here is a promise. When a behaviour changes, what « Tout vider »
+ * deletes or the mask Auto-secrets draws, the sentence about it changes in the
+ * same pull request.
+ */
+
+export type SharingTipId =
+  | 'auto-secrets-limits'
+  | 'solid-mask'
+  | 'save-the-mask'
+  | 'check-the-batch'
+  | 'plain-files'
+  | 'clipboard-history';
+
+export interface SharingTip {
+  readonly id: SharingTipId;
+  readonly tag: string;
+  readonly title: string;
+  readonly body: string;
+  readonly actionLabel: string;
+  readonly action: string;
+  /** What people type when they look for this card, lowercased. Never drawn. */
+  readonly keywords: string;
+}
+
+export const SHARING_GUIDE_TITLE = 'Avant de partager une capture';
+
+export const SHARING_GUIDE_WARNING =
+  'Auto-secrets est une aide, pas une garantie. Relisez toujours l’image avant de la coller dans une IA ou une messagerie.';
+
+export const SHARING_GUIDE_LEAK =
+  'Secret déjà partagé ? Changez d’abord la clé ou le mot de passe auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.';
+
+/** One line of « Quel outil pour quoi faire ? »: what somebody wants, then what does it. */
+export interface ToolChoice {
+  readonly need: string;
+  readonly note: string;
+  /** Labels exactly as the editor draws them. */
+  readonly tools: readonly string[];
+}
+
+export interface ToolChoiceGroup {
+  readonly id: 'hide' | 'show';
+  readonly title: string;
+  readonly hint: string;
+  readonly choices: readonly ToolChoice[];
+}
+
+/** The only mask that removes what it covers; the guide sets it apart. */
+export const SAFE_MASK = 'Noir plein';
+
+export const TOOL_GUIDE_TITLE = 'Quel outil pour quoi faire ?';
+
+/**
+ * Two groups, because the mistake that leaks something is crossing from one to
+ * the other: blurring or tinting a password, and believing it hidden.
+ */
+export const TOOL_CHOICES: readonly ToolChoiceGroup[] = [
+  {
+    id: 'hide',
+    title: 'Pour cacher',
+    hint: 'Une seule règle à retenir : un secret se couvre avec « Noir plein », jamais avec un flou.',
+    choices: [
+      {
+        need: 'Un mot de passe, une clé, un IBAN, une adresse',
+        note: 'Aplat opaque : le texte n’est plus dans l’image enregistrée. Débordez un peu de chaque côté.',
+        tools: [SAFE_MASK],
+      },
+      {
+        need: 'Toute une partie de l’image',
+        note: 'Ce qui est coupé n’est pas dans l’image enregistrée.',
+        tools: ['Recadrer'],
+      },
+      {
+        need: 'Un détail sans importance, pour l’esthétique',
+        note: 'Les pixels sont mélangés, pas effacés : le texte peut parfois être retrouvé. Jamais pour un secret.',
+        tools: ['Mosaïque', 'Flou doux'],
+      },
+      {
+        need: 'Des secrets à repérer vite',
+        note: 'Une aide à la relecture, qui peut en manquer. Elle masque toujours en « Noir plein ».',
+        tools: ['Auto-secrets'],
+      },
+    ],
+  },
+  {
+    id: 'show',
+    title: 'Pour montrer',
+    hint: 'Ces outils ne cachent rien : le texte reste lisible dessous et autour.',
+    choices: [
+      {
+        need: 'Désigner un endroit précis',
+        note: 'Même « Teinté », un rectangle ou un cercle laisse lire le texte.',
+        tools: ['Flèche', 'Rectangle', 'Cercle'],
+      },
+      {
+        need: 'Faire ressortir une zone',
+        note: 'Le reste s’assombrit, mais reste lisible.',
+        tools: ['Projecteur'],
+      },
+      {
+        need: 'Souligner un passage de texte',
+        note: 'La couleur est transparente.',
+        tools: ['Surligner'],
+      },
+      {
+        need: 'Montrer un petit détail en grand',
+        note: 'Grossit ×2 ou ×3 ce qui se trouve sous le cercle.',
+        tools: ['Loupe'],
+      },
+      {
+        need: 'Expliquer dans l’ordre',
+        note: 'Des pastilles numérotées, avec un mot à côté si besoin.',
+        tools: ['Étape', 'Texte'],
+      },
+      {
+        need: 'Donner une taille ou une couleur',
+        note: 'Une mesure en pixels, ou le code de la couleur.',
+        tools: ['Règle', 'Pipette'],
+      },
+    ],
+  },
+];
+
+export const SHARING_TIPS: readonly SharingTip[] = [
+  {
+    id: 'auto-secrets-limits',
+    tag: 'À savoir',
+    title: 'Auto-secrets peut en manquer',
+    body: 'Il lit le texte de l’image, puis cherche des formes connues : clés API, mots de passe après leur libellé, e-mails, téléphones, IBAN, cartes… Si le texte est mal lu ou si la forme est inconnue, le secret reste visible. Les petits caractères sont les plus exposés.',
+    actionLabel: 'Le bon réflexe',
+    action: 'Zoomez et relisez toute l’image, même après « Aucun secret détecté ».',
+    keywords: 'mot de passe, clé api, token, secret, donnée sensible',
+  },
+  {
+    id: 'solid-mask',
+    tag: 'Masquage',
+    title: 'Pour un secret, gardez « Noir plein »',
+    body: 'La mosaïque et le flou sont calculés à partir des vrais pixels : un outil peut retrouver le texte, surtout sous « Flou doux ». « Noir plein » recouvre la zone d’un aplat opaque, sans rien laisser paraître.',
+    actionLabel: 'Comment faire',
+    action: 'Avec « Masquer » (B), « Noir plein » est déjà choisi : tracez la zone en débordant un peu. Pour déplacer un masque, prenez « Déplacer » (V).',
+    keywords: 'masquer, flou, pixel, caviarder, mot de passe, secret',
+  },
+  {
+    id: 'save-the-mask',
+    tag: 'Éditeur',
+    title: 'Un masque non enregistré est perdu',
+    body: 'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » attend que l’image soit enregistrée. « OCR Texte » ne copie pas les mots placés sous vos masques, et le lot part sans la capture en cours.',
+    actionLabel: 'Vérification',
+    action: 'De retour dans le bac, regardez la miniature : les zones doivent être masquées.',
+    keywords: 'sauvegarder, échap, annotation perdue',
+  },
+  {
+    id: 'check-the-batch',
+    tag: 'Partage IA',
+    title: 'Le lot part tel quel',
+    body: '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Et sans aucune vue cochée, le raccourci clavier du lot prend tout le bac.',
+    actionLabel: 'Le bon réflexe',
+    action: 'Cochez seulement les vues relues, puis copiez avec « Copier le lot » ou son raccourci : les deux prennent les mêmes.',
+    keywords: 'sélection, envoyer, coller, fuite',
+  },
+  {
+    id: 'plain-files',
+    tag: 'Stockage',
+    title: 'Vos captures sont de simples fichiers',
+    body: 'Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.',
+    actionLabel: 'Attention',
+    action: '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.',
+    keywords: 'supprimer, effacer, dossier, cloud, sauvegarde',
+  },
+  {
+    id: 'clipboard-history',
+    tag: 'Presse-papiers',
+    title: 'L’image non masquée est déjà copiée',
+    body: 'Chaque capture part dans le presse-papiers dès la prise : tant que vous n’avez pas enregistré vos masques, Ctrl+V colle l’image en clair. L’historique de Windows (Windows + V), s’il est activé, peut la garder et la synchroniser sur vos autres appareils.',
+    actionLabel: 'Où régler l’historique',
+    action: 'Paramètres de Windows → Système → Presse-papiers.',
+    keywords: 'copier, coller, win + v, clipboard',
+  },
+];
+
+/** The rows a search keeps, group by group; a group left empty disappears. */
+export function matchingToolChoices(query: string): readonly ToolChoiceGroup[] {
+  if (query === '') return TOOL_CHOICES;
+  return TOOL_CHOICES.map((group) => ({
+    ...group,
+    choices: group.choices.filter((choice) =>
+      [TOOL_GUIDE_TITLE, group.title, choice.need, choice.note, ...choice.tools]
+        .join(' ')
+        .toLowerCase()
+        .includes(query),
+    ),
+  })).filter((group) => group.choices.length > 0);
+}
+
+/**
+ * The cards a search keeps. `query` arrives trimmed and lowercased, as
+ * `Help.tsx` already hands it to its two other filters.
+ */
+export function matchingSharingTips(query: string): readonly SharingTip[] {
+  if (query === '') return SHARING_TIPS;
+  return SHARING_TIPS.filter((tip) =>
+    [SHARING_GUIDE_TITLE, tip.tag, tip.title, tip.body, tip.action, tip.keywords]
+      .join(' ')
+      .toLowerCase()
+      .includes(query),
+  );
+}
+
+/**
+ * French typography, applied when drawing: no line may break inside « » or
+ * before a double punctuation mark. Kept out of the data so that a search typed
+ * with an ordinary space still matches.
+ */
+export function typeset(text: string): string {
+  return text.replace(/« /g, '«\u00A0').replace(/ ([»:;?!])/g, '\u00A0$1');
+}

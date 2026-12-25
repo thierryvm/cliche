@@ -1,7 +1,7 @@
 /**
  * Pure annotation model, undo/redo history, hit-testing, resize handles,
- * Shift geometric constraints, high-DPI Canvas 2D renderer with TRUE
- * destructive redaction (mosaic, soft blur, solid blackout), Spotlight,
+ * Shift geometric constraints, high-DPI Canvas 2D renderer with masks flattened
+ * into the pixels (only `solid` hides a secret, see `BlurMode`), Spotlight,
  * Magnifier loupe, and Beautify (Mode Vitrine) framing.
  */
 
@@ -23,6 +23,12 @@ export type ToolKind =
   | 'eraser'
   | 'crop';
 
+/**
+ * How a masked region is drawn. All three overwrite the pixels, so no layer is
+ * left to peel off, but only `solid` removes the information: `mosaic` and
+ * `soft` are computed from the original pixels, and text under them has been
+ * recovered in tests by blurring candidate strings until one matches.
+ */
 export type BlurMode = 'mosaic' | 'soft' | 'solid';
 export type ShapeFillMode = 'outline' | 'tinted';
 export type TextStyleMode = 'pill' | 'plain';
@@ -718,8 +724,8 @@ export function hitTestAnnotation(
 }
 
 /**
- * Applies DESTRUCTIVE block pixelation directly on the canvas ImageData so the
- * masked region's original pixels are averaged and irrecoverably destroyed.
+ * Block pixelation written directly into the canvas ImageData. The original
+ * pixels are gone, but their averages remain: cosmetic, not for secrets.
  */
 export function applyDestructiveBlur(
   ctx: CanvasRenderingContext2D,
@@ -780,8 +786,9 @@ export function applyDestructiveBlur(
 }
 
 /**
- * Applies DESTRUCTIVE multi-pass separable box blur directly on `ImageData`
- * (smooth gaussian-like privacy redaction without relying on `ctx.filter`).
+ * Multi-pass separable box blur written directly into `ImageData`, without
+ * relying on `ctx.filter`. Cosmetic: a blur can be inverted, never use it for
+ * secrets.
  */
 export function applyDestructiveSoftBlur(
   ctx: CanvasRenderingContext2D,

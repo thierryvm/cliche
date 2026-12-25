@@ -8,7 +8,7 @@
  */
 
 import { getVersion } from '@tauri-apps/api/app';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AlertTriangle,
@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 
 import Keys from './Keys';
+import { Glyph, ICON } from './design/Glyph';
 import { hintFor } from './shortcut-hint';
 import type { ShortcutHint } from './shortcut-hint';
 import { readRegistry, waiting } from './shortcut-probe';
@@ -40,6 +41,7 @@ import {
   downloadAndInstallUpdate,
   formatBytes,
   getStudioPrefs,
+  onShortcutAlreadyUsed,
   onUpdateProgress,
   openTrayFolder,
   pickSaveFolder,
@@ -52,6 +54,7 @@ import {
   setMinimizeToTray,
   setOpenEditorAfterCapture,
   setSaveDir,
+  setShortcutRecording,
 } from './studio/api';
 import type {
   ExportFormat,
@@ -72,6 +75,9 @@ interface SettingsProps {
   readonly initialUpdate?: UpdateCheckResult | null;
   readonly autoInstallRequested?: boolean;
   readonly onAutoInstallConsumed?: () => void;
+  /** Bring the updates section into view, then report it done. */
+  readonly updatesRequested?: boolean;
+  readonly onUpdatesShown?: () => void;
   readonly onUpdateDetected?: (info: UpdateCheckResult | null) => void;
   readonly onAutoCheckChanged?: (enabled: boolean) => void;
 }
@@ -133,7 +139,7 @@ const EDITOR_TOOL_META: readonly {
   { id: 'highlighter', label: 'Surligneur', defaultKey: 'H' },
   { id: 'text', label: 'Texte', defaultKey: 'T' },
   { id: 'step', label: 'Pastille numérotée ①', defaultKey: 'N' },
-  { id: 'blur', label: 'Flouter (zone manuelle)', defaultKey: 'B' },
+  { id: 'blur', label: 'Masquer une zone', defaultKey: 'B' },
   { id: 'spotlight', label: 'Projecteur (Spotlight)', defaultKey: 'S' },
   { id: 'magnifier', label: 'Loupe ×2 / ×3', defaultKey: 'M' },
   { id: 'eyedropper', label: 'Pipette couleur #HEX', defaultKey: 'I' },
@@ -148,13 +154,17 @@ export default function Settings({
   initialUpdate = null,
   autoInstallRequested = false,
   onAutoInstallConsumed,
+  updatesRequested = false,
+  onUpdatesShown,
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
+  const updatesSection = useRef<HTMLElement>(null);
   const [appVersion, setAppVersion] = useState('0.6.5');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
   const [startupRefusal, setStartupRefusal] = useState<string | undefined>(undefined);
+  const [prefsAnswered, setPrefsAnswered] = useState(false);
   const [saveDirDraft, setSaveDirDraft] = useState('');
   const [savingDir, setSavingDir] = useState(false);
   const [listeningExtraId, setListeningExtraId] = useState<string | null>(null);
@@ -221,9 +231,11 @@ export default function Settings({
       (loaded) => {
         setPrefs(loaded);
         setSaveDirDraft(loaded.effectiveSaveDir);
+        setPrefsAnswered(true);
       },
       (error: unknown) => {
         console.error('[cliche] settings: could not load studio prefs', error);
+        setPrefsAnswered(true);
       },
     );
 
@@ -293,6 +305,41 @@ export default function Settings({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [listeningPrimary]);
+
+  // The operating system gives Cliché's own combinations to Cliché, never to this
+  // page: they are held while a field listens, and announced instead of running.
+  const recording = listeningPrimary || listeningExtraId !== null;
+  useEffect(() => {
+    if (!recording) return undefined;
+    const hold = (on: boolean) => {
+      setShortcutRecording(on).catch((error: unknown) => {
+        console.error('[cliche] settings: could not hold the shortcuts', error);
+      });
+    };
+    let stop: (() => void) | undefined;
+    let abandoned = false;
+    hold(true);
+    onShortcutAlreadyUsed(() => {
+      if (!listeningPrimary) setExtraRefusal(UI_STRINGS.shortcutAlreadyUsed);
+      setField((current) =>
+        current.phase === 'listening' ? { ...current, refusal: 'shortcutAlreadyUsed' } : current,
+      );
+    }).then(
+      (unlisten) => {
+        if (abandoned) unlisten();
+        else stop = unlisten;
+      },
+      () => {
+        /* Plain browser tab outside Tauri */
+      },
+    );
+    return () => {
+      abandoned = true;
+      stop?.();
+      hold(false);
+      setExtraRefusal(null);
+    };
+  }, [recording, listeningPrimary]);
 
   // Recorder listener for the extra Studio global shortcuts (fullscreen & batch copy)
   useEffect(() => {
@@ -601,9 +648,13 @@ export default function Settings({
     let stop: (() => void) | undefined;
     let abandoned = false;
     onUpdateProgress((progress) => {
-      setUpdateState((current) =>
-        current.kind === 'downloading' ? { ...current, progress } : current,
-      );
+      setUpdateState((current) => {
+        if (current.kind === 'downloading') return { ...current, progress };
+        // Back in the settings while the download went on.
+        return current.kind === 'checked' && current.info.updateAvailable
+          ? { kind: 'downloading', info: current.info, progress }
+          : current;
+      });
     }).then(
       (unlisten) => {
         if (abandoned) unlisten();
@@ -668,6 +719,18 @@ export default function Settings({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoInstallRequested, initialUpdate]);
+
+  const pageSettled = prefsAnswered && field.phase !== 'reading';
+  useEffect(() => {
+    const section = updatesSection.current;
+    if (!updatesRequested || !section) return;
+    section.scrollIntoView({ block: 'start' });
+    section.focus({ preventScroll: true });
+    // The sections above grow as their values are read, which pushes this one
+    // back off screen: the request stands until the page has its final height.
+    if (pageSettled) onUpdatesShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updatesRequested, pageSettled]);
 
   const active =
     field.phase === 'reading' || field.phase === 'unreadable' ? undefined : field.active;
@@ -1053,6 +1116,16 @@ export default function Settings({
           </button>
         </form>
 
+        {prefs?.missingSaveDir && (
+          <div className="c-note c-note--danger" role="alert">
+            <Glyph d={ICON.alert} />
+            <span>
+              Le dossier « {prefs.missingSaveDir} » est introuvable. En attendant, vos captures
+              vont dans « {prefs.effectiveSaveDir} ».
+            </span>
+          </div>
+        )}
+
         <div className="s-setting-row__actions">
           <button
             type="button"
@@ -1272,7 +1345,12 @@ export default function Settings({
       {prefs?.managedByStore ? (
         <StoreUpdatesPanel appVersion={appVersion} />
       ) : (
-        <section className="s-panel" aria-label="Mises à jour de Cliché Studio">
+        <section
+          ref={updatesSection}
+          className="s-panel s-updates"
+          tabIndex={-1}
+          aria-label="Mises à jour de Cliché Studio"
+        >
           <div className="s-panel__header">
             <div className="s-panel__title-row">
               <Download size={18} strokeWidth={2} aria-hidden="true" />

@@ -1,6 +1,6 @@
 //! Shared veil state, transport configuration, and pure selection/show rules.
 
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -99,6 +99,9 @@ pub struct Veil {
     /// `arm_show_fallback`'s timer - and they race by design. This is what
     /// makes the second arrival a no-op.
     shown: AtomicU64,
+    /// Whether the page has answered since it was loaded. A page whose script
+    /// died at load never does, and cannot be closed from the keyboard either.
+    answers: AtomicBool,
     /// How many runs reached `painted`. The benchmark waits on this, and the
     /// report is printed every twenty.
     pub(super) painted: AtomicUsize,
@@ -125,6 +128,7 @@ impl Veil {
             frame: Mutex::new(None),
             generation: AtomicU64::new(0),
             shown: AtomicU64::new(0),
+            answers: AtomicBool::new(false),
             painted: AtomicUsize::new(0),
             started: Instant::now(),
             target_bounds: Mutex::new(None),
@@ -173,6 +177,16 @@ impl Veil {
         }
 
         self.shown.fetch_max(run, Ordering::Relaxed) < run
+    }
+
+    /// Notes that the page took a capture in hand. See `give_up_on_a_dead_page`.
+    pub(super) fn page_answered(&self) {
+        self.answers.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether `run` is still the one on screen and its page never answered.
+    pub(super) fn is_unanswered(&self, run: u64) -> bool {
+        !self.answers.load(Ordering::Relaxed) && self.current_run() == run
     }
 
     /// Takes the lock, recovering a poisoned one. Same reasoning as
