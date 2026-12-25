@@ -1,6 +1,8 @@
 use super::bench::{BENCH_RUN_TIMEOUT, BENCH_SETTLE};
 use super::commands::{known_phase, refused_phase_line, READY_PHASES};
-use super::pipeline::{push_base64, DATA_URL_PREFIX, DECODE_P95_MEASURED, SHOW_FALLBACK};
+use super::pipeline::{
+    film_argument, push_base64, DATA_URL_PREFIX, DECODE_P95_MEASURED, SHOW_FALLBACK,
+};
 use super::protocol::parse_frame_path;
 use super::state::may_show;
 use super::*;
@@ -525,4 +527,30 @@ fn a_veil_is_given_up_only_when_its_page_never_answered() {
     // The page answers once and stays alive for the captures that follow.
     let next = veil.next_run();
     assert!(!veil.is_unanswered(next));
+}
+
+#[test]
+fn an_ordinary_capture_never_starts_a_recording() {
+    let screen = crate::film_zone::Screen {
+        x: 0,
+        y: 0,
+        width: 1920,
+        height: 1080,
+    };
+    let veil = Veil::new(Transport::CustomProtocolBmp);
+    let filmed = veil.next_run();
+    veil.set_film(Some((filmed, 7, screen)));
+    assert_eq!(veil.films(filmed), Some((7, screen)));
+
+    let copied = veil.next_run();
+    assert_eq!(veil.films(copied), None);
+    veil.set_film(None);
+    assert_eq!(veil.films(filmed), None);
+}
+
+#[test]
+fn the_page_receives_the_proposed_zone_as_bare_numbers() {
+    let zone = crate::geometry::PhysicalRect::new(10, 20, 640, 360).expect("a real zone");
+    assert_eq!(film_argument(Some(zone)), "{zone:[10,20,640,360]}");
+    assert_eq!(film_argument(None), "{zone:null}");
 }

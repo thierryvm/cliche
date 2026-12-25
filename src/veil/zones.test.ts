@@ -28,6 +28,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cornersOf,
   cursorForZone,
   grabFor,
   hitTest,
@@ -438,5 +439,18 @@ describe('lengthInPixels', () => {
 
   it('names the offending text in the message, so a mistyped token can be found', () => {
     expect(() => lengthInPixels('12vh', 16)).toThrow('"12vh"');
+  });
+});
+
+describe('the zone proposed from last time', () => {
+  it('comes back to the very same pixels at every Windows scaling', () => {
+    const zone = [101, 53, 1279, 717] as const;
+    for (const ratio of [1, 1.25, 1.5, 1.75, 2, 2.25]) {
+      const { anchor, pointer } = cornersOf(zone, ratio);
+      // What `geometry::to_physical` does with them in Rust.
+      expect([anchor.x, anchor.y, pointer.x, pointer.y].map((v) => Math.round(v * ratio))).toEqual(
+        [101, 53, 1380, 770],
+      );
+    }
   });
 });

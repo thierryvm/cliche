@@ -85,6 +85,7 @@ use tauri::{AppHandle, Manager, Webview};
 use crate::capture;
 use crate::compositor;
 use crate::ipc;
+use crate::recorder;
 use crate::tray::{self, TrayItem};
 use crate::veil;
 
@@ -500,6 +501,33 @@ pub fn capture_region_delayed(
             let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
         }
         veil::perform_capture_on(&app, monitor_id);
+    });
+
+    Ok(())
+}
+
+/// Opens the veil to choose the part of the screen a GIF will film. The recording
+/// starts when the zone is confirmed there, in `veil_selected`.
+#[tauri::command]
+pub fn choose_recording_zone(
+    app: AppHandle,
+    webview: Webview,
+    monitor_id: Option<u32>,
+) -> Result<(), String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "choose_recording_zone",
+    )?;
+    recorder::ensure_idle(&app)?;
+    let guard = CaptureGuard::try_acquire()?;
+
+    std::thread::spawn(move || {
+        let _guard = guard;
+        if main_window_overlaps_monitor(&app, monitor_id) && hide_main_window(&app) {
+            let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
+        }
+        veil::choose_film_zone_on(&app, monitor_id);
     });
 
     Ok(())

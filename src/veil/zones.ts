@@ -271,3 +271,16 @@ export const lengthInPixels = (raw: string, rootFontSize: number): number => {
 
   throw new Error(`"${raw}" is a length in a unit this page cannot resolve`);
 };
+
+/**
+ * The last zone filmed, as Rust hands it over - PHYSICAL pixels: left, top, width,
+ * height - turned into the two corners this page draws in CSS pixels. Going back,
+ * `veil_selected` multiplies by the same ratio and rounds to the same pixel.
+ */
+export const cornersOf = (
+  [left, top, width, height]: readonly [number, number, number, number],
+  ratio: number,
+): { anchor: Point; pointer: Point } => ({
+  anchor: { x: left / ratio, y: top / ratio },
+  pointer: { x: (left + width) / ratio, y: (top + height) / ratio },
+});

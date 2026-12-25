@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Quelque chose à filmer</title>
+<style>
+  body { margin: 0; height: 100vh; font: 32px 'Segoe UI', sans-serif; background: #f4f1ea; color: #222; }
+  #dot { position: fixed; top: 45vh; width: 90px; height: 90px; border-radius: 50%; background: #2a7; }
+  #count { position: fixed; left: 42vw; top: 32vh; font-size: 60px; }
+</style>
+<div id="count"></div>
+<div id="dot"></div>
+<script>
+  const step = (now) => {
+    document.getElementById('dot').style.left = `${35 + 25 * Math.abs(((now / 2000) % 2) - 1)}vw`;
+    document.getElementById('count').textContent = (now / 1000).toFixed(1);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+</script>

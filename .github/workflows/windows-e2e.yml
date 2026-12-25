@@ -69,6 +69,10 @@ jobs:
       - name: Scrolling capture
         run: node scripts/e2e-windows/scroll.cjs src-tauri/target/release/cliche.exe
 
+      - name: GIF of a zone
+        if: always()
+        run: node scripts/e2e-windows/gif.cjs src-tauri/target/release/cliche.exe
+
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7

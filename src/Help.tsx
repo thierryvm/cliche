@@ -120,9 +120,9 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     category: 'capture',
     tag: 'Animation',
     title: 'Enregistreur GIF animé intégré',
-    body: 'Un bandeau rouge clignotant indique le chrono et les images en direct (8 img/s, max 15 s). À l’arrêt, le .gif est enregistré et prêt pour un Ctrl+V.',
+    body: '« Enregistrer GIF » filme le moniteur entier, « GIF d’une zone » seulement ce que vous tracez à la souris (la dernière zone est reproposée). 8 images par seconde, 15 s au maximum, puis le .gif est enregistré et prêt pour un Ctrl+V.',
     exampleLabel: 'Astuce',
-    example: 'Collez votre .gif directement dans GitHub, Slack ou Discord (ou ouvrez le dossier en 1 clic).',
+    example: 'Si Cliché est devant la zone, il se range dans la barre des tâches pendant le film : rouvrez-le pour arrêter avant les 15 s.',
     Icon: Video,
   },
   {

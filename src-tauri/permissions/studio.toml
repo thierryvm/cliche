@@ -218,6 +218,11 @@ description = "Performs an automated scrolling capture and stitches the resultin
 commands.allow = ["run_auto_scroll_capture"]
 
 [[permission]]
+identifier = "allow-choose-recording-zone"
+description = "Opens the veil to choose the part of the screen a GIF will film."
+commands.allow = ["choose_recording_zone"]
+
+[[permission]]
 identifier = "allow-start-recording"
 description = "Starts recording the target display into an animated GIF in pure Rust."
 commands.allow = ["start_recording"]

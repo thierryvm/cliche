@@ -15,6 +15,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 use crate::capture;
 use crate::clipboard;
 use crate::disk;
+use crate::film_zone::FilmZone;
 use crate::ipc;
 use crate::shortcut;
 use crate::shortcuts::Combination;
@@ -79,6 +80,8 @@ struct PersistedPrefs {
     batch_accel: String,
     editor_shortcuts: BTreeMap<String, String>,
     last_seen_version: Option<String>,
+    /// The last zone filmed as a GIF, proposed again next time.
+    film_zone: Option<FilmZone>,
 }
 
 impl Default for PersistedPrefs {
@@ -97,6 +100,7 @@ impl Default for PersistedPrefs {
             batch_accel: DEFAULT_BATCH_COPY_ACCEL.to_owned(),
             editor_shortcuts: default_editor_shortcuts(),
             last_seen_version: None,
+            film_zone: None,
         }
     }
 }
@@ -294,6 +298,9 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "last_seen_version" if updater::parse_semver(value).is_some() => {
                 prefs.last_seen_version = Some(value.to_owned());
             }
+            "film_zone" => {
+                prefs.film_zone = FilmZone::from_pref(value);
+            }
             other if other.starts_with("editor_key:") => {
                 let tool = &other["editor_key:".len()..];
                 if DEFAULT_EDITOR_SHORTCUTS.iter().any(|(t, _)| *t == tool) {
@@ -359,6 +366,9 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
     }
     if let Some(version) = &prefs.last_seen_version {
         lines.push(format!("last_seen_version\t{version}"));
+    }
+    if let Some(zone) = prefs.film_zone {
+        lines.push(format!("film_zone\t{}", zone.to_pref()));
     }
     for (tool, key) in &prefs.editor_shortcuts {
         lines.push(format!("editor_key:{tool}\t{key}"));
@@ -446,6 +456,19 @@ impl StudioPrefs {
 
     pub fn selected_monitor_id(&self) -> Option<u32> {
         self.lock().persisted.selected_monitor_id
+    }
+
+    pub fn film_zone(&self) -> Option<FilmZone> {
+        self.lock().persisted.film_zone
+    }
+
+    /// Keeps the zone for next time. A file that cannot be written costs only that.
+    pub fn remember_film_zone(&self, zone: FilmZone) {
+        let mut guard = self.lock();
+        guard.persisted.film_zone = Some(zone);
+        if let Err(error) = self.save_locked(&guard.persisted) {
+            eprintln!("[cliche] prefs: could not keep the filmed zone: {error}");
+        }
     }
 
     pub fn minimize_to_tray(&self) -> bool {
@@ -1245,6 +1268,7 @@ mod tests {
             fullscreen_accel: "PrintScreen".to_owned(),
             batch_accel: "Ctrl+Shift+KeyC".to_owned(),
             editor_shortcuts: default_editor_shortcuts(),
+            film_zone: FilmZone::from_pref("0,0,1920,1080,10,20,640,360"),
             last_seen_version: Some("0.6.7".to_owned()),
         };
         let rendered = render_prefs(&initial);
@@ -1261,6 +1285,8 @@ mod tests {
         assert_eq!(parsed.fullscreen_accel, "PrintScreen");
         assert_eq!(parsed.batch_accel, "Ctrl+Shift+KeyC");
         assert_eq!(parsed.last_seen_version.as_deref(), Some("0.6.7"));
+        assert!(parsed.film_zone.is_some());
+        assert_eq!(parsed.film_zone, initial.film_zone);
     }
 
     #[test]

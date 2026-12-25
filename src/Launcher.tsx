@@ -56,6 +56,7 @@ import {
   captureFullscreen,
   captureRegionDelayed,
   captureScrollStep,
+  chooseRecordingZone,
   captureWindowById,
   clearTray,
   setBatchSelection,
@@ -171,7 +172,7 @@ export default function Launcher() {
   const [delayMs, setDelayMs] = useState<number>(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
-  const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | null>(null);
+  const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | 'gif' | null>(null);
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
   const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(keptScroll);
   const [recording, setRecording] = useState<RecordingStatus | null>(null);
@@ -292,6 +293,8 @@ export default function Launcher() {
     let unlisten: (() => void) | undefined;
     onRecordingTick((status) => {
       if (!active) return;
+      // A zone confirmed on the veil starts a recording nobody clicked here for.
+      if (status.active && status.frameCount === 0) uncollectedRef.current = true;
       setRecording(status.active ? status : null);
       // The 15 s limit ends a recording nobody clicked « Arrêter » on: it still
       // has to be collected, or its GIF is never shown.
@@ -494,6 +497,22 @@ export default function Launcher() {
     runRegionOnMonitor(selectedMonitorId);
   };
 
+  const runZoneRecordingOnMonitor = (monitorId: number | null) => {
+    setLastGifResult(null);
+    chooseRecordingZone(monitorId).catch((error: unknown) => {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    });
+  };
+
+  const handleRecordZone = async () => {
+    const currentMonitors = await refreshMonitors();
+    if (currentMonitors.length > 1 && selectedMonitorId === null) {
+      setMonitorPickerMode('gif');
+      return;
+    }
+    runZoneRecordingOnMonitor(selectedMonitorId);
+  };
+
   const handleCaptureFullscreen = async () => {
     const currentMonitors = await refreshMonitors();
     if (currentMonitors.length > 1 && selectedMonitorId === null) {
@@ -513,6 +532,8 @@ export default function Launcher() {
       void runFullscreenOnMonitor(monitorId);
     } else if (mode === 'region') {
       runRegionOnMonitor(monitorId);
+    } else if (mode === 'gif') {
+      runZoneRecordingOnMonitor(monitorId);
     }
   };
 
@@ -1055,6 +1076,20 @@ export default function Launcher() {
               >
                 <Video size={15} strokeWidth={2} aria-hidden="true" />
                 <span>Enregistrer GIF</span>
+              </button>
+            )}
+            {!recording?.active && (
+              <button
+                type="button"
+                className="s-btn-compact"
+                disabled={busy !== null || scrollSession?.active === true}
+                title="Tracez la zone à filmer, ou reprenez la dernière, puis Entrée. Si Cliché est devant la zone, il se range dans la barre des tâches : rouvrez-le pour arrêter"
+                onClick={() => {
+                  void handleRecordZone();
+                }}
+              >
+                <Crop size={14} strokeWidth={2} aria-hidden="true" />
+                <span>GIF d’une zone</span>
               </button>
             )}
           </div>

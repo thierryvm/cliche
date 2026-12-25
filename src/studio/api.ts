@@ -399,6 +399,11 @@ export function startRecording(
   return invoke<RecordingStatus>('start_recording', { monitorId, fps, maxSeconds });
 }
 
+/** Opens the veil to choose a zone; confirming it there starts the recording. */
+export function chooseRecordingZone(monitorId: number | null): Promise<void> {
+  return invoke<void>('choose_recording_zone', { monitorId });
+}
+
 export function stopRecording(): Promise<RecordingResult> {
   return invoke<RecordingResult>('stop_recording');
 }

@@ -50,7 +50,7 @@ mod tests;
 
 pub use bench::{parse_bench, spawn_bench};
 pub use commands::*;
-pub use pipeline::{perform_capture, perform_capture_on};
+pub use pipeline::{choose_film_zone_on, perform_capture, perform_capture_on};
 pub use protocol::serve;
 pub use state::{AfterSelection, CopiedSize, Transport, Veil};
 pub use window::create;

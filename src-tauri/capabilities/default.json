@@ -59,6 +59,7 @@
     "allow-finish-scroll-capture",
     "allow-cancel-scroll-capture",
     "allow-run-auto-scroll-capture",
+    "allow-choose-recording-zone",
     "allow-start-recording",
     "allow-stop-recording",
     "allow-get-recording-status",

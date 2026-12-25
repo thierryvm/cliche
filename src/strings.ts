@@ -90,6 +90,9 @@ export const UI_STRINGS = {
      collapse a non-breaking space, so changing one side alone fails the suite,
      which is the safety net for that edit. */
   veilHint: 'Entrée ou double-clic copie · Échap annule',
+  /* The same line when the zone is for a GIF. Cliché goes to the taskbar if it stands
+     in front of the zone, so this is the last chance to say how to stop. */
+  veilHintFilm: 'Entrée filme cette zone, 15 s maximum · Rouvrir Cliché arrête · Échap annule',
 
   /* The confirmation that follows a capture, and the failure that replaces it.
      `copied` is ONE WORD on purpose: the showcase writes

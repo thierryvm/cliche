@@ -10,6 +10,7 @@ mod closer_look;
 mod compositor;
 mod disk;
 mod displays;
+mod film_zone;
 pub mod geometry;
 pub mod ipc;
 mod launch;
@@ -159,6 +160,7 @@ pub fn run() {
             shortcut::set_shortcut_recording,
             launch::capture_region,
             launch::capture_region_delayed,
+            launch::choose_recording_zone,
             launch::list_capture_monitors,
             launch::capture_fullscreen,
             launch::list_capture_windows,

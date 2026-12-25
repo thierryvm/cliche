@@ -17,7 +17,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Webview};
 
 use crate::capture::{self, Frame};
-use crate::{ipc, prefs, tray};
+use crate::film_zone::{self, FilmZone};
+use crate::{compositor, ipc, launch, prefs, tray};
 
 pub const RECORDING_TICK_EVENT: &str = "cliche://recording-tick";
 
@@ -157,7 +158,83 @@ pub fn start_recording(
     max_seconds: Option<u8>,
 ) -> Result<RecordingStatus, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "start_recording")?;
+    let target = Target {
+        monitor_id: monitor_id.or_else(|| {
+            app.try_state::<prefs::StudioPrefs>()
+                .and_then(|p| p.selected_monitor_id())
+        }),
+        zone: None,
+        stepped_aside: false,
+    };
+    begin(&app, target, fps.unwrap_or(8), max_seconds.unwrap_or(15))
+}
 
+/// What a recording films.
+struct Target {
+    monitor_id: Option<u32>,
+    /// `None` films the whole screen.
+    zone: Option<FilmZone>,
+    /// Cliché went to the taskbar to leave the zone free: back on screen, it ends the
+    /// recording.
+    stepped_aside: bool,
+}
+
+/// Films one zone of a screen. Called when it has just been confirmed on the veil, which
+/// must already be down.
+pub fn start_zone(app: &AppHandle, monitor_id: u32, zone: FilmZone) -> Result<(), String> {
+    let stepped_aside = film_zone::step_aside(app, &zone, monitor_id);
+    let target = Target {
+        monitor_id: Some(monitor_id),
+        zone: Some(zone),
+        stepped_aside,
+    };
+    match begin(app, target, 8, 15) {
+        // The main window did not ask for this one: it learns here that it started.
+        Ok(status) => {
+            let _ = app.emit(RECORDING_TICK_EVENT, status);
+            Ok(())
+        }
+        Err(error) => {
+            if stepped_aside {
+                film_zone::come_back(app);
+            }
+            Err(error)
+        }
+    }
+}
+
+/// Refuses while a recording is running.
+pub fn ensure_idle(app: &AppHandle) -> Result<(), String> {
+    let running = app.try_state::<Recorder>().is_some_and(|recorder| {
+        let guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+        guard
+            .as_ref()
+            .is_some_and(|active| !active.worker.is_finished())
+    });
+    if running {
+        return Err(ALREADY_RECORDING.to_owned());
+    }
+    Ok(())
+}
+
+const ALREADY_RECORDING: &str = "un enregistrement est déjà en cours";
+
+/// One picture of what is being filmed.
+fn picture(target: &Target) -> Result<RgbaImage, String> {
+    let (screen, _) = capture::capture_monitor(target.monitor_id)?;
+    let frame = match target.zone {
+        Some(zone) => capture::crop(&screen, zone.rect())?,
+        None => screen,
+    };
+    Ok(scale_frame_for_gif(&frame, MAX_RECORD_WIDTH))
+}
+
+fn begin(
+    app: &AppHandle,
+    target: Target,
+    fps: u8,
+    max_seconds: u8,
+) -> Result<RecordingStatus, String> {
     let recorder = app
         .try_state::<Recorder>()
         .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
@@ -172,16 +249,11 @@ pub fn start_recording(
         *guard = None;
     }
     if guard.is_some() {
-        return Err("un enregistrement est déjà en cours".to_owned());
+        return Err(ALREADY_RECORDING.to_owned());
     }
 
-    let fps_val = fps.unwrap_or(8).clamp(MIN_FPS, MAX_FPS);
-    let max_sec = max_seconds.unwrap_or(15).clamp(3, MAX_SECONDS_LIMIT);
-    let effective_monitor = monitor_id.or_else(|| {
-        app.try_state::<prefs::StudioPrefs>()
-            .and_then(|p| p.selected_monitor_id())
-    });
-
+    let fps_val = fps.clamp(MIN_FPS, MAX_FPS);
+    let max_sec = max_seconds.clamp(3, MAX_SECONDS_LIMIT);
     let save_dir: PathBuf = app
         .try_state::<tray::Tray>()
         .map(|t| t.dir())
@@ -197,6 +269,14 @@ pub fn start_recording(
     let app_c = app.clone();
 
     let worker = std::thread::spawn(move || {
+        if target.zone.is_some() {
+            // The veil, and Cliché with it, must have left the screen.
+            let _ = compositor::settle_after_hide(launch::RECOMPOSE_SETTLE);
+        }
+        if target.stepped_aside {
+            film_zone::make_sure_it_left(&app_c);
+            let _ = compositor::settle_after_hide(launch::RECOMPOSE_SETTLE);
+        }
         let interval = Duration::from_millis((1000 / fps_val as u64).max(80));
         let max_duration = Duration::from_secs(max_sec as u64);
         let started = Instant::now();
@@ -204,8 +284,13 @@ pub fn start_recording(
 
         while !stop_c.load(Ordering::Relaxed) && started.elapsed() < max_duration {
             let tick_start = Instant::now();
-            if let Ok((frame, _)) = capture::capture_monitor(effective_monitor) {
-                captured.push(scale_frame_for_gif(&frame, MAX_RECORD_WIDTH));
+            let taken = picture(&target);
+            // Asked AFTER the picture, so that none with Cliché in it is kept.
+            if target.stepped_aside && film_zone::is_back(&app_c) {
+                break;
+            }
+            if let Ok(image) = taken {
+                captured.push(image);
                 let count = captured.len() as u32;
                 let elapsed = started.elapsed().as_millis() as u64;
                 frames_c.store(count, Ordering::Relaxed);
@@ -229,6 +314,9 @@ pub fn start_recording(
 
         stop_c.store(true, Ordering::Relaxed);
         let total_ms = started.elapsed().as_millis() as u64;
+        if target.stepped_aside {
+            film_zone::come_back(&app_c);
+        }
         let _ = app_c.emit(
             RECORDING_TICK_EVENT,
             RecordingStatus {
