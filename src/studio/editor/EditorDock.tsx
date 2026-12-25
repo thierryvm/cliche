@@ -256,7 +256,7 @@ export default function EditorDock({
           aria-pressed={beautify.enabled || beautifyBarOpen}
           aria-expanded={beautifyBarOpen}
           aria-haspopup="dialog"
-          title="Cadre (Mode Vitrine) : fond dégradé, marges, coins arrondis et ombre (sans déplacer l'image)"
+          title="Cadre : fond dégradé, marges, coins arrondis et ombre (sans déplacer l'image)"
           onClick={onToggleBeautifyBar}
         >
           <Sparkles size={15} strokeWidth={2} aria-hidden="true" />

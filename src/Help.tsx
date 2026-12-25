@@ -129,7 +129,7 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     id: 'beautify-import',
     category: 'editor',
     tag: 'Présentation',
-    title: 'Cadre (Mode Vitrine) & Import Presse-papiers',
+    title: 'Cadre & Import Presse-papiers',
     body: 'Ouvrez le menu flottant « Cadre » dans l’éditeur pour ajouter un fond dégradé (12 thèmes), des marges, des coins arrondis et une ombre sans déplacer votre image. Importez toute image via Ctrl+V ou glisser-déposer.',
     exampleLabel: 'Cas concret',
     example: 'Sublimez une interface en 1 clic avant de la partager dans une PR, une doc ou sur les réseaux.',
