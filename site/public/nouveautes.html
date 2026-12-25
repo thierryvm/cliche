@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toutes les versions et leurs nouveautés, Cliché Studio</title>
+<meta name="description" content="Ce que chaque version de Cliché Studio ajoute, améliore et corrige, de la plus récente à la plus ancienne.">
+<link rel="canonical" href="https://clichestudio.dev/nouveautes">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a><nav><button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="only-light"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></g><g class="only-dark"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><a class="nav-dl" href="/#telecharger">Télécharger</a></nav></header>
+<main class="doc news">
+<h1>Toutes les versions et leurs nouveautés</h1>
+<p>De la plus récente à la plus ancienne. Touchez une version pour voir ce qu’elle change.</p>
+<p><a class="btn" href="/#telecharger">Télécharger la dernière version</a></p>
+<div class="versions">
+<!-- versions:start, written by scripts/changelog.mjs -->
+<details id="v0.7.0">
+<summary><h2>0.7.0</h2> <span>Vos captures mieux protégées</span> <time datetime="2026-12-25">25 décembre 2026</time></summary>
+<ul>
+<li><b class="kind security">Sécurité</b><span>Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver.</span></li>
+<li><b class="kind security">Sécurité</b><span>« Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>« Tout vider » demande confirmation et ne supprime que les captures de Cliché. Avant, toutes les images PNG du dossier partaient avec.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Le bouton de mise à jour, en haut à côté de « Réglages », amène maintenant droit au bouton d'installation. Avant, il ouvrait le haut de la page et semblait ne rien faire.</span></li>
+<li><b class="kind security">Sécurité</b><span>Quand « Auto-secrets » reconnaît une clé écrite sur plusieurs lignes, il la masque en entier, même les lignes que Windows n'a pas su lire.</span></li>
+<li><b class="kind security">Sécurité</b><span>« Auto-secrets » regarde aussi l'image agrandie, pour les petits textes comme les titres d'onglets, et reconnaît une clé même coupée par des points de suspension. Sur la ligne d'une clé trouvée, il masque aussi ce qui ressemble à une autre clé, même mal lue.</span></li>
+<li><b class="kind security">Sécurité</b><span>« OCR Texte » ne copie plus les mots placés sous vos masques, et « Épingler » n'affiche plus une capture sans ses masques.</span></li>
+<li><b class="kind security">Sécurité</b><span>Le lot n'emporte plus une capture dont les masques ne sont pas encore enregistrés.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Quitter l'éditeur avec des masques non enregistrés pose la question, au lieu de les perdre sans prévenir.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Dans l'éditeur, Ctrl+C enregistre et copie l'image masquée, et non plus la capture d'origine.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Tracer un second masque ne déplace plus le premier.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Au-delà de 60 captures, les plus anciennes quittent le bac mais restent dans le dossier. Avant, elles étaient effacées.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Le raccourci clavier du lot copie les captures cochées, comme le bouton « Copier le lot ».</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Une capture n'est plus perdue quand le presse-papiers est occupé par un autre programme.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Un GIF qui atteint 15 secondes s'affiche tout seul et ne bloque plus l'enregistrement suivant.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Deux captures de zone coup sur coup ne figent plus l'écran.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Si l'écran de sélection ne répond plus, il se ferme tout seul au lieu de rester noir.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Choisir un raccourci déjà pris par un autre logiciel ne bloque plus Cliché.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Une coupure pendant l'enregistrement n'abîme plus la capture.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>L'annonce d'une nouvelle version se voit enfin : elle était cachée derrière la barre du haut.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Une mise à jour ne redémarre plus Cliché pendant un dessin non enregistré, et une version plus ancienne n'est plus acceptée comme nouvelle.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Une mise à jour ne reste plus bloquée sans fin quand Internet coupe, et la version Linux .deb peut enfin s'installer depuis l'application.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>« Défilante manuelle » ne photographie plus la fenêtre de Cliché, qui faisait refuser toutes les étapes, et garde sa place quand vous changez d'onglet.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>La capture défilante assemble correctement le code et les tableaux. Quand elle n'est pas sûre de la suite, elle le dit au lieu de coller n'importe où.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Sous Mac et Linux, « Page défilante (Auto) » annonce qu'elle ne sait pas défiler, au lieu de rendre un seul écran en parlant de succès.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Déposer une image dans la fenêtre l'ajoute vraiment au bac.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Sans capture cochée, le lot et la planche suivent l'ordre des prises, et non plus l'ordre inverse. Les captures cochées le restent quand vous changez d'onglet.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>« Ouvrir l'éditeur après une prise » marche aussi pour une zone lancée depuis l'application.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Un raccourci avec une lettre suit ce qui est écrit sur la touche : sur un clavier AZERTY, A devenait Q.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Essayer un raccourci déjà pris par Cliché affiche un message, au lieu de lancer l'action.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Un dossier de captures introuvable ou interdit en écriture est signalé tout de suite.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Le bouton « Fermer » reste visible dans une fenêtre étroite, la liste des fenêtres se parcourt au clavier, et le menu de navigateur en anglais n'apparaît plus au clic droit.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Le bouton « Flouter » de l'éditeur s'appelle maintenant « Masquer », puisqu'il commence par un cadre noir. Mosaïque et Flou doux sont toujours là.</span></li>
+<li><b class="kind new">Nouveau</b><span>Un guide dans Aide → Système &amp; Confidentialité : quel outil choisir, et quoi vérifier avant de partager une capture.</span></li>
+<li><b class="kind new">Nouveau</b><span>Après une mise à jour, une petite fenêtre « Quoi de neuf » présente les changements, une seule fois.</span></li>
+<li><b class="kind new">Nouveau</b><span>L'historique complet des versions se consulte à tout moment dans Aide → Nouveautés.</span></li>
+</ul>
+</details>
+<details id="v0.6.7">
+<summary><h2>0.6.7</h2> <span>Sélection en un clic</span> <time datetime="2026-12-25">25 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Un clic sur une miniature du bac de session l'ajoute au lot ou l'en retire. Un double-clic, ou le bouton « Annoter », ouvre l'éditeur.</span></li>
+<li><b class="kind new">Nouveau</b><span>Un badge vert « Copiée » repère les captures que vous venez de copier depuis le bac ou l'éditeur.</span></li>
+<li><b class="kind improved">Amélioré</b><span>La case « Sélectionner » est bien visible et numérote les captures choisies. Les autres s'estompent.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Un bouton « Tout décocher » apparaît dès qu'une capture est sélectionnée.</span></li>
+</ul>
+</details>
+<details id="v0.6.6">
+<summary><h2>0.6.6</h2> <span>Mises à jour signées</span> <time datetime="2026-12-23">23 décembre 2026</time></summary>
+<ul>
+<li><b class="kind security">Sécurité</b><span>Chaque mise à jour est vérifiée par une signature cryptographique avant d'être installée. Si la signature ne correspond pas, l'installation est refusée.</span></li>
+<li><b class="kind security">Sécurité</b><span>L'application rappelle que « Auto-secrets » peut manquer un secret : vérifiez toujours l'image avant de la partager.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Les outils sont regroupés en quatre familles. L'outil « Cadre » s'appelle désormais « Rectangle », et « Vitrine » devient « Cadre ».</span></li>
+<li><b class="kind improved">Amélioré</b><span>« Copier le lot » devient un grand bouton, toujours visible dans le bac de session.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Les réglages « Cadre » s'ouvrent dans un menu flottant, sans déplacer l'image.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Sous Windows, les mises à jour suivantes s'installent sans passer par l'assistant.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Les messages d'erreur de mise à jour sont plus simples, sans détails techniques.</span></li>
+</ul>
+</details>
+<details id="v0.6.5">
+<summary><h2>0.6.5</h2> <span>Cliché se photographie en un clic</span> <time datetime="2026-12-20">20 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Un bouton dans la barre du haut photographie la fenêtre de Cliché, même pendant une annotation.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Cliché devient un logiciel libre, sous licence GPL-3.0.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Un lien vers le projet GitHub est disponible dans Aide → Système &amp; Confidentialité.</span></li>
+</ul>
+</details>
+<details id="v0.6.4">
+<summary><h2>0.6.4</h2> <span>Éditeur plus stable</span> <time datetime="2026-12-15">15 décembre 2026</time></summary>
+<ul>
+<li><b class="kind fixed">Corrigé</b><span>L'image ne change plus de taille quand on passe d'un outil à l'autre dans l'éditeur.</span></li>
+</ul>
+</details>
+<details id="v0.6.3">
+<summary><h2>0.6.3</h2> <span>Détection des secrets plus précise</span> <time datetime="2026-12-15">15 décembre 2026</time></summary>
+<ul>
+<li><b class="kind fixed">Corrigé</b><span>« Auto-secrets » ne masque plus par erreur des mots courants comme « créer » ou « copier », ni la plupart des noms de fichiers.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Deux noms plus clairs dans l'éditeur : « Flouter » pour masquer une zone à la main, « Auto-secrets » pour la détection automatique.</span></li>
+</ul>
+</details>
+<details id="v0.6.2">
+<summary><h2>0.6.2</h2> <span>Aide réorganisée</span> <time datetime="2026-12-15">15 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Le centre d'aide est rangé en trois onglets, avec une recherche instantanée.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Un bouton « Annuler » apparaît pendant la modification d'un raccourci, et chaque outil de l'éditeur peut retrouver sa touche d'origine.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Les nouvelles versions sont signalées plus vite quand Cliché reste ouvert.</span></li>
+</ul>
+</details>
+<details id="v0.6.1">
+<summary><h2>0.6.1</h2> <span>Corrections de la 0.6.0</span> <time datetime="2026-12-15">15 décembre 2026</time></summary>
+<ul>
+<li><b class="kind fixed">Corrigé</b><span>La lecture du texte d'une capture (OCR) et le masquage automatique des secrets échouaient sous Windows. C'est corrigé.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>La capture défilante s'aligne mieux quand la page a des barres latérales fixes, et n'ajoute plus de blocs en double.</span></li>
+<li><b class="kind new">Nouveau</b><span>Un bandeau rouge avec chronomètre s'affiche pendant l'enregistrement d'un GIF, avec un bouton pour l'arrêter.</span></li>
+<li><b class="kind new">Nouveau</b><span>Les touches des 16 outils de l'éditeur sont modifiables dans les Réglages.</span></li>
+</ul>
+</details>
+<details id="v0.6.0">
+<summary><h2>0.6.0</h2> <span>OCR, secrets, page défilante et GIF</span> <time datetime="2026-12-15">15 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Le texte d'une capture peut être extrait et copié (OCR), sans quitter votre ordinateur. Sous macOS et Linux, un outil complémentaire doit être installé.</span></li>
+<li><b class="kind new">Nouveau</b><span>Un bouton de l'éditeur aide à repérer et à masquer des clés API, des e-mails, des adresses IP et des IBAN écrits sans espaces. Il peut en manquer : vérifiez toujours l'image avant de la partager.</span></li>
+<li><b class="kind new">Nouveau</b><span>La capture défilante assemble une longue page en une seule image : automatique sous Windows, pas à pas sur tous les systèmes.</span></li>
+<li><b class="kind new">Nouveau</b><span>L'écran peut être enregistré en GIF animé, 15 secondes au maximum.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Fermer la fenêtre ne quitte plus Cliché : il reste actif près de l'horloge. Ce choix se change dans les Réglages.</span></li>
+<li><b class="kind new">Nouveau</b><span>Cliché peut se lancer au démarrage de l'ordinateur.</span></li>
+<li><b class="kind new">Nouveau</b><span>Une règle mesure les distances en pixels dans l'éditeur (touche D).</span></li>
+<li><b class="kind new">Nouveau</b><span>Les captures s'exportent en PNG, WebP ou JPEG.</span></li>
+<li><b class="kind security">Sécurité</b><span>Une mise à jour sans empreinte de contrôle SHA-256 est refusée.</span></li>
+</ul>
+</details>
+<details id="v0.5.7">
+<summary><h2>0.5.7</h2> <span>Fenêtres administrateur</span> <time datetime="2026-12-15">15 décembre 2026</time></summary>
+<ul>
+<li><b class="kind fixed">Corrigé</b><span>Sous Windows, la capture d'une fenêtre ouverte en administrateur ne donne plus une image noire.</span></li>
+</ul>
+</details>
+<details id="v0.5.6">
+<summary><h2>0.5.6</h2> <span>Menus ouverts dans les fenêtres</span> <time datetime="2026-12-14">14 décembre 2026</time></summary>
+<ul>
+<li><b class="kind fixed">Corrigé</b><span>Sous Windows, les menus déroulants et les infobulles restent visibles dans une capture de fenêtre avec retardateur.</span></li>
+</ul>
+</details>
+<details id="v0.5.5">
+<summary><h2>0.5.5</h2> <span>Menus déroulants et presse-papiers</span> <time datetime="2026-12-14">14 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Un bouton « Presse-papiers » importe une image copiée ailleurs, par exemple avec Win + Maj + S.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Sous Windows, les menus ouverts et les infobulles apparaissent dans les captures de zone et d'écran entier, avec le retardateur ou un raccourci clavier.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Cliché reste affiché quand vous capturez une zone ou un écran entier sur un autre écran que le sien.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Sous Windows, une capture de la fenêtre de Cliché ne garde plus de fine bordure.</span></li>
+</ul>
+</details>
+<details id="v0.5.3">
+<summary><h2>0.5.3</h2> <span>Cliché dans sa propre liste</span> <time datetime="2026-12-14">14 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Cliché peut photographier sa propre fenêtre depuis « Capturer une fenêtre », y compris sous Windows.</span></li>
+</ul>
+</details>
+<details id="v0.5.2">
+<summary><h2>0.5.2</h2> <span>Gomme et suppression ciblée</span> <time datetime="2026-12-14">14 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>La gomme (touche E) efface une annotation à la fois.</span></li>
+<li><b class="kind new">Nouveau</b><span>Un bouton « Supprimer » retire l'annotation sélectionnée.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Le mode « Ajuster » montre l'image entière, même quand elle est très haute.</span></li>
+</ul>
+</details>
+<details id="v0.5.1">
+<summary><h2>0.5.1</h2> <span>Pipette et nouveaux fonds</span> <time datetime="2026-12-14">14 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>La pipette (touche I) copie le code couleur d'un pixel. Le bouton « Utiliser » en fait ensuite la couleur de dessin.</span></li>
+<li><b class="kind new">Nouveau</b><span>Six fonds dégradés s'ajoutent au mode Vitrine, soit douze au total.</span></li>
+<li><b class="kind new">Nouveau</b><span>Dans l'éditeur, un clic sur le titre de la capture permet de la renommer.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Une annotation sélectionnée se déplace à la souris sans changer d'outil, sauf avec le stylet, le surligneur, la pipette ou le recadrage.</span></li>
+<li><b class="kind improved">Amélioré</b><span>Tant que Cliché est ouvert, une nouvelle version est recherchée toutes les 30 minutes.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>La zone d'écriture manuscrite et le clavier tactile de Windows n'apparaissent plus dans la liste des fenêtres à capturer.</span></li>
+</ul>
+</details>
+<details id="v0.5.0">
+<summary><h2>0.5.0</h2> <span>Éditeur Pro et mode Vitrine</span> <time datetime="2026-12-14">14 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>L'éditeur passe à 13 outils, dont la ligne droite, le projecteur et la loupe.</span></li>
+<li><b class="kind new">Nouveau</b><span>Formes, flèches, masques et loupes se redimensionnent avec des poignées. La couleur et le texte se modifient après coup.</span></li>
+<li><b class="kind new">Nouveau</b><span>Le mode Vitrine ajoute un fond dégradé, des marges, des coins arrondis et une ombre.</span></li>
+<li><b class="kind new">Nouveau</b><span>Une image extérieure s'importe dans le bac avec Ctrl + V ou le bouton « Importer ».</span></li>
+<li><b class="kind new">Nouveau</b><span>Deux nouvelles façons de couvrir une zone, en plus de la mosaïque : « Flou doux » et « Noir plein ». Pour un secret, utilisez toujours « Noir plein » : un flou peut laisser deviner le texte.</span></li>
+<li><b class="kind new">Nouveau</b><span>La touche Maj trace un carré ou un cercle parfait, et cale les flèches et les lignes tous les 45°.</span></li>
+</ul>
+</details>
+<details id="v0.4.0">
+<summary><h2>0.4.0</h2> <span>macOS et Linux</span> <time datetime="2026-12-14">14 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Cliché s'installe aussi sur macOS (puces Apple) et sur Linux.</span></li>
+<li><b class="kind new">Nouveau</b><span>Le collage de plusieurs images à la fois y est possible. Sous Linux, il demande d'installer wl-clipboard ou xclip.</span></li>
+</ul>
+</details>
+<details id="v0.3.3">
+<summary><h2>0.3.3</h2> <span>Raccourcis mieux expliqués</span> <time datetime="2026-12-13">13 décembre 2026</time></summary>
+<ul>
+<li><b class="kind improved">Amélioré</b><span>Quand le raccourci de capture de zone ne peut pas être modifié, l'explication reste affichée au lieu de disparaître après 3 secondes.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Si la liste des raccourcis ne se charge pas, un bouton permet de réessayer sans relancer l'application.</span></li>
+<li><b class="kind improved">Amélioré</b><span>L'aide mène directement aux Réglages pour changer un raccourci.</span></li>
+</ul>
+</details>
+<details id="v0.3.2">
+<summary><h2>0.3.2</h2> <span>Alerte de mise à jour</span> <time datetime="2026-12-13">13 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Au démarrage, Cliché signale une nouvelle version. Un clic la télécharge et lance son installeur.</span></li>
+<li><b class="kind new">Nouveau</b><span>Cette vérification peut être désactivée dans les Réglages.</span></li>
+</ul>
+</details>
+<details id="v0.3.1">
+<summary><h2>0.3.1</h2> <span>Zoom plus précis</span> <time datetime="2026-12-13">13 décembre 2026</time></summary>
+<ul>
+<li><b class="kind improved">Amélioré</b><span>Le zoom de l'éditeur (Ctrl + molette) suit le curseur et va jusqu'à 600 %.</span></li>
+<li><b class="kind new">Nouveau</b><span>Une image zoomée se déplace en maintenant Espace et en la faisant glisser, ou avec le clic molette.</span></li>
+</ul>
+</details>
+<details id="v0.3.0">
+<summary><h2>0.3.0</h2> <span>Cliché devient Cliché Studio</span> <time datetime="2026-12-13">13 décembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Le bac de session garde vos 60 dernières captures. Le bouton « Copier le lot » permet de les coller toutes, en fichiers, d'un seul Ctrl + V.</span></li>
+<li><b class="kind new">Nouveau</b><span>Un éditeur permet d'annoter les captures et de flouter une zone.</span></li>
+<li><b class="kind new">Nouveau</b><span>L'écran entier ou une seule fenêtre peuvent être capturés, avec le choix du moniteur et un retardateur de 3 ou 5 secondes.</span></li>
+<li><b class="kind new">Nouveau</b><span>Plusieurs captures peuvent être réunies sur une planche numérotée.</span></li>
+<li><b class="kind new">Nouveau</b><span>Une capture peut rester épinglée au-dessus des autres fenêtres.</span></li>
+<li><b class="kind new">Nouveau</b><span>Deux nouveaux raccourcis, écran entier et copie du lot, se modifient dans les Réglages. Le dossier d'enregistrement s'y choisit aussi.</span></li>
+<li><b class="kind new">Nouveau</b><span>Le thème clair, sombre ou identique à celui du système se choisit dans l'application.</span></li>
+<li><b class="kind new">Nouveau</b><span>Les mises à jour se lancent depuis les Réglages.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Fermer la fenêtre arrête vraiment Cliché, qui ne peut plus tourner en double.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Cliché n'apparaît plus à moitié effacé dans les captures lancées depuis sa fenêtre.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Un cadre vide et un bandeau en anglais n'encombrent plus le bas de l'écran pendant une capture.</span></li>
+<li><b class="kind fixed">Corrigé</b><span>Au démarrage, un message d'échec ne s'affiche plus alors que le raccourci fonctionne.</span></li>
+</ul>
+</details>
+<details id="v0.1.0">
+<summary><h2>0.1.0</h2> <span>Première version</span> <time datetime="2026-09-07">7 septembre 2026</time></summary>
+<ul>
+<li><b class="kind new">Nouveau</b><span>Ctrl + Maj + 2 capture une zone de l'écran principal. L'image est copiée, prête à coller dans une autre application.</span></li>
+<li><b class="kind new">Nouveau</b><span>Le raccourci de capture est modifiable.</span></li>
+<li><b class="kind new">Nouveau</b><span>L'application passe en clair ou en sombre selon le thème de Windows.</span></li>
+<li><b class="kind new">Nouveau</b><span>Une page d'aide liste les raccourcis et les écrans détectés.</span></li>
+</ul>
+</details>
+<!-- versions:end -->
+</div>
+<p>Les anciens installateurs et les empreintes SHA‑256 sont conservés sur <a href="https://github.com/thierryvm/cliche/releases" target="_blank" rel="noopener">GitHub</a>.</p>
+</main>
+<footer><a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a><p><a href="/">Accueil</a> <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">Code source</a></p></footer>
+</body>
+</html>
