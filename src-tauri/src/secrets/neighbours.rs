@@ -37,7 +37,7 @@ pub fn mask_headless_keys(
         let Some(ink) = Ink::around(picture, area, tall) else {
             continue;
         };
-        let whole = ink.whole_word(Area {
+        let whole = ink.with_holes_of(0.5).whole_word(Area {
             bottom: area.bottom + tall * 0.35,
             ..area
         });

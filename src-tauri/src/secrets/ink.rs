@@ -48,6 +48,12 @@ impl<'a> Ink<'a> {
         Some(ink)
     }
 
+    /// Lets holes of `heights` through. Two `1` in a row are nearly a space apart.
+    pub(super) fn with_holes_of(mut self, heights: f64) -> Self {
+        self.hole = self.hole.max((self.tall * heights) as usize);
+        self
+    }
+
     fn rows(&self, top: f64, bottom: f64) -> std::ops::Range<u32> {
         let limit = self.picture.height();
         (top.max(0.0) as u32).min(limit)..(bottom.max(0.0).ceil() as u32).min(limit)
