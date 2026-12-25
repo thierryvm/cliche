@@ -179,7 +179,7 @@ brew install --cask thierryvm/tap/cliche
 
 - **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks). Starting with `v0.6.6`, updates use Rust `reqwest` TLS via `tauri-plugin-updater` (`latest.json`, no external `curl` subprocess) and mandatory fail-closed **Ed25519 minisign** verification (`v0.6.5` still uses SHA-256 integrity verification). See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.
-- **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
+- **Window-scoped IPC ACLs:** Every Rust command enforces caller-window origin checks (`main`, `veil`, `film`, `pin-*`) both via Tauri capabilities and Rust-side `ipc::ensure_from`.
 - **Only Solid Blackout hides a secret:** The Mask tool (`B`) rewrites the pixels of the saved bitmap, so no CSS filter or hidden layer is left to remove. Solid Blackout replaces them entirely. Mosaic and Soft Blur are computed from the original pixels, and text under them can sometimes be recovered: never use them for passwords, keys, or personal data.
 - **Verified WCAG AA contrast:** Every light and dark design token pairing is programmatically verified by `scripts/check-contrast.mjs` (**143/143 pairings passing**).
 
