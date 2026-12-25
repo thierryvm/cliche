@@ -80,7 +80,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 **OCR, secrets, page défilante et GIF**
 
 - **Nouveau** · Le texte d'une capture peut être extrait et copié (OCR), sans quitter votre ordinateur. Sous macOS et Linux, un outil complémentaire doit être installé.
-- **Nouveau** · Un bouton de l'éditeur repère et masque des clés API, des e-mails, des adresses IP et des IBAN écrits sans espaces. Vérifiez toujours le résultat avant de partager.
+- **Nouveau** · Un bouton de l'éditeur aide à repérer et à masquer des clés API, des e-mails, des adresses IP et des IBAN écrits sans espaces. Il peut en manquer : vérifiez toujours l'image avant de la partager.
 - **Nouveau** · La capture défilante assemble une longue page en une seule image : automatique sous Windows, pas à pas sur tous les systèmes.
 - **Nouveau** · L'écran peut être enregistré en GIF animé, 15 secondes au maximum.
 - **Amélioré** · Fermer la fenêtre ne quitte plus Cliché : il reste actif près de l'horloge. Ce choix se change dans les Réglages.
@@ -143,7 +143,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Nouveau** · Formes, flèches, masques et loupes se redimensionnent avec des poignées. La couleur et le texte se modifient après coup.
 - **Nouveau** · Le mode Vitrine ajoute un fond dégradé, des marges, des coins arrondis et une ombre.
 - **Nouveau** · Une image extérieure s'importe dans le bac avec Ctrl + V ou le bouton « Importer ».
-- **Nouveau** · Deux nouvelles façons de masquer une zone, en plus de la mosaïque : flou doux et noir plein.
+- **Nouveau** · Deux nouvelles façons de couvrir une zone, en plus de la mosaïque : « Flou doux » et « Noir plein ». Pour un secret, utilisez toujours « Noir plein » : un flou peut laisser deviner le texte.
 - **Nouveau** · La touche Maj trace un carré ou un cercle parfait, et cale les flèches et les lignes tous les 45°.
 
 ## 0.4.0 · 2026-12-14
@@ -180,7 +180,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 **Cliché devient Cliché Studio**
 
 - **Nouveau** · Le bac de session garde vos 60 dernières captures. Le bouton « Copier le lot » permet de les coller toutes, en fichiers, d'un seul Ctrl + V.
-- **Nouveau** · Un éditeur permet d'annoter les captures et de flouter définitivement une zone.
+- **Nouveau** · Un éditeur permet d'annoter les captures et de flouter une zone.
 - **Nouveau** · L'écran entier ou une seule fenêtre peuvent être capturés, avec le choix du moniteur et un retardateur de 3 ou 5 secondes.
 - **Nouveau** · Plusieurs captures peuvent être réunies sur une planche numérotée.
 - **Nouveau** · Une capture peut rester épinglée au-dessus des autres fenêtres.
