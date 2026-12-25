@@ -62,10 +62,27 @@ fn has_lost_its_head(text: &str) -> bool {
     is_jumble(text) || matches!(find_token(text), Some((0, "Jeton / Secret")))
 }
 
-/// About ten characters cut out of a long word: letters and digits mixed as no name
-/// of a file mixes them.
-pub fn is_piece_of_key(text: &str) -> bool {
-    is_token_fragment(text, 5) || is_jumble(text)
+/// The pieces, about ten characters each, of one long word. A single one that no name
+/// of a file could hold is enough, or two that are only odd.
+pub fn are_pieces_of_key(pieces: &[&str]) -> bool {
+    pieces
+        .iter()
+        .any(|piece| is_token_fragment(piece, 5) || is_jumble(piece))
+        || pieces.iter().filter(|piece| is_odd(piece)).count() >= 2
+}
+
+/// `bZeHEozme`, `kuTu7`: capitals that come back in the middle, or next to digits.
+fn is_odd(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let has = |test: fn(&u8) -> bool| bytes.iter().any(test);
+    let climbs = bytes
+        .windows(2)
+        .filter(|pair| pair[0].is_ascii_lowercase() && pair[1].is_ascii_uppercase())
+        .count();
+    bytes.len() >= 5
+        && has(u8::is_ascii_lowercase)
+        && has(u8::is_ascii_uppercase)
+        && (climbs >= 2 || (climbs >= 1 && has(u8::is_ascii_digit)))
 }
 
 /// Long words that no reading could read. A reader gives up on keys, hardly ever on
@@ -252,5 +269,13 @@ mod tests {
         for key in ["UJZDE8GXD06", "QZKXWV", "BCDFGHA", "A0B1C2D3", "TRLMNPS"] {
             assert!(is_jumble(key), "{key}");
         }
+    }
+
+    #[test]
+    fn two_odd_pieces_make_a_key_and_one_does_not() {
+        assert!(are_pieces_of_key(&["bZeHEozme", "Pqcwestwos", "kuTu7qA"]));
+        assert!(!are_pieces_of_key(&["bZeHEozme", "westwos"]));
+        assert!(!are_pieces_of_key(&["MonFichier", "PowerShell", "GitHub"]));
+        assert!(!are_pieces_of_key(&["Capture", "2026-12", "OneDrive"]));
     }
 }

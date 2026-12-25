@@ -16,7 +16,7 @@ use image::{imageops, GrayImage};
 
 use crate::ocr::{run_local_ocr, OcrWord, SecretBox, SecretScanResult};
 use crate::secrets::{
-    detect_secret_boxes, is_piece_of_key, mask_beside_keys, mask_headless_keys, mask_unreadable,
+    are_pieces_of_key, detect_secret_boxes, mask_beside_keys, mask_headless_keys, mask_unreadable,
 };
 use unread::{segments, unread_pieces, unreadable_words, Page};
 
@@ -98,9 +98,12 @@ fn boxes_of(
         let words = unreadable_words(picture, &whole)
             .into_iter()
             .filter(|word| {
-                let mut pieces = in_pieces.iter().filter(|piece| word.holds(piece));
-                word.share_read(in_pieces) < MOSTLY_READ
-                    || pieces.any(|piece| is_piece_of_key(&piece.text))
+                let pieces: Vec<&str> = in_pieces
+                    .iter()
+                    .filter(|piece| word.holds(piece))
+                    .map(|piece| piece.text.as_str())
+                    .collect();
+                word.share_read(in_pieces) < MOSTLY_READ || are_pieces_of_key(&pieces)
             })
             .map(|word| word.as_word());
         add_missing(&mut boxes, mask_unreadable(words));
