@@ -152,7 +152,7 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     title: 'Pour un secret, gardez « Noir plein »',
     body: 'La mosaïque et le flou sont calculés à partir des vrais pixels : un outil peut retrouver le texte, surtout sous « Flou doux ». « Noir plein » recouvre la zone d’un aplat opaque, sans rien laisser paraître.',
     actionLabel: 'Comment faire',
-    action: 'Avec « Flouter » (B), « Noir plein » est déjà choisi : tracez la zone en débordant un peu. Pour déplacer un masque, prenez « Déplacer » (V).',
+    action: 'Avec « Masquer » (B), « Noir plein » est déjà choisi : tracez la zone en débordant un peu. Pour déplacer un masque, prenez « Déplacer » (V).',
     keywords: 'masquer, flou, pixel, caviarder, mot de passe, secret',
   },
   {

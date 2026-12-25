@@ -76,7 +76,7 @@ export const TOOLS: readonly ToolMeta[] = [
   { kind: 'highlighter', label: 'Surligner', keyHint: 'H', group: 'draw', Icon: Highlighter },
   { kind: 'text', label: 'Texte', keyHint: 'T', group: 'draw', Icon: Type },
   { kind: 'step', label: 'Étape', keyHint: 'N', group: 'draw', Icon: StepBadgeIcon },
-  { kind: 'blur', label: 'Flouter', keyHint: 'B', group: 'privacy', Icon: ShieldOff },
+  { kind: 'blur', label: 'Masquer', keyHint: 'B', group: 'privacy', Icon: ShieldOff },
   { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', group: 'privacy', Icon: SunMedium },
   { kind: 'magnifier', label: 'Loupe', keyHint: 'M', group: 'privacy', Icon: Search },
   { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', group: 'measure', Icon: Pipette },

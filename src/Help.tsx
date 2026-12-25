@@ -100,9 +100,9 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     category: 'editor',
     tag: '100 % local',
     title: 'OCR Texte, Masquage manuel (B) & Auto-secrets',
-    body: 'Couvrez n’importe quelle zone à la souris via « Flouter » (B) : « Noir plein » pour un secret, Mosaïque ou Flou doux pour l’esthétique seulement. Extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.',
+    body: 'Couvrez n’importe quelle zone à la souris via « Masquer » (B) : « Noir plein » pour un secret, Mosaïque ou Flou doux pour l’esthétique seulement. Extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.',
     exampleLabel: 'Vérification',
-    example: 'Après « Auto-secrets », contrôlez toujours la capture à l’œil nu et couvrez ce qui reste avec « Flouter » (B), puis « Noir plein ».',
+    example: 'Après « Auto-secrets », contrôlez toujours la capture à l’œil nu et couvrez ce qui reste avec « Masquer » (B), puis « Noir plein ».',
     Icon: ScanText,
   },
   {

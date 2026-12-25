@@ -14,6 +14,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 **Vos captures mieux protégées**
 
 - **Sécurité** · Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver.
+- **Sécurité** · Quand « Auto-secrets » reconnaît une clé écrite sur plusieurs lignes, il la masque en entier, même les lignes que Windows n'a pas su lire.
 - **Sécurité** · « Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image.
 - **Sécurité** · « OCR Texte » ne copie plus les mots placés sous vos masques, et « Épingler » n'affiche plus une capture sans ses masques.
 - **Sécurité** · Le lot n'emporte plus une capture dont les masques ne sont pas encore enregistrés.
@@ -30,6 +31,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Corrigé** · Choisir un raccourci déjà pris par un autre logiciel ne bloque plus Cliché.
 - **Corrigé** · Une coupure pendant l'enregistrement n'abîme plus la capture.
 - **Corrigé** · L'annonce d'une nouvelle version se voit enfin : elle était cachée derrière la barre du haut.
+- **Amélioré** · Le bouton « Flouter » de l'éditeur s'appelle maintenant « Masquer », puisqu'il commence par un cadre noir. Mosaïque et Flou doux sont toujours là.
 - **Nouveau** · Un guide dans Aide → Système & Confidentialité : quel outil choisir, et quoi vérifier avant de partager une capture.
 - **Nouveau** · Après une mise à jour, une petite fenêtre « Quoi de neuf » présente les changements, une seule fois.
 - **Nouveau** · L'historique complet des versions se consulte à tout moment dans Aide → Nouveautés.

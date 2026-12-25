@@ -30,7 +30,7 @@ const DRAWN_BY: Readonly<Record<string, string>> = {
   'Noir plein': editorConstants,
   'Flou doux': editorConstants,
   'OCR Texte': editorDock,
-  Flouter: editorConstants,
+  Masquer: editorConstants,
   Déplacer: editorConstants,
   Teinté: editorConstants,
   'Aucun secret détecté': editorOcr,

@@ -132,7 +132,7 @@ const EDITOR_TOOL_META: readonly {
   { id: 'highlighter', label: 'Surligneur', defaultKey: 'H' },
   { id: 'text', label: 'Texte', defaultKey: 'T' },
   { id: 'step', label: 'Pastille numérotée ①', defaultKey: 'N' },
-  { id: 'blur', label: 'Flouter (zone manuelle)', defaultKey: 'B' },
+  { id: 'blur', label: 'Masquer une zone', defaultKey: 'B' },
   { id: 'spotlight', label: 'Projecteur (Spotlight)', defaultKey: 'S' },
   { id: 'magnifier', label: 'Loupe ×2 / ×3', defaultKey: 'M' },
   { id: 'eyedropper', label: 'Pipette couleur #HEX', defaultKey: 'I' },
