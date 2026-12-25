@@ -168,3 +168,4 @@ summary:hover{color:var(--accent)}
 }
 .hero{overflow-x:clip}.try-foot{position:relative;z-index:1}.note{text-wrap:balance}
 @media(max-width:600px){.try-actions button{padding-inline:12px;font-size:15px}}
+h1 span{display:block;text-wrap:balance}

@@ -1,6 +1,9 @@
 # Cliché Studio website
 
 Static landing page, served by Cloudflare Workers static assets (free plan, no Worker script).
+Live at https://cliche-studio.thierryvm.workers.dev. Every push to `main` redeploys it.
+
+The address is written in `public/index.html` (`canonical`, `og:url`, `og:image`) and in both root READMEs: change them together when a domain is attached.
 
 - `public/` is served as is: no build step, no dependency, no tracker, no cookie.
 - `public/_headers` sets the CSP. The only outside host allowed is `api.github.com`, called when a visitor clicks a download button.
