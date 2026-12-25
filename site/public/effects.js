@@ -55,7 +55,7 @@ if (chat) {
   const keys = document.createElement('button');
   keys.type = 'button';
   keys.className = 'keys';
-  keys.title = 'Refaire le collage';
+  keys.title = document.documentElement.lang === 'en' ? 'Paste again' : 'Refaire le collage';
   keys.append(...chat.querySelector('.keys').childNodes);
   chat.querySelector('.keys').replaceWith(keys);
 

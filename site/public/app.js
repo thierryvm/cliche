@@ -1,5 +1,22 @@
 import { flash } from './effects.js';
 
+const TEXT = {
+  fr: {
+    started: 'C’est parti !',
+    windows: 'Télécharger pour Windows',
+    clean: 'Plus rien ne dépasse. La capture est prête à coller.',
+    begin: 'Trois secrets sont visibles. Tracez un cadre noir dessus.',
+    left: (n) => (n === 1 ? 'Encore un secret visible.' : `Encore ${n} secrets visibles.`),
+  },
+  en: {
+    started: 'Here it comes!',
+    windows: 'Download for Windows',
+    clean: 'Nothing shows any more. The capture is ready to paste.',
+    begin: 'Three secrets are visible. Draw a black box over them.',
+    left: (n) => (n === 1 ? 'One secret still visible.' : `${n} secrets still visible.`),
+  },
+}[document.documentElement.lang];
+
 // Downloads -----------------------------------------------------------------
 // GitHub is contacted only when somebody clicks: opening the page tells it nothing.
 // Installer names carry the version, so the click asks which file is the latest.
@@ -27,7 +44,7 @@ function confirmStart(link) {
   if (!link.classList.contains('btn')) return;
   const label = link.textContent;
   link.style.minWidth = `${link.offsetWidth}px`;
-  link.textContent = 'C’est parti !';
+  link.textContent = TEXT.started;
   setTimeout(() => { link.textContent = label; }, 3500);
 }
 
@@ -35,7 +52,7 @@ const main = document.getElementById('main-dl');
 if (main && /Windows NT/.test(navigator.userAgent)) {
   main.dataset.os = 'windows';
   main.href = 'https://github.com/thierryvm/cliche/releases/latest';
-  main.textContent = 'Télécharger pour Windows';
+  main.textContent = TEXT.windows;
 }
 
 for (const link of document.querySelectorAll('[data-os]')) {
@@ -98,10 +115,10 @@ if (sheet) {
     const left = secrets.filter((secret) => !hidden(secret)).length;
     if (left === 0) {
       if (!clean) flash(sheet);
-      status.textContent = 'Plus rien ne dépasse. La capture est prête à coller.';
+      status.textContent = TEXT.clean;
     }
-    if (left > 0 && bars.length === 0) status.textContent = 'Trois secrets sont visibles. Tracez un cadre noir dessus.';
-    else if (left > 0) status.textContent = left === 1 ? 'Encore un secret visible.' : `Encore ${left} secrets visibles.`;
+    if (left > 0 && bars.length === 0) status.textContent = TEXT.begin;
+    else if (left > 0) status.textContent = TEXT.left(left);
     clean = left === 0;
   };
 
