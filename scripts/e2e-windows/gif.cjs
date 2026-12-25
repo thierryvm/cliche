@@ -170,6 +170,8 @@ const check = (what, ok, seen = '') => {
 
   // A folder of its own for the GIFs, inside the one of the captures.
   const apart = join(folder, 'GIF');
+  const same = await cliche.invoke('set_gif_dir', { dir: `"${folder}"` });
+  check('folder: the one of the captures stays written once applied', same.gifSaveDir === folder, same.gifSaveDir);
   await cliche.invoke('set_gif_dir', { dir: apart });
   const listed = async () => (await cliche.invoke('list_tray')).items;
   const before = (await listed()).length; // the scrolling captures of the other script too

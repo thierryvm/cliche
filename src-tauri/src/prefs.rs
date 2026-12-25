@@ -658,7 +658,10 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
 // ---------------------------------------------------------------------------
 
 #[cfg(windows)]
-fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, String> {
+fn open_windows_folder_dialog(
+    title: &str,
+    initial: Option<&Path>,
+) -> Result<Option<String>, String> {
     use windows::core::{HSTRING, PWSTR};
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
@@ -693,7 +696,7 @@ fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, 
             .SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)
             .map_err(|e| format!("configuration dialogue échouée : {e}"))?;
 
-        let title = HSTRING::from("Choisir le dossier des captures Cliché");
+        let title = HSTRING::from(title);
         let _ = dialog.SetTitle(&title);
 
         if let Some(dir) = initial {
@@ -727,18 +730,20 @@ fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, 
 }
 
 #[cfg(target_os = "macos")]
-fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, String> {
+fn open_windows_folder_dialog(
+    title: &str,
+    initial: Option<&Path>,
+) -> Result<Option<String>, String> {
     let script = if let Some(dir) = initial.filter(|p| p.is_dir()) {
         let escaped = dir
             .to_string_lossy()
             .replace('\\', "\\\\")
             .replace('"', "\\\"");
         format!(
-            "POSIX path of (choose folder with prompt \"Choisir le dossier des captures Cliché\" default location POSIX file \"{escaped}\")"
+            "POSIX path of (choose folder with prompt \"{title}\" default location POSIX file \"{escaped}\")"
         )
     } else {
-        "POSIX path of (choose folder with prompt \"Choisir le dossier des captures Cliché\")"
-            .to_owned()
+        format!("POSIX path of (choose folder with prompt \"{title}\")")
     };
 
     let output = std::process::Command::new("osascript")
@@ -758,13 +763,13 @@ fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, 
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-fn open_windows_folder_dialog(initial: Option<&Path>) -> Result<Option<String>, String> {
+fn open_windows_folder_dialog(
+    title: &str,
+    initial: Option<&Path>,
+) -> Result<Option<String>, String> {
     let mut zenity = std::process::Command::new("zenity");
-    zenity.args([
-        "--file-selection",
-        "--directory",
-        "--title=Choisir le dossier des captures Cliché",
-    ]);
+    zenity.args(["--file-selection", "--directory"]);
+    zenity.arg(format!("--title={title}"));
     if let Some(dir) = initial.filter(|p| p.is_dir()) {
         zenity.arg(format!("--filename={}/", dir.display()));
     }
@@ -1000,7 +1005,9 @@ fn paths_same_folder(a: &Path, b: &Path) -> bool {
     norm(a) == norm(b)
 }
 
-fn normalize_save_dir(raw: &str, default_dir: &Path) -> Result<Option<PathBuf>, String> {
+/// The folder someone typed, pasted (Explorer's « Copier en tant que chemin » adds
+/// quotes) or picked. `None` when the field was emptied.
+fn typed_folder(raw: &str) -> Result<Option<PathBuf>, String> {
     let trimmed = raw.trim().trim_matches(|ch| ch == '"' || ch == '\'').trim();
     if trimmed.is_empty() {
         return Ok(None);
@@ -1010,10 +1017,11 @@ fn normalize_save_dir(raw: &str, default_dir: &Path) -> Result<Option<PathBuf>, 
     if !pb.is_absolute() {
         return Err("indiquez un chemin complet (ex. C:\\Users\\...\\Captures)".to_owned());
     }
-    if paths_same_folder(&pb, default_dir) {
-        return Ok(None);
-    }
     Ok(Some(pb))
+}
+
+fn normalize_save_dir(raw: &str, default_dir: &Path) -> Result<Option<PathBuf>, String> {
+    Ok(typed_folder(raw)?.filter(|folder| !paths_same_folder(folder, default_dir)))
 }
 
 #[tauri::command]
@@ -1061,9 +1069,10 @@ fn change_gif_dir(app: &AppHandle, dir: Option<&str>) -> Result<StudioPrefsSnaps
     let prefs = app
         .try_state::<StudioPrefs>()
         .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
-    // The folder of the captures is no folder apart: they follow it if it changes.
+    // Kept even when it is the folder of the captures: a path that vanishes from the
+    // field once applied looks refused.
     let chosen = match dir {
-        Some(raw) => normalize_save_dir(raw, &prefs.effective_save_dir())?,
+        Some(raw) => typed_folder(raw)?,
         None => None,
     };
     if let Some(folder) = &chosen {
@@ -1099,7 +1108,7 @@ pub async fn pick_gif_folder(
             .unwrap_or_else(|| prefs.effective_save_dir())
     });
     let chosen = tauri::async_runtime::spawn_blocking(move || {
-        open_windows_folder_dialog(initial.as_deref())
+        open_windows_folder_dialog("Choisir le dossier des GIF", initial.as_deref())
     })
     .await
     .map_err(|error| format!("dialogue interrompu : {error}"))??;
@@ -1119,7 +1128,7 @@ pub async fn pick_save_folder(
         .map(|prefs| prefs.effective_save_dir());
 
     let chosen = tauri::async_runtime::spawn_blocking(move || {
-        open_windows_folder_dialog(initial.as_deref())
+        open_windows_folder_dialog("Choisir le dossier des captures Cliché", initial.as_deref())
     })
     .await
     .map_err(|error| format!("dialogue interrompu : {error}"))??;
@@ -1392,6 +1401,8 @@ mod tests {
 
         let same = format!("\"{}\\\\\"", default.display());
         assert_eq!(normalize_save_dir(&same, &default).unwrap(), None);
+        assert!(typed_folder(&same).unwrap().is_some());
+        assert_eq!(typed_folder(" \"\" ").unwrap(), None);
 
         let custom = if cfg!(windows) {
             r#"  "D:\Captures\Cliche"  "#

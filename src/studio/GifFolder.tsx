@@ -26,7 +26,11 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
       setDraft(updated.gifSaveDir ?? '');
       notify(
         'success',
-        updated.gifSaveDir ? 'Vos GIF iront dans ce dossier' : 'Vos GIF iront avec vos captures',
+        !updated.gifSaveDir
+          ? 'Vos GIF iront avec vos captures'
+          : updated.gifSaveDir === updated.effectiveSaveDir
+            ? 'Vos GIF iront dans ce dossier, le même que vos captures'
+            : 'Vos GIF iront dans ce dossier',
       );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
