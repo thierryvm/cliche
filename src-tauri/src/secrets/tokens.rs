@@ -298,6 +298,19 @@ pub(super) fn find_token(text: &str) -> Option<(usize, &'static str)> {
 
 /// A known key that the reader cut in `pieces` or stripped of its underscores.
 pub(super) fn broken_token_kind(pieces: &[&str]) -> Option<&'static str> {
+    // `ghp_j` `y` `11` `ypkr`: the beginning was read as it is written.
+    let long = pieces.iter().map(|piece| piece.len()).sum::<usize>();
+    let named = PREFIXES.iter().find(|(prefix, shortest, _)| {
+        *shortest < 20
+            && long >= *shortest
+            && pieces
+                .first()
+                .and_then(|first| first.strip_prefix(prefix))
+                .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_alphanumeric()))
+    });
+    if let Some((_, _, kind)) = named.filter(|(prefix, ..)| prefix.contains('_')) {
+        return Some(kind);
+    }
     let glued: String = pieces
         .iter()
         .flat_map(|piece| piece.chars())

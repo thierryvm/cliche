@@ -120,23 +120,16 @@ pub fn unreadable_words(picture: &GrayImage, words: &[OcrWord]) -> Vec<Piece> {
     found
 }
 
-/// Which columns of a piece hold the edge of a letter.
-fn edge_columns(picture: &GrayImage, piece: Piece) -> Vec<bool> {
-    (piece.left..piece.right)
-        .map(|x| {
-            x > 0
-                && (piece.top..piece.bottom).any(|y| {
-                    picture.get_pixel(x, y)[0].abs_diff(picture.get_pixel(x - 1, y)[0]) >= EDGE
-                })
-        })
-        .collect()
-}
-
 fn words_of(picture: &GrayImage, piece: Piece) -> Vec<Piece> {
     let hole = (f64::from(piece.height()) * WORD_HOLE).max(3.0) as u32;
     let mut found: Vec<Piece> = Vec::new();
-    let columns = edge_columns(picture, piece);
-    for (x, _) in (piece.left..).zip(columns).filter(|(_, edge)| *edge) {
+    // The « _ » that ties the parts of a key is under the letters.
+    let deeper = Piece {
+        bottom: (piece.bottom + 2).min(picture.height()),
+        ..piece
+    };
+    let columns = ink_columns(picture, deeper);
+    for (x, _) in (piece.left..).zip(columns).filter(|(_, ink)| *ink) {
         match found.last_mut() {
             Some(word) if x - word.right <= hole => word.right = x + 1,
             _ => found.push(Piece {
@@ -149,7 +142,7 @@ fn words_of(picture: &GrayImage, piece: Piece) -> Vec<Piece> {
     found
 }
 
-/// Which columns of a piece hold ink: the inside of a wide letter has no edge.
+/// Which columns of a piece hold ink. Not edges: a « _ » has none along its length.
 fn ink_columns(picture: &GrayImage, piece: Piece) -> Vec<bool> {
     let mut shades = [0_u32; 256];
     for x in piece.left..piece.right {

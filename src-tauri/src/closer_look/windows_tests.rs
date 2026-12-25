@@ -31,15 +31,22 @@ fn near(words: &[OcrWord], [left, top, right, bottom]: [f64; 4]) -> Vec<String> 
 
 #[test]
 fn a_lonely_key_in_a_tab_of_a_large_window_is_masked() {
-    every_scene_is_masked("tabs", EDITORS, 12);
+    every_scene_is_masked("tabs", EDITORS, 0..12);
 }
 
 #[test]
 fn a_github_key_in_a_file_is_masked() {
-    every_scene_is_masked("files", FILES, 18);
+    every_scene_is_masked("files", FILES, 0..16);
 }
 
-fn every_scene_is_masked(name: &str, draw: &str, scenes: u32) {
+/// The capture where a key alone on its line stayed in view, and where the tab of a
+/// file named in capitals was hidden.
+#[test]
+fn a_large_editor_hides_its_keys_and_keeps_its_tabs() {
+    every_scene_is_masked("large", FILES, 16..22);
+}
+
+fn every_scene_is_masked(name: &str, draw: &str, scenes: std::ops::Range<u32>) {
     // Only the machine that checks every change has to have a reader.
     if std::env::var_os("CI").is_none() {
         return;
@@ -56,7 +63,7 @@ fn every_scene_is_masked(name: &str, draw: &str, scenes: u32) {
 
     let mut report = Vec::new();
     let mut failed = false;
-    for scene in 0..scenes {
+    for scene in scenes {
         let image = folder.join(format!("{scene}.png"));
         let secrets: Secrets = serde_json::from_str(
             &std::fs::read_to_string(folder.join(format!("{scene}.json"))).expect("the list"),

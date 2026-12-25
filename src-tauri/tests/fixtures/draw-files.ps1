@@ -76,8 +76,10 @@ foreach ($look in $looks) {
   }
 }
 
-# The tabs of an editor, none of them named after a key: nothing to hide.
-foreach ($ink in '#D8DEE9', '#C0C5CE') {
+# A large editor: tabs with nothing to hide, a key alone on its line, another with a
+# note after it.
+foreach ($size in 14, 15, 16, 17, 18, 20) {
+  $ink = '#D8DEE9'
   $image = New-Object System.Drawing.Bitmap 2540, 1385
   $draw = [System.Drawing.Graphics]::FromImage($image)
   $draw.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
@@ -93,6 +95,19 @@ foreach ($ink in '#D8DEE9', '#C0C5CE') {
     $wide = $draw.MeasureString($name, $font, 1000, $format).Width
     [void]$names.Add(@("plain $name", @($x, ($row + 2), [int]($x + $wide), ($row + 12))))
     $x += 306
+  }
+  $code = New-Object System.Drawing.Font 'Consolas', $size, ([System.Drawing.GraphicsUnit]::Pixel)
+  $github = 'github_pat_11' + (New-Text 20 $upper) + '_' + (New-Text 59 $any)
+  $linear = 'lin_api_' + (New-Text 40 $any)
+  $page = 'Liste des acces', '', $github, '', $linear, '', 'Cette phrase normale doit rester lisible.', '', '', ($linear + ' => acces linear')
+  for ($i = 0; $i -lt $page.Count; $i++) {
+    $y = 100 + $i * ($size + 8)
+    $draw.DrawString([string]($i + 1), $code, $brush, 24, $y, $format)
+    $draw.DrawString($page[$i], $code, $brush, 60, $y, $format)
+    if ($page[$i] -match '^(github_pat_|lin_api_)\w+') {
+      $wide = $draw.MeasureString($Matches[0], $code, 5000, $format).Width
+      [void]$names.Add(@("line $($i + 1) at $size", @(62, ($y + 2), [int](58 + $wide), ($y + $size))))
+    }
   }
   $draw.Dispose()
   $image.Save((Join-Path $folder "$number.png"), [System.Drawing.Imaging.ImageFormat]::Png)
