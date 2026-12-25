@@ -230,3 +230,20 @@ a[target=_blank]::after{content:"\00a0\2197";content:"\00a0\2197" / " (nouvel on
 @media(max-width:370px){.top{gap:4px}.top .brand{font-size:15px;gap:6px}.top .nav-dl{padding-inline:8px;font-size:14px}}
 @media(max-width:340px){.top .brand img{display:none}}
 @media(max-width:760px){.top nav a:not(.nav-dl,.lang){display:none}}
+
+/* Back to the top: a shutter button, its ring shows how much has been read --- */
+.up{position:fixed;z-index:4;right:18px;bottom:18px;width:58px;height:58px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;overflow:hidden;color:var(--text-on-solid);
+ background:radial-gradient(circle,var(--accent) 21px,var(--card) 21.8px 24px,#0000 24.8px),conic-gradient(var(--accent) var(--read,0deg),var(--border-strong) 0);
+ box-shadow:0 0 0 3px var(--card),0 14px 30px -10px #000a;opacity:0;visibility:hidden;translate:0 16px;scale:.7;transition:opacity .25s,translate .35s cubic-bezier(.2,1.4,.4,1),scale .35s cubic-bezier(.2,1.4,.4,1),visibility .25s}
+.up.on{opacity:1;visibility:visible;translate:none;scale:1}
+.up:hover{background:radial-gradient(circle,var(--accent-hover) 21px,var(--card) 21.8px 24px,#0000 24.8px),conic-gradient(var(--accent) var(--read,0deg),var(--border-strong) 0)}
+.up:focus-visible{outline-color:var(--accent);outline-offset:5px;border-radius:50%}
+.up::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff;opacity:0}
+.up.go::after{animation:flash .45s ease-out}.up.go svg{animation:take-off .55s cubic-bezier(.5,0,.2,1)}
+@media(hover:hover){.up.on:hover{scale:1.1}.up:hover svg{animation:lift .9s ease-in-out infinite}.up.go:hover svg{animation:take-off .55s cubic-bezier(.5,0,.2,1)}}
+.up.on:active{scale:.92}
+@keyframes lift{50%{translate:0 -4px}}
+@keyframes take-off{45%{translate:0 -44px}45.1%{translate:0 44px}}
+@media(max-width:1500px){footer{padding-bottom:92px}}
+@media(prefers-reduced-motion:reduce){.up{transition:none}.up svg,.up.go svg,.up.go::after{animation:none!important}}
+@media print{.up{display:none}}

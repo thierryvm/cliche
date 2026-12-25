@@ -50,3 +50,30 @@ document.addEventListener('click', (event) => {
     .findLast((section) => section.getBoundingClientRect().top < innerHeight / 2 && section.getBoundingClientRect().bottom > 0);
   link.hash = read?.id ?? '';
 });
+
+// Back to the top: a shutter button whose ring fills as the page is read, and
+// unwinds on the way up while the arrow takes off.
+addEventListener('DOMContentLoaded', () => {
+  const up = document.createElement('button');
+  up.type = 'button';
+  up.className = 'up';
+  up.title = english ? 'Back to top' : 'Haut de page';
+  up.setAttribute('aria-label', up.title);
+  up.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+  up.addEventListener('click', () => {
+    up.classList.remove('go');
+    void up.offsetWidth; // restarts the animation on quick clicks
+    up.classList.add('go');
+    scrollTo({ top: 0 }); // smooth, unless the system asks for less motion: see style.css
+    document.querySelector('.top .brand').focus({ preventScroll: true });
+  });
+  document.body.append(up);
+  const update = () => {
+    const length = document.documentElement.scrollHeight - innerHeight;
+    up.classList.toggle('on', scrollY > innerHeight);
+    up.style.setProperty('--read', `${length > 0 ? Math.min(scrollY / length, 1) * 360 : 0}deg`);
+  };
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+});
