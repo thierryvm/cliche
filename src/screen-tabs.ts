@@ -41,6 +41,15 @@ export const HELP_ROUTE = '#/aide';
 /** The settings screen: the capture combination, and the control that changes it. */
 export const SETTINGS_ROUTE = '#/reglages';
 
+/**
+ * The help screen, opened on its « Nouveautés » tab.
+ *
+ * A place inside the help and not a fourth screen: the title bar has no tab for
+ * it, and « Aide » is the one that is pressed. The « Quoi de neuf » window
+ * leads here.
+ */
+export const RELEASES_ROUTE = '#/aide/nouveautes';
+
 /** Which of the three screens the window is showing. */
 export type ScreenKey = 'capture' | 'help' | 'settings';
 
@@ -84,6 +93,8 @@ const TABS: readonly Omit<ScreenTab, 'pressed'>[] = [
  * to be a screen rather than an empty body.
  */
 export function screenFor(hash: string): ScreenKey {
+  if (hash === RELEASES_ROUTE) return 'help';
+
   // The launcher is deliberately not matched by equality: it is the fallback,
   // and giving it two spellings to recognise would be giving it two ways to be
   // wrong.
