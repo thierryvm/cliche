@@ -208,6 +208,38 @@ fn a_key_block_is_masked_whole_and_its_frame_stays() {
 }
 
 #[test]
+fn a_key_block_without_its_last_line_is_masked_even_in_pieces() {
+    // As Tesseract returns it, with an end that is out of the capture.
+    let words = vec![
+        word("-----BEGIN", 14.0, 10.0, 80.0, 12.0),
+        word("PRIVATE", 104.0, 10.0, 57.0, 12.0),
+        word("KEY-----", 171.0, 10.0, 60.0, 12.0),
+        word(
+            "0K3Dsz6SzwZ97pfkZpmzSG2SLPh3sgLAbzG6HN",
+            15.0,
+            30.0,
+            423.0,
+            12.0,
+        ),
+        word("6fCewy9m89HyUB", 438.0, 30.0, 118.0, 12.0),
+        word("9XRBwm7EbK", 15.0, 50.0, 83.0, 12.0),
+        word("4624", 103.0, 50.0, 36.0, 12.0),
+        word("81q/wEzgGV4qtbPR6oL", 143.0, 50.0, 171.0, 12.0),
+        word("Qz81==", 15.0, 70.0, 60.0, 12.0),
+        word("Terminé", 15.0, 90.0, 60.0, 12.0),
+        word("sans", 85.0, 90.0, 30.0, 12.0),
+        word("erreur", 125.0, 90.0, 50.0, 12.0),
+    ];
+    let boxes = detect_secret_boxes(&words);
+    for (at, piece) in words.iter().enumerate() {
+        let covered = boxes.iter().any(|b| {
+            b.x <= piece.x && b.x + b.w >= piece.x + piece.w && b.y < piece.y && b.y + b.h > piece.y
+        });
+        assert_eq!(covered, (3..9).contains(&at), "`{}`: {boxes:?}", piece.text);
+    }
+}
+
+#[test]
 fn a_token_wrapped_by_the_terminal_is_masked_on_every_line() {
     let shown = left_in_view(&[
         "eyJhbGciOiJIUzI1NiJ9eyJzdWIiOiJkZW1vMTIzNDU2Nzg5MCJ9",

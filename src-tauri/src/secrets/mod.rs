@@ -277,15 +277,31 @@ impl<'a> Scan<'a> {
         let start = header[length] + 1;
         let end = (start..self.words.len().min(start + 120))
             .find(|&at| self.text(at).contains("END"))
-            .unwrap_or_else(|| {
-                // Cut by the edge of the capture: as long as it looks like a key.
-                (start..self.words.len())
-                    .find(|&at| self.text(at).len() < 20)
-                    .unwrap_or(self.words.len())
-            });
+            .unwrap_or_else(|| self.end_of_key_lines(start));
         for at in start..end {
             self.mask(at, "Clé privée");
         }
+    }
+
+    /// The last line was cut by the edge of the capture, or not read: as long as the
+    /// lines look like a key, whole or in pieces, and the shorter one that closes it.
+    fn end_of_key_lines(&self, start: usize) -> usize {
+        let mut at = start;
+        while at < self.words.len() {
+            let line = self.run(at, 40);
+            let letters: usize = line.iter().map(|&word| self.text(word).len()).sum();
+            let solid = line
+                .iter()
+                .all(|&word| self.next[word].is_none() || self.gap(word) <= TIGHT);
+            if !solid || (letters < 20 && !(at > start && is_token_fragment(self.text(at), 4))) {
+                break;
+            }
+            at = line.into_iter().fold(at, usize::max) + 1;
+            if letters < 20 {
+                break;
+            }
+        }
+        at
     }
 
     /// `Mot de passe : …`, `"password": "…"`, `API_KEY = …`.

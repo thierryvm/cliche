@@ -404,20 +404,41 @@ pub fn parse_tesseract_tsv(tsv: &str) -> (String, Vec<OcrWord>) {
             }
             current_line_key = Some(key);
         }
-        current_line_words.push(text.to_owned());
-        words.push(OcrWord {
+        let mut word = OcrWord {
             text: text.to_owned(),
             x: left,
             y: top,
             w: width,
             h: height,
-        });
+        };
+        if let Some(previous) = words.last_mut().filter(|_| !current_line_words.is_empty()) {
+            separate(previous, &mut word);
+        }
+        current_line_words.push(text.to_owned());
+        words.push(word);
     }
     if !current_line_words.is_empty() {
         lines_out.push(current_line_words.join(" "));
     }
 
     (lines_out.join("\n"), words)
+}
+
+/// Tesseract cuts a long key in several words, but one of them keeps the box of the
+/// whole key. A mask placed inside that box lands on the wrong letters.
+fn separate(left: &mut OcrWord, right: &mut OcrWord) {
+    let end = left.x + left.w;
+    if right.x >= end {
+        return;
+    }
+    if right.x > left.x {
+        // What the wide box covered stays covered: the reader may have lost a piece.
+        right.w = right.w.max(end - right.x);
+        left.w = right.x - left.x;
+    } else if right.x + right.w > end {
+        right.w = right.x + right.w - end;
+        right.x = end;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -517,6 +538,24 @@ mod tests {
         assert_eq!(words.len(), 3);
         assert_eq!(words[0].x, 12.0);
         assert_eq!(words[2].text, "v0.6.0");
+    }
+
+    #[test]
+    fn a_key_tesseract_cut_in_pieces_is_masked_whole() {
+        // As returned for a real capture: the first piece has the box of all four.
+        let sample = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n\
+                      5\t1\t1\t1\t2\t1\t41\t78\t600\t20\t88\tOPENAI_API_KEY=sk-\n\
+                      5\t1\t1\t1\t2\t2\t258\t74\t43\t28\t92\tproj\n\
+                      5\t1\t1\t1\t2\t3\t307\t74\t10\t28\t78\t-\n\
+                      5\t1\t1\t1\t2\t4\t326\t78\t315\t20\t78\tFAKEfake1234567890abcdefXYZ\n";
+        let (_, words) = parse_tesseract_tsv(sample);
+        assert_eq!((words[0].x, words[0].w), (41.0, 217.0));
+
+        let boxes = crate::secrets::detect_secret_boxes(&words);
+        let covered = |x: f64| boxes.iter().any(|b| b.x <= x && x <= b.x + b.w);
+        // `sk-` starts at 220 in that capture: from there to the end, every pixel.
+        assert!((220..=641).all(|x| covered(f64::from(x))), "{boxes:?}");
+        assert!(!covered(150.0), "the name of the key stays: {boxes:?}");
     }
 
     #[test]
