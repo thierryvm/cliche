@@ -2259,6 +2259,22 @@
   color: var(--text);
   font-size: 0.85rem;
   flex: none;
+  /* The title bar is laid over the top of the window: without this the notice
+     sat exactly behind it, and nobody ever saw it. */
+  margin-block-start: var(--titlebar-height);
+}
+
+/* The page then shares the height with the notice instead of overflowing by it,
+   and no longer has the title bar to clear. */
+.c-shell:has(> .s-update-notice) {
+  display: flex;
+  flex-direction: column;
+}
+
+.s-update-notice + .c-shell__body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding-block-start: var(--space-5);
 }
 
 .s-update-notice__left {
