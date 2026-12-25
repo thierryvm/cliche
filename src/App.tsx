@@ -27,6 +27,7 @@ import {
   setStudioTheme,
 } from './studio/api';
 import type { ThemeMode, UpdateCheckResult } from './studio/api';
+import { leaveThrough } from './studio/leave-guard';
 
 import './design/components.css';
 import './studio/theme.css';
@@ -54,6 +55,13 @@ function useHashRoute(): string {
   }, []);
 
   return hash;
+}
+
+/** Every way out of a screen goes through here: the editor may hold unsaved masks. */
+function goTo(hash: string): void {
+  leaveThrough(() => {
+    window.location.hash = hash;
+  });
 }
 
 export default function App() {
@@ -180,15 +188,11 @@ export default function App() {
         tabs={screenTabs(route)}
         theme={theme}
         availableUpdateVersion={availableUpdate?.latestVersion ?? null}
-        onOpenUpdate={() => {
-          window.location.hash = '#/reglages';
-        }}
+        onOpenUpdate={() => goTo('#/reglages')}
         onCycleTheme={cycleTheme}
         onCaptureSelf={handleCaptureSelf}
         selfCaptureState={selfCaptureState}
-        onGoTo={(hash) => {
-          window.location.hash = hash;
-        }}
+        onGoTo={goTo}
       />
       {availableUpdate && !updateBannerDismissed && screen !== 'settings' && (
         <div className="s-update-notice" role="status" aria-live="polite">
@@ -204,8 +208,10 @@ export default function App() {
               type="button"
               className="s-btn-compact s-btn-compact--primary"
               onClick={() => {
-                setAutoInstallRequested(true);
-                window.location.hash = '#/reglages';
+                leaveThrough(() => {
+                  setAutoInstallRequested(true);
+                  window.location.hash = '#/reglages';
+                });
               }}
             >
               <Download size={14} strokeWidth={2} aria-hidden="true" />
@@ -214,9 +220,7 @@ export default function App() {
             <button
               type="button"
               className="s-btn-compact"
-              onClick={() => {
-                window.location.hash = '#/reglages';
-              }}
+              onClick={() => goTo('#/reglages')}
             >
               <span>Voir les détails</span>
             </button>

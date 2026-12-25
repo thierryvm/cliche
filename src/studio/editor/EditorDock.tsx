@@ -158,6 +158,7 @@ export default function EditorDock({
                   type="button"
                   className="s-tool-btn s-tool-btn--compact"
                   aria-pressed={activeBlurMode === m.id}
+                  title={m.hint}
                   onClick={() => onSelectBlurMode(m.id)}
                 >
                   {m.label}

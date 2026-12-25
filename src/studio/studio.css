@@ -2239,6 +2239,11 @@
   flex: 1 1 18rem;
 }
 
+/* A long sentence squeezed the icon down to a few pixels. */
+.s-note-with-action__text > svg {
+  flex: none;
+}
+
 .s-inline-link {
   display: inline;
   padding: 0;

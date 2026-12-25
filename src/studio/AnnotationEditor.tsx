@@ -28,11 +28,14 @@ import type {
   TextStyleMode,
   ToolKind,
 } from './annotations';
+import { leaveThrough, registerLeaveGuard } from './leave-guard';
 import { computeAnchoredScroll, nextStepZoom, nextWheelZoom, type ZoomAnchor } from './zoom';
 import EditorDock from './editor/EditorDock';
 import EditorOverlays from './editor/EditorOverlays';
 import EditorTopBar from './editor/EditorTopBar';
-import { TOOLS, resolveToolShortcuts } from './editor/constants';
+import { TOOLS, resolveToolShortcuts, uid } from './editor/constants';
+import UnsavedNote from './editor/UnsavedNote';
+import { DEFAULT_BLUR_MODE, hasUnsavedWork, withPendingText } from './editor/mask-safety';
 import type { EditorPanState, PendingTextState, PickedColorState } from './editor/types';
 import { useEditorExport } from './editor/useEditorExport';
 import { useEditorKeyboard } from './editor/useEditorKeyboard';
@@ -58,7 +61,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
   const [tool, setTool] = useState<ToolKind>('arrow');
   const [color, setColor] = useState<string>(ANNOTATION_COLORS[0].value);
   const [strokeWidth, setStrokeWidth] = useState<number>(STROKE_WEIGHTS[1].width);
-  const [blurMode, setBlurMode] = useState<BlurMode>('mosaic');
+  const [blurMode, setBlurMode] = useState<BlurMode>(DEFAULT_BLUR_MODE);
   const [fillMode, setFillMode] = useState<ShapeFillMode>('outline');
   const [textStyle, setTextStyle] = useState<TextStyleMode>('pill');
   const [magnifierZoom, setMagnifierZoom] = useState<MagnifierZoom>(2);
@@ -117,11 +120,28 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
   const activePadding = beautify.enabled ? beautify.padding : 0;
 
+  const annotationsToSave = useMemo(
+    () =>
+      withPendingText(history.present, pendingText, { id: uid(), color, strokeWidth, textStyle }),
+    [history.present, pendingText, color, strokeWidth, textStyle],
+  );
+
+  const { ocrBusy, handleAutoMaskSecrets, handleExtractOcr } = useEditorOcr({
+    itemId: item.id,
+    color,
+    strokeWidth,
+    setHistory,
+    setStatusBanner,
+    setLoadError,
+  });
+
   const { bitmap, saving, handleSave } = useEditorExport({
     item,
     canvasRef,
     workCanvasRef,
     annotations: history.present,
+    annotationsToSave,
+    locked: ocrBusy === 'secrets',
     draft,
     selectedId,
     cropBox,
@@ -311,6 +331,33 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     setIsPanning,
   });
 
+  // What the person was doing when the editor asked about unsaved work.
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+  const unsaved = hasUnsavedWork({
+    annotations: history.present,
+    cropBox,
+    framed: beautify.enabled,
+    pendingText,
+  });
+
+  useEffect(() => {
+    if (!unsaved) {
+      setPendingLeave(null);
+      return;
+    }
+    return registerLeaveGuard((leave) => {
+      setPendingLeave(() => leave);
+      return true;
+    });
+  }, [unsaved]);
+
+  const requestClose = useCallback(() => leaveThrough(onClose), [onClose]);
+  // Escape answers the question with « not now », rather than asking it again.
+  const handleEscape = useCallback(() => {
+    if (pendingLeave !== null) setPendingLeave(null);
+    else requestClose();
+  }, [pendingLeave, requestClose]);
+
   useEditorKeyboard({
     pendingText,
     beautifyBarOpen,
@@ -328,17 +375,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     setTool,
     onZoomStep: zoomByStepCentered,
     onSave: handleSave,
-    onClose,
-  });
-
-  const { ocrBusy, handleAutoMaskSecrets, handleExtractOcr } = useEditorOcr({
-    itemId: item.id,
-    color,
-    strokeWidth,
-    blurMode,
-    setHistory,
-    setStatusBanner,
-    setLoadError,
+    onClose: handleEscape,
   });
 
   const commitTitleRename = useCallback(async () => {
@@ -407,9 +444,9 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         canRedo={history.future.length > 0}
         canDeleteSelected={selectedId !== undefined}
         canClearAll={history.present.length > 0 || cropBox !== null}
-        canSave={!saving && bitmap !== null}
+        canSave={!saving && bitmap !== null && ocrBusy !== 'secrets'}
         saving={saving}
-        onClose={onClose}
+        onClose={requestClose}
         onStartEditTitle={() => {
           setTitleDraft(itemLabel);
           setEditingTitle(true);
@@ -497,6 +534,19 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         onResetZoomFit={() => setZoom(null)}
       />
 
+      {pendingLeave !== null && (
+        <UnsavedNote
+          busy={saving || ocrBusy === 'secrets'}
+          onSave={() => {
+            void handleSave(false, true).then((saved) => {
+              if (saved) pendingLeave();
+            });
+          }}
+          onDiscard={pendingLeave}
+          onStay={() => setPendingLeave(null)}
+        />
+      )}
+
       {statusBanner !== null && (
         <div
           className="c-note"
@@ -554,6 +604,10 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
               : {}),
           }}
           onPointerDown={pointer.handlePointerDown}
+          onMouseDown={(event) => {
+            // The browser would move the focus out of the note that just opened.
+            if (tool === 'text') event.preventDefault();
+          }}
           onPointerMove={pointer.handlePointerMove}
           onPointerUp={pointer.handlePointerUp}
           onDoubleClick={pointer.handleCanvasDoubleClick}

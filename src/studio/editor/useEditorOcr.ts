@@ -3,10 +3,11 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { UI_STRINGS } from '../../strings';
 import { commitHistory } from '../annotations';
-import type { Annotation, BlurMode, EditorHistory } from '../annotations';
+import type { Annotation, EditorHistory } from '../annotations';
 import { detectTraySecrets, ocrTrayItem } from '../api';
 import type { OcrResult, SecretScanResult } from '../api';
 import { uid } from './constants';
+import { DEFAULT_BLUR_MODE } from './mask-safety';
 import type { OcrBusyKind } from './types';
 
 export const AUTO_SECRETS_WARNING =
@@ -39,7 +40,6 @@ interface UseEditorOcrParams {
   readonly itemId: string;
   readonly color: string;
   readonly strokeWidth: number;
-  readonly blurMode: BlurMode;
   readonly setHistory: Dispatch<SetStateAction<EditorHistory>>;
   readonly setStatusBanner: Dispatch<SetStateAction<string | null>>;
   readonly setLoadError: Dispatch<SetStateAction<string | null>>;
@@ -49,7 +49,6 @@ export function useEditorOcr({
   itemId,
   color,
   strokeWidth,
-  blurMode,
   setHistory,
   setStatusBanner,
   setLoadError,
@@ -72,7 +71,8 @@ export function useEditorOcr({
           w: Math.max(12, box.w),
           h: Math.max(12, box.h),
           blockSize: Math.max(12, strokeWidth * 3),
-          mode: blurMode,
+          // Never the mode of the mask tool: a detected secret is a secret.
+          mode: DEFAULT_BLUR_MODE,
         }));
         setHistory((prev) => commitHistory(prev, [...prev.present, ...added]));
       }
@@ -82,7 +82,7 @@ export function useEditorOcr({
     } finally {
       setOcrBusy(null);
     }
-  }, [blurMode, color, itemId, setHistory, setLoadError, setStatusBanner, strokeWidth]);
+  }, [color, itemId, setHistory, setLoadError, setStatusBanner, strokeWidth]);
 
   const handleExtractOcr = useCallback(async () => {
     setOcrBusy('ocr');
