@@ -98,6 +98,23 @@ fn the_lines_windows_did_not_read_are_masked_with_the_key() {
 }
 
 #[test]
+fn the_head_and_the_tail_of_a_line_are_masked_when_only_its_middle_was_read() {
+    let lines = UPDATE_KEY;
+    let (picture, mut words) = screen(&lines, &[]);
+    let cut = |word: &OcrWord, from: usize, to: usize| OcrWord {
+        text: word.text[from..to].to_owned(),
+        x: word.x + from as f64 * CELL,
+        w: (to - from) as f64 * CELL - 2.0,
+        ..word.clone()
+    };
+    let (third, last) = (words.remove(2), words.remove(2));
+    words.extend([cut(&third, 0, 6), cut(&third, 14, 60), cut(&last, 5, 30)]);
+    words[2].text = "PNTVD".to_owned();
+    let shown = left_in_view(&lines, &detect_secret_boxes(&words, Some(&picture)));
+    assert_eq!(shown.concat(), "");
+}
+
+#[test]
 fn a_garbled_line_goes_with_its_neighbours_even_without_the_picture() {
     let [first, second, ..] = UPDATE_KEY;
     // Swapped letters, and an average that reads almost like words.

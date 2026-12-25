@@ -227,15 +227,7 @@ impl Scan<'_> {
                 .map(|&at| self.area_of(&[at]))?;
             Ink::around(picture, sample, sure.area.height().min(self.tallest))
         });
-        let mut start = sure.clone();
-        if let Some(ink) = &ink {
-            let seen = ink.whole_word(sure.area);
-            start.area.right = seen.right;
-            if sure.opens {
-                start.area.left = seen.left;
-                start.margin = seen.left;
-            }
-        }
+        let start = self.completed(sure, ink.as_ref());
         let mut block = self.follow(lines, ink.as_ref(), &start, start.area, -1.0);
         block.reverse();
         // What was found above says how wide the key is.
@@ -278,7 +270,7 @@ impl Scan<'_> {
                     neighbour(lines, at, whole, side)
                         .filter(|line| line.fits(whole, side))
                         .filter(|line| line.is_likely() || line.glued.ends_with('='))
-                        .cloned(),
+                        .map(|line| self.completed(line, ink)),
                 )
             } else {
                 None
@@ -288,6 +280,24 @@ impl Scan<'_> {
             found.push(next);
         }
         found
+    }
+
+    /// A line with the start and the end that the reader did not read, or garbled too
+    /// much: they touch the rest.
+    fn completed(&self, line: &KeyLine, ink: Option<&Ink>) -> KeyLine {
+        let mut line = line.clone();
+        let Some(ink) = ink else { return line };
+        let seen = ink.whole_word(line.area);
+        line.area.right = seen.right;
+        // `KEY=dW50…` has no space either, and its name can stay.
+        let named = (0..self.words.len())
+            .any(|at| seen.holds_middle_of(&self.words[at]) && is_named(self.text(at)));
+        if line.opens || !named {
+            line.area.left = seen.left;
+            line.opens |= seen.left <= line.margin + line.area.height() * 0.5;
+            line.margin = line.margin.min(seen.left);
+        }
+        line
     }
 
     /// The line above or below, when it carries on the key: by what the reader made
@@ -303,19 +313,16 @@ impl Scan<'_> {
         let read = neighbour(lines, from, whole, side);
         let seen = ink.and_then(|ink| ink.next_line(from.area, whole, side));
         let Some(seen) = seen else {
-            return read.filter(|line| line.fits(whole, side)).cloned();
+            return read
+                .filter(|line| line.fits(whole, side))
+                .map(|line| self.completed(line, ink));
         };
         let words: Vec<usize> = (0..self.words.len())
             .filter(|&at| seen.area.holds_middle_of(&self.words[at]))
             .collect();
         if let Some(line) = read.filter(|line| line.area.shares_line_with(seen.area)) {
             if line.fits(whole, side) {
-                let mut line = line.clone();
-                line.area.right = line.area.right.max(seen.area.right);
-                if seen.whole && line.opens {
-                    line.area.left = line.area.left.min(seen.area.left);
-                }
-                return Some(line);
+                return Some(self.completed(line, ink));
             }
             let long = seen.area.width() >= seen.area.height() * 10.0;
             if !long || words.iter().any(|&at| is_plain(self.text(at))) {
@@ -401,11 +408,14 @@ fn neighbour<'l>(
     (step <= tall.max(line.area.height()) * reach).then_some(line)
 }
 
-/// What the reader read well enough to tell that it is no piece of a key: a frame,
-/// an address, `NAME=value`, words.
+/// `NAME=value`, an address, the frame of a key: not random characters alone.
+fn is_named(text: &str) -> bool {
+    text.contains("--") || text.trim_end_matches(['=', ':']).contains(['=', ':'])
+}
+
+/// What the reader read well enough to tell that it is no piece of a key.
 fn is_plain(text: &str) -> bool {
-    let inner = text.trim_end_matches(['=', ':']);
-    text.contains("--") || inner.contains(['=', ':']) || text.len() >= 6 && average_run(text) > 4.5
+    is_named(text) || text.len() >= 6 && average_run(text) > 4.5
 }
 
 /// Where the value starts in a word like `KEY=dW50…` or `"dW50…`, and the value.
