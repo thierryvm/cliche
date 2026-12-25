@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://cliche-studio.thierryvm.workers.dev/sitemap.xml
+Sitemap: https://clichestudio.dev/sitemap.xml
