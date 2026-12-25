@@ -5,6 +5,9 @@ Static landing page, served by Cloudflare Workers static assets (free plan, no W
 - `public/` is served as is: no build step, no dependency, no tracker, no cookie.
 - `public/_headers` sets the CSP. The only outside host allowed is `api.github.com`, called when a visitor clicks a download button.
 - Installers stay on GitHub Releases. `app.js` looks up the latest file on click, so nothing here changes when a version ships, unless an installer is renamed (see `FILES`).
+- `public/tokens.css` is generated from `src/design/tokens.css` by `node scripts/site-tokens.mjs`. Never edit it by hand: CI checks it.
+- `theme.js` holds the light and dark themes (the system's choice unless the visitor picks one). Each screenshot exists in both.
+- `effects.js` holds the decoration (loupe, flash, paste). The page must stay complete without it, and still when the system asks for less motion.
 - Screenshots show the real interface with an invented shop. Never use a capture that holds real data.
 - `/confidentialite` must describe what the site and the app really do. Update it in the same pull request as any change to either.
 

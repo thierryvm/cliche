@@ -1,3 +1,5 @@
+import { flash } from './effects.js';
+
 // Downloads -----------------------------------------------------------------
 // GitHub is contacted only when somebody clicks: opening the page tells it nothing.
 // Installer names carry the version, so the click asks which file is the latest.
@@ -20,6 +22,15 @@ async function latestFile(os) {
   return url;
 }
 
+// Says it on the button itself: browsers often show a download only in a corner.
+function confirmStart(link) {
+  if (!link.classList.contains('btn')) return;
+  const label = link.textContent;
+  link.style.minWidth = `${link.offsetWidth}px`;
+  link.textContent = 'C’est parti !';
+  setTimeout(() => { link.textContent = label; }, 3500);
+}
+
 const main = document.getElementById('main-dl');
 if (main && /Windows NT/.test(navigator.userAgent)) {
   main.dataset.os = 'windows';
@@ -35,6 +46,7 @@ for (const link of document.querySelectorAll('[data-os]')) {
     link.setAttribute('aria-busy', 'true');
     try {
       location.href = await latestFile(link.dataset.os);
+      confirmStart(link);
     } catch {
       location.href = link.href;
     } finally {
@@ -50,6 +62,7 @@ if (sheet) {
   const secrets = [...sheet.querySelectorAll('[data-secret]')];
   let bars = [];
   let drawing = null;
+  let clean = false;
 
   // Kept in ems so the bars stay on the text when the window is resized.
   const em = () => parseFloat(getComputedStyle(sheet).fontSize);
@@ -83,10 +96,41 @@ if (sheet) {
   };
   const tell = () => {
     const left = secrets.filter((secret) => !hidden(secret)).length;
-    if (left === 0) status.textContent = 'Plus rien ne dépasse. La capture est prête à coller.';
-    else if (bars.length === 0) status.textContent = 'Trois secrets sont visibles. Tracez un cadre noir dessus.';
-    else status.textContent = left === 1 ? 'Encore un secret visible.' : `Encore ${left} secrets visibles.`;
+    if (left === 0) {
+      if (!clean) flash(sheet);
+      status.textContent = 'Plus rien ne dépasse. La capture est prête à coller.';
+    }
+    if (left > 0 && bars.length === 0) status.textContent = 'Trois secrets sont visibles. Tracez un cadre noir dessus.';
+    else if (left > 0) status.textContent = left === 1 ? 'Encore un secret visible.' : `Encore ${left} secrets visibles.`;
+    clean = left === 0;
   };
+
+  // The capture screen's cross-hair, with the size of the frame being drawn.
+  const guide = (name) => {
+    const el = document.createElement('div');
+    el.className = name;
+    el.hidden = true;
+    sheet.append(el);
+    return el;
+  };
+  const crossX = guide('cross x');
+  const crossY = guide('cross y');
+  const size = guide('size');
+  const aim = (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const o = sheet.getBoundingClientRect();
+    const x = Math.min(Math.max(event.clientX - o.left, 0), o.width);
+    const y = Math.min(Math.max(event.clientY - o.top, 0), o.height);
+    crossX.hidden = crossY.hidden = false;
+    size.hidden = !drawing;
+    crossX.style.translate = `${x}px`;
+    crossY.style.translate = `0 ${y}px`;
+    if (!drawing) return;
+    const box = drawing.bar.el.getBoundingClientRect();
+    size.textContent = `${Math.round(box.width)} × ${Math.round(box.height)} px`;
+    size.style.translate = `${Math.min(x + 12, o.width - size.offsetWidth - 6)}px ${Math.min(y + 14, o.height - 32)}px`;
+  };
+  sheet.addEventListener('pointerleave', () => { crossX.hidden = crossY.hidden = size.hidden = true; });
 
   const at = (event) => {
     const o = sheet.getBoundingClientRect();
@@ -112,10 +156,12 @@ if (sheet) {
     bar.height = height;
     place(bar);
   });
+  sheet.addEventListener('pointermove', aim); // after the bar has its new size
   const finish = (keep) => {
     if (!drawing) return;
     const { bar } = drawing;
     drawing = null;
+    size.hidden = true;
     if (!keep || bar.width < 0.6) {
       bar.el.remove();
       bars = bars.filter((b) => b !== bar);
