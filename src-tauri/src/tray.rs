@@ -24,6 +24,9 @@ use crate::pin;
 /// Event emitted to the main window whenever the tray contents change.
 pub const TRAY_UPDATED_EVENT: &str = "cliche://tray-updated";
 
+/// Sent when a batch copy left out the capture being masked in the editor.
+const BATCH_LEFT_OUT_EVENT: &str = "cliche://batch-left-out";
+
 /// Maximum number of screenshots shown in the active session tray.
 ///
 /// Past it the oldest ones leave the TRAY, never the disk: a screenshot nobody
@@ -96,6 +99,9 @@ pub struct Tray {
     /// The batch shortcut is printed on the button that copies them, so it has to
     /// copy the same ones.
     selection: Mutex<Vec<String>>,
+    /// The capture open in the editor with masks not saved yet. Its file still
+    /// shows what they cover, so no batch may take it.
+    unsaved: Mutex<Option<String>>,
 }
 
 /// Which captures a batch copy takes.
@@ -126,6 +132,7 @@ impl Tray {
             items: Mutex::new(items),
             sequence: AtomicU64::new(max_seq),
             selection: Mutex::new(Vec::new()),
+            unsaved: Mutex::new(None),
         })
     }
 
@@ -404,9 +411,21 @@ impl Tray {
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = ids;
     }
 
-    /// The files a batch copy takes, in the order they are pasted.
-    fn batch_paths(&self, scope: BatchScope) -> Vec<PathBuf> {
+    fn unsaved(&self) -> std::sync::MutexGuard<'_, Option<String>> {
+        self.unsaved
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The files a batch copy takes, in the order they are pasted, and whether the
+    /// capture being masked was left out of them.
+    fn batch_paths(&self, scope: BatchScope) -> (Vec<PathBuf>, bool) {
         let items = self.lock_items();
+        let unsaved = self
+            .unsaved()
+            .as_ref()
+            .and_then(|id| items.iter().find(|item| &item.id == id))
+            .map(|item| PathBuf::from(&item.path));
         let ticked: Vec<PathBuf> = match scope {
             BatchScope::Everything => Vec::new(),
             BatchScope::Selection => self
@@ -423,7 +442,12 @@ impl Tray {
         } else {
             ticked
         };
-        chosen.into_iter().filter(|path| path.is_file()).collect()
+        let left_out = unsaved.as_ref().is_some_and(|path| chosen.contains(path));
+        let taken = chosen
+            .into_iter()
+            .filter(|path| Some(path) != unsaved.as_ref() && path.is_file())
+            .collect();
+        (taken, left_out)
     }
 }
 
@@ -458,7 +482,12 @@ pub fn copy_to_batch_clipboard(app: &AppHandle, scope: BatchScope) -> Result<usi
     let tray = app
         .try_state::<Tray>()
         .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
-    let paths = tray.batch_paths(scope);
+    let (paths, left_out) = tray.batch_paths(scope);
+    if left_out {
+        if let Err(error) = app.emit(BATCH_LEFT_OUT_EVENT, ()) {
+            eprintln!("[cliche] tray: could not say what the batch left out: {error}");
+        }
+    }
     if paths.is_empty() {
         return Err("le bac de session est vide".to_owned());
     }
@@ -1452,6 +1481,25 @@ pub fn set_batch_selection(
     Ok(())
 }
 
+/// Tells the tray which capture is open in the editor with masks not saved yet.
+#[tauri::command]
+pub fn set_unsaved_capture(
+    app: AppHandle,
+    webview: Webview,
+    id: Option<String>,
+) -> Result<(), String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_unsaved_capture",
+    )?;
+    let tray = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    *tray.unsaved() = id.filter(|id| is_safe_id(id));
+    Ok(())
+}
+
 #[tauri::command]
 pub fn clear_tray(app: AppHandle, webview: Webview) -> Result<usize, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "clear_tray")?;
@@ -1746,6 +1794,7 @@ mod tests {
         let tray = folder.tray(&["cap-3-3", "cap-2-2", "cap-1-1"]);
         let names = |scope| -> Vec<String> {
             tray.batch_paths(scope)
+                .0
                 .iter()
                 .filter_map(|path| Some(path.file_name()?.to_str()?.to_owned()))
                 .collect()
@@ -1760,6 +1809,27 @@ mod tests {
         // Every ticked capture is gone: the tray, not an empty clipboard.
         tray.set_selection(vec!["cap-9-9".to_owned()]);
         assert_eq!(names(BatchScope::Selection).len(), 3);
+    }
+
+    #[test]
+    fn a_capture_being_masked_never_leaves_with_the_batch() {
+        let folder = Folder::new("unsaved");
+        let tray = folder.tray(&["cap-3-3", "cap-2-2", "cap-1-1"]);
+        *tray.unsaved() = Some("cap-2-2".to_owned());
+
+        for scope in [BatchScope::Selection, BatchScope::Everything] {
+            let (paths, left_out) = tray.batch_paths(scope);
+            assert!(left_out);
+            assert_eq!(paths.len(), 2);
+            assert!(paths.iter().all(|path| !path.ends_with("cap-2-2.png")));
+        }
+
+        // Ticked alone, it must not turn into « the whole tray ».
+        tray.set_selection(vec!["cap-2-2".to_owned()]);
+        assert_eq!(tray.batch_paths(BatchScope::Selection), (Vec::new(), true));
+
+        *tray.unsaved() = None;
+        assert_eq!(tray.batch_paths(BatchScope::Selection).0.len(), 1);
     }
 
     #[test]

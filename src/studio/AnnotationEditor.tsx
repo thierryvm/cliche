@@ -3,7 +3,13 @@ import { X } from 'lucide-react';
 
 import { Glyph, ICON } from '../design/Glyph';
 import { UI_STRINGS } from '../strings';
-import { getStudioPrefs, pinTrayItem, renameTrayItem } from './api';
+import {
+  getStudioPrefs,
+  onBatchLeftOut,
+  pinTrayItem,
+  renameTrayItem,
+  setUnsavedCapture,
+} from './api';
 import type { TrayItem } from './api';
 import {
   ANNOTATION_COLORS,
@@ -36,6 +42,7 @@ import EditorTopBar from './editor/EditorTopBar';
 import { TOOLS, resolveToolShortcuts, uid } from './editor/constants';
 import UnsavedNote from './editor/UnsavedNote';
 import {
+  BATCH_LEFT_OUT,
   DEFAULT_BLUR_MODE,
   PIN_NEEDS_SAVE,
   hasUnsavedWork,
@@ -48,6 +55,9 @@ import { useEditorOcr } from './editor/useEditorOcr';
 import { useEditorPointer } from './editor/useEditorPointer';
 
 import './studio.css';
+
+/** In a plain browser tab, nothing answers on the other side. */
+const ignore = () => {};
 
 interface AnnotationEditorProps {
   readonly item: TrayItem;
@@ -356,6 +366,18 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
       return true;
     });
   }, [unsaved]);
+
+  // The batch shortcut and the tray menu work while this editor is open, and they
+  // copy files: without this, the capture left without the masks on screen.
+  useEffect(() => {
+    if (!unsaved) return;
+    setUnsavedCapture(item.id).catch(ignore);
+    const unlisten = onBatchLeftOut(() => setStatusBanner(BATCH_LEFT_OUT));
+    return () => {
+      setUnsavedCapture(null).catch(ignore);
+      unlisten.then((stop) => stop(), ignore);
+    };
+  }, [item.id, unsaved]);
 
   const requestClose = useCallback(() => leaveThrough(onClose), [onClose]);
   // Escape answers the question with « not now », rather than asking it again.

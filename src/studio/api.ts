@@ -175,6 +175,11 @@ export function setBatchSelection(ids: readonly string[]): Promise<void> {
   return invoke<void>('set_batch_selection', { ids });
 }
 
+/** Keeps the capture being masked out of every batch copy. `null`: none. */
+export function setUnsavedCapture(id: string | null): Promise<void> {
+  return invoke<void>('set_unsaved_capture', { id });
+}
+
 export function clearTray(): Promise<number> {
   return invoke<number>('clear_tray');
 }
@@ -466,6 +471,13 @@ export function onUpdateProgress(
 
 export function onTrayUpdated(callback: () => void): Promise<UnlistenFn> {
   return listen('cliche://tray-updated', () => {
+    callback();
+  });
+}
+
+/** A batch copy left out the capture being masked in the editor. */
+export function onBatchLeftOut(callback: () => void): Promise<UnlistenFn> {
+  return listen('cliche://batch-left-out', () => {
     callback();
   });
 }

@@ -173,6 +173,7 @@ pub fn run() {
             tray::delete_tray_item,
             tray::clear_tray,
             tray::set_batch_selection,
+            tray::set_unsaved_capture,
             tray::export_tray_item,
             tray::open_tray_folder,
             tray::open_project_repo,

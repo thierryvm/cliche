@@ -129,6 +129,11 @@ describe('what a mask covers stays out of the copied text', () => {
     expect(ocr).toContain('ocrTrayItem(itemId, true, hiddenAreas(annotations))');
   });
 
+  it('keeps the capture out of the batch until its masks are saved', () => {
+    expect(editor).toMatch(/if \(!unsaved\) return;\s*setUnsavedCapture\(item\.id\)/);
+    expect(editor).toMatch(/return \(\) => \{\s*setUnsavedCapture\(null\)/);
+  });
+
   it('does not pin the saved file while masks are waiting to be saved', () => {
     expect(editor).toMatch(/onPin=\{\(\) => \{[^}]*if \(unsaved\)/);
   });

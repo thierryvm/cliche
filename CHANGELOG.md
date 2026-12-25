@@ -16,6 +16,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Sécurité** · Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver.
 - **Sécurité** · « Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image.
 - **Sécurité** · « OCR Texte » ne copie plus les mots placés sous vos masques, et « Épingler » n'affiche plus une capture sans ses masques.
+- **Sécurité** · Le lot n'emporte plus une capture dont les masques ne sont pas encore enregistrés.
 - **Corrigé** · « Tout vider » demande confirmation et ne supprime que les captures de Cliché. Avant, toutes les images PNG du dossier partaient avec.
 - **Corrigé** · Quitter l'éditeur avec des masques non enregistrés pose la question, au lieu de les perdre sans prévenir.
 - **Corrigé** · Dans l'éditeur, Ctrl+C enregistre et copie l'image masquée, et non plus la capture d'origine.

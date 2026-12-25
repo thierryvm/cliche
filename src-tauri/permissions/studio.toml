@@ -83,6 +83,11 @@ description = "Tells the local tray which captures are ticked, so the batch shor
 commands.allow = ["set_batch_selection"]
 
 [[permission]]
+identifier = "allow-set-unsaved-capture"
+description = "Tells the local tray which capture has masks not saved yet, so that no batch copy takes its unmasked file."
+commands.allow = ["set_unsaved_capture"]
+
+[[permission]]
 identifier = "allow-export-tray-item"
 description = "Exports a tray capture PNG to the user's local Pictures/Cliche folder."
 commands.allow = ["export_tray_item"]

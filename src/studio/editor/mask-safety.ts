@@ -56,6 +56,9 @@ export function eraserTarget(
 export const PIN_NEEDS_SAVE =
   'Pas encore épinglé : la fenêtre montrerait la capture sans vos masques. Faites « Enregistrer & Copier », puis épinglez-la depuis le bac.';
 
+export const BATCH_LEFT_OUT =
+  'Cette capture n’est pas partie avec le lot : ses modifications ne sont pas enregistrées. Faites « Enregistrer & Copier », puis recopiez le lot.';
+
 export interface EditorWork {
   readonly annotations: readonly Annotation[];
   readonly cropBox: CropBox | null;

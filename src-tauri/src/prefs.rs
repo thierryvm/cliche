@@ -1061,16 +1061,21 @@ pub fn set_extra_shortcut(
         .try_state::<StudioPrefs>()
         .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
 
-    let previous = {
+    let (previous, active) = {
         let guard = prefs.lock();
         if id == EXTRA_FULLSCREEN_ID {
-            guard.persisted.fullscreen_accel.clone()
+            (
+                guard.persisted.fullscreen_accel.clone(),
+                guard.fullscreen_registered,
+            )
         } else {
-            guard.persisted.batch_accel.clone()
+            (guard.persisted.batch_accel.clone(), guard.batch_registered)
         }
     };
 
-    if previous != wanted.accelerator {
+    // The same keys are asked for again when they were refused at launch: saying
+    // « rétabli » without registering them left the shortcut dead.
+    if previous != wanted.accelerator || !active {
         let _ = app.global_shortcut().unregister(previous.as_str());
         if let Err(_err) = register_extra_handler(&app, &id, &wanted.accelerator) {
             // Rollback to previous shortcut cleanly!

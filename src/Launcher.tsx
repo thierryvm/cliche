@@ -59,6 +59,7 @@ import {
   captureWindowById,
   clearTray,
   setBatchSelection,
+  setUnsavedCapture,
   copyTrayBatch,
   copyTrayItem,
   deleteTrayItem,
@@ -370,6 +371,13 @@ export default function Launcher() {
     });
 
     return () => wait.stop();
+  }, []);
+
+  // A page loaded again has no editor open, whatever was being masked before.
+  useEffect(() => {
+    setUnsavedCapture(null).catch(() => {
+      /* Plain browser tab fallback */
+    });
   }, []);
 
   // The batch shortcut is printed on « Copier le lot »: it copies what is ticked.
