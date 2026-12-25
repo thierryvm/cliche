@@ -311,7 +311,12 @@ pub(super) fn broken_token_kind(pieces: &[&str]) -> Option<&'static str> {
                 let run = average_run(glued.get(prefix.len()..).unwrap_or(""));
                 // Every one of them goes on with `11`, which small letters blur.
                 if *prefix == "githubpat" && tail.len() >= 4 {
-                    return tail.starts_with(['1', 'l', 'i']) && has_digit(tail);
+                    let ones = tail
+                        .chars()
+                        .take(2)
+                        .filter(|c| matches!(c, '1' | 'l' | 'i'));
+                    return ones.count() == 2
+                        || (tail.starts_with(['1', 'l', 'i']) && has_digit(tail));
                 }
                 tail.len() >= 16 && run <= if has_digit(tail) { 3.2 } else { NO_DIGIT_RUN }
             })

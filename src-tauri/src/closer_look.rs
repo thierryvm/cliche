@@ -1,8 +1,13 @@
-//! Searches a capture for secrets twice: as it is, then enlarged.
+//! Searches a capture for secrets three times: as it is, enlarged, then only what
+//! the first two did not read.
 //!
 //! The readers miss small print, such as the title of a tab, and read it once it is
-//! twice as large. They also lose words by enlarging, so the second reading adds
-//! to the first one and never replaces it.
+//! twice as large. They also lose words by enlarging, so each reading adds
+//! to the others and never replaces one.
+
+mod unread;
+#[cfg(all(test, windows))]
+mod windows_tests;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -11,6 +16,7 @@ use image::{imageops, GrayImage};
 
 use crate::ocr::{run_local_ocr, OcrWord, SecretBox, SecretScanResult};
 use crate::secrets::{detect_secret_boxes, mask_beside_keys};
+use unread::{unread_pieces, Page};
 
 /// The Windows reader refuses a side of 10 000 pixels, and time grows with it.
 const LONGEST_SIDE: u32 = 8_000;
@@ -37,23 +43,31 @@ pub fn find_secrets(image: &Path, scratch: &Path) -> Result<SecretScanResult, St
         }
         None => Vec::new(),
     };
+    let left_out = picture
+        .as_ref()
+        .map(|picture| read_left_out(picture, &[&words[..], &closer[..]].concat(), scratch));
+    let left_out = match left_out {
+        Some(Ok(words)) => words,
+        Some(Err(error)) => {
+            eprintln!("[cliche] secrets: no third reading: {error}");
+            Vec::new()
+        }
+        None => Vec::new(),
+    };
     Ok(SecretScanResult {
         words_scanned: words.len(),
-        boxes: boxes_of(words, closer, picture.as_ref()),
+        boxes: boxes_of([words, closer, left_out], picture.as_ref()),
         engine,
     })
 }
 
-/// Everything to mask, from both readings.
-fn boxes_of(
-    words: Vec<OcrWord>,
-    closer: Vec<OcrWord>,
-    picture: Option<&GrayImage>,
-) -> Vec<SecretBox> {
-    let mut boxes = detect_secret_boxes(&words, picture);
-    add_missing(&mut boxes, detect_secret_boxes(&closer, picture));
-    let all = [words, closer].concat();
-    mask_beside_keys(&all, picture, &mut boxes);
+/// Everything to mask, from the three readings.
+fn boxes_of(readings: [Vec<OcrWord>; 3], picture: Option<&GrayImage>) -> Vec<SecretBox> {
+    let mut boxes = Vec::new();
+    for words in &readings {
+        add_missing(&mut boxes, detect_secret_boxes(words, picture));
+    }
+    mask_beside_keys(&readings.concat(), picture, &mut boxes);
     boxes
 }
 
@@ -71,12 +85,7 @@ fn read_enlarged(picture: &GrayImage, scratch: &Path) -> Result<Vec<OcrWord>, St
         size(height),
         imageops::FilterType::CatmullRom,
     );
-    let file = ScratchFile::new(scratch)?;
-    large
-        .save_with_format(&file.0, image::ImageFormat::Png)
-        .map_err(|error| error.to_string())?;
-    let (_, words, _) = run_local_ocr(&file.0)?;
-    Ok(words
+    Ok(read_picture(&large, scratch)?
         .into_iter()
         .map(|word| OcrWord {
             x: word.x / zoom,
@@ -86,6 +95,27 @@ fn read_enlarged(picture: &GrayImage, scratch: &Path) -> Result<Vec<OcrWord>, St
             ..word
         })
         .collect())
+}
+
+/// The words of what is written but that none of `words` covers.
+fn read_left_out(
+    picture: &GrayImage,
+    words: &[OcrWord],
+    scratch: &Path,
+) -> Result<Vec<OcrWord>, String> {
+    match Page::of(picture, &unread_pieces(picture, words)) {
+        Some(page) => Ok(page.on_the_capture(read_picture(&page.picture, scratch)?)),
+        None => Ok(Vec::new()),
+    }
+}
+
+fn read_picture(picture: &GrayImage, scratch: &Path) -> Result<Vec<OcrWord>, String> {
+    let file = ScratchFile::new(scratch)?;
+    picture
+        .save_with_format(&file.0, image::ImageFormat::Png)
+        .map_err(|error| error.to_string())?;
+    let (_, words, _) = run_local_ocr(&file.0)?;
+    Ok(words)
 }
 
 /// It shows the whole capture, secrets included: gone as soon as it was read.
@@ -198,7 +228,7 @@ mod tests {
             .cloned()
             .collect();
         assert_eq!(ordinary.len(), 3);
-        let boxes = boxes_of(reading.full, reading.crop, Some(&picture));
+        let boxes = boxes_of([reading.full, reading.crop, Vec::new()], Some(&picture));
         assert_eq!(left_in_view(&boxes), Vec::<String>::new());
         for word in ordinary {
             let hidden = boxes.iter().any(|one| {
