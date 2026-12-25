@@ -18,6 +18,10 @@ use super::{MARK_TRANSPORT, VEIL_ORIGIN, VEIL_WINDOW_LABEL};
 /// happens". A run rescued this way is ABANDONED, never measured.
 pub(super) const SHOW_FALLBACK: Duration = Duration::from_millis(250);
 
+/// How long a veil shown by the fallback may stay up with nothing answering
+/// behind it. A page that is only slow answers as soon as its window is visible.
+const DEAD_PAGE_DELAY: Duration = Duration::from_secs(3);
+
 /// The `painted` p95 [`SHOW_FALLBACK`] is chosen against (94.3 ms, 18 clean
 /// runs on 868ba0d, 4 September 2026). Held against `SHOW_FALLBACK` by a test.
 #[cfg(test)]
@@ -202,7 +206,29 @@ fn arm_show_fallback(app: &AppHandle, run: u64) {
             "[cliche] veil: run {run} did NOT acknowledge its decode within {SHOW_FALLBACK:?}; \
              the veil was shown by the FALLBACK and this run is NOT measured"
         );
+        give_up_on_a_dead_page(&veil, &window, run);
     });
+}
+
+/// Takes the veil down when nothing answers behind it, and loads its page again.
+///
+/// The veil covers the whole screen, above everything, and its page is what
+/// closes it. With a page whose script had died, it stayed there, black, until
+/// the application was killed.
+fn give_up_on_a_dead_page(veil: &Veil, window: &tauri::WebviewWindow, run: u64) {
+    if !veil.is_unanswered(run) {
+        return;
+    }
+    std::thread::sleep(DEAD_PAGE_DELAY);
+    if !veil.is_unanswered(run) {
+        return;
+    }
+    eprintln!("[cliche] veil: nothing answers behind the veil; taking it down and reloading it");
+    veil.release(run);
+    hide_veil(window, "a page that never answered");
+    if let Err(error) = window.reload() {
+        eprintln!("[cliche] veil: could not reload the page: {error}");
+    }
 }
 
 /// Appends `bytes` to `out` as standard, padded base64.

@@ -511,3 +511,18 @@ fn the_benchmark_hides_the_veil_between_runs_for_long_enough_to_mean_something()
         "a run must be allowed more time than the pause before it"
     );
 }
+
+#[test]
+fn a_veil_is_given_up_only_when_its_page_never_answered() {
+    let veil = Veil::new(Transport::CustomProtocolBmp);
+    let run = veil.next_run();
+    assert!(veil.is_unanswered(run));
+    // A newer capture has its own countdown.
+    assert!(!veil.is_unanswered(run + 1));
+
+    veil.page_answered();
+    assert!(!veil.is_unanswered(run));
+    // The page answers once and stays alive for the captures that follow.
+    let next = veil.next_run();
+    assert!(!veil.is_unanswered(next));
+}
