@@ -1671,11 +1671,9 @@ pub fn open_project_repo(webview: Webview) -> Result<(), String> {
 
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        std::process::Command::new("cmd.exe")
-            .creation_flags(CREATE_NO_WINDOW)
-            .args(["/C", "start", "", REPO_URL])
+        // Explorer hands a web address to the default browser.
+        std::process::Command::new("explorer.exe")
+            .arg(REPO_URL)
             .spawn()
             .map_err(|error| format!("impossible d'ouvrir le navigateur : {error}"))?;
         Ok(())

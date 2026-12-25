@@ -1270,8 +1270,9 @@ export default function Settings({
               Lancer Cliché au démarrage du système
             </span>
             <span className="s-setting-row__desc">
-              Inscrit Cliché Studio dans votre session (Registre Windows, LaunchAgent macOS ou
-              Autostart Linux) pour être prêt dès l&apos;ouverture.
+              {prefs?.managedByStore
+                ? "Ouvre Cliché Studio avec votre session, pour être prêt dès l'ouverture. Windows peut aussi le couper dans ses propres paramètres."
+                : "Inscrit Cliché Studio dans votre session (Registre Windows, LaunchAgent macOS ou Autostart Linux) pour être prêt dès l'ouverture."}
             </span>
           </div>
           <button

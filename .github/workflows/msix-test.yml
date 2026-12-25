@@ -2,8 +2,8 @@
 #
 # Builds the package, installs it on the runner, launches it and checks the
 # batch copy from outside the package. It signs nothing, submits nothing and
-# publishes nothing: the .msix stays a workflow artifact, with an identity the
-# Store refuses. `packaging/msix/README.md` has the rest.
+# publishes nothing: the packages stay workflow artifacts. The one it installs has
+# an identity the Store refuses; its twin for Partner Center is uploaded by hand. `packaging/msix/README.md` has the rest.
 
 name: MSIX test package
 
@@ -20,6 +20,7 @@ on:
       - "src-tauri/Cargo.toml"
       - "src-tauri/icons/icon.ico"
       - "src-tauri/src/lib.rs"
+      - "src-tauri/src/ocr_windows.rs"
       - "src-tauri/src/packaged.rs"
       - "src-tauri/src/prefs.rs"
       - "src-tauri/src/settings.rs"
@@ -79,6 +80,15 @@ jobs:
       - name: Build the package
         run: node scripts/build-msix.mjs --out dist-packages/msix
 
+      # Same program, with the identity Partner Center gave to the reserved name.
+      # Uploading it there stays a manual step: no workflow can reach the Store.
+      - name: Build the package for Partner Center
+        run: >-
+          node scripts/build-msix.mjs --out dist-packages/store
+          --identity-name Thierryvm.ClichStudio
+          --publisher CN=257D9B9A-4888-4533-8999-897D2B3E5FF6
+          --publisher-display-name Thierryvm
+
       - name: Build the Rust tests that run inside the package
         id: tests
         shell: pwsh
@@ -108,4 +118,13 @@ jobs:
             dist-packages/msix/*.msix
             dist-packages/evidence/
           if-no-files-found: warn
+          retention-days: 14
+
+      # Only a package whose twin passed the test above is worth submitting.
+      - name: Keep the package for Partner Center
+        uses: actions/upload-artifact@v7
+        with:
+          name: cliche-msix-store
+          path: dist-packages/store/*.msix
+          if-no-files-found: error
           retention-days: 14

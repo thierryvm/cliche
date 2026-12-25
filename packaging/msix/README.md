@@ -57,12 +57,8 @@ app itself keeps showing its real version.
 - Pass the identity shown in Partner Center (Product identity) through
   `--identity-name`, `--publisher` and `--publisher-display-name`, all three
   together. The default test identity carries a marker the Store refuses.
-- Describe the Store edition in `PRIVACY.md` and in the Help screen: both still
-  say that updates come from GitHub.
-- Replace the OCR call to `powershell.exe` and the repository link opened through
-  `cmd.exe`: Microsoft advises packaged apps not to start command-line tools, and
-  Windows in S mode blocks both.
-- Get the owner's explicit approval.
+- Build it from the latest published release.
+- Leave payments and any legal statement to the owner.
 
 ## Icons
 

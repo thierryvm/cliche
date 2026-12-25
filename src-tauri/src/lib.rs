@@ -15,6 +15,8 @@ pub mod ipc;
 mod launch;
 mod lifecycle;
 pub mod ocr;
+#[cfg(windows)]
+mod ocr_windows;
 mod packaged;
 pub mod pin;
 pub mod prefs;

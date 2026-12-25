@@ -220,6 +220,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
   const [extraShortcuts, setExtraShortcuts] = useState<readonly ExtraShortcutState[]>([]);
   const [editorShortcuts, setEditorShortcuts] = useState<Readonly<Record<string, string>>>({});
+  const [managedByStore, setManagedByStore] = useState(false);
 
   const loadShortcuts = useCallback(() => {
     setRead({ status: 'reading' });
@@ -257,6 +258,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
       (prefs) => {
         if (!abandoned) {
           setExtraShortcuts(prefs.extraShortcuts);
+          setManagedByStore(prefs.managedByStore);
           if (prefs.editorShortcuts) setEditorShortcuts(prefs.editorShortcuts);
         }
       },
@@ -654,13 +656,16 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
                 </div>
                 <p className="s-guide-card__body">
                   Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre
-                  machine. Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub
-                  Releases (désactivable en 1 clic dans {UI_STRINGS.settingsTitle}).
+                  machine.{' '}
+                  {managedByStore
+                    ? 'L’application ne se connecte pas à Internet : le Microsoft Store s’occupe des mises à jour.'
+                    : `Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub Releases (désactivable en 1 clic dans ${UI_STRINGS.settingsTitle}).`}
                 </p>
                 <p className="s-guide-card__example">
-                  <strong>Authenticité :</strong> chaque mise à jour est vérifiée en Rust par
-                  signature cryptographique Ed25519 (minisign) contre la clé publique embarquée
-                  avant installation (refus strict en cas d’anomalie).
+                  <strong>Authenticité :</strong>{' '}
+                  {managedByStore
+                    ? 'Microsoft signe l’application et chacune de ses mises à jour.'
+                    : 'chaque mise à jour est vérifiée en Rust par signature cryptographique Ed25519 (minisign) contre la clé publique embarquée avant installation (refus strict en cas d’anomalie).'}
                 </p>
               </article>
 

@@ -6,6 +6,7 @@
 //! - **macOS:** native `Vision.VNRecognizeTextRequest` (Apple Silicon Vision).
 //! - **Linux:** local `tesseract` TSV engine if installed.
 
+#[cfg(not(windows))]
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -104,159 +105,19 @@ pub struct SecretScanResult {
 // OS-native local OCR backends
 // ---------------------------------------------------------------------------
 
+#[cfg(target_os = "macos")]
 #[derive(Debug, Deserialize)]
 struct RawOcrPayload {
     #[serde(default)]
     full_text: String,
-    #[serde(default, deserialize_with = "deserialize_words_flexible")]
+    #[serde(default)]
     words: Vec<OcrWord>,
     #[serde(default)]
     engine: String,
 }
 
-/// PowerShell 5.1's `ConvertTo-Json` serializes a 1-element array as a single
-/// JSON object instead of `[obj]`. Accepting null, one object, or an array keeps
-/// parsing rock-solid regardless of word count.
-fn deserialize_words_flexible<'de, D>(deserializer: D) -> Result<Vec<OcrWord>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum OneOrMany {
-        Many(Vec<OcrWord>),
-        One(OcrWord),
-        Null,
-    }
-    match Option::<OneOrMany>::deserialize(deserializer)? {
-        Some(OneOrMany::Many(v)) => Ok(v),
-        Some(OneOrMany::One(w)) => Ok(vec![w]),
-        Some(OneOrMany::Null) | None => Ok(Vec::new()),
-    }
-}
-
 #[cfg(windows)]
-pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
-    use std::os::windows::process::CommandExt;
-    use std::process::Command;
-
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-    let script = r#"
-$ErrorActionPreference = 'Stop'
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Add-Type -AssemblyName System.Runtime.WindowsRuntime
-
-$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
-  $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
-})[0]
-
-function Await-WinRT($WinRtTask, $ResultType) {
-  $netTask = $asTaskGeneric.MakeGenericMethod($ResultType).Invoke($null, @($WinRtTask))
-  try {
-    $netTask.Wait(-1) | Out-Null
-    return $netTask.Result
-  } catch [System.AggregateException] {
-    $inner = $_.Exception.InnerException
-    if ($inner) { throw $inner.Message }
-    throw
-  }
-}
-
-[void][Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime]
-[void][Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
-[void][Windows.Graphics.Imaging.SoftwareBitmap, Windows.Foundation, ContentType=WindowsRuntime]
-[void][Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
-[void][Windows.Media.Ocr.OcrResult, Windows.Foundation, ContentType=WindowsRuntime]
-
-$imgPath = $env:CLICHE_OCR_IMAGE
-if ([string]::IsNullOrWhiteSpace($imgPath) -or -not (Test-Path -LiteralPath $imgPath)) {
-  throw 'Fichier image introuvable pour analyse OCR.'
-}
-# WinRT refuses a path with forward slashes, that everything else accepts.
-$imgPath = [System.IO.Path]::GetFullPath($imgPath)
-
-$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-if (-not $engine) {
-  $langs = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages
-  if ($langs.Count -gt 0) {
-    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($langs[0])
-  }
-}
-if (-not $engine) {
-  throw 'Aucun pack de langue OCR Windows installé (Paramètres Windows -> Heure et langue -> Langue).'
-}
-
-$stream = $null
-$bitmap = $null
-try {
-  $file = Await-WinRT ([Windows.Storage.StorageFile]::GetFileFromPathAsync($imgPath)) ([Windows.Storage.StorageFile])
-  $stream = Await-WinRT ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
-  $decoder = Await-WinRT ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-  $bitmap = Await-WinRT ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-  $result = Await-WinRT ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-
-  $lines = @()
-  $words = New-Object System.Collections.ArrayList
-  foreach ($line in $result.Lines) {
-    $lines += $line.Text
-    foreach ($w in $line.Words) {
-      $r = $w.BoundingRect
-      [void]$words.Add(@{
-        text = $w.Text
-        x = [math]::Round($r.X, 1)
-        y = [math]::Round($r.Y, 1)
-        w = [math]::Round($r.Width, 1)
-        h = [math]::Round($r.Height, 1)
-      })
-    }
-  }
-
-  $payload = @{
-    full_text = ($lines -join "`n")
-    words = @($words)
-    engine = ('Windows OCR (' + $engine.RecognizerLanguage.LanguageTag + ')')
-  }
-  $payload | ConvertTo-Json -Depth 4 -Compress
-} finally {
-  if ($bitmap) { $bitmap.Dispose() }
-  if ($stream) { $stream.Dispose() }
-}
-"#;
-
-    let path_str = image_path
-        .to_str()
-        .ok_or_else(|| "chemin d'image non UTF-8".to_owned())?;
-
-    let output = Command::new("powershell.exe")
-        .creation_flags(CREATE_NO_WINDOW)
-        .env("CLICHE_OCR_IMAGE", path_str)
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-WindowStyle",
-            "Hidden",
-            "-Command",
-            script,
-        ])
-        .output()
-        .map_err(|e| format!("impossible de lancer l'OCR natif Windows : {e}"))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("OCR Windows échoué : {}", stderr.trim()));
-    }
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let trimmed = stdout.trim();
-    if trimmed.is_empty() {
-        return Ok((String::new(), Vec::new(), "Windows OCR".to_owned()));
-    }
-
-    let parsed: RawOcrPayload = serde_json::from_str(trimmed)
-        .map_err(|e| format!("réponse OCR Windows illisible : {e}"))?;
-    Ok((parsed.full_text, parsed.words, parsed.engine))
-}
+pub(crate) use crate::ocr_windows::read as run_local_ocr;
 
 #[cfg(target_os = "macos")]
 pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
@@ -582,21 +443,5 @@ mod tests {
         let (text, shown) = text_outside(words, &[mask]);
         assert_eq!(text, "Mot de passe\nFin");
         assert_eq!(shown.len(), 4);
-    }
-
-    #[test]
-    fn raw_ocr_payload_accepts_single_object_empty_and_array_words() {
-        let single = r#"{"full_text":"Hi","words":{"text":"Hi","x":1,"y":2,"w":10,"h":12},"engine":"Windows OCR"}"#;
-        let p1: RawOcrPayload = serde_json::from_str(single).expect("single object must parse");
-        assert_eq!(p1.words.len(), 1);
-        assert_eq!(p1.words[0].text, "Hi");
-
-        let empty = r#"{"full_text":"","words":null,"engine":"Windows OCR"}"#;
-        let p2: RawOcrPayload = serde_json::from_str(empty).expect("null words must parse");
-        assert!(p2.words.is_empty());
-
-        let many = r#"{"full_text":"A B","words":[{"text":"A","x":0,"y":0,"w":5,"h":5},{"text":"B","x":8,"y":0,"w":5,"h":5}],"engine":"Windows OCR"}"#;
-        let p3: RawOcrPayload = serde_json::from_str(many).expect("array words must parse");
-        assert_eq!(p3.words.len(), 2);
     }
 }
