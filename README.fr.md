@@ -13,7 +13,7 @@
   </p>
 
   <p>
-    <a href="https://cliche-studio.thierryvm.workers.dev">
+    <a href="https://clichestudio.dev">
       <img src="https://img.shields.io/badge/Site-Cliché_Studio-0369a1?style=for-the-badge" alt="Voir la page de Cliché Studio" />
     </a>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
