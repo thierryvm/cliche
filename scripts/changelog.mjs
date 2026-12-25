@@ -3,11 +3,11 @@
  * Turns `src/changelog.json` into everything that is read outside the app, and
  * refuses a version that has nothing to say.
  *
- * The application imports the JSON directly (`src/changelog.ts`). The three
+ * The application imports the JSON directly (`src/changelog.ts`). The four
  * other readers go through this script, so no sentence is ever typed twice:
  *
- *   node scripts/changelog.mjs                    writes CHANGELOG.md
- *   node scripts/changelog.mjs --check            the gate: content, version, CHANGELOG.md
+ *   node scripts/changelog.mjs                    writes CHANGELOG.md and the website's list
+ *   node scripts/changelog.mjs --check            the gate: content, version, written files
  *   node scripts/changelog.mjs --notes 0.6.7      plain text, for latest.json
  *   node scripts/changelog.mjs --section 0.6.7    Markdown, for the GitHub release
  *
@@ -19,9 +19,12 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { renderSitePage } from './site-changelog.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(root, 'src', 'changelog.json');
 const MARKDOWN = join(root, 'CHANGELOG.md');
+const SITE_PAGE = join(root, 'site', 'public', 'nouveautes.html');
 
 /** The entry that collects changes until a version number is chosen. */
 const UNRELEASED = 'unreleased';
@@ -159,9 +162,12 @@ function runCli([command, version]) {
   if (problems.length > 0) throw new Error(problems.join('\n      '));
 
   const markdown = renderMarkdown(releases);
+  const currentPage = readFileSync(SITE_PAGE, 'utf8');
+  const sitePage = renderSitePage(currentPage, releases, LABELS);
   if (command === undefined) {
     writeFileSync(MARKDOWN, markdown, 'utf8');
-    console.log(`CHANGELOG.md written: ${releases.length} entries.`);
+    writeFileSync(SITE_PAGE, sitePage, 'utf8');
+    console.log(`CHANGELOG.md and site/public/nouveautes.html written: ${releases.length} entries.`);
     return;
   }
   if (command !== '--check') throw new Error(`unknown option "${command}"`);
@@ -169,7 +175,10 @@ function runCli([command, version]) {
   if (readFileSync(MARKDOWN, 'utf8') !== markdown) {
     throw new Error('CHANGELOG.md is out of date. Run: node scripts/changelog.mjs');
   }
-  console.log(`OK: ${releases.length} changelog entries, ${current} among them, CHANGELOG.md in step.`);
+  if (currentPage !== sitePage) {
+    throw new Error('site/public/nouveautes.html is out of date. Run: node scripts/changelog.mjs');
+  }
+  console.log(`OK: ${releases.length} changelog entries, ${current} among them, written files in step.`);
 }
 
 // `realpathSync` because Node resolves links in `import.meta.url`: started through
