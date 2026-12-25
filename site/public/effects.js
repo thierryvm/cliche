@@ -56,14 +56,13 @@ if (chat) {
   keys.type = 'button';
   keys.className = 'keys';
   keys.title = 'Refaire le collage';
-  keys.setAttribute('aria-label', 'Refaire le collage');
   keys.append(...chat.querySelector('.keys').childNodes);
   chat.querySelector('.keys').replaceWith(keys);
 
   const paste = () => {
     chat.classList.remove('waiting');
     if (calm.matches) return;
-    for (const key of keys.children) {
+    for (const key of keys.querySelectorAll('kbd')) {
       key.animate([{ translate: '0 0' }, { translate: '0 4px', filter: 'brightness(1.25)' }, { translate: '0 0' }], { duration: 260 });
     }
     const from = keys.getBoundingClientRect();
