@@ -1,18 +1,18 @@
 {
   "releases": [
     {
-      "version": "unreleased",
-      "date": null,
+      "version": "0.7.0",
+      "date": "2026-12-25",
       "title": "Vos captures mieux protégées",
       "changes": [
         { "type": "security", "text": "Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver." },
+        { "type": "security", "text": "« Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image." },
+        { "type": "fixed", "text": "« Tout vider » demande confirmation et ne supprime que les captures de Cliché. Avant, toutes les images PNG du dossier partaient avec." },
+        { "type": "fixed", "text": "Le bouton de mise à jour, en haut à côté de « Réglages », amène maintenant droit au bouton d'installation. Avant, il ouvrait le haut de la page et semblait ne rien faire." },
         { "type": "security", "text": "Quand « Auto-secrets » reconnaît une clé écrite sur plusieurs lignes, il la masque en entier, même les lignes que Windows n'a pas su lire." },
         { "type": "security", "text": "« Auto-secrets » regarde aussi l'image agrandie, pour les petits textes comme les titres d'onglets, et reconnaît une clé même coupée par des points de suspension. Sur la ligne d'une clé trouvée, il masque aussi ce qui ressemble à une autre clé, même mal lue." },
-        { "type": "security", "text": "« Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image." },
         { "type": "security", "text": "« OCR Texte » ne copie plus les mots placés sous vos masques, et « Épingler » n'affiche plus une capture sans ses masques." },
         { "type": "security", "text": "Le lot n'emporte plus une capture dont les masques ne sont pas encore enregistrés." },
-        { "type": "fixed", "text": "Le bouton de mise à jour, en haut à côté de « Réglages », amène maintenant droit au bouton d'installation. Avant, il ouvrait le haut de la page et semblait ne rien faire." },
-        { "type": "fixed", "text": "« Tout vider » demande confirmation et ne supprime que les captures de Cliché. Avant, toutes les images PNG du dossier partaient avec." },
         { "type": "fixed", "text": "Quitter l'éditeur avec des masques non enregistrés pose la question, au lieu de les perdre sans prévenir." },
         { "type": "fixed", "text": "Dans l'éditeur, Ctrl+C enregistre et copie l'image masquée, et non plus la capture d'origine." },
         { "type": "fixed", "text": "Tracer un second masque ne déplace plus le premier." },
