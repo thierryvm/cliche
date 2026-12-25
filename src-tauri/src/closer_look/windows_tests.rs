@@ -6,7 +6,8 @@
 use super::*;
 use std::process::Command;
 
-const DRAW: &str = include_str!("../../tests/fixtures/draw-editor.ps1");
+const EDITORS: &str = include_str!("../../tests/fixtures/draw-editor.ps1");
+const FILES: &str = include_str!("../../tests/fixtures/draw-files.ps1");
 
 type Secrets = Vec<(String, [f64; 4])>;
 
@@ -30,15 +31,24 @@ fn near(words: &[OcrWord], [left, top, right, bottom]: [f64; 4]) -> Vec<String> 
 
 #[test]
 fn a_lonely_key_in_a_tab_of_a_large_window_is_masked() {
+    every_scene_is_masked("tabs", EDITORS, 12);
+}
+
+#[test]
+fn a_github_key_in_a_file_is_masked() {
+    every_scene_is_masked("files", FILES, 16);
+}
+
+fn every_scene_is_masked(name: &str, draw: &str, scenes: u32) {
     // Only the machine that checks every change has to have a reader.
     if std::env::var_os("CI").is_none() {
         return;
     }
-    let folder = std::env::temp_dir().join(format!("cliche-scenes-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("cliche-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder for the scenes");
     let drawn = Command::new("powershell.exe")
         .env("CLICHE_SCENES", &folder)
-        .args(["-NoProfile", "-NonInteractive", "-Command", DRAW])
+        .args(["-NoProfile", "-NonInteractive", "-Command", draw])
         .output()
         .expect("PowerShell starts");
     let complaint = String::from_utf8_lossy(&drawn.stderr).into_owned();
@@ -46,7 +56,7 @@ fn a_lonely_key_in_a_tab_of_a_large_window_is_masked() {
 
     let mut report = Vec::new();
     let mut failed = false;
-    for scene in 0..12 {
+    for scene in 0..scenes {
         let image = folder.join(format!("{scene}.png"));
         let secrets: Secrets = serde_json::from_str(
             &std::fs::read_to_string(folder.join(format!("{scene}.json"))).expect("the list"),
