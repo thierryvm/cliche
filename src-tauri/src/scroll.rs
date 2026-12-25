@@ -121,7 +121,7 @@ impl Column {
             .iter()
             .filter(|&&y| !alike(self.before[y + dy], self.after[y]))
             .count();
-        (seen > 0).then(|| wrong as f64 / seen as f64)
+        (seen > 0).then_some(wrong as f64 / seen as f64)
     }
 }
 
