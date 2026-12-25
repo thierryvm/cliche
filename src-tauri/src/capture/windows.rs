@@ -8,6 +8,8 @@ use crate::geometry::PhysicalRect;
 use super::encode::crop;
 #[cfg(windows)]
 use super::gdi::capture_rect_gdi_with_popups;
+#[cfg(windows)]
+use super::popups::{capture_with_menus, ScreenRect};
 use super::types::{Frame, WindowCandidate};
 
 /// Synthetic window id reserved for Cliché's own main Studio window.
@@ -355,8 +357,19 @@ pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
     Err("la fenêtre choisie n'est plus disponible".to_owned())
 }
 
+#[cfg(windows)]
+fn screen_rect(x: i32, y: i32, width: u32, height: u32) -> ScreenRect {
+    ScreenRect {
+        left: x,
+        top: y,
+        right: x.saturating_add_unsigned(width),
+        bottom: y.saturating_add_unsigned(height),
+    }
+}
+
 /// Captures a specific desktop window together with any floating popup menus
-/// (`<select>` dropdowns, context menus, hover tooltips) currently open over it.
+/// (`<select>` dropdowns, context menus, hover tooltips) currently open over it,
+/// whole even when they stick out of the window.
 /// Falls back to isolated `PrintWindow` capture if desktop cropping fails.
 pub fn capture_window_with_popups(window_id: u32) -> Result<(Frame, String), String> {
     let windows = XcapWindow::all()
@@ -375,6 +388,11 @@ pub fn capture_window_with_popups(window_id: u32) -> Result<(Frame, String), Str
                 (window.x(), window.y(), window.width(), window.height())
             {
                 if ww >= 80 && wh >= 80 {
+                    #[cfg(windows)]
+                    if let Some(frame) = capture_with_menus(window_id, screen_rect(wx, wy, ww, wh))
+                    {
+                        return Ok((frame, title));
+                    }
                     if let Ok(frame) = capture_desktop_rect(wx, wy, ww, wh, None) {
                         return Ok((frame, title));
                     }
