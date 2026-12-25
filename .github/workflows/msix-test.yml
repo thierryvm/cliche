@@ -15,11 +15,22 @@ on:
       - ".github/workflows/msix-test.yml"
       - "packaging/msix/**"
       - "scripts/build-msix.mjs"
+      - "scripts/msix-icons.mjs"
       - "src-tauri/Cargo.lock"
+      - "src-tauri/Cargo.toml"
+      - "src-tauri/icons/icon.ico"
+      - "src-tauri/src/lib.rs"
       - "src-tauri/src/packaged.rs"
+      - "src-tauri/src/prefs.rs"
+      - "src-tauri/src/settings.rs"
       - "src-tauri/src/systray.rs"
       - "src-tauri/src/tray.rs"
       - "src-tauri/src/updater.rs"
+      - "src-tauri/tauri.conf.json"
+      # The smoke test reads and pushes what these files put on screen.
+      - "src/Settings.tsx"
+      - "src/strings.ts"
+      - "src/studio/StoreUpdatesPanel.tsx"
 
 permissions:
   contents: read

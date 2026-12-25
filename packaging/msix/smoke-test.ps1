@@ -5,8 +5,9 @@
 # Appx cmdlets are native there, and its main thread is STA, which the clipboard
 # requires. ASCII only: 5.1 reads a file without a byte-order mark as ANSI.
 #
-# It takes real full-screen captures and replaces the clipboard, so it is meant
-# for a disposable machine.
+# It takes real full-screen captures, replaces the clipboard and writes the
+# preferences of the GitHub edition, so it is meant for a disposable machine and
+# stops when Cliche has already been used on this one.
 
 param(
     [Parameter(Mandatory)] [string] $Package,
@@ -22,6 +23,10 @@ Set-StrictMode -Version Latest
 
 $IdentityName = 'thierryvm.ClicheStudio.Test'
 $ApplicationId = 'Cliche'
+$gitHubPrefs = Join-Path $env:APPDATA 'dev.thierryvm.cliche\studio-prefs.tsv'
+if (Test-Path $gitHubPrefs) {
+    throw "$gitHubPrefs exists: this test would erase the settings of an installed Cliche"
+}
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 
 function Wait-For([string] $What, [int] $Seconds, [scriptblock] $Condition) {
@@ -122,7 +127,6 @@ try {
 Write-Host '--- Next to a running GitHub edition'
 # An existing preference file is the case that matters: Windows lets a packaged
 # app edit in place what is already in AppData, and only redirects new files.
-$gitHubPrefs = Join-Path $env:APPDATA 'dev.thierryvm.cliche\studio-prefs.tsv'
 New-Item -ItemType Directory -Force (Split-Path $gitHubPrefs) | Out-Null
 [System.IO.File]::WriteAllText($gitHubPrefs, "theme`tdark`n")
 $gitHub = Start-Process $GitHubEdition -PassThru
@@ -196,4 +200,5 @@ Stop-Process -Id $process.Id -Force
 Start-Sleep -Seconds 2
 Remove-AppxPackage -Package $installed.PackageFullName
 if (Get-AppxPackage -Name $IdentityName) { throw 'The package is still registered' }
+Remove-Item $gitHubPrefs
 Write-Host 'OK: uninstalled'

@@ -7,9 +7,12 @@ import {
   TEMPLATE_PATH,
   TEST_IDENTITY,
   UNSIGNED_MARKER,
+  packageFileName,
   renderManifest,
+  resolveIdentity,
   toPackageVersion,
 } from './build-msix.mjs';
+import { ICON_SIZES, readIcoImages, unplatedIcons } from './msix-icons.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const template = readFileSync(TEMPLATE_PATH, 'utf8');
@@ -26,6 +29,55 @@ describe('package version', () => {
     for (const bad of ['0.6', 'v0.6.7', '0.6.7-beta.1', '0.6.70000', '']) {
       expect(() => toPackageVersion(bad)).toThrow();
     }
+  });
+});
+
+describe('package identity', () => {
+  const store = {
+    'identity-name': 'Example.App',
+    publisher: 'CN=00000000-0000-0000-0000-000000000000',
+    'publisher-display-name': 'Example',
+  };
+
+  it('is the test one by default, and says so everywhere it can be seen', () => {
+    const identity = resolveIdentity({});
+    expect(identity).toBe(TEST_IDENTITY);
+    expect(packageFileName('0.6.7', identity)).toBe('ClicheStudio_1.6.7.0_x64_TEST.msix');
+    const names = [...render(identity).matchAll(/[^r/]DisplayName(?:="|>)([^"<]+)/g)];
+    expect(names.map((match) => match[1])).toEqual(Array(3).fill('Cliché Studio (test)'));
+  });
+
+  it('is the Store one when the three values are given', () => {
+    const identity = resolveIdentity(store);
+    expect(packageFileName('0.6.7', identity)).toBe('ClicheStudio_1.6.7.0_x64.msix');
+    expect(render(identity)).toContain('<DisplayName>Cliché Studio</DisplayName>');
+    expect(render(identity)).not.toMatch(/\(test\)|\.Test/);
+  });
+
+  it('is never a mix of both', () => {
+    for (const missing of Object.keys(store)) {
+      const partial = Object.fromEntries(Object.entries(store).filter(([key]) => key !== missing));
+      expect(() => resolveIdentity(partial)).toThrow(/together/);
+    }
+  });
+});
+
+describe('taskbar icons', () => {
+  const ico = readFileSync(join(ROOT, 'src-tauri', 'icons', 'icon.ico'));
+
+  it('exist in every size Microsoft asks for, for both themes', () => {
+    const icons = new Map(unplatedIcons(ico));
+    expect(icons.size).toBe(ICON_SIZES.length * 2);
+    for (const size of ICON_SIZES) {
+      const png = icons.get(`Square44x44Logo.targetsize-${size}_altform-unplated.png`);
+      // The header of a PNG gives its real width and height.
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+      expect(icons.has(`Square44x44Logo.targetsize-${size}_altform-lightunplated.png`)).toBe(true);
+    }
+  });
+
+  it('refuses a file that is not an icon', () => {
+    expect(() => readIcoImages(Buffer.from('not an icon'))).toThrow(/ico/);
   });
 });
 

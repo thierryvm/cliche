@@ -210,6 +210,7 @@ mod tests {
         assert!(!is_packaged());
         assert_eq!(local_state_dir(), None);
         assert_eq!(startup_task_enabled(), None);
+        assert_eq!(crate::updater::refuse_in_store_edition(), Ok(()));
 
         let context = with_own_identifier(crate::app_context());
         assert_eq!(context.config().identifier, "dev.thierryvm.cliche");
@@ -252,6 +253,7 @@ mod tests {
     #[ignore = "needs the identity of the installed MSIX package"]
     fn inside_the_package_windows_answers() {
         assert!(is_packaged());
+        assert!(crate::updater::refuse_in_store_edition().is_err());
 
         let dir = local_state_dir().expect("a LocalState folder");
         assert!(dir.ends_with("LocalState"), "{}", dir.display());

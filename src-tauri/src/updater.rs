@@ -324,6 +324,16 @@ fn format_updater_error(err: tauri_plugin_updater::Error, context: UpdaterErrorC
     classify_updater_error(&raw, context)
 }
 
+/// The Store delivers the updates of its own edition. Both commands ask here
+/// first: no request leaves for GitHub, and the GitHub installer never adds a
+/// second Cliché next to the Store's.
+pub(crate) fn refuse_in_store_edition() -> Result<(), String> {
+    if packaged::is_packaged() {
+        return Err("Les mises à jour de cette version passent par le Microsoft Store.".to_owned());
+    }
+    Ok(())
+}
+
 /// The answer when there is nothing to install.
 fn up_to_date() -> UpdateCheckResult {
     UpdateCheckResult {
@@ -351,8 +361,7 @@ pub async fn check_for_update(
 ) -> Result<UpdateCheckResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "check_for_update")?;
 
-    // The Store delivers the updates of its edition: no request leaves for GitHub.
-    if packaged::is_packaged() {
+    if refuse_in_store_edition().is_err() {
         return Ok(up_to_date());
     }
 
@@ -418,10 +427,7 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         "download_and_install_update",
     )?;
 
-    // The GitHub installer would add a second Cliché next to the Store's.
-    if packaged::is_packaged() {
-        return Err("Les mises à jour de cette version passent par le Microsoft Store.".to_owned());
-    }
+    refuse_in_store_edition()?;
 
     let update = {
         let pending_state = app.state::<PendingUpdate>();

@@ -32,11 +32,15 @@ node scripts/build-msix.mjs --out dist-packages/msix
 
 # Elevated PowerShell. Quit the installed Cliché first: only one edition at a
 # time can hold the global shortcuts.
-Add-AppxPackage -Path dist-packages\msix\ClicheStudio_1.6.7.0_x64.msix -AllowUnsigned
+Add-AppxPackage -Path dist-packages\msix\ClicheStudio_1.6.7.0_x64_TEST.msix -AllowUnsigned
 
 # To remove it, captures included:
 Get-AppxPackage thierryvm.ClicheStudio.Test | Remove-AppxPackage
 ```
+
+The test package calls itself « Cliché Studio (test) » in the Start menu. Remove
+it before installing the Store's one: both use the same lock, so opening one
+while the other runs only raises the window already there.
 
 The `MSIX test package` workflow does this on a GitHub runner and keeps the
 package and its evidence for 14 days. `smoke-test.ps1` checks, from outside the
@@ -51,14 +55,21 @@ app itself keeps showing its real version.
 ## Before a submission
 
 - Pass the identity shown in Partner Center (Product identity) through
-  `--identity-name`, `--publisher` and `--publisher-display-name`. The default
-  test identity carries a marker the Store refuses.
+  `--identity-name`, `--publisher` and `--publisher-display-name`, all three
+  together. The default test identity carries a marker the Store refuses.
 - Describe the Store edition in `PRIVACY.md` and in the Help screen: both still
   say that updates come from GitHub.
 - Replace the OCR call to `powershell.exe` and the repository link opened through
   `cmd.exe`: Microsoft advises packaged apps not to start command-line tools, and
   Windows in S mode blocks both.
 - Get the owner's explicit approval.
+
+## Icons
+
+The three logos of `Assets/` are the ones every package must have. The taskbar
+and the Start menu use the images already inside `src-tauri/icons/icon.ico`:
+`scripts/msix-icons.mjs` copies them under the names Windows looks for and
+writes the index (`resources.pri`) without which it ignores them.
 
 ## Known limits
 
