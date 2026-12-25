@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "unreleased",
+      "date": null,
+      "title": "Prochaine version",
+      "changes": [
+        { "type": "fixed", "text": "Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure." }
+      ]
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-25",
       "title": "Vos captures mieux protégées",

@@ -9,6 +9,12 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
+## À venir
+
+**Prochaine version**
+
+- **Corrigé** · Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure.
+
 ## 0.7.0 · 2026-12-25
 
 **Vos captures mieux protégées**
