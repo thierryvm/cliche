@@ -77,12 +77,15 @@ describe('minisign updater verification script', () => {
     try {
       const exeName = 'Cliche_0.6.6_x64-setup.exe';
       const macName = 'Cliche_0.6.6_aarch64.app.tar.gz';
+      const debName = 'Cliche_0.6.6_amd64.deb';
       const sigB64 = b64(TEST_SIG_TEXT);
 
       writeFileSync(join(workDir, exeName), Buffer.from('test', 'utf8'));
       writeFileSync(join(workDir, `${exeName}.sig`), sigB64, 'utf8');
       writeFileSync(join(workDir, macName), Buffer.from('test', 'utf8'));
       writeFileSync(join(workDir, `${macName}.sig`), sigB64, 'utf8');
+      writeFileSync(join(workDir, debName), Buffer.from('test', 'utf8'));
+      writeFileSync(join(workDir, `${debName}.sig`), sigB64, 'utf8');
 
       const manifest = buildLatestManifest({
         version: '0.6.6',
@@ -95,8 +98,12 @@ describe('minisign updater verification script', () => {
       writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
 
       const verified = verifyManifestDirectory(manifestPath, workDir, b64(TEST_PUBKEY_TEXT));
-      expect(verified).toHaveLength(2);
-      expect(verified.map((v) => v.target)).toEqual(['windows-x86_64', 'darwin-aarch64']);
+      expect(verified).toHaveLength(3);
+      expect(verified.map((v) => v.target)).toEqual([
+        'windows-x86_64',
+        'darwin-aarch64',
+        'linux-x86_64-deb',
+      ]);
 
       // Flipping a single byte in the finalized artifact must fail CI verification.
       writeFileSync(join(workDir, exeName), Buffer.from('tampered', 'utf8'));

@@ -157,6 +157,7 @@ impl Tray {
     pub fn switch_dir(&self, app: &AppHandle, new_dir: PathBuf) -> Result<(), String> {
         fs::create_dir_all(&new_dir)
             .map_err(|error| format!("impossible de créer le dossier choisi : {error}"))?;
+        check_writable(&new_dir)?;
         let reloaded = load_index(&new_dir);
         let max_seq = reloaded
             .iter()
@@ -411,6 +412,11 @@ impl Tray {
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = ids;
     }
 
+    /// Whether a drawing would be lost by closing the application now.
+    pub fn has_unsaved_drawing(&self) -> bool {
+        self.unsaved().is_some()
+    }
+
     fn unsaved(&self) -> std::sync::MutexGuard<'_, Option<String>> {
         self.unsaved
             .lock()
@@ -438,7 +444,12 @@ impl Tray {
                 .collect(),
         };
         let chosen = if ticked.is_empty() {
-            items.iter().map(|item| PathBuf::from(&item.path)).collect()
+            // In the order they were taken: the tray shows the newest first.
+            items
+                .iter()
+                .rev()
+                .map(|item| PathBuf::from(&item.path))
+                .collect()
         } else {
             ticked
         };
@@ -449,6 +460,17 @@ impl Tray {
             .collect();
         (taken, left_out)
     }
+}
+
+/// Refuses a folder where no capture could be saved. It was accepted, and the
+/// failure came later, with the capture lost.
+fn check_writable(dir: &Path) -> Result<(), String> {
+    let probe = dir.join(format!(".cliche-{}.tmp", std::process::id()));
+    fs::write(&probe, b"").map_err(|_| {
+        "Cliché n'a pas le droit d'écrire dans ce dossier : choisissez-en un autre.".to_owned()
+    })?;
+    let _ = fs::remove_file(&probe);
+    Ok(())
 }
 
 /// Puts a capture on top. Past the limit the oldest ones leave the list, and their
@@ -1759,6 +1781,31 @@ mod tests {
             "a capture outside the tray must go too"
         );
         assert!(tray.snapshot().items.is_empty());
+    }
+
+    #[test]
+    fn the_whole_tray_is_pasted_in_the_order_it_was_taken() {
+        let folder = Folder::new("order");
+        // The tray lists the newest first.
+        let tray = folder.tray(&["cap-1766600000000-2", "cap-1766600000000-1"]);
+        let names: Vec<_> = tray
+            .batch_paths(BatchScope::Everything)
+            .0
+            .iter()
+            .filter_map(|path| path.file_name().map(|name| name.to_owned()))
+            .collect();
+        assert_eq!(
+            names,
+            ["cap-1766600000000-1.png", "cap-1766600000000-2.png"]
+        );
+    }
+
+    #[test]
+    fn a_folder_where_nothing_can_be_written_is_refused() {
+        let folder = Folder::new("writable");
+        assert!(check_writable(&folder.0).is_ok());
+        assert_eq!(fs::read_dir(&folder.0).expect("lists").count(), 0);
+        assert!(check_writable(&folder.0.join("absent")).is_err());
     }
 
     #[test]

@@ -123,13 +123,13 @@ export default function App() {
     });
   }, []);
 
-  // Proactive non-blocking update checks (1.2s after startup, every 5 min, and on refocus after 2 min).
+  // Proactive non-blocking update checks (1.2s after startup, every 30 min, and on refocus after as long).
   useEffect(() => {
     if (!autoCheckUpdates) return;
     let cancelled = false;
     let lastCheckedAt = 0;
-    const PERIODIC_INTERVAL_MS = 5 * 60 * 1000;
-    const REFOCUS_COOLDOWN_MS = 2 * 60 * 1000;
+    const PERIODIC_INTERVAL_MS = 30 * 60 * 1000;
+    const REFOCUS_COOLDOWN_MS = PERIODIC_INTERVAL_MS;
 
     const runQuietCheck = (minCooldownMs: number) => {
       if (cancelled) return;
