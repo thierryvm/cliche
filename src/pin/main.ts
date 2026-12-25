@@ -14,9 +14,21 @@ const CLICHE_ORIGIN =
     ? 'http://cliche.localhost'
     : 'cliche://localhost';
 
-if (img && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
-  img.src = `${CLICHE_ORIGIN}/pin/${id}.png?v=${encodeURIComponent(v)}`;
+declare global {
+  interface Window {
+    /** Called from Rust once the capture shown here has been saved again. */
+    __clicheShowRevision?: (revision: number) => void;
+  }
 }
+
+const show = (revision: string) => {
+  if (img && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
+    img.src = `${CLICHE_ORIGIN}/pin/${id}.png?v=${encodeURIComponent(revision)}`;
+  }
+};
+
+show(v);
+window.__clicheShowRevision = (revision) => show(String(revision));
 
 let opacity = 1;
 const applyOpacity = (next: number) => {

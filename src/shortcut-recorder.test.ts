@@ -27,6 +27,22 @@ function press(overrides: Partial<RecorderPress> & Pick<RecorderPress, 'code'>):
   };
 }
 
+describe('a letter on an AZERTY keyboard', () => {
+  it('goes by what is written on the key, not by its place', () => {
+    const wanted = press({ code: 'KeyQ', key: 'A', ctrlKey: true, shiftKey: true });
+    expect(record(wanted)).toEqual({ kind: 'combination', accelerator: 'Ctrl+Shift+KeyA' });
+    const m = press({ code: 'Semicolon', key: 'm', ctrlKey: true });
+    expect(record(m)).toEqual({ kind: 'combination', accelerator: 'Ctrl+KeyM' });
+  });
+
+  it('keeps the place of the digits, which type accents there', () => {
+    expect(record(press({ code: 'Digit2', key: 'é', ctrlKey: true }))).toEqual({
+      kind: 'combination',
+      accelerator: 'Ctrl+Digit2',
+    });
+  });
+});
+
 /** A combination shaped exactly as Rust serialises one. */
 function combination(accelerator: string, keys: readonly string[]): Combination {
   return { accelerator, keys };

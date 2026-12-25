@@ -1,6 +1,6 @@
 [package]
 name = "cliche"
-version = "0.6.7"
+version = "0.7.0"
 description = "Cross-platform local screenshot studio for Windows, macOS, and Linux"
 license = "GPL-3.0-only"
 edition = "2021"

@@ -44,6 +44,8 @@ import type { StringKey } from './strings';
  */
 export interface RecorderPress {
   readonly code: string;
+  /** What the layout writes on the key. Read for letters only, see `endingKey`. */
+  readonly key?: string;
   readonly ctrlKey: boolean;
   readonly shiftKey: boolean;
   readonly altKey: boolean;
@@ -60,7 +62,7 @@ export interface RecorderPress {
  */
 export type RefusalKey = Extract<
   StringKey,
-  'shortcutNeedsModifier' | 'shortcutKeyUnsupported'
+  'shortcutNeedsModifier' | 'shortcutKeyUnsupported' | 'shortcutAlreadyUsed'
 >;
 
 /** What a press means while the recorder is listening. */
@@ -129,6 +131,20 @@ function endsACombination(code: string): boolean {
   );
 }
 
+/**
+ * The key to register. A letter goes by what is written on it: on an AZERTY
+ * keyboard the key marked A has the code `KeyQ`, and Windows, like X11, registers
+ * the LETTER it is asked for, so the shortcut answered to another key. Digits stay
+ * on their physical key, where AZERTY types « é » or « " ».
+ *
+ * macOS registers the physical key: there the code is right.
+ */
+function endingKey(press: RecorderPress): string {
+  const onMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent);
+  const letter = press.key ?? '';
+  return !onMac && /^[a-z]$/i.test(letter) ? `Key${letter.toUpperCase()}` : press.code;
+}
+
 function isFunctionKeyCode(code: string): boolean {
   return /^F([1-9]|1[0-9]|2[0-4])$/.test(code);
 }
@@ -146,11 +162,12 @@ export function record(press: RecorderPress): Recorded {
   if (modifiers.length === 0 && press.code !== 'PrintScreen') {
     return { kind: 'refused', why: 'shortcutNeedsModifier' };
   }
-  if (!endsACombination(press.code)) {
+  const ending = endingKey(press);
+  if (!endsACombination(ending)) {
     return { kind: 'refused', why: 'shortcutKeyUnsupported' };
   }
 
-  return { kind: 'combination', accelerator: [...modifiers, press.code].join('+') };
+  return { kind: 'combination', accelerator: [...modifiers, ending].join('+') };
 }
 
 /**
@@ -172,11 +189,12 @@ export function recordFlexible(press: RecorderPress): Recorded {
   if (modifiers.length === 0 && !standaloneAllowed) {
     return { kind: 'refused', why: 'shortcutNeedsModifier' };
   }
-  if (!endsACombination(press.code)) {
+  const ending = endingKey(press);
+  if (!endsACombination(ending)) {
     return { kind: 'refused', why: 'shortcutKeyUnsupported' };
   }
 
-  return { kind: 'combination', accelerator: [...modifiers, press.code].join('+') };
+  return { kind: 'combination', accelerator: [...modifiers, ending].join('+') };
 }
 
 /** What the field has to say once the backend has answered. */

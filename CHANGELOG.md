@@ -9,10 +9,44 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
-## À venir
+## 0.7.0 · 2026-12-25
 
-**Quoi de neuf**
+**Vos captures mieux protégées**
 
+- **Sécurité** · Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver.
+- **Sécurité** · « Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image.
+- **Corrigé** · « Tout vider » demande confirmation et ne supprime que les captures de Cliché. Avant, toutes les images PNG du dossier partaient avec.
+- **Corrigé** · Le bouton de mise à jour, en haut à côté de « Réglages », amène maintenant droit au bouton d'installation. Avant, il ouvrait le haut de la page et semblait ne rien faire.
+- **Sécurité** · Quand « Auto-secrets » reconnaît une clé écrite sur plusieurs lignes, il la masque en entier, même les lignes que Windows n'a pas su lire.
+- **Sécurité** · « Auto-secrets » regarde aussi l'image agrandie, pour les petits textes comme les titres d'onglets, et reconnaît une clé même coupée par des points de suspension. Sur la ligne d'une clé trouvée, il masque aussi ce qui ressemble à une autre clé, même mal lue.
+- **Sécurité** · « OCR Texte » ne copie plus les mots placés sous vos masques, et « Épingler » n'affiche plus une capture sans ses masques.
+- **Sécurité** · Le lot n'emporte plus une capture dont les masques ne sont pas encore enregistrés.
+- **Corrigé** · Quitter l'éditeur avec des masques non enregistrés pose la question, au lieu de les perdre sans prévenir.
+- **Corrigé** · Dans l'éditeur, Ctrl+C enregistre et copie l'image masquée, et non plus la capture d'origine.
+- **Corrigé** · Tracer un second masque ne déplace plus le premier.
+- **Corrigé** · Au-delà de 60 captures, les plus anciennes quittent le bac mais restent dans le dossier. Avant, elles étaient effacées.
+- **Corrigé** · Le raccourci clavier du lot copie les captures cochées, comme le bouton « Copier le lot ».
+- **Corrigé** · Une capture n'est plus perdue quand le presse-papiers est occupé par un autre programme.
+- **Corrigé** · Un GIF qui atteint 15 secondes s'affiche tout seul et ne bloque plus l'enregistrement suivant.
+- **Corrigé** · Deux captures de zone coup sur coup ne figent plus l'écran.
+- **Corrigé** · Si l'écran de sélection ne répond plus, il se ferme tout seul au lieu de rester noir.
+- **Corrigé** · Choisir un raccourci déjà pris par un autre logiciel ne bloque plus Cliché.
+- **Corrigé** · Une coupure pendant l'enregistrement n'abîme plus la capture.
+- **Corrigé** · L'annonce d'une nouvelle version se voit enfin : elle était cachée derrière la barre du haut.
+- **Corrigé** · Une mise à jour ne redémarre plus Cliché pendant un dessin non enregistré, et une version plus ancienne n'est plus acceptée comme nouvelle.
+- **Corrigé** · Une mise à jour ne reste plus bloquée sans fin quand Internet coupe, et la version Linux .deb peut enfin s'installer depuis l'application.
+- **Corrigé** · « Défilante manuelle » ne photographie plus la fenêtre de Cliché, qui faisait refuser toutes les étapes, et garde sa place quand vous changez d'onglet.
+- **Corrigé** · La capture défilante assemble correctement le code et les tableaux. Quand elle n'est pas sûre de la suite, elle le dit au lieu de coller n'importe où.
+- **Corrigé** · Sous Mac et Linux, « Page défilante (Auto) » annonce qu'elle ne sait pas défiler, au lieu de rendre un seul écran en parlant de succès.
+- **Corrigé** · Déposer une image dans la fenêtre l'ajoute vraiment au bac.
+- **Corrigé** · Sans capture cochée, le lot et la planche suivent l'ordre des prises, et non plus l'ordre inverse. Les captures cochées le restent quand vous changez d'onglet.
+- **Corrigé** · « Ouvrir l'éditeur après une prise » marche aussi pour une zone lancée depuis l'application.
+- **Corrigé** · Un raccourci avec une lettre suit ce qui est écrit sur la touche : sur un clavier AZERTY, A devenait Q.
+- **Corrigé** · Essayer un raccourci déjà pris par Cliché affiche un message, au lieu de lancer l'action.
+- **Corrigé** · Un dossier de captures introuvable ou interdit en écriture est signalé tout de suite.
+- **Corrigé** · Le bouton « Fermer » reste visible dans une fenêtre étroite, la liste des fenêtres se parcourt au clavier, et le menu de navigateur en anglais n'apparaît plus au clic droit.
+- **Amélioré** · Le bouton « Flouter » de l'éditeur s'appelle maintenant « Masquer », puisqu'il commence par un cadre noir. Mosaïque et Flou doux sont toujours là.
+- **Nouveau** · Un guide dans Aide → Système & Confidentialité : quel outil choisir, et quoi vérifier avant de partager une capture.
 - **Nouveau** · Après une mise à jour, une petite fenêtre « Quoi de neuf » présente les changements, une seule fois.
 - **Nouveau** · L'historique complet des versions se consulte à tout moment dans Aide → Nouveautés.
 

@@ -154,6 +154,7 @@ export const UI_STRINGS = {
      taken from every other application on the machine. */
   shortcutNeedsModifier: 'Une touche seule serait prise à toutes les autres applications. Ajoutez un modificateur.',
   shortcutKeyUnsupported: 'Cette touche ne peut pas servir de raccourci. Essayez une lettre, un chiffre ou une touche de fonction.',
+  shortcutAlreadyUsed: "Cliché utilise déjà cette combinaison. Choisissez-en une autre, ou Échap pour garder l'actuelle.",
   shortcutChangeRejected: "Le raccourci n'a pas pu être modifié :",
   shortcutChangeRejectedBare: "Le raccourci n'a pas pu être modifié.",
   shortcutRetry: 'Réessayer la lecture',

@@ -35,6 +35,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import DisplaysProbe from './DisplaysProbe';
 import Keys from './Keys';
+import SharingGuide from './SharingGuide';
 import ReleaseHistory from './ReleaseHistory';
 import { helpSections } from './help-rows';
 import type { HelpSection } from './help-rows';
@@ -98,10 +99,10 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     id: 'ocr-secrets',
     category: 'editor',
     tag: '100 % local',
-    title: 'OCR Texte, Floutage manuel (B) & Auto-secrets',
-    body: 'Floutez librement n’importe quelle zone à la souris via « Flouter » (B : Mosaïque, Flou doux, Noir plein), extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.',
+    title: 'OCR Texte, Masquage manuel (B) & Auto-secrets',
+    body: 'Couvrez n’importe quelle zone à la souris via « Masquer » (B) : « Noir plein » pour un secret, Mosaïque ou Flou doux pour l’esthétique seulement. Extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.',
     exampleLabel: 'Vérification',
-    example: 'Après « Auto-secrets », contrôlez toujours la capture à l’œil nu et complétez si besoin avec l’outil manuel « Flouter » (B).',
+    example: 'Après « Auto-secrets », contrôlez toujours la capture à l’œil nu et couvrez ce qui reste avec « Masquer » (B), puis « Noir plein ».',
     Icon: ScanText,
   },
   {
@@ -187,7 +188,7 @@ const EDITOR_TOOL_SHORTCUTS: readonly {
   { toolId: 'highlighter', defaultKey: 'H', label: 'Surligner du texte ou du code' },
   { toolId: 'text', defaultKey: 'T', label: 'Ajouter un texte (double-clic pour éditer)' },
   { toolId: 'step', defaultKey: 'N', label: 'Poser une pastille numérotée ① ② ③' },
-  { toolId: 'blur', defaultKey: 'B', label: 'Flouter manuellement une zone (Mosaïque / Flou / Noir)' },
+  { toolId: 'blur', defaultKey: 'B', label: 'Masquer une zone (secret : Noir plein)' },
   { toolId: 'spotlight', defaultKey: 'S', label: 'Projecteur (met en avant la zone clé)' },
   { toolId: 'magnifier', defaultKey: 'M', label: 'Loupe grossissante (×2 ou ×3)' },
   { toolId: 'eyedropper', defaultKey: 'I', label: 'Pipette couleur (copie #HEX + RGB)' },
@@ -421,8 +422,9 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
                   <span className="s-step-card__num">2</span>
                   <h3 className="s-step-card__title">Annotez, mesurez ou masquez</h3>
                   <p className="s-step-card__desc">
-                    Cliquez une miniature pour ouvrir les 16 outils Pro, lancer l&apos;OCR local ou
-                    flouter automatiquement vos secrets en 1 clic.
+                    Double-cliquez une miniature (ou « Annoter ») pour ouvrir les 16 outils Pro,
+                    lancer l&apos;OCR local ou repérer vos secrets avec Auto-secrets, à relire
+                    avant de partager.
                   </p>
                 </article>
 
@@ -488,6 +490,9 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
           </section>
         </>
       )}
+
+      {/* SHARING SAFELY: first in the third tab, and reachable by search from any tab */}
+      {(activeTab === 'system' || isSearching) && <SharingGuide query={normalizedQuery} />}
 
       {/* TAB 2: SHORTCUTS (or shown during global search) */}
       {(activeTab === 'shortcuts' || isSearching) && (

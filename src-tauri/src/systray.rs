@@ -81,7 +81,7 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
                 });
             }
             MENU_BATCH_COPY => {
-                if let Err(err) = tray::copy_all_to_batch_clipboard(app) {
+                if let Err(err) = tray::copy_to_batch_clipboard(app, tray::BatchScope::Everything) {
                     eprintln!("[cliche] systray batch copy failed: {err}");
                 }
             }

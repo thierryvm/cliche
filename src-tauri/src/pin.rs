@@ -24,8 +24,10 @@ pub fn initial_pin_size(width: u32, height: u32) -> (f64, f64) {
     (scaled_w.round(), scaled_h.round())
 }
 
+/// `async` on purpose: Tauri runs a synchronous command on the main thread, and on
+/// Windows building a window there waits for that same thread, forever.
 #[tauri::command]
-pub fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<String, String> {
+pub async fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<String, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pin_tray_item")?;
 
     if !tray::is_safe_id(&id) {
@@ -61,6 +63,18 @@ pub fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<Str
         .map_err(|error| format!("impossible d'ouvrir la fenêtre épinglée : {error}"))?;
 
     Ok(label)
+}
+
+/// Shows the saved image in the window pinned for this capture, if there is one.
+/// It used to keep showing the picture from before the masks were saved.
+pub fn show_saved_image(app: &AppHandle, id: &str, revision: u64) {
+    let Some(window) = app.get_webview_window(&format!("pin-{id}")) else {
+        return;
+    };
+    // An integer is all that goes into the script.
+    if let Err(error) = window.eval(format!("window.__clicheShowRevision?.({revision})")) {
+        eprintln!("[cliche] pin: could not refresh the pinned window: {error}");
+    }
 }
 
 #[cfg(test)]

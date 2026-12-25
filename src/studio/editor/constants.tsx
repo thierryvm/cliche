@@ -76,7 +76,7 @@ export const TOOLS: readonly ToolMeta[] = [
   { kind: 'highlighter', label: 'Surligner', keyHint: 'H', group: 'draw', Icon: Highlighter },
   { kind: 'text', label: 'Texte', keyHint: 'T', group: 'draw', Icon: Type },
   { kind: 'step', label: 'Étape', keyHint: 'N', group: 'draw', Icon: StepBadgeIcon },
-  { kind: 'blur', label: 'Flouter', keyHint: 'B', group: 'privacy', Icon: ShieldOff },
+  { kind: 'blur', label: 'Masquer', keyHint: 'B', group: 'privacy', Icon: ShieldOff },
   { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', group: 'privacy', Icon: SunMedium },
   { kind: 'magnifier', label: 'Loupe', keyHint: 'M', group: 'privacy', Icon: Search },
   { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', group: 'measure', Icon: Pipette },
@@ -85,10 +85,27 @@ export const TOOLS: readonly ToolMeta[] = [
   { kind: 'crop', label: 'Recadrer', keyHint: 'C', group: 'measure', Icon: Crop },
 ];
 
-export const BLUR_MODES: readonly { readonly id: BlurMode; readonly label: string }[] = [
-  { id: 'mosaic', label: 'Mosaïque' },
-  { id: 'soft', label: 'Flou doux' },
-  { id: 'solid', label: 'Noir plein' },
+/** `hint` is the tooltip: the choice is made here, so the warning belongs here. */
+export const BLUR_MODES: readonly {
+  readonly id: BlurMode;
+  readonly label: string;
+  readonly hint: string;
+}[] = [
+  {
+    id: 'mosaic',
+    label: 'Mosaïque',
+    hint: 'Pour l’esthétique seulement : le texte dessous peut parfois être retrouvé',
+  },
+  {
+    id: 'soft',
+    label: 'Flou doux',
+    hint: 'Pour l’esthétique seulement : le texte dessous peut être retrouvé',
+  },
+  {
+    id: 'solid',
+    label: 'Noir plein',
+    hint: 'Pour un secret : rien ne reste sous le masque',
+  },
 ];
 
 export const FILL_MODES: readonly { readonly id: ShapeFillMode; readonly label: string }[] = [

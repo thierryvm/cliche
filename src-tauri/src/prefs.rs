@@ -14,7 +14,9 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 use crate::capture;
 use crate::clipboard;
+use crate::disk;
 use crate::ipc;
+use crate::shortcut;
 use crate::shortcuts::Combination;
 use crate::tray::{self, Tray};
 use crate::updater;
@@ -46,6 +48,8 @@ pub struct StudioPrefsSnapshot {
     pub theme: String,
     pub custom_save_dir: Option<String>,
     pub effective_save_dir: String,
+    /// The chosen folder, when it could not be opened at this start.
+    pub missing_save_dir: Option<String>,
     pub open_editor_after_capture: bool,
     pub auto_check_updates: bool,
     pub minimize_to_tray: bool,
@@ -154,6 +158,7 @@ pub struct StudioPrefs {
 
 struct PrefsInner {
     persisted: PersistedPrefs,
+    missing_save_dir: Option<String>,
     fullscreen_registered: bool,
     fullscreen_error: Option<String>,
     batch_registered: bool,
@@ -386,6 +391,7 @@ impl StudioPrefs {
             default_tray_dir,
             inner: Mutex::new(PrefsInner {
                 persisted,
+                missing_save_dir: None,
                 fullscreen_registered: false,
                 fullscreen_error: None,
                 batch_registered: false,
@@ -414,7 +420,7 @@ impl StudioPrefs {
             fs::create_dir_all(parent)
                 .map_err(|error| format!("impossible de créer le dossier de config : {error}"))?;
         }
-        fs::write(&self.config_path, render_prefs(persisted))
+        disk::replace_file(&self.config_path, render_prefs(persisted).as_bytes())
             .map_err(|error| format!("impossible d'enregistrer les préférences : {error}"))
     }
 
@@ -427,6 +433,15 @@ impl StudioPrefs {
             .as_deref()
             .map(PathBuf::from)
             .unwrap_or_else(|| self.default_tray_dir.clone())
+    }
+
+    /// The chosen folder could not be opened, on an unplugged drive for instance:
+    /// captures go to the default one until the next start, and the screens say so.
+    pub fn note_missing_dir(&self, dir: &Path) {
+        let mut guard = self.lock();
+        if guard.persisted.custom_save_dir.is_some() {
+            guard.missing_save_dir = Some(dir.to_string_lossy().into_owned());
+        }
     }
 
     pub fn selected_monitor_id(&self) -> Option<u32> {
@@ -481,12 +496,37 @@ impl StudioPrefs {
         }
     }
 
+    /// Notes that another application holds the shortcut asked for `id`, and
+    /// returns what the settings page has to show.
+    ///
+    /// The lock is given back BEFORE `snapshot`, which takes it again: holding it
+    /// across that call used to freeze the application for good.
+    fn refuse_extra_shortcut(
+        &self,
+        id: &str,
+        still_registered: bool,
+        refusal: String,
+    ) -> StudioPrefsSnapshot {
+        {
+            let mut guard = self.lock();
+            if id == EXTRA_FULLSCREEN_ID {
+                guard.fullscreen_registered = still_registered;
+                guard.fullscreen_error = Some(refusal);
+            } else {
+                guard.batch_registered = still_registered;
+                guard.batch_error = Some(refusal);
+            }
+        }
+        self.snapshot()
+    }
+
     pub fn snapshot(&self) -> StudioPrefsSnapshot {
         let guard = self.lock();
         let effective = guard
             .persisted
             .custom_save_dir
             .clone()
+            .filter(|_| guard.missing_save_dir.is_none())
             .unwrap_or_else(|| self.default_tray_dir.to_string_lossy().into_owned());
 
         let fs_keys = accept_flexible(&guard.persisted.fullscreen_accel)
@@ -500,6 +540,7 @@ impl StudioPrefs {
             theme: guard.persisted.theme.clone(),
             custom_save_dir: guard.persisted.custom_save_dir.clone(),
             effective_save_dir: effective,
+            missing_save_dir: guard.missing_save_dir.clone(),
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
             minimize_to_tray: guard.persisted.minimize_to_tray,
@@ -518,7 +559,7 @@ impl StudioPrefs {
                 },
                 ExtraShortcutState {
                     id: EXTRA_BATCH_COPY_ID.to_owned(),
-                    label: "Copier tout le bac (lot IA · Ctrl+V)".to_owned(),
+                    label: "Copier le lot : vues cochées, sinon tout le bac".to_owned(),
                     accelerator: guard.persisted.batch_accel.clone(),
                     keys: batch_keys,
                     registered: guard.batch_registered,
@@ -535,7 +576,7 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
     let kind = id.to_owned();
     app.global_shortcut()
         .on_shortcut(accelerator, move |handle, _shortcut, event| {
-            if event.state != ShortcutState::Pressed {
+            if event.state != ShortcutState::Pressed || shortcut::kept_for_the_recorder(handle) {
                 return;
             }
             if kind == EXTRA_FULLSCREEN_ID {
@@ -556,7 +597,9 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
                     }
                 });
             } else if kind == EXTRA_BATCH_COPY_ID {
-                if let Err(error) = tray::copy_all_to_batch_clipboard(handle) {
+                if let Err(error) =
+                    tray::copy_to_batch_clipboard(handle, tray::BatchScope::Selection)
+                {
                     eprintln!("[cliche] shortcut batch copy failed: {error}");
                 }
             }
@@ -960,6 +1003,7 @@ pub fn set_save_dir(
     {
         let mut guard = prefs.lock();
         guard.persisted.custom_save_dir = stored;
+        guard.missing_save_dir = None;
         prefs.save_locked(&guard.persisted)?;
     }
 
@@ -1007,6 +1051,7 @@ pub async fn pick_save_folder(
     {
         let mut guard = prefs.lock();
         guard.persisted.custom_save_dir = stored;
+        guard.missing_save_dir = None;
         prefs.save_locked(&guard.persisted)?;
     }
 
@@ -1034,35 +1079,30 @@ pub fn set_extra_shortcut(
         .try_state::<StudioPrefs>()
         .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
 
-    let previous = {
+    let (previous, active) = {
         let guard = prefs.lock();
         if id == EXTRA_FULLSCREEN_ID {
-            guard.persisted.fullscreen_accel.clone()
+            (
+                guard.persisted.fullscreen_accel.clone(),
+                guard.fullscreen_registered,
+            )
         } else {
-            guard.persisted.batch_accel.clone()
+            (guard.persisted.batch_accel.clone(), guard.batch_registered)
         }
     };
 
-    if previous != wanted.accelerator {
+    // The same keys are asked for again when they were refused at launch: saying
+    // « rétabli » without registering them left the shortcut dead.
+    if previous != wanted.accelerator || !active {
         let _ = app.global_shortcut().unregister(previous.as_str());
         if let Err(_err) = register_extra_handler(&app, &id, &wanted.accelerator) {
             // Rollback to previous shortcut cleanly!
             let rollback_ok = register_extra_handler(&app, &id, &previous).is_ok();
-            let mut guard = prefs.lock();
-            if id == EXTRA_FULLSCREEN_ID {
-                guard.fullscreen_registered = rollback_ok;
-                guard.fullscreen_error = Some(format!(
-                    "{} est déjà utilisé par une autre application.",
-                    wanted.keys.join(" + ")
-                ));
-            } else {
-                guard.batch_registered = rollback_ok;
-                guard.batch_error = Some(format!(
-                    "{} est déjà utilisé par une autre application.",
-                    wanted.keys.join(" + ")
-                ));
-            }
-            return Ok(prefs.snapshot());
+            let refusal = format!(
+                "{} est déjà utilisé par une autre application.",
+                wanted.keys.join(" + ")
+            );
+            return Ok(prefs.refuse_extra_shortcut(&id, rollback_ok, refusal));
         }
     }
 
@@ -1159,6 +1199,35 @@ mod tests {
 
         assert!(accept_flexible("KeyA").is_err());
         assert!(accept_flexible("Digit2").is_err());
+    }
+
+    #[test]
+    fn a_shortcut_taken_by_another_application_does_not_freeze_cliche() {
+        // On another thread: the defect this guards against never returned.
+        let (done, answer) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let prefs = StudioPrefs {
+                config_path: PathBuf::from("unused"),
+                default_tray_dir: PathBuf::from("unused"),
+                inner: Mutex::new(PrefsInner {
+                    persisted: PersistedPrefs::default(),
+                    missing_save_dir: None,
+                    fullscreen_registered: true,
+                    fullscreen_error: None,
+                    batch_registered: true,
+                    batch_error: None,
+                }),
+            };
+            for id in [EXTRA_FULLSCREEN_ID, EXTRA_BATCH_COPY_ID] {
+                prefs.refuse_extra_shortcut(id, true, "pris".to_owned());
+            }
+            let guard = prefs.lock();
+            let _ = done.send((guard.fullscreen_error.clone(), guard.batch_error.clone()));
+        });
+        let errors = answer
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("the settings must answer");
+        assert_eq!(errors, (Some("pris".to_owned()), Some("pris".to_owned())));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppWindow, RefreshCw, X } from 'lucide-react';
 
 import { Glyph, ICON } from '../design/Glyph';
@@ -37,11 +37,29 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
     load();
   }, [load]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // The keyboard starts on the list, and stays in this window while it is open.
+  useEffect(() => {
+    if (loading) return;
+    const box = dialogRef.current;
+    (box?.querySelector<HTMLElement>('.s-win-row') ?? box?.querySelector('button'))?.focus();
+  }, [loading]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+      }
+      if (event.key === 'Tab') {
+        const buttons = [...(dialogRef.current?.querySelectorAll('button') ?? [])];
+        const at = buttons.findIndex((button) => button === document.activeElement);
+        const next = at + (event.shiftKey ? -1 : 1);
+        if (at === -1 || next < 0 || next >= buttons.length) {
+          event.preventDefault();
+          buttons.at(event.shiftKey ? -1 : 0)?.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -50,6 +68,7 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
 
   return (
     <div
+      ref={dialogRef}
       className="s-modal-backdrop"
       role="dialog"
       aria-modal="true"

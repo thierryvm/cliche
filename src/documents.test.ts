@@ -119,3 +119,14 @@ describe("the veil's own stylesheet", () => {
     expect(stylesheet).not.toMatch(/(^|[;{\s])will-change\s*:/);
   });
 });
+
+describe("the veil's script", () => {
+  it('reads no design token while it loads', () => {
+    // WebKit can run it before the stylesheets are applied. A read there throws,
+    // and takes `__clicheShow` and the Escape handler with it: the next capture
+    // was a black page over the whole screen that nothing closed.
+    expect(veilMain).not.toMatch(/^const \w+ = token(Pixels|Milliseconds)\(/m);
+    expect(veilMain).not.toMatch(/^toastTiming\(\)/m);
+    expect(veilMain).toMatch(/addEventListener\('load'/);
+  });
+});

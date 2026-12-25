@@ -22,7 +22,7 @@ interface UseEditorKeyboardParams {
   readonly setSelectedId: Dispatch<SetStateAction<string | undefined>>;
   readonly setTool: Dispatch<SetStateAction<ToolKind>>;
   readonly onZoomStep: (direction: 1 | -1) => void;
-  readonly onSave: (asCopy: boolean, alsoCopy: boolean) => Promise<void>;
+  readonly onSave: (asCopy: boolean, alsoCopy: boolean) => Promise<boolean>;
   readonly onClose: () => void;
 }
 
@@ -63,7 +63,10 @@ export function useEditorKeyboard({
           setHistory((prev) => redoHistory(prev));
           return;
         }
-        if (lower === 's' || event.key === 'Enter') {
+        // Ctrl+C on a masked image has to give the masked image: left alone, the
+        // clipboard still held the capture as it was taken, secrets included.
+        const copiesText = (window.getSelection()?.toString() ?? '') !== '';
+        if (lower === 's' || event.key === 'Enter' || (lower === 'c' && !copiesText)) {
           event.preventDefault();
           void onSave(false, true);
           return;

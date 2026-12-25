@@ -1,5 +1,5 @@
-//! 100 % local OS-native OCR and automatic sensitive-secret bounding-box
-//! detection for 1-click destructive redaction.
+//! 100 % local OS-native OCR. What it reads is searched for secrets by
+//! `secrets`, for 1-click masking.
 //!
 //! - **Windows:** native `Windows.Media.Ocr.OcrEngine` (built into Windows 10/11,
 //!   zero cloud, zero external model files).
@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Webview};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
+use crate::closer_look;
 use crate::ipc;
 use crate::tray::Tray;
 
@@ -34,9 +35,52 @@ pub struct OcrResult {
     pub words: Vec<OcrWord>,
     pub engine: String,
     pub copied_to_clipboard: bool,
+    /// Words left out because a mask not saved yet covers them.
+    pub words_under_masks: usize,
 }
 
-/// One detected secret region (ready to turn into a destructive blur annotation).
+/// A mask drawn in the editor and not saved yet. The file on disk still shows
+/// what it covers, and that file is what the text is read from.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct HiddenArea {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+impl HiddenArea {
+    /// One pixel shared is a border; more than that and the word is covered.
+    /// Leaving out a readable word costs nothing, letting a hidden one through
+    /// puts it on the clipboard.
+    fn covers(&self, word: &OcrWord) -> bool {
+        let shared = |a: f64, a_len: f64, b: f64, b_len: f64| (a + a_len).min(b + b_len) - a.max(b);
+        shared(self.x, self.w, word.x, word.w) > 1.0 && shared(self.y, self.h, word.y, word.h) > 1.0
+    }
+}
+
+/// The words no mask covers, and their text, one line of the image per line.
+fn text_outside(words: Vec<OcrWord>, hidden: &[HiddenArea]) -> (String, Vec<OcrWord>) {
+    let shown: Vec<OcrWord> = words
+        .into_iter()
+        .filter(|word| !hidden.iter().any(|area| area.covers(word)))
+        .collect();
+
+    let mut text = String::new();
+    let mut previous: Option<&OcrWord> = None;
+    for word in &shown {
+        if let Some(before) = previous {
+            let step = (word.y + word.h / 2.0) - (before.y + before.h / 2.0);
+            let new_line = step.abs() > word.h.max(before.h) * 0.6 || word.x < before.x;
+            text.push(if new_line { '\n' } else { ' ' });
+        }
+        text.push_str(&word.text);
+        previous = Some(word);
+    }
+    (text, shown)
+}
+
+/// One detected secret region (ready to turn into a mask annotation).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SecretBox {
@@ -92,7 +136,7 @@ where
 }
 
 #[cfg(windows)]
-fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
+pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
 
@@ -129,6 +173,8 @@ $imgPath = $env:CLICHE_OCR_IMAGE
 if ([string]::IsNullOrWhiteSpace($imgPath) -or -not (Test-Path -LiteralPath $imgPath)) {
   throw 'Fichier image introuvable pour analyse OCR.'
 }
+# WinRT refuses a path with forward slashes, that everything else accepts.
+$imgPath = [System.IO.Path]::GetFullPath($imgPath)
 
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 if (-not $engine) {
@@ -213,7 +259,7 @@ try {
 }
 
 #[cfg(target_os = "macos")]
-fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
+pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     use std::process::Command;
 
     let script = r#"
@@ -298,7 +344,7 @@ if let data = try? JSONSerialization.data(withJSONObject: payload, options: []),
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
+pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     use std::process::Command;
 
     let path_str = image_path
@@ -306,6 +352,8 @@ fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), St
         .ok_or_else(|| "chemin d'image non UTF-8".to_owned())?;
 
     let output = Command::new("tesseract")
+        // Two readings at once fight over the cores and take a hundred times longer.
+        .env("OMP_THREAD_LIMIT", "1")
         .args([path_str, "stdout", "tsv"])
         .output()
         .map_err(|_| {
@@ -360,14 +408,18 @@ pub fn parse_tesseract_tsv(tsv: &str) -> (String, Vec<OcrWord>) {
             }
             current_line_key = Some(key);
         }
-        current_line_words.push(text.to_owned());
-        words.push(OcrWord {
+        let mut word = OcrWord {
             text: text.to_owned(),
             x: left,
             y: top,
             w: width,
             h: height,
-        });
+        };
+        if let Some(previous) = words.last_mut().filter(|_| !current_line_words.is_empty()) {
+            separate(previous, &mut word);
+        }
+        current_line_words.push(text.to_owned());
+        words.push(word);
     }
     if !current_line_words.is_empty() {
         lines_out.push(current_line_words.join(" "));
@@ -376,343 +428,21 @@ pub fn parse_tesseract_tsv(tsv: &str) -> (String, Vec<OcrWord>) {
     (lines_out.join("\n"), words)
 }
 
-// ---------------------------------------------------------------------------
-// Pure-Rust sensitive-secret detector (zero external regex crate needed)
-// ---------------------------------------------------------------------------
-
-fn strip_punctuation(raw: &str) -> &str {
-    raw.trim_matches(|c: char| {
-        matches!(
-            c,
-            '"' | '\'' | '`' | ',' | ';' | '(' | ')' | '[' | ']' | '{' | '}' | '<' | '>'
-        )
-    })
-}
-
-fn is_likely_api_token(token: &str) -> Option<&'static str> {
-    let clean = strip_punctuation(token);
-    if clean.len() < 12 {
-        return None;
+/// Tesseract cuts a long key in several words, but one of them keeps the box of the
+/// whole key. A mask placed inside that box lands on the wrong letters.
+fn separate(left: &mut OcrWord, right: &mut OcrWord) {
+    let end = left.x + left.w;
+    if right.x >= end {
+        return;
     }
-
-    let prefixes: [(&str, &str); 17] = [
-        ("sk-", "Clé API"),
-        ("sk_live_", "Clé Stripe"),
-        ("sk_test_", "Clé Stripe"),
-        ("pk_live_", "Clé Stripe"),
-        ("ghp_", "Token GitHub"),
-        ("gho_", "Token GitHub"),
-        ("ghu_", "Token GitHub"),
-        ("ghs_", "Token GitHub"),
-        ("github_pat_", "Token GitHub"),
-        ("glpat-", "Token GitLab"),
-        ("xoxb-", "Token Slack"),
-        ("xoxp-", "Token Slack"),
-        ("AIza", "Clé Google API"),
-        ("AKIA", "Clé AWS"),
-        ("eyJ", "Token JWT"),
-        ("sbp_", "Clé Supabase"),
-        ("sb_secret_", "Clé Supabase"),
-    ];
-
-    for (prefix, label) in prefixes {
-        if clean.starts_with(prefix) && clean.len() >= prefix.len() + 8 {
-            return Some(label);
-        }
+    if right.x > left.x {
+        // What the wide box covered stays covered: the reader may have lost a piece.
+        right.w = right.w.max(end - right.x);
+        left.w = right.x - left.x;
+    } else if right.x + right.w > end {
+        right.w = right.x + right.w - end;
+        right.x = end;
     }
-
-    // Long high-entropy hex/base64 secret (>= 32 chars, mixed digits & letters),
-    // excluding URLs, file paths, and dotted filenames/module identifiers.
-    if clean.len() >= 32
-        && clean
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'+' | b'/'))
-    {
-        let has_digit = clean.bytes().any(|b| b.is_ascii_digit());
-        let has_alpha = clean.bytes().any(|b| b.is_ascii_alphabetic());
-        let dot_count = clean.bytes().filter(|&b| b == b'.').count();
-        let slash_count = clean.bytes().filter(|&b| b == b'/').count();
-        let lower = clean.to_ascii_lowercase();
-        let looks_like_file_or_url = lower.contains("://")
-            || lower.starts_with("www.")
-            || slash_count >= 2
-            || dot_count >= 2
-            || [
-                ".png",
-                ".jpg",
-                ".jpeg",
-                ".webp",
-                ".gif",
-                ".svg",
-                ".exe",
-                ".dmg",
-                ".deb",
-                ".appimage",
-                ".ts",
-                ".tsx",
-                ".js",
-                ".jsx",
-                ".rs",
-                ".md",
-                ".json",
-                ".toml",
-                ".css",
-                ".html",
-                ".pdf",
-                ".zip",
-            ]
-            .iter()
-            .any(|ext| lower.ends_with(ext));
-        if has_digit && has_alpha && !looks_like_file_or_url {
-            return Some("Jeton / Secret");
-        }
-    }
-
-    None
-}
-
-fn is_email(token: &str) -> bool {
-    let clean = strip_punctuation(token);
-    let Some((local, domain)) = clean.split_once('@') else {
-        return false;
-    };
-    if local.is_empty() || domain.len() < 4 || !domain.contains('.') {
-        return false;
-    }
-    let Some((host, tld)) = domain.rsplit_once('.') else {
-        return false;
-    };
-    !host.is_empty()
-        && tld.len() >= 2
-        && tld.len() <= 10
-        && tld.bytes().all(|b| b.is_ascii_alphabetic())
-        && local
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'+'))
-}
-
-fn is_ipv4(token: &str) -> bool {
-    let clean = strip_punctuation(token).split(':').next().unwrap_or(token);
-    let parts: Vec<&str> = clean.split('.').collect();
-    if parts.len() != 4 {
-        return false;
-    }
-    parts
-        .iter()
-        .all(|p| !p.is_empty() && p.len() <= 3 && p.parse::<u8>().is_ok())
-}
-
-fn is_iban_or_card(token: &str) -> Option<&'static str> {
-    let digits_only: String = token.chars().filter(|c| c.is_ascii_digit()).collect();
-    if digits_only.len() == 16 && token.bytes().all(|b| b.is_ascii_digit() || b == b'-') {
-        return Some("Carte bancaire");
-    }
-    let clean = strip_punctuation(token);
-    if clean.len() >= 16
-        && clean.len() <= 34
-        && clean.as_bytes()[0].is_ascii_uppercase()
-        && clean.as_bytes()[1].is_ascii_uppercase()
-        && clean.as_bytes()[2].is_ascii_digit()
-        && clean.as_bytes()[3].is_ascii_digit()
-        && clean.bytes().all(|b| b.is_ascii_alphanumeric())
-    {
-        return Some("IBAN");
-    }
-    None
-}
-
-fn is_sensitive_env_key(raw: &str) -> bool {
-    let upper = strip_punctuation(raw).to_ascii_uppercase();
-    let trimmed = upper.trim_end_matches(['=', ':']);
-    if trimmed.is_empty() {
-        return false;
-    }
-    let keywords = [
-        "PASSWORD",
-        "PASSWD",
-        "SECRET",
-        "API_KEY",
-        "APIKEY",
-        "ACCESS_TOKEN",
-        "AUTH_TOKEN",
-        "PRIVATE_KEY",
-        "CLIENT_SECRET",
-        "DATABASE_URL",
-        "DB_PASSWORD",
-        "SUPABASE_SERVICE_ROLE",
-        "TOKEN",
-    ];
-    keywords.iter().any(|kw| trimmed.contains(kw)) || trimmed.ends_with("_KEY")
-}
-
-/// True only when a token explicitly introduces a secret value on the right
-/// (`PASSWORD:`, `API_KEY:`, `SECRET=`, `TOKEN:`) rather than appearing as an
-/// ordinary word in UI prose (e.g. `"Masquer secrets"`, `"Token GitHub"`).
-fn is_explicit_secret_label(raw: &str) -> bool {
-    let clean = strip_punctuation(raw);
-    let Some(key) = clean.strip_suffix(':').or_else(|| clean.strip_suffix('=')) else {
-        return false;
-    };
-    !key.is_empty() && is_sensitive_env_key(key)
-}
-
-/// True for ALL_CAPS technical identifiers like `API_KEY` or `DB_PASSWORD`
-/// (used when OCR splits `API_KEY = <value>` into 3 separate words).
-fn is_upper_env_identifier(raw: &str) -> bool {
-    let clean = strip_punctuation(raw);
-    clean.len() >= 4
-        && clean
-            .bytes()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
-        && clean.contains('_')
-        && is_sensitive_env_key(clean)
-}
-
-/// Rejects ordinary short lowercase prose words (such as French/English UI
-/// verbs `"créer"`, `"copier"`, `"pour"`) so adjacent-word heuristics only
-/// redact actual secret-looking values.
-fn looks_like_secret_value(token: &str, strict_bearer: bool) -> bool {
-    let clean = strip_punctuation(token);
-    if matches!(clean, "" | "=" | ":") {
-        return false;
-    }
-    if !clean.is_ascii() {
-        return false;
-    }
-    let min_len = if strict_bearer { 12 } else { 4 };
-    if clean.len() < min_len {
-        return false;
-    }
-    let has_digit = clean.bytes().any(|b| b.is_ascii_digit());
-    let has_upper = clean.bytes().any(|b| b.is_ascii_uppercase());
-    let has_lower = clean.bytes().any(|b| b.is_ascii_lowercase());
-    let has_symbol = clean.bytes().any(|b| !b.is_ascii_alphanumeric());
-
-    if strict_bearer {
-        has_digit || has_symbol || (has_upper && has_lower)
-    } else {
-        has_digit || has_upper || has_symbol || clean.len() >= 12
-    }
-}
-
-fn same_line_right(anchor: &OcrWord, candidate: &OcrWord) -> bool {
-    let same_line = (candidate.y - anchor.y).abs() <= anchor.h.max(candidate.h) * 0.75;
-    let close_right =
-        candidate.x >= anchor.x && (candidate.x - (anchor.x + anchor.w)) <= anchor.h * 6.0;
-    same_line && close_right
-}
-
-fn padded_box(word: &OcrWord, kind: &str) -> SecretBox {
-    let pad_x = (word.h * 0.25).clamp(4.0, 12.0);
-    let pad_y = (word.h * 0.20).clamp(3.0, 10.0);
-    SecretBox {
-        kind: kind.to_owned(),
-        x: (word.x - pad_x).max(0.0),
-        y: (word.y - pad_y).max(0.0),
-        w: word.w + pad_x * 2.0,
-        h: word.h + pad_y * 2.0,
-    }
-}
-
-/// Scans OCR words and returns bounding boxes for every detected sensitive
-/// token (API keys, JWTs, `.env` values, emails, IPv4 addresses, IBANs, cards).
-pub fn detect_secret_boxes(words: &[OcrWord]) -> Vec<SecretBox> {
-    let mut found: Vec<SecretBox> = Vec::new();
-    let mut flagged = vec![false; words.len()];
-
-    for (idx, word) in words.iter().enumerate() {
-        let text = word.text.trim();
-        if text.is_empty() {
-            continue;
-        }
-
-        // Case 1: `KEY=VALUE` inside a single OCR token
-        if let Some((lhs, rhs)) = text.split_once('=') {
-            let rhs_clean = strip_punctuation(rhs);
-            let value_secret_kind = if is_sensitive_env_key(lhs) && !rhs_clean.is_empty() {
-                Some("Variable .env")
-            } else {
-                is_likely_api_token(rhs_clean)
-            };
-            if let Some(kind) = value_secret_kind {
-                // Mask just the value portion on the right side of `=`.
-                let ratio = (lhs.len() + 1) as f64 / text.len().max(1) as f64;
-                let value_x = word.x + word.w * ratio;
-                let value_w = (word.w * (1.0 - ratio)).max(16.0);
-                let sub = OcrWord {
-                    text: rhs.to_owned(),
-                    x: value_x,
-                    y: word.y,
-                    w: value_w,
-                    h: word.h,
-                };
-                found.push(padded_box(&sub, kind));
-                flagged[idx] = true;
-                continue;
-            }
-        }
-
-        // Case 2a: Explicit label (`PASSWORD: <value>`, `API_KEY: <value>`, `TOKEN= <value>`)
-        if is_explicit_secret_label(text) {
-            if let Some(next) = words.get(idx + 1) {
-                if same_line_right(word, next)
-                    && looks_like_secret_value(&next.text, false)
-                    && !flagged[idx + 1]
-                {
-                    found.push(padded_box(next, "Secret / Mot de passe"));
-                    flagged[idx + 1] = true;
-                }
-            }
-        }
-
-        // Case 2b: `Authorization: Bearer <token>`
-        if strip_punctuation(text).eq_ignore_ascii_case("bearer") {
-            if let Some(next) = words.get(idx + 1) {
-                if same_line_right(word, next)
-                    && looks_like_secret_value(&next.text, true)
-                    && !flagged[idx + 1]
-                {
-                    found.push(padded_box(next, "Jeton Bearer"));
-                    flagged[idx + 1] = true;
-                }
-            }
-        }
-
-        // Case 2c: `API_KEY = <value>` or `DB_PASSWORD : <value>` split across 3 OCR tokens
-        if is_upper_env_identifier(text) {
-            if let (Some(sep), Some(val)) = (words.get(idx + 1), words.get(idx + 2)) {
-                if matches!(sep.text.trim(), "=" | ":")
-                    && same_line_right(word, sep)
-                    && same_line_right(sep, val)
-                    && looks_like_secret_value(&val.text, false)
-                    && !flagged[idx + 2]
-                {
-                    found.push(padded_box(val, "Variable .env"));
-                    flagged[idx + 2] = true;
-                }
-            }
-        }
-
-        if flagged[idx] {
-            continue;
-        }
-
-        if let Some(kind) = is_likely_api_token(text) {
-            found.push(padded_box(word, kind));
-            flagged[idx] = true;
-        } else if is_email(text) {
-            found.push(padded_box(word, "E-mail"));
-            flagged[idx] = true;
-        } else if is_ipv4(text) {
-            found.push(padded_box(word, "Adresse IP"));
-            flagged[idx] = true;
-        } else if let Some(kind) = is_iban_or_card(text) {
-            found.push(padded_box(word, kind));
-            flagged[idx] = true;
-        }
-    }
-
-    found
 }
 
 // ---------------------------------------------------------------------------
@@ -725,6 +455,7 @@ pub async fn ocr_tray_item(
     webview: Webview,
     id: String,
     copy_to_clipboard: bool,
+    hidden: Vec<HiddenArea>,
 ) -> Result<OcrResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "ocr_tray_item")?;
     let tray = app
@@ -740,6 +471,14 @@ pub async fn ocr_tray_item(
             .await
             .map_err(|e| format!("tâche OCR interrompue : {e}"))??;
 
+    let read = words.len();
+    let (full_text, words) = if hidden.is_empty() {
+        (full_text, words)
+    } else {
+        text_outside(words, &hidden)
+    };
+    let words_under_masks = read - words.len();
+
     let mut copied = false;
     if copy_to_clipboard && !full_text.trim().is_empty() {
         copied = app.clipboard().write_text(full_text.clone()).is_ok();
@@ -750,6 +489,7 @@ pub async fn ocr_tray_item(
         words,
         engine,
         copied_to_clipboard: copied,
+        words_under_masks,
     })
 }
 
@@ -771,118 +511,19 @@ pub async fn detect_tray_secrets(
         .find(&id)
         .ok_or_else(|| format!("capture `{id}` introuvable"))?;
     let path = std::path::PathBuf::from(item.path);
+    let scratch = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| format!("dossier de travail introuvable : {e}"))?;
 
-    let (_full_text, words, engine) =
-        tauri::async_runtime::spawn_blocking(move || run_local_ocr(&path))
-            .await
-            .map_err(|e| format!("analyse de secrets interrompue : {e}"))??;
-
-    let words_scanned = words.len();
-    let boxes = detect_secret_boxes(&words);
-
-    Ok(SecretScanResult {
-        boxes,
-        engine,
-        words_scanned,
-    })
+    tauri::async_runtime::spawn_blocking(move || closer_look::find_secrets(&path, &scratch))
+        .await
+        .map_err(|e| format!("analyse de secrets interrompue : {e}"))?
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn word(text: &str, x: f64, y: f64, w: f64, h: f64) -> OcrWord {
-        OcrWord {
-            text: text.to_owned(),
-            x,
-            y,
-            w,
-            h,
-        }
-    }
-
-    #[test]
-    fn detects_api_keys_emails_ips_env_secrets_and_ibans() {
-        let words = vec![
-            word(
-                "OPENAI_KEY=sk-proj-1234567890abcdef",
-                10.0,
-                20.0,
-                220.0,
-                18.0,
-            ),
-            word("ghp_1234567890abcdef123456", 10.0, 50.0, 180.0, 18.0),
-            word("alice@example.com", 10.0, 80.0, 140.0, 18.0),
-            word("192.168.1.42", 10.0, 110.0, 100.0, 18.0),
-            word("FR7630006000011234567890189", 10.0, 140.0, 200.0, 18.0),
-            word("DATABASE_PASSWORD:", 10.0, 170.0, 140.0, 18.0),
-            word("Sup3rS3cret!", 160.0, 170.0, 110.0, 18.0),
-            word("hello", 10.0, 200.0, 40.0, 18.0),
-            word("world", 60.0, 200.0, 45.0, 18.0),
-        ];
-
-        let detected = detect_secret_boxes(&words);
-        assert_eq!(detected.len(), 6, "expected 6 secrets, got: {detected:?}");
-        assert!(detected.iter().any(|b| b.kind == "Token GitHub"));
-        assert!(detected.iter().any(|b| b.kind == "E-mail"));
-        assert!(detected.iter().any(|b| b.kind == "Adresse IP"));
-        assert!(detected.iter().any(|b| b.kind == "IBAN"));
-        assert!(detected.iter().any(|b| b.kind == "Secret / Mot de passe"));
-    }
-
-    #[test]
-    fn ignores_ordinary_prose_ui_words_and_file_paths() {
-        let words = vec![
-            // Regression: UI prose containing "secrets" / "token" / "password" next to ordinary verbs
-            word("Masquer", 10.0, 20.0, 60.0, 16.0),
-            word("secrets", 76.0, 20.0, 50.0, 16.0),
-            word("créer", 132.0, 20.0, 42.0, 16.0),
-            word("copier", 180.0, 20.0, 48.0, 16.0),
-            word("flouter", 10.0, 48.0, 55.0, 16.0),
-            word("vos", 70.0, 48.0, 28.0, 16.0),
-            word("secrets", 102.0, 48.0, 52.0, 16.0),
-            word("copier", 160.0, 48.0, 48.0, 16.0),
-            word("Token", 10.0, 76.0, 45.0, 16.0),
-            word("GitHub", 60.0, 76.0, 52.0, 16.0),
-            word("Password", 10.0, 104.0, 65.0, 16.0),
-            word("manager", 80.0, 104.0, 65.0, 16.0),
-            // Explicit label followed by French UI verb must still be ignored
-            word("Secret:", 10.0, 132.0, 55.0, 16.0),
-            word("créer", 72.0, 132.0, 42.0, 16.0),
-            // Long filenames / paths must not trigger the 32-char high-entropy heuristic
-            word("Cliche_0.6.3_x64-setup.exe", 10.0, 160.0, 210.0, 16.0),
-            word(
-                "src/studio/AnnotationEditor.v2.test.tsx",
-                10.0,
-                188.0,
-                260.0,
-                16.0,
-            ),
-        ];
-
-        let detected = detect_secret_boxes(&words);
-        assert!(
-            detected.is_empty(),
-            "expected 0 false positives on prose/UI/paths, got: {detected:?}"
-        );
-    }
-
-    #[test]
-    fn detects_spaced_env_assignments_and_bearer_tokens() {
-        let words = vec![
-            word("API_KEY", 10.0, 20.0, 60.0, 16.0),
-            word("=", 76.0, 20.0, 10.0, 16.0),
-            word("my_prod_secret_9876", 92.0, 20.0, 140.0, 16.0),
-            word("Authorization:", 10.0, 50.0, 95.0, 16.0),
-            word("Bearer", 112.0, 50.0, 50.0, 16.0),
-            word("tok_9f8e7d6c5b4a3210", 168.0, 50.0, 160.0, 16.0),
-        ];
-
-        let detected = detect_secret_boxes(&words);
-        assert_eq!(detected.len(), 2, "expected 2 secrets, got: {detected:?}");
-        assert!(detected.iter().any(|b| b.kind == "Variable .env"));
-        assert!(detected.iter().any(|b| b.kind == "Jeton Bearer"));
-    }
 
     #[test]
     fn parses_tesseract_tsv_into_lines_and_word_boxes() {
@@ -895,6 +536,52 @@ mod tests {
         assert_eq!(words.len(), 3);
         assert_eq!(words[0].x, 12.0);
         assert_eq!(words[2].text, "v0.6.0");
+    }
+
+    #[test]
+    fn a_key_tesseract_cut_in_pieces_is_masked_whole() {
+        // As returned for a real capture: the first piece has the box of all four.
+        let sample = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n\
+                      5\t1\t1\t1\t2\t1\t41\t78\t600\t20\t88\tOPENAI_API_KEY=sk-\n\
+                      5\t1\t1\t1\t2\t2\t258\t74\t43\t28\t92\tproj\n\
+                      5\t1\t1\t1\t2\t3\t307\t74\t10\t28\t78\t-\n\
+                      5\t1\t1\t1\t2\t4\t326\t78\t315\t20\t78\tFAKEfake1234567890abcdefXYZ\n";
+        let (_, words) = parse_tesseract_tsv(sample);
+        assert_eq!((words[0].x, words[0].w), (41.0, 217.0));
+
+        let boxes = crate::secrets::detect_secret_boxes(&words, None);
+        let covered = |x: f64| boxes.iter().any(|b| b.x <= x && x <= b.x + b.w);
+        // `sk-` starts at 220 in that capture: from there to the end, every pixel.
+        assert!((220..=641).all(|x| covered(f64::from(x))), "{boxes:?}");
+        assert!(!covered(150.0), "the name of the key stays: {boxes:?}");
+    }
+
+    #[test]
+    fn a_word_under_a_mask_never_reaches_the_text() {
+        let word = |text: &str, x: f64, y: f64| OcrWord {
+            text: text.to_owned(),
+            x,
+            y,
+            w: 60.0,
+            h: 16.0,
+        };
+        let words = vec![
+            word("Mot", 10.0, 10.0),
+            word("de", 80.0, 10.0),
+            word("passe", 150.0, 10.0),
+            word("Tr0ub4dor", 10.0, 40.0),
+            word("Fin", 10.0, 70.0),
+        ];
+        // Over a corner of the secret only, and touching the line above.
+        let mask = HiddenArea {
+            x: 40.0,
+            y: 26.0,
+            w: 200.0,
+            h: 24.0,
+        };
+        let (text, shown) = text_outside(words, &[mask]);
+        assert_eq!(text, "Mot de passe\nFin");
+        assert_eq!(shown.len(), 4);
     }
 
     #[test]

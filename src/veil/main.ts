@@ -323,7 +323,7 @@ if (!(toastDismiss instanceof HTMLButtonElement)) {
 const root = document.documentElement;
 
 /**
- * The two geometry tokens, resolved once during the preheat.
+ * One geometry token, in pixels. Both are resolved once, during the preheat.
  *
  * Read from CSS rather than typed here: `src/design/tokens.css` forbids a
  * second list of its values in TypeScript, and a hit-testing distance that
@@ -344,11 +344,25 @@ const tokenPixels = (name: string): number => {
   }
 };
 
+/**
+ * Reads a token the first time it is needed, and never while this file loads.
+ *
+ * WebKit can run a module script before the stylesheets it follows are applied.
+ * The token is then empty, the read throws, and everything below stops existing:
+ * `__clicheShow`, and the Escape handler. The next capture put a black,
+ * always-on-top page over the whole screen that nothing could close (2 launches
+ * out of 21 on Linux, December 2026). No throw may stand above those two.
+ */
+const whenNeeded = (read: () => number): (() => number) => {
+  let value: number | null = null;
+  return () => (value ??= read());
+};
+
 /** Width of the ring of grab zones, outside the rectangle. */
-const GRIP_OUTSET = tokenPixels('--veil-grip-outset');
+const gripOutset = whenNeeded(() => tokenPixels('--veil-grip-outset'));
 
 /** The shortest side that still has room for a midpoint dot. */
-const GRIP_ROOM = tokenPixels('--veil-grip-room');
+const gripRoom = whenNeeded(() => tokenPixels('--veil-grip-room'));
 
 /** The same read, for a duration token. See `millisecondsIn`. */
 const tokenMilliseconds = (name: string): number => {
@@ -378,11 +392,16 @@ const toastTiming = (): ToastTiming => ({
   fadeMs: tokenMilliseconds('--dur-short'),
 });
 
-// Called once during the preheat, for its THROW and not for its value: a
-// mistyped or deleted duration token then fails where every other token error
-// in this file does - at load, seconds before any shortcut - rather than on the
-// first capture somebody makes.
-toastTiming();
+// Every token read once during the preheat, for its THROW and not for its value:
+// a mistyped or deleted token is then reported seconds before any shortcut
+// rather than on the first capture somebody makes. On `load`, which waits for
+// the stylesheets, and in a listener, so that a throw here takes nothing else
+// down with it: see `whenNeeded`.
+window.addEventListener('load', () => {
+  gripOutset();
+  gripRoom();
+  toastTiming();
+});
 
 /**
  * The run currently being shown. An image whose decode finishes after a newer
@@ -493,8 +512,8 @@ const drawSelection = (pair: { anchor: Point; pointer: Point }): void => {
   // veil.html. `toggle` with a force argument writes nothing when the class is
   // already in the state asked for, so a move that does not cross the threshold
   // costs no style invalidation.
-  selection.classList.toggle('has-width', width >= GRIP_ROOM);
-  selection.classList.toggle('has-height', height >= GRIP_ROOM);
+  selection.classList.toggle('has-width', width >= gripRoom());
+  selection.classList.toggle('has-height', height >= gripRoom());
 
   selection.hidden = false;
 };
@@ -914,7 +933,7 @@ window.addEventListener('pointerdown', (event: PointerEvent) => {
 
   const point = at(event);
   const zone =
-    corners === null ? 'outside' : hitTest(rectOf(corners), point, GRIP_OUTSET);
+    corners === null ? 'outside' : hitTest(rectOf(corners), point, gripOutset());
 
   before = corners;
 
@@ -967,7 +986,7 @@ window.addEventListener('pointermove', (event: PointerEvent) => {
     // No gesture: the cursor follows the zone under the hand, so the ring can
     // be found before it is grabbed.
     if (corners !== null && currentRun !== 0) {
-      setCursor(cursorForZone(hitTest(rectOf(corners), at(event), GRIP_OUTSET)));
+      setCursor(cursorForZone(hitTest(rectOf(corners), at(event), gripOutset())));
     }
     return;
   }
@@ -1042,7 +1061,7 @@ window.addEventListener('pointerup', (event: PointerEvent) => {
   setCursor(
     corners === null
       ? null
-      : cursorForZone(hitTest(rectOf(corners), at(event), GRIP_OUTSET)),
+      : cursorForZone(hitTest(rectOf(corners), at(event), gripOutset())),
   );
 
   // The keyboard line, revealed the first time a hand lifts and not before.
@@ -1072,7 +1091,7 @@ window.addEventListener('dblclick', (event: MouseEvent) => {
     x: clamp(event.clientX, window.innerWidth),
     y: clamp(event.clientY, window.innerHeight),
   };
-  if (hitTest(rectOf(corners), point, GRIP_OUTSET) !== 'inside') {
+  if (hitTest(rectOf(corners), point, gripOutset()) !== 'inside') {
     return;
   }
 
@@ -1133,3 +1152,6 @@ window.addEventListener('keydown', (event: KeyboardEvent) => {
     console.error('[cliche] veil: could not dismiss', error);
   });
 });
+
+// The webview's own menu has no place over a capture.
+window.addEventListener('contextmenu', (event) => event.preventDefault());

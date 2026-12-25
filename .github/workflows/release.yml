@@ -363,7 +363,8 @@ jobs:
           for artifact in \
             ./release-artifacts/*-setup.exe \
             ./release-artifacts/*.app.tar.gz \
-            ./release-artifacts/*.AppImage; do
+            ./release-artifacts/*.AppImage \
+            ./release-artifacts/*.deb; do
             echo "Minisign signing final artifact: $artifact"
             pnpm tauri signer sign "$artifact"
           done
@@ -401,7 +402,7 @@ jobs:
             --manifest ./release-artifacts/latest.json \
             --dir ./release-artifacts
 
-      - name: Verify all 3 updater platforms and 3 .sig files are present
+      - name: Verify all 4 updater platforms and 4 .sig files are present
         shell: bash
         run: |
           set -euo pipefail
@@ -410,7 +411,7 @@ jobs:
             const path = require("node:path");
             const dir = "./release-artifacts";
             const manifest = JSON.parse(fs.readFileSync(path.join(dir, "latest.json"), "utf8"));
-            const required = ["windows-x86_64", "darwin-aarch64", "linux-x86_64"];
+            const required = ["windows-x86_64", "darwin-aarch64", "linux-x86_64", "linux-x86_64-deb"];
             for (const target of required) {
               const entry = manifest?.platforms?.[target];
               if (!entry || typeof entry.url !== "string" || !entry.url.startsWith("https://")) {
@@ -430,8 +431,8 @@ jobs:
               console.log(`OK platform ${target}: ${fileName} + ${fileName}.sig`);
             }
             const sigFiles = fs.readdirSync(dir).filter((f) => f.endsWith(".sig"));
-            if (sigFiles.length !== 3) {
-              throw new Error(`Expected exactly 3 .sig files in ${dir}, found ${sigFiles.length}: ${sigFiles.join(", ")}`);
+            if (sigFiles.length !== 4) {
+              throw new Error(`Expected exactly 4 .sig files in ${dir}, found ${sigFiles.length}: ${sigFiles.join(", ")}`);
             }
           '
 

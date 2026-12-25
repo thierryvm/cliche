@@ -17,7 +17,10 @@ use super::{MARK_DECODED, MARK_PAINTED, MARK_SHOWN, VEIL_WINDOW_LABEL};
 
 /// The phases the veil page may report through [`veil_ready`], in the order it
 /// reaches them - and the ONLY strings this application will ever print for one.
-pub(super) const READY_PHASES: [&str; 2] = ["loaded", "show-entered"];
+pub(super) const READY_PHASES: [&str; 2] = ["loaded", SHOW_ENTERED];
+
+/// The page has taken a capture in hand: its script is alive to the end.
+const SHOW_ENTERED: &str = "show-entered";
 
 /// Matches a phase reported by the page against [`READY_PHASES`].
 ///
@@ -40,8 +43,8 @@ pub(super) fn refused_phase_line(reported_len: usize) -> String {
 
 /// The veil page reporting that its script reached a named phase.
 ///
-/// Diagnostic instrument only: takes no mark, shows no window, claims no run
-/// and touches no state. **Veil window only**, by capability AND in Rust.
+/// Takes no mark, shows no window and claims no run. It only notes that the page
+/// is alive, for `pipeline::give_up_on_a_dead_page`. **Veil window only**, by capability AND in Rust.
 #[tauri::command]
 pub fn veil_ready(app: AppHandle, webview: Webview, phase: String) {
     if let Err(refused) = ipc::ensure_from(webview.label(), VEIL_WINDOW_LABEL, "veil_ready") {
@@ -55,10 +58,16 @@ pub fn veil_ready(app: AppHandle, webview: Webview, phase: String) {
     };
 
     match app.try_state::<Veil>() {
-        Some(veil) => println!(
-            "[cliche] veil: ready `{known}` {milliseconds:.1} ms after the veil state was built",
-            milliseconds = veil.since_start().as_secs_f64() * 1_000.0
-        ),
+        Some(veil) => {
+            // `loaded` is sent before anything that can fail: it proves nothing.
+            if known == SHOW_ENTERED {
+                veil.page_answered();
+            }
+            println!(
+                "[cliche] veil: ready `{known}` {milliseconds:.1} ms after the veil state was built",
+                milliseconds = veil.since_start().as_secs_f64() * 1_000.0
+            );
+        }
         None => println!(
             "[cliche] veil: ready `{known}` (no veil state is managed, so this line has no elapsed)"
         ),
