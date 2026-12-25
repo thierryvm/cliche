@@ -225,22 +225,22 @@
       <h3>Windows</h3>
       <p>Windows 10 and 11, 64-bit. About 5 MB.</p>
       <a class="btn" data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Download for Windows</a>
-      <p class="how"><b>Windows may show a warning.</b> The installer has no paid signature, so Windows does not know its author. If it really came from here: “More info”, then “Run anyway”.</p>
+      <p class="how"><b>Windows may show a warning.</b> The file is not signed by a publisher Windows recognizes (Authenticode signature). If it really came from here: “More info”, then “Run anyway”.</p>
     </article>
     <article>
       <h3>macOS</h3>
-      <p>Mac with an Apple chip (M1 and later). About 7 MB.</p>
+      <p>Apple chip (M1 and later), not Intel Macs. About 7 MB.</p>
       <a class="btn alt" data-os="mac" href="https://github.com/thierryvm/cliche/releases/latest">Download for Mac</a>
-      <p class="how"><b>On first launch,</b> allow the app in System Settings, “Privacy &amp; Security”, then grant it screen recording. This version has been tested less than the Windows one.</p>
+      <p class="how"><b>On first launch, macOS blocks the app,</b> because Apple has not checked it (it is not “notarized”). Open System Settings, “Privacy &amp; Security”, then “Open Anyway”. Then grant it screen recording. This version has been tested less than the Windows one.</p>
     </article>
     <article>
       <h3>Linux</h3>
       <p>64-bit. The .deb is about 9 MB, the AppImage 90 MB.</p>
       <a class="btn alt" data-os="deb" href="https://github.com/thierryvm/cliche/releases/latest">Download the .deb</a>
-      <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Get the AppImage instead</a>.</b> To copy several images at once, install <code>wl&#8209;copy</code> or <code>xclip</code>. To read text, <code>tesseract-ocr</code>.</p>
+      <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Get the AppImage instead</a>.</b> To copy several images at once, install <code>wl&#8209;copy</code> or <code>xclip</code>. To read text and for Auto-secrets, <code>tesseract-ocr</code>: without it, these two tools do not work.</p>
     </article>
   </div>
-  <p class="note">Every version publishes its SHA‑256 checksums. <a href="/nouveautes" hreflang="fr">All versions and what changed (in French)</a></p>
+  <p class="note">Every update is signed, and the app checks that signature before installing it. <a href="/nouveautes" hreflang="fr">All versions and what changed (in French)</a></p>
 </section>
 
 <section class="band faq" id="questions">
@@ -253,6 +253,7 @@
     <details><summary>Does Cliché use an AI?</summary><p>No. It prepares your captures, and you paste them into the AI of your choice. It contains none and calls none.</p></details>
     <details><summary>What if I have already shared a password?</summary><p>Change it right away with the service concerned. Deleting the image is not enough: it may have been copied.</p></details>
     <details><summary>Where do my captures go?</summary><p>Into a folder of your computer, which you can choose. Be careful: if that folder is synced with OneDrive, iCloud or Dropbox, a copy goes to them.</p></details>
+    <details><summary>How do I check the file I downloaded?</summary><p>Every version publishes the SHA‑256 checksums of its files, in the SHA256SUMS.txt file on <a href="https://github.com/thierryvm/cliche/releases/latest" target="_blank" rel="noopener">the version’s GitHub page</a>. On Windows, open PowerShell in the folder of the file and type <code>Get-FileHash</code> followed by its name. On a Mac, the command is <code>shasum -a 256</code>. On Linux, <code>sha256sum</code>. If both checksums are identical, the file is intact.</p></details>
     <details><summary>I found a problem. Where do I report it?</summary><p>On <a href="https://github.com/thierryvm/cliche/issues" target="_blank" rel="noopener">the GitHub issues page</a>. Remember to hide your secrets in the capture.</p></details>
   </div>
 </section>
