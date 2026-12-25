@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Page a menus</title>
+<style>
+  body { margin: 0; font: 16px 'Segoe UI', sans-serif; background: #fff; color: #222; height: 900px; }
+  .bar { position: absolute; top: 60px; left: 60px; display: flex; gap: 120px; }
+  .menu { position: relative; width: 180px; }
+  .menu > button, select { width: 180px; height: 40px; font: inherit; }
+  ul { position: absolute; top: 100%; left: 0; margin: 0; padding: 0; width: 220px; list-style: none; display: none; background: #ffe9a8; border: 2px solid #b60; }
+  li { position: relative; height: 40px; line-height: 40px; padding: 0 12px; }
+  li:hover { background: #ffc94d; }
+  li > ul { top: 0; left: 100%; background: #b8e6ff; border-color: #06b; }
+  .hover:hover > ul, .hover li:hover > ul, .open > ul, .open li:hover > ul { display: block; }
+</style>
+<div class="bar">
+  <div class="menu" id="click"><button>Au clic</button>
+    <ul><li>Un</li><li class="parent">Deux ></li><li>Trois</li></ul></div>
+  <div class="menu hover" id="hover"><button>Au survol</button>
+    <ul><li>Un</li><li class="parent">Deux ></li><li>Trois</li></ul></div>
+  <div class="menu"><select id="select"><option>Un</option><option>Deux</option><option>Trois</option><option>Quatre</option></select></div>
+</div>
+<script>
+  for (const parent of document.querySelectorAll('.parent')) {
+    const sub = document.createElement('ul');
+    sub.innerHTML = '<li>Sous-menu A</li><li>Sous-menu B</li><li>Sous-menu C</li>';
+    parent.append(sub);
+  }
+  // The strict kind of menu: it closes as soon as the page loses the keyboard, on
+  // Escape and on a press outside, like the menus of most component libraries.
+  const menu = document.getElementById('click');
+  const close = () => menu.classList.remove('open');
+  menu.querySelector('button').addEventListener('click', () => menu.classList.toggle('open'));
+  window.addEventListener('blur', close);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  document.addEventListener('pointerdown', (event) => { if (!menu.contains(event.target)) close(); });
+</script>
