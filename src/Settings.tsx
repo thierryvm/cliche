@@ -8,7 +8,7 @@
  */
 
 import { getVersion } from '@tauri-apps/api/app';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AlertTriangle,
@@ -71,6 +71,9 @@ interface SettingsProps {
   readonly initialUpdate?: UpdateCheckResult | null;
   readonly autoInstallRequested?: boolean;
   readonly onAutoInstallConsumed?: () => void;
+  /** Bring the updates section into view, then report it done. */
+  readonly updatesRequested?: boolean;
+  readonly onUpdatesShown?: () => void;
   readonly onUpdateDetected?: (info: UpdateCheckResult | null) => void;
   readonly onAutoCheckChanged?: (enabled: boolean) => void;
 }
@@ -147,12 +150,16 @@ export default function Settings({
   initialUpdate = null,
   autoInstallRequested = false,
   onAutoInstallConsumed,
+  updatesRequested = false,
+  onUpdatesShown,
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
+  const updatesSection = useRef<HTMLElement>(null);
   const [appVersion, setAppVersion] = useState('0.6.5');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
+  const [prefsAnswered, setPrefsAnswered] = useState(false);
   const [saveDirDraft, setSaveDirDraft] = useState('');
   const [savingDir, setSavingDir] = useState(false);
   const [listeningExtraId, setListeningExtraId] = useState<string | null>(null);
@@ -219,9 +226,11 @@ export default function Settings({
       (loaded) => {
         setPrefs(loaded);
         setSaveDirDraft(loaded.effectiveSaveDir);
+        setPrefsAnswered(true);
       },
       (error: unknown) => {
         console.error('[cliche] settings: could not load studio prefs', error);
+        setPrefsAnswered(true);
       },
     );
 
@@ -662,6 +671,18 @@ export default function Settings({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoInstallRequested, initialUpdate]);
+
+  const pageSettled = prefsAnswered && field.phase !== 'reading';
+  useEffect(() => {
+    const section = updatesSection.current;
+    if (!updatesRequested || !section) return;
+    section.scrollIntoView({ block: 'start' });
+    section.focus({ preventScroll: true });
+    // The sections above grow as their values are read, which pushes this one
+    // back off screen: the request stands until the page has its final height.
+    if (pageSettled) onUpdatesShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updatesRequested, pageSettled]);
 
   const active =
     field.phase === 'reading' || field.phase === 'unreadable' ? undefined : field.active;
@@ -1257,7 +1278,12 @@ export default function Settings({
       </section>
 
       {/* SECTION 4: OPT-IN IN-APP UPDATES */}
-      <section className="s-panel" aria-label="Mises à jour de Cliché Studio">
+      <section
+        ref={updatesSection}
+        className="s-panel s-updates"
+        tabIndex={-1}
+        aria-label="Mises à jour de Cliché Studio"
+      >
         <div className="s-panel__header">
           <div className="s-panel__title-row">
             <Download size={18} strokeWidth={2} aria-hidden="true" />

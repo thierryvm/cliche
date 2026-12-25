@@ -16,7 +16,7 @@ import { Download, Sparkles, X } from 'lucide-react';
 
 import Help from './Help';
 import Launcher from './Launcher';
-import { RELEASES_ROUTE, screenFor, screenTabs } from './screen-tabs';
+import { RELEASES_ROUTE, SETTINGS_ROUTE, screenFor, screenTabs } from './screen-tabs';
 import Settings from './Settings';
 import TitleBar from './TitleBar';
 import WhatsNew from './WhatsNew';
@@ -75,6 +75,7 @@ export default function App() {
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const [autoInstallRequested, setAutoInstallRequested] = useState(false);
+  const [updatesRequested, setUpdatesRequested] = useState(false);
 
   const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
   const [selfCaptureState, setSelfCaptureState] = useState<'idle' | 'busy' | 'done'>('idle');
@@ -209,6 +210,16 @@ export default function App() {
     return <Showcase />;
   }
 
+  // The updates are the last section of a long screen: opening the settings at
+  // the top, or already being there, looked like a button that does nothing.
+  const openUpdates = (install: boolean) => {
+    leaveThrough(() => {
+      setUpdatesRequested(true);
+      if (install) setAutoInstallRequested(true);
+      window.location.hash = SETTINGS_ROUTE;
+    });
+  };
+
   const screen = screenFor(route);
   const [latestNews, ...earlierNews] = news;
 
@@ -219,7 +230,7 @@ export default function App() {
         tabs={screenTabs(route)}
         theme={theme}
         availableUpdateVersion={availableUpdate?.latestVersion ?? null}
-        onOpenUpdate={() => goTo('#/reglages')}
+        onOpenUpdate={() => openUpdates(false)}
         onCycleTheme={cycleTheme}
         onCaptureSelf={handleCaptureSelf}
         selfCaptureState={selfCaptureState}
@@ -238,12 +249,7 @@ export default function App() {
             <button
               type="button"
               className="s-btn-compact s-btn-compact--primary"
-              onClick={() => {
-                leaveThrough(() => {
-                  setAutoInstallRequested(true);
-                  window.location.hash = '#/reglages';
-                });
-              }}
+              onClick={() => openUpdates(true)}
             >
               <Download size={14} strokeWidth={2} aria-hidden="true" />
               <span>Installer maintenant</span>
@@ -251,7 +257,7 @@ export default function App() {
             <button
               type="button"
               className="s-btn-compact"
-              onClick={() => goTo('#/reglages')}
+              onClick={() => openUpdates(false)}
             >
               <span>Voir les détails</span>
             </button>
@@ -275,6 +281,8 @@ export default function App() {
             initialUpdate={availableUpdate}
             autoInstallRequested={autoInstallRequested}
             onAutoInstallConsumed={() => setAutoInstallRequested(false)}
+            updatesRequested={updatesRequested}
+            onUpdatesShown={() => setUpdatesRequested(false)}
             onUpdateDetected={(info) => {
               setAvailableUpdate(info && info.updateAvailable ? info : null);
             }}

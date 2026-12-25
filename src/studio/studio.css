@@ -2247,6 +2247,12 @@
   color: var(--accent-hover);
 }
 
+/* Reached from the title bar's update button: the bar is laid over the page. */
+.s-updates {
+  scroll-margin-block-start: calc(var(--titlebar-height) + var(--space-4));
+  outline: none;
+}
+
 .s-update-notice {
   display: flex;
   align-items: center;
