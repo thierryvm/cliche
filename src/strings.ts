@@ -186,6 +186,21 @@ export const UI_STRINGS = {
   dismissVeil: 'Fermer le voile sans capturer',
   captureWindowUnderPointer: 'Capturer la fenêtre sous le pointeur',
 
+  /* What changed in a version: the window shown once after an update, and the
+     history kept in the help. Only the LABELS are here. What each version did
+     is in `src/changelog.json`, and `src/changelog.ts` says why. */
+  whatsNewTitle: 'Quoi de neuf',
+  whatsNewEarlier: 'Également depuis votre dernière mise à jour',
+  whatsNewHistory: "Voir tout l'historique",
+  whatsNewDismiss: 'Compris',
+  releaseHistoryTab: 'Nouveautés',
+  releaseHistoryHeading: 'Toutes les versions',
+  releaseInstalled: 'Installée',
+  changeNew: 'Nouveau',
+  changeImproved: 'Amélioré',
+  changeFixed: 'Corrigé',
+  changeSecurity: 'Sécurité',
+
   /* Help: the diagnostic read-out under the key map.
 
      IT SPOKE ENGLISH UNTIL 6 SEPTEMBER 2026, and the reason is worth keeping:

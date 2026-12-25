@@ -17,6 +17,7 @@ use crate::clipboard;
 use crate::ipc;
 use crate::shortcuts::Combination;
 use crate::tray::{self, Tray};
+use crate::updater;
 
 const PREFS_FILE: &str = "studio-prefs.tsv";
 
@@ -54,6 +55,9 @@ pub struct StudioPrefsSnapshot {
     pub selected_monitor_id: Option<u32>,
     pub extra_shortcuts: Vec<ExtraShortcutState>,
     pub editor_shortcuts: BTreeMap<String, String>,
+    /// Version whose news were dismissed. `None` after an update from a version
+    /// that did not keep track (0.6.7 or older).
+    pub last_seen_version: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -70,6 +74,7 @@ struct PersistedPrefs {
     fullscreen_accel: String,
     batch_accel: String,
     editor_shortcuts: BTreeMap<String, String>,
+    last_seen_version: Option<String>,
 }
 
 impl Default for PersistedPrefs {
@@ -87,6 +92,7 @@ impl Default for PersistedPrefs {
             fullscreen_accel: DEFAULT_FULLSCREEN_ACCEL.to_owned(),
             batch_accel: DEFAULT_BATCH_COPY_ACCEL.to_owned(),
             editor_shortcuts: default_editor_shortcuts(),
+            last_seen_version: None,
         }
     }
 }
@@ -280,6 +286,9 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "batch_accel" if accept_flexible(value).is_ok() => {
                 prefs.batch_accel = value.to_owned();
             }
+            "last_seen_version" if updater::parse_semver(value).is_some() => {
+                prefs.last_seen_version = Some(value.to_owned());
+            }
             other if other.starts_with("editor_key:") => {
                 let tool = &other["editor_key:".len()..];
                 if DEFAULT_EDITOR_SHORTCUTS.iter().any(|(t, _)| *t == tool) {
@@ -343,6 +352,9 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
     if let Some(id) = prefs.selected_monitor_id {
         lines.push(format!("selected_monitor_id\t{id}"));
     }
+    if let Some(version) = &prefs.last_seen_version {
+        lines.push(format!("last_seen_version\t{version}"));
+    }
     for (tool, key) in &prefs.editor_shortcuts {
         lines.push(format!("editor_key:{tool}\t{key}"));
     }
@@ -350,6 +362,9 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
 }
 
 impl StudioPrefs {
+    /// Reads the preferences. Must run BEFORE the session tray is opened: the
+    /// tray folder is created on every start, so its absence is what tells a
+    /// first start from an update.
     pub fn load(app: &AppHandle, default_tray_dir: PathBuf) -> Self {
         let config_path = app
             .path()
@@ -357,11 +372,16 @@ impl StudioPrefs {
             .unwrap_or_else(|_| default_tray_dir.clone())
             .join(PREFS_FILE);
 
-        let persisted = fs::read_to_string(&config_path)
+        let first_start = !config_path.exists() && !default_tray_dir.exists();
+        let mut persisted = fs::read_to_string(&config_path)
             .map(|text| parse_prefs(&text))
             .unwrap_or_default();
+        if first_start {
+            // Nothing is new to somebody who has just installed Cliche.
+            persisted.last_seen_version = Some(updater::CURRENT_VERSION.to_owned());
+        }
 
-        Self {
+        let prefs = Self {
             config_path,
             default_tray_dir,
             inner: Mutex::new(PrefsInner {
@@ -371,7 +391,16 @@ impl StudioPrefs {
                 batch_registered: false,
                 batch_error: None,
             }),
+        };
+        if first_start {
+            // Written now, because the next start will find the tray folder and
+            // would otherwise take this installation for an updated one.
+            let saved = prefs.save_locked(&prefs.lock().persisted);
+            if let Err(error) = saved {
+                eprintln!("[cliche] prefs: could not record the first start: {error}");
+            }
         }
+        prefs
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, PrefsInner> {
@@ -497,6 +526,7 @@ impl StudioPrefs {
                 },
             ],
             editor_shortcuts: guard.persisted.editor_shortcuts.clone(),
+            last_seen_version: guard.persisted.last_seen_version.clone(),
         }
     }
 }
@@ -753,6 +783,22 @@ pub fn set_auto_check_updates(
     {
         let mut guard = prefs.lock();
         guard.persisted.auto_check_updates = enabled;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+/// Records that the news of the running version were read. Takes no version from
+/// the webview: the only one that can be read is the one that is running.
+#[tauri::command]
+pub fn mark_release_seen(app: AppHandle, webview: Webview) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "mark_release_seen")?;
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.last_seen_version = Some(updater::CURRENT_VERSION.to_owned());
         prefs.save_locked(&guard.persisted)?;
     }
     Ok(prefs.snapshot())
@@ -1132,6 +1178,7 @@ mod tests {
             fullscreen_accel: "PrintScreen".to_owned(),
             batch_accel: "Ctrl+Shift+KeyC".to_owned(),
             editor_shortcuts: default_editor_shortcuts(),
+            last_seen_version: Some("0.6.7".to_owned()),
         };
         let rendered = render_prefs(&initial);
         let parsed = parse_prefs(&rendered);
@@ -1146,6 +1193,20 @@ mod tests {
         assert_eq!(parsed.selected_monitor_id, Some(2));
         assert_eq!(parsed.fullscreen_accel, "PrintScreen");
         assert_eq!(parsed.batch_accel, "Ctrl+Shift+KeyC");
+        assert_eq!(parsed.last_seen_version.as_deref(), Some("0.6.7"));
+    }
+
+    #[test]
+    fn a_file_written_before_0_6_8_has_no_last_seen_version() {
+        // THE case the « Quoi de neuf » window exists for: preferences left by
+        // a version that did not keep track must read as "unknown", never as
+        // "already seen".
+        assert_eq!(parse_prefs("theme\tdark\n").last_seen_version, None);
+        assert_eq!(parse_prefs("last_seen_version\t\n").last_seen_version, None);
+        assert_eq!(
+            parse_prefs("last_seen_version\tnot-a-version\n").last_seen_version,
+            None
+        );
     }
 
     #[test]

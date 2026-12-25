@@ -10,20 +10,25 @@
  * apart.
  */
 
-import { useEffect, useState } from 'react';
+import { getVersion } from '@tauri-apps/api/app';
+import { useCallback, useEffect, useState } from 'react';
 import { Download, Sparkles, X } from 'lucide-react';
 
 import Help from './Help';
 import Launcher from './Launcher';
-import { screenFor, screenTabs } from './screen-tabs';
+import { RELEASES_ROUTE, screenFor, screenTabs } from './screen-tabs';
 import Settings from './Settings';
 import TitleBar from './TitleBar';
+import WhatsNew from './WhatsNew';
+import { RELEASES, releasesToAnnounce } from './changelog';
+import type { Release } from './changelog';
 import Showcase from './design/Showcase';
 import {
   applyDocumentTheme,
   captureSelfWindow,
   checkForUpdate,
   getStudioPrefs,
+  markReleaseSeen,
   setStudioTheme,
 } from './studio/api';
 import type { ThemeMode, UpdateCheckResult } from './studio/api';
@@ -73,6 +78,7 @@ export default function App() {
 
   const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
   const [selfCaptureState, setSelfCaptureState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [news, setNews] = useState<readonly Release[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,6 +96,30 @@ export default function App() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // What changed, once, after an update. Nothing is recorded here: an unread
+  // window comes back at the next start, and only closing it marks it as read.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([getVersion(), getStudioPrefs()]).then(
+      ([version, prefs]) => {
+        if (!cancelled) setNews(releasesToAnnounce(RELEASES, version, prefs.lastSeenVersion));
+      },
+      () => {
+        /* Plain browser tab outside Tauri has no installed version to announce. */
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const closeNews = useCallback(() => {
+    setNews([]);
+    markReleaseSeen().catch((error: unknown) => {
+      console.error('[cliche] release notes: could not record them as read', error);
+    });
   }, []);
 
   // Proactive non-blocking update checks (1.2s after startup, every 5 min, and on refocus after 2 min).
@@ -180,6 +210,7 @@ export default function App() {
   }
 
   const screen = screenFor(route);
+  const [latestNews, ...earlierNews] = news;
 
   return (
     <div className="c-shell">
@@ -252,11 +283,21 @@ export default function App() {
             }}
           />
         ) : screen === 'help' ? (
-          <Help />
+          <Help key={route} initialTab={route === RELEASES_ROUTE ? 'releases' : 'guide'} />
         ) : (
           <Launcher />
         )}
       </div>
+      {latestNews && (
+        <WhatsNew
+          releases={[latestNews, ...earlierNews]}
+          onClose={closeNews}
+          onOpenHistory={() => {
+            closeNews();
+            goTo(RELEASES_ROUTE);
+          }}
+        />
+      )}
     </div>
   );
 }

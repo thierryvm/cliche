@@ -24,11 +24,19 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { HELP_ROUTE, SETTINGS_ROUTE, screenFor, screenTabs } from './screen-tabs';
+import { HELP_ROUTE, RELEASES_ROUTE, SETTINGS_ROUTE, screenFor, screenTabs } from './screen-tabs';
 import { UI_STRINGS } from './strings';
 
 /** Every hash the window can be in, plus the two nobody plans for. */
-const EVERY_HASH = ['', '#', HELP_ROUTE, SETTINGS_ROUTE, '#/inconnu', '#/aide/trop/loin'];
+const EVERY_HASH = [
+  '',
+  '#',
+  HELP_ROUTE,
+  RELEASES_ROUTE,
+  SETTINGS_ROUTE,
+  '#/inconnu',
+  '#/aide/trop/loin',
+];
 
 describe('screenFor', () => {
   it('shows the launcher when there is no fragment at all', () => {
@@ -41,6 +49,10 @@ describe('screenFor', () => {
   it('gives each of the two other screens its own hash', () => {
     expect(screenFor(HELP_ROUTE)).toBe('help');
     expect(screenFor(SETTINGS_ROUTE)).toBe('settings');
+  });
+
+  it('opens the release history inside the help, not on a screen of its own', () => {
+    expect(screenFor(RELEASES_ROUTE)).toBe('help');
   });
 
   it('falls back to the launcher on a hash nobody wrote', () => {

@@ -232,6 +232,7 @@ Les fichiers compilés sont générés dans :
 
 | Document | Rôle |
 | --- | --- |
+| [`CHANGELOG.md`](CHANGELOG.md) | Ce qui a changé dans chaque version (généré depuis `src/changelog.json`) |
 | [`docs/RELEASES.md`](docs/RELEASES.md) | Check-list de release, inspection du manifeste NSIS (`scripts/inspect-nsis.py`), règles SHA-256 |
 | [`docs/STACK.md`](docs/STACK.md) | Pourquoi Rust + Tauri v2 + API Win32 natives |
 | [`docs/PLAN.md`](docs/PLAN.md) | Jalons d'architecture et invariants techniques |

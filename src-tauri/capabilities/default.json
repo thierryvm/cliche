@@ -40,6 +40,7 @@
     "allow-set-studio-theme",
     "allow-set-open-editor-after-capture",
     "allow-set-auto-check-updates",
+    "allow-mark-release-seen",
     "allow-set-minimize-to-tray",
     "allow-set-launch-at-startup",
     "allow-set-export-format",

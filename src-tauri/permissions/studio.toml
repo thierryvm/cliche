@@ -128,6 +128,11 @@ description = "Toggles automatic non-blocking startup update notifications."
 commands.allow = ["set_auto_check_updates"]
 
 [[permission]]
+identifier = "allow-mark-release-seen"
+description = "Records that the release notes of the running version were read, so they are shown once."
+commands.allow = ["mark_release_seen"]
+
+[[permission]]
 identifier = "allow-set-selected-monitor"
 description = "Persists the target monitor for multi-monitor captures."
 commands.allow = ["set_selected_monitor"]

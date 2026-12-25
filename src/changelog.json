@@ -1,0 +1,252 @@
+{
+  "releases": [
+    {
+      "version": "unreleased",
+      "date": null,
+      "title": "Vos captures mieux protégées",
+      "changes": [
+        { "type": "security", "text": "Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver." },
+        { "type": "security", "text": "« Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image." },
+        { "type": "fixed", "text": "« Tout vider » demande confirmation et ne supprime que les captures de Cliché. Avant, toutes les images PNG du dossier partaient avec." },
+        { "type": "fixed", "text": "Quitter l'éditeur avec des masques non enregistrés pose la question, au lieu de les perdre sans prévenir." },
+        { "type": "fixed", "text": "Dans l'éditeur, Ctrl+C enregistre et copie l'image masquée, plus la capture d'origine." },
+        { "type": "fixed", "text": "Tracer un second masque ne déplace plus le premier." },
+        { "type": "fixed", "text": "Au-delà de 60 captures, les plus anciennes quittent le bac mais restent dans le dossier. Avant, elles étaient effacées." },
+        { "type": "fixed", "text": "Le raccourci clavier du lot copie les captures cochées, comme le bouton « Copier le lot »." },
+        { "type": "fixed", "text": "Une capture n'est plus perdue quand le presse-papiers est occupé par un autre programme." },
+        { "type": "fixed", "text": "Un GIF qui atteint 15 secondes s'affiche tout seul et ne bloque plus l'enregistrement suivant." },
+        { "type": "fixed", "text": "Deux captures de zone coup sur coup ne figent plus l'écran." },
+        { "type": "new", "text": "Un guide dans Aide → Système & Confidentialité : quel outil choisir, et quoi vérifier avant de partager une capture." },
+        { "type": "new", "text": "Après une mise à jour, une petite fenêtre « Quoi de neuf » présente les changements, une seule fois." },
+        { "type": "new", "text": "L'historique complet des versions se consulte à tout moment dans Aide → Nouveautés." }
+      ]
+    },
+    {
+      "version": "0.6.7",
+      "date": "2026-12-25",
+      "title": "Sélection en un clic",
+      "changes": [
+        { "type": "new", "text": "Un clic sur une miniature du bac de session l'ajoute au lot ou l'en retire. Un double-clic, ou le bouton « Annoter », ouvre l'éditeur." },
+        { "type": "new", "text": "Un badge vert « Copiée » repère les captures que vous venez de copier depuis le bac ou l'éditeur." },
+        { "type": "improved", "text": "La case « Sélectionner » est bien visible et numérote les captures choisies. Les autres s'estompent." },
+        { "type": "improved", "text": "Un bouton « Tout décocher » apparaît dès qu'une capture est sélectionnée." }
+      ]
+    },
+    {
+      "version": "0.6.6",
+      "date": "2026-12-23",
+      "title": "Mises à jour signées",
+      "changes": [
+        { "type": "security", "text": "Chaque mise à jour est vérifiée par une signature cryptographique avant d'être installée. Si la signature ne correspond pas, l'installation est refusée." },
+        { "type": "security", "text": "L'application rappelle que « Auto-secrets » peut manquer un secret : vérifiez toujours l'image avant de la partager." },
+        { "type": "improved", "text": "Les outils sont regroupés en quatre familles. L'outil « Cadre » s'appelle désormais « Rectangle », et « Vitrine » devient « Cadre »." },
+        { "type": "improved", "text": "« Copier le lot » devient un grand bouton, toujours visible dans le bac de session." },
+        { "type": "improved", "text": "Les réglages « Cadre » s'ouvrent dans un menu flottant, sans déplacer l'image." },
+        { "type": "improved", "text": "Sous Windows, les mises à jour suivantes s'installent sans passer par l'assistant." },
+        { "type": "improved", "text": "Les messages d'erreur de mise à jour sont plus simples, sans détails techniques." }
+      ]
+    },
+    {
+      "version": "0.6.5",
+      "date": "2026-12-20",
+      "title": "Cliché se photographie en un clic",
+      "changes": [
+        { "type": "new", "text": "Un bouton dans la barre du haut photographie la fenêtre de Cliché, même pendant une annotation." },
+        { "type": "improved", "text": "Cliché devient un logiciel libre, sous licence GPL-3.0." },
+        { "type": "improved", "text": "Un lien vers le projet GitHub est disponible dans Aide → Système & Confidentialité." }
+      ]
+    },
+    {
+      "version": "0.6.4",
+      "date": "2026-12-15",
+      "title": "Éditeur plus stable",
+      "changes": [
+        { "type": "fixed", "text": "L'image ne change plus de taille quand on passe d'un outil à l'autre dans l'éditeur." }
+      ]
+    },
+    {
+      "version": "0.6.3",
+      "date": "2026-12-15",
+      "title": "Détection des secrets plus précise",
+      "changes": [
+        { "type": "fixed", "text": "« Auto-secrets » ne masque plus par erreur des mots courants comme « créer » ou « copier », ni la plupart des noms de fichiers." },
+        { "type": "improved", "text": "Deux noms plus clairs dans l'éditeur : « Flouter » pour masquer une zone à la main, « Auto-secrets » pour la détection automatique." }
+      ]
+    },
+    {
+      "version": "0.6.2",
+      "date": "2026-12-15",
+      "title": "Aide réorganisée",
+      "changes": [
+        { "type": "new", "text": "Le centre d'aide est rangé en trois onglets, avec une recherche instantanée." },
+        { "type": "improved", "text": "Un bouton « Annuler » apparaît pendant la modification d'un raccourci, et chaque outil de l'éditeur peut retrouver sa touche d'origine." },
+        { "type": "improved", "text": "Les nouvelles versions sont signalées plus vite quand Cliché reste ouvert." }
+      ]
+    },
+    {
+      "version": "0.6.1",
+      "date": "2026-12-15",
+      "title": "Corrections de la 0.6.0",
+      "changes": [
+        { "type": "fixed", "text": "La lecture du texte d'une capture (OCR) et le masquage automatique des secrets échouaient sous Windows. C'est corrigé." },
+        { "type": "fixed", "text": "La capture défilante s'aligne mieux quand la page a des barres latérales fixes, et n'ajoute plus de blocs en double." },
+        { "type": "new", "text": "Un bandeau rouge avec chronomètre s'affiche pendant l'enregistrement d'un GIF, avec un bouton pour l'arrêter." },
+        { "type": "new", "text": "Les touches des 16 outils de l'éditeur sont modifiables dans les Réglages." }
+      ]
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-12-15",
+      "title": "OCR, secrets, page défilante et GIF",
+      "changes": [
+        { "type": "new", "text": "Le texte d'une capture peut être extrait et copié (OCR), sans quitter votre ordinateur. Sous macOS et Linux, un outil complémentaire doit être installé." },
+        { "type": "new", "text": "Un bouton de l'éditeur aide à repérer et à masquer des clés API, des e-mails, des adresses IP et des IBAN écrits sans espaces. Il peut en manquer : vérifiez toujours l'image avant de la partager." },
+        { "type": "new", "text": "La capture défilante assemble une longue page en une seule image : automatique sous Windows, pas à pas sur tous les systèmes." },
+        { "type": "new", "text": "L'écran peut être enregistré en GIF animé, 15 secondes au maximum." },
+        { "type": "improved", "text": "Fermer la fenêtre ne quitte plus Cliché : il reste actif près de l'horloge. Ce choix se change dans les Réglages." },
+        { "type": "new", "text": "Cliché peut se lancer au démarrage de l'ordinateur." },
+        { "type": "new", "text": "Une règle mesure les distances en pixels dans l'éditeur (touche D)." },
+        { "type": "new", "text": "Les captures s'exportent en PNG, WebP ou JPEG." },
+        { "type": "security", "text": "Une mise à jour sans empreinte de contrôle SHA-256 est refusée." }
+      ]
+    },
+    {
+      "version": "0.5.7",
+      "date": "2026-12-15",
+      "title": "Fenêtres administrateur",
+      "changes": [
+        { "type": "fixed", "text": "Sous Windows, la capture d'une fenêtre ouverte en administrateur ne donne plus une image noire." }
+      ]
+    },
+    {
+      "version": "0.5.6",
+      "date": "2026-12-14",
+      "title": "Menus ouverts dans les fenêtres",
+      "changes": [
+        { "type": "fixed", "text": "Sous Windows, les menus déroulants et les infobulles restent visibles dans une capture de fenêtre avec retardateur." }
+      ]
+    },
+    {
+      "version": "0.5.5",
+      "date": "2026-12-14",
+      "title": "Menus déroulants et presse-papiers",
+      "changes": [
+        { "type": "new", "text": "Un bouton « Presse-papiers » importe une image copiée ailleurs, par exemple avec Win + Maj + S." },
+        { "type": "improved", "text": "Sous Windows, les menus ouverts et les infobulles apparaissent dans les captures de zone et d'écran entier, avec le retardateur ou un raccourci clavier." },
+        { "type": "improved", "text": "Cliché reste affiché quand vous capturez une zone ou un écran entier sur un autre écran que le sien." },
+        { "type": "fixed", "text": "Sous Windows, une capture de la fenêtre de Cliché ne garde plus de fine bordure." }
+      ]
+    },
+    {
+      "version": "0.5.3",
+      "date": "2026-12-14",
+      "title": "Cliché dans sa propre liste",
+      "changes": [
+        { "type": "new", "text": "Cliché peut photographier sa propre fenêtre depuis « Capturer une fenêtre », y compris sous Windows." }
+      ]
+    },
+    {
+      "version": "0.5.2",
+      "date": "2026-12-14",
+      "title": "Gomme et suppression ciblée",
+      "changes": [
+        { "type": "new", "text": "La gomme (touche E) efface une annotation à la fois." },
+        { "type": "new", "text": "Un bouton « Supprimer » retire l'annotation sélectionnée." },
+        { "type": "improved", "text": "Le mode « Ajuster » montre l'image entière, même quand elle est très haute." }
+      ]
+    },
+    {
+      "version": "0.5.1",
+      "date": "2026-12-14",
+      "title": "Pipette et nouveaux fonds",
+      "changes": [
+        { "type": "new", "text": "La pipette (touche I) copie le code couleur d'un pixel. Le bouton « Utiliser » en fait ensuite la couleur de dessin." },
+        { "type": "new", "text": "Six fonds dégradés s'ajoutent au mode Vitrine, soit douze au total." },
+        { "type": "new", "text": "Dans l'éditeur, un clic sur le titre de la capture permet de la renommer." },
+        { "type": "improved", "text": "Une annotation sélectionnée se déplace à la souris sans changer d'outil, sauf avec le stylet, le surligneur, la pipette ou le recadrage." },
+        { "type": "improved", "text": "Tant que Cliché est ouvert, une nouvelle version est recherchée toutes les 30 minutes." },
+        { "type": "fixed", "text": "La zone d'écriture manuscrite et le clavier tactile de Windows n'apparaissent plus dans la liste des fenêtres à capturer." }
+      ]
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-14",
+      "title": "Éditeur Pro et mode Vitrine",
+      "changes": [
+        { "type": "new", "text": "L'éditeur passe à 13 outils, dont la ligne droite, le projecteur et la loupe." },
+        { "type": "new", "text": "Formes, flèches, masques et loupes se redimensionnent avec des poignées. La couleur et le texte se modifient après coup." },
+        { "type": "new", "text": "Le mode Vitrine ajoute un fond dégradé, des marges, des coins arrondis et une ombre." },
+        { "type": "new", "text": "Une image extérieure s'importe dans le bac avec Ctrl + V ou le bouton « Importer »." },
+        { "type": "new", "text": "Deux nouvelles façons de couvrir une zone, en plus de la mosaïque : « Flou doux » et « Noir plein ». Pour un secret, utilisez toujours « Noir plein » : un flou peut laisser deviner le texte." },
+        { "type": "new", "text": "La touche Maj trace un carré ou un cercle parfait, et cale les flèches et les lignes tous les 45°." }
+      ]
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-14",
+      "title": "macOS et Linux",
+      "changes": [
+        { "type": "new", "text": "Cliché s'installe aussi sur macOS (puces Apple) et sur Linux." },
+        { "type": "new", "text": "Le collage de plusieurs images à la fois y est possible. Sous Linux, il demande d'installer wl-clipboard ou xclip." }
+      ]
+    },
+    {
+      "version": "0.3.3",
+      "date": "2026-12-13",
+      "title": "Raccourcis mieux expliqués",
+      "changes": [
+        { "type": "improved", "text": "Quand le raccourci de capture de zone ne peut pas être modifié, l'explication reste affichée au lieu de disparaître après 3 secondes." },
+        { "type": "fixed", "text": "Si la liste des raccourcis ne se charge pas, un bouton permet de réessayer sans relancer l'application." },
+        { "type": "improved", "text": "L'aide mène directement aux Réglages pour changer un raccourci." }
+      ]
+    },
+    {
+      "version": "0.3.2",
+      "date": "2026-12-13",
+      "title": "Alerte de mise à jour",
+      "changes": [
+        { "type": "new", "text": "Au démarrage, Cliché signale une nouvelle version. Un clic la télécharge et lance son installeur." },
+        { "type": "new", "text": "Cette vérification peut être désactivée dans les Réglages." }
+      ]
+    },
+    {
+      "version": "0.3.1",
+      "date": "2026-12-13",
+      "title": "Zoom plus précis",
+      "changes": [
+        { "type": "improved", "text": "Le zoom de l'éditeur (Ctrl + molette) suit le curseur et va jusqu'à 600 %." },
+        { "type": "new", "text": "Une image zoomée se déplace en maintenant Espace et en la faisant glisser, ou avec le clic molette." }
+      ]
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-13",
+      "title": "Cliché devient Cliché Studio",
+      "changes": [
+        { "type": "new", "text": "Le bac de session garde vos 60 dernières captures. Le bouton « Copier le lot » permet de les coller toutes, en fichiers, d'un seul Ctrl + V." },
+        { "type": "new", "text": "Un éditeur permet d'annoter les captures et de flouter une zone." },
+        { "type": "new", "text": "L'écran entier ou une seule fenêtre peuvent être capturés, avec le choix du moniteur et un retardateur de 3 ou 5 secondes." },
+        { "type": "new", "text": "Plusieurs captures peuvent être réunies sur une planche numérotée." },
+        { "type": "new", "text": "Une capture peut rester épinglée au-dessus des autres fenêtres." },
+        { "type": "new", "text": "Deux nouveaux raccourcis, écran entier et copie du lot, se modifient dans les Réglages. Le dossier d'enregistrement s'y choisit aussi." },
+        { "type": "new", "text": "Le thème clair, sombre ou identique à celui du système se choisit dans l'application." },
+        { "type": "new", "text": "Les mises à jour se lancent depuis les Réglages." },
+        { "type": "fixed", "text": "Fermer la fenêtre arrête vraiment Cliché, qui ne peut plus tourner en double." },
+        { "type": "fixed", "text": "Cliché n'apparaît plus à moitié effacé dans les captures lancées depuis sa fenêtre." },
+        { "type": "fixed", "text": "Un cadre vide et un bandeau en anglais n'encombrent plus le bas de l'écran pendant une capture." },
+        { "type": "fixed", "text": "Au démarrage, un message d'échec ne s'affiche plus alors que le raccourci fonctionne." }
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-09-07",
+      "title": "Première version",
+      "changes": [
+        { "type": "new", "text": "Ctrl + Maj + 2 capture une zone de l'écran principal. L'image est copiée, prête à coller dans une autre application." },
+        { "type": "new", "text": "Le raccourci de capture est modifiable." },
+        { "type": "new", "text": "L'application passe en clair ou en sombre selon le thème de Windows." },
+        { "type": "new", "text": "Une page d'aide liste les raccourcis et les écrans détectés." }
+      ]
+    }
+  ]
+}
