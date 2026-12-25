@@ -30,7 +30,7 @@ fn detects_api_keys_emails_ips_env_secrets_and_ibans() {
         word("world", 60.0, 200.0, 45.0, 18.0),
     ];
 
-    let detected = detect_secret_boxes(&words);
+    let detected = detect_secret_boxes(&words, None);
     assert_eq!(detected.len(), 6, "expected 6 secrets, got: {detected:?}");
     assert!(detected.iter().any(|b| b.kind == "Token GitHub"));
     assert!(detected.iter().any(|b| b.kind == "E-mail"));
@@ -69,7 +69,7 @@ fn ignores_ordinary_prose_ui_words_and_file_paths() {
         ),
     ];
 
-    let detected = detect_secret_boxes(&words);
+    let detected = detect_secret_boxes(&words, None);
     assert!(
         detected.is_empty(),
         "expected 0 false positives on prose/UI/paths, got: {detected:?}"
@@ -87,7 +87,7 @@ fn detects_spaced_env_assignments_and_bearer_tokens() {
         word("tok_9f8e7d6c5b4a3210", 168.0, 50.0, 160.0, 16.0),
     ];
 
-    let detected = detect_secret_boxes(&words);
+    let detected = detect_secret_boxes(&words, None);
     assert_eq!(detected.len(), 2, "expected 2 secrets, got: {detected:?}");
     assert!(detected.iter().any(|b| b.kind == "Secret / Mot de passe"));
     assert!(detected.iter().any(|b| b.kind == "Jeton Bearer"));
@@ -117,7 +117,7 @@ fn screen(lines: &[&str]) -> Vec<OcrWord> {
 
 /// What stays readable: every character whose middle no mask covers.
 fn left_in_view(lines: &[&str]) -> String {
-    let boxes = detect_secret_boxes(&screen(lines));
+    let boxes = detect_secret_boxes(&screen(lines), None);
     lines
         .iter()
         .enumerate()
@@ -230,7 +230,7 @@ fn a_key_block_without_its_last_line_is_masked_even_in_pieces() {
         word("sans", 85.0, 90.0, 30.0, 12.0),
         word("erreur", 125.0, 90.0, 50.0, 12.0),
     ];
-    let boxes = detect_secret_boxes(&words);
+    let boxes = detect_secret_boxes(&words, None);
     for (at, piece) in words.iter().enumerate() {
         let covered = boxes.iter().any(|b| {
             b.x <= piece.x && b.x + b.w >= piece.x + piece.w && b.y < piece.y && b.y + b.h > piece.y
@@ -261,7 +261,7 @@ fn a_key_the_reader_cut_in_pieces_is_masked_whole() {
         word("io", 277.0, 10.0, 14.0, 12.0),
         word("Copier", 330.0, 10.0, 50.0, 12.0),
     ];
-    let boxes = detect_secret_boxes(&words);
+    let boxes = detect_secret_boxes(&words, None);
     for piece in &words[..5] {
         let covered = boxes
             .iter()
@@ -300,7 +300,7 @@ fn ordinary_screens_are_left_alone() {
         "samples 3, 20, 11, 1, 16, 5, 19, 7, 12",
     ];
     for line in lines {
-        let boxes = detect_secret_boxes(&screen(&[line]));
+        let boxes = detect_secret_boxes(&screen(&[line]), None);
         assert!(boxes.is_empty(), "{line}: {boxes:?}");
     }
 }

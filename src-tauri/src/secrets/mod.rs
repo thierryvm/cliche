@@ -1,24 +1,33 @@
 //! Finds what must not be shown in the words read from a capture: keys,
 //! passwords, addresses, and the numbers that identify someone.
 //!
-//! No external crate and no network: these are rules over the words and their
-//! position. They only see what the reader returned, so a secret it could not read
-//! is never masked, and the editor says so next to the button.
+//! No network: these are rules over the words and their position. A secret the
+//! reader could not read at all is never masked, unless it is the rest of one that
+//! was found, and the editor says so next to the button.
 //!
 //! When in doubt they mask. A mask too many costs one Ctrl+Z, a secret left in
 //! view cannot be taken back.
 //!
 //! - [`tokens`]: what one word gives away by itself.
+//! - [`blocks`]: a key written over several lines.
+//! - [`private_key`]: the same, under a header that names it.
+//! - [`ink`]: what the picture shows and the reader did not read.
 //! - [`numbers`]: numbers written in groups.
-//! - here: what the NEIGHBOURS give away (labels, options, key blocks), and where
-//!   the mask goes.
+//! - here: what the NEIGHBOURS give away (labels, options), and where the mask goes.
 
+#[cfg(test)]
+mod block_tests;
+mod blocks;
+mod ink;
 mod numbers;
+mod private_key;
 #[cfg(test)]
 mod tests;
 mod tokens;
 
 use crate::ocr::{OcrWord, SecretBox};
+use image::GrayImage;
+use ink::Ink;
 use tokens::{
     assignment_value_start, broken_token_kind, find_token, is_email, is_harmless_value,
     is_ip_address, is_loose_fragment, is_sensitive_key, is_strong_password, is_token_fragment,
@@ -74,11 +83,12 @@ enum Expected {
     Secret,
 }
 
-/// Scans the words of a capture and returns one box per thing to mask.
-pub fn detect_secret_boxes(words: &[OcrWord]) -> Vec<SecretBox> {
-    let mut scan = Scan::new(words);
+/// Scans the words of a capture and returns one box per thing to mask. With the
+/// picture, it also hides what the reader left out of a key.
+pub fn detect_secret_boxes(words: &[OcrWord], picture: Option<&GrayImage>) -> Vec<SecretBox> {
+    let mut scan = Scan::new(words, picture);
+    scan.keys_over_several_lines();
     for index in 0..words.len() {
-        scan.private_key_block(index);
         scan.label(index);
         scan.command_option(index);
         scan.word(index);
@@ -87,8 +97,70 @@ pub fn detect_secret_boxes(words: &[OcrWord]) -> Vec<SecretBox> {
     scan.boxes
 }
 
+/// A rectangle of the capture, by its edges.
+#[derive(Clone, Copy, Debug)]
+struct Area {
+    left: f64,
+    right: f64,
+    top: f64,
+    bottom: f64,
+}
+
+impl Area {
+    fn of(word: &OcrWord) -> Self {
+        Self {
+            left: word.x,
+            right: word.x + word.w,
+            top: word.y,
+            bottom: word.y + word.h,
+        }
+    }
+
+    fn width(self) -> f64 {
+        self.right - self.left
+    }
+
+    fn height(self) -> f64 {
+        (self.bottom - self.top).max(1.0)
+    }
+
+    fn middle(self) -> f64 {
+        (self.top + self.bottom) / 2.0
+    }
+
+    /// The smallest one that holds both.
+    fn with(self, other: Self) -> Self {
+        Self {
+            left: self.left.min(other.left),
+            right: self.right.max(other.right),
+            top: self.top.min(other.top),
+            bottom: self.bottom.max(other.bottom),
+        }
+    }
+
+    fn shares_line_with(self, other: Self) -> bool {
+        (self.middle() - other.middle()).abs() <= self.height().max(other.height()) * 0.6
+    }
+
+    fn holds_middle_of(self, word: &OcrWord) -> bool {
+        let (x, y) = (word.x + word.w / 2.0, word.y + word.h / 2.0);
+        (self.left..=self.right).contains(&x) && (self.top..=self.bottom).contains(&y)
+    }
+
+    fn as_word(self) -> OcrWord {
+        OcrWord {
+            text: String::new(),
+            x: self.left,
+            y: self.top,
+            w: self.width(),
+            h: self.height(),
+        }
+    }
+}
+
 struct Scan<'a> {
     words: &'a [OcrWord],
+    picture: Option<&'a GrayImage>,
     /// The word to the right on the same line, when there is one close enough.
     next: Vec<Option<usize>>,
     /// The tallest a word may count for, see [`usual_height`].
@@ -98,10 +170,11 @@ struct Scan<'a> {
 }
 
 impl<'a> Scan<'a> {
-    fn new(words: &'a [OcrWord]) -> Self {
+    fn new(words: &'a [OcrWord], picture: Option<&'a GrayImage>) -> Self {
         let tallest = usual_height(words) * 1.5;
         Self {
             words,
+            picture,
             next: (0..words.len())
                 .map(|index| next_on_line(words, index, tallest))
                 .collect(),
@@ -113,6 +186,19 @@ impl<'a> Scan<'a> {
 
     fn text(&self, index: usize) -> &'a str {
         self.words[index].text.trim()
+    }
+
+    fn area_of(&self, indexes: &[usize]) -> Area {
+        indexes
+            .iter()
+            .map(|&index| Area::of(&self.words[index]))
+            .reduce(Area::with)
+            .unwrap_or(Area {
+                left: 0.0,
+                right: 0.0,
+                top: 0.0,
+                bottom: 0.0,
+            })
     }
 
     /// Up to `count` words from `index` rightwards, `index` first.
@@ -145,7 +231,34 @@ impl<'a> Scan<'a> {
 
     fn mask(&mut self, index: usize, kind: &str) {
         if !std::mem::replace(&mut self.masked[index], true) {
-            self.boxes.push(padded_box(&self.words[index], kind));
+            let whole = self.with_unread_end(self.words[index].clone());
+            self.boxes.push(padded_box(&whole, kind));
+        }
+    }
+
+    /// The reader also drops the end of a long value: up to the next space.
+    fn with_unread_end(&self, word: OcrWord) -> OcrWord {
+        let area = Area::of(&word);
+        let ink = self
+            .picture
+            .filter(|_| word.text.len() >= 8)
+            .and_then(|picture| Ink::around(picture, area, word.h.min(self.tallest)));
+        let right = ink.map_or(area.right, |ink| ink.whole_word(area).right);
+        OcrWord {
+            w: right - word.x,
+            ..word
+        }
+    }
+
+    /// `KEY =` with nothing read after it, but something there.
+    fn unread_value(&mut self, label: usize) {
+        let area = self.area_of(&[label]);
+        let value = self
+            .picture
+            .and_then(|picture| Ink::around(picture, area, area.height().min(self.tallest)))
+            .and_then(|ink| ink.word_after(area));
+        if let Some(value) = value {
+            self.boxes.push(padded_box(&value.as_word(), SECRET_KIND));
         }
     }
 
@@ -154,13 +267,14 @@ impl<'a> Scan<'a> {
         if std::mem::replace(&mut self.masked[index], true) {
             return;
         }
-        let word = &self.words[index];
-        let hidden = word.w * visible_share(&word.text, start);
+        let word = self.with_unread_end(self.words[index].clone());
+        let read = self.words[index].w;
+        let hidden = read * visible_share(&word.text, start);
         let tail = OcrWord {
             text: String::new(),
             x: word.x + hidden,
             w: word.w - hidden,
-            ..word.clone()
+            ..word
         };
         self.boxes.push(padded_box(&tail, kind));
     }
@@ -261,49 +375,6 @@ impl<'a> Scan<'a> {
         (below.x <= word.x + tall && step > tall * 0.6 && step < tall * 2.4).then_some(index + 1)
     }
 
-    /// Everything between `-----BEGIN … PRIVATE KEY-----` and `-----END`.
-    fn private_key_block(&mut self, index: usize) {
-        if !self.text(index).contains("BEGIN") {
-            return;
-        }
-        let header = self.run(index, 6);
-        let mut names = header.iter().map(|&at| self.text(at));
-        if !names.clone().any(|name| name.contains("PRIVATE")) {
-            return;
-        }
-        let Some(length) = names.position(|name| name.contains("KEY")) else {
-            return;
-        };
-        let start = header[length] + 1;
-        let end = (start..self.words.len().min(start + 120))
-            .find(|&at| self.text(at).contains("END"))
-            .unwrap_or_else(|| self.end_of_key_lines(start));
-        for at in start..end {
-            self.mask(at, "Clé privée");
-        }
-    }
-
-    /// The last line was cut by the edge of the capture, or not read: as long as the
-    /// lines look like a key, whole or in pieces, and the shorter one that closes it.
-    fn end_of_key_lines(&self, start: usize) -> usize {
-        let mut at = start;
-        while at < self.words.len() {
-            let line = self.run(at, 40);
-            let letters: usize = line.iter().map(|&word| self.text(word).len()).sum();
-            let solid = line
-                .iter()
-                .all(|&word| self.next[word].is_none() || self.gap(word) <= TIGHT);
-            if !solid || (letters < 20 && !(at > start && is_token_fragment(self.text(at), 4))) {
-                break;
-            }
-            at = line.into_iter().fold(at, usize::max) + 1;
-            if letters < 20 {
-                break;
-            }
-        }
-        at
-    }
-
     /// `Mot de passe : …`, `"password": "…"`, `API_KEY = …`.
     fn label(&mut self, index: usize) {
         let text = self.text(index);
@@ -332,8 +403,10 @@ impl<'a> Scan<'a> {
             let Some(named) = named else { return };
             let expected = spoken(self, named)
                 .or_else(|| is_sensitive_key(self.text(named)).then_some(Expected::Secret));
-            if let (Some(expected), Some(value)) = (expected, self.next[index]) {
-                self.labelled_value(index, value, expected);
+            match (expected, self.next[index]) {
+                (Some(expected), Some(value)) => self.labelled_value(index, value, expected),
+                (Some(Expected::Secret | Expected::Password), None) => self.unread_value(index),
+                _ => {}
             }
             return;
         }
@@ -388,7 +461,7 @@ impl<'a> Scan<'a> {
         }
         // From the label on: the reader also loses the first letter of a value.
         let end_of_label = self.words[label].x + self.words[label].w;
-        let word = &self.words[value];
+        let word = self.with_unread_end(self.words[value].clone());
         let space = word.x - end_of_label;
         let reach = if space > 0.0 && space <= word.h * 2.5 {
             space
@@ -398,7 +471,7 @@ impl<'a> Scan<'a> {
         let wider = OcrWord {
             x: word.x - reach,
             w: word.w + reach,
-            ..word.clone()
+            ..word
         };
         self.boxes.push(padded_box(&wider, kind));
         self.masked[value] = true;
@@ -614,8 +687,13 @@ fn visible_share(text: &str, start: usize) -> f64 {
 }
 
 fn padded_box(word: &OcrWord, kind: &str) -> SecretBox {
-    let pad_x = (word.h * 0.25).clamp(4.0, 12.0);
-    let pad_y = (word.h * 0.20).clamp(3.0, 10.0);
+    padded_block(word, word.h, kind)
+}
+
+/// The margin follows the height of a line, not the height of the whole block.
+fn padded_block(word: &OcrWord, line: f64, kind: &str) -> SecretBox {
+    let pad_x = (line * 0.25).clamp(4.0, 12.0);
+    let pad_y = (line * 0.20).clamp(3.0, 10.0);
     SecretBox {
         kind: kind.to_owned(),
         x: (word.x - pad_x).max(0.0),

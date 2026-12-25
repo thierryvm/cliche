@@ -508,19 +508,18 @@ pub async fn detect_tray_secrets(
         .ok_or_else(|| format!("capture `{id}` introuvable"))?;
     let path = std::path::PathBuf::from(item.path);
 
-    let (_full_text, words, engine) =
-        tauri::async_runtime::spawn_blocking(move || run_local_ocr(&path))
-            .await
-            .map_err(|e| format!("analyse de secrets interrompue : {e}"))??;
-
-    let words_scanned = words.len();
-    let boxes = secrets::detect_secret_boxes(&words);
-
-    Ok(SecretScanResult {
-        boxes,
-        engine,
-        words_scanned,
+    tauri::async_runtime::spawn_blocking(move || {
+        let (_full_text, words, engine) = run_local_ocr(&path)?;
+        // Without the picture, only what the reader read can be masked.
+        let picture = image::open(&path).ok().map(|image| image.into_luma8());
+        Ok(SecretScanResult {
+            boxes: secrets::detect_secret_boxes(&words, picture.as_ref()),
+            engine,
+            words_scanned: words.len(),
+        })
     })
+    .await
+    .map_err(|e| format!("analyse de secrets interrompue : {e}"))?
 }
 
 #[cfg(test)]
@@ -551,7 +550,7 @@ mod tests {
         let (_, words) = parse_tesseract_tsv(sample);
         assert_eq!((words[0].x, words[0].w), (41.0, 217.0));
 
-        let boxes = crate::secrets::detect_secret_boxes(&words);
+        let boxes = crate::secrets::detect_secret_boxes(&words, None);
         let covered = |x: f64| boxes.iter().any(|b| b.x <= x && x <= b.x + b.w);
         // `sk-` starts at 220 in that capture: from there to the end, every pixel.
         assert!((220..=641).all(|x| covered(f64::from(x))), "{boxes:?}");

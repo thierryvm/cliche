@@ -144,7 +144,7 @@ fn has_letter(text: &str) -> bool {
 /// Average length of a run of the same kind of character. A name in code reads as
 /// words, `handleSaveV2`, so a capital followed by lower case is ONE run and the
 /// average stays above three. Random characters change every two.
-fn average_run(text: &str) -> f64 {
+pub(super) fn average_run(text: &str) -> f64 {
     #[derive(PartialEq, Clone, Copy)]
     enum Kind {
         Lower,
@@ -313,6 +313,20 @@ pub(super) fn is_token_fragment(text: &str, shortest: usize) -> bool {
         && has_letter(clean)
         && average_run(clean) <= 3.0
         && !looks_like_file_or_url(clean)
+}
+
+/// Only what a key is written with, give or take what the reader got wrong.
+pub(super) fn is_key_text(text: &str) -> bool {
+    let known = text
+        .bytes()
+        .filter(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
+        .count();
+    known > 0
+        && known * 100 >= text.chars().count() * 85
+        && text.contains(|c: char| c.is_ascii_alphanumeric() || c == '=')
+        && !text.starts_with("--")
+        && !text.trim_end_matches('=').contains('=')
+        && !looks_like_file_or_url(text)
 }
 
 /// The same, right after a secret that is already known: one clue is enough.
