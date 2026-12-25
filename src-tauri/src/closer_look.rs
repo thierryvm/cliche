@@ -29,23 +29,32 @@ pub fn find_secrets(image: &Path, scratch: &Path) -> Result<SecretScanResult, St
         (first, closer.and_then(|reading| reading.join().ok()))
     });
     let (_, words, engine) = first?;
-    let words_scanned = words.len();
-    let mut all = words.clone();
-    let mut boxes = detect_secret_boxes(&words, picture.as_ref());
-    match second {
-        Some(Ok(closer)) => {
-            add_missing(&mut boxes, detect_secret_boxes(&closer, picture.as_ref()));
-            all.extend(closer);
+    let closer = match second {
+        Some(Ok(closer)) => closer,
+        Some(Err(error)) => {
+            eprintln!("[cliche] secrets: no second reading: {error}");
+            Vec::new()
         }
-        Some(Err(error)) => eprintln!("[cliche] secrets: no second reading: {error}"),
-        None => {}
-    }
-    mask_beside_keys(&all, picture.as_ref(), &mut boxes);
+        None => Vec::new(),
+    };
     Ok(SecretScanResult {
-        boxes,
+        words_scanned: words.len(),
+        boxes: boxes_of(words, closer, picture.as_ref()),
         engine,
-        words_scanned,
     })
+}
+
+/// Everything to mask, from both readings.
+fn boxes_of(
+    words: Vec<OcrWord>,
+    closer: Vec<OcrWord>,
+    picture: Option<&GrayImage>,
+) -> Vec<SecretBox> {
+    let mut boxes = detect_secret_boxes(&words, picture);
+    add_missing(&mut boxes, detect_secret_boxes(&closer, picture));
+    let all = [words, closer].concat();
+    mask_beside_keys(&all, picture, &mut boxes);
+    boxes
 }
 
 /// The words of the enlarged picture, placed on the real one.
@@ -146,6 +155,68 @@ mod tests {
         assert_eq!(left, [10.0, 290.0, 600.0]);
     }
 
+    /// The secrets drawn in the editor picture that no box covers from end to end.
+    fn left_in_view(boxes: &[SecretBox]) -> Vec<String> {
+        // Left, top, right, bottom of every secret, as drawn.
+        let secrets: Vec<(String, [f64; 4])> =
+            serde_json::from_str(include_str!("../tests/fixtures/editor-tabs.json"))
+                .expect("the list of secrets reads");
+        secrets
+            .into_iter()
+            .filter(|(_, [left, top, right, bottom])| {
+                let middle = (top + bottom) / 2.0;
+                !(0..=10).all(|step| {
+                    let x = left + (right - left) * f64::from(step) / 10.0;
+                    boxes.iter().any(|one| {
+                        (one.x..=one.x + one.w).contains(&x)
+                            && (one.y..=one.y + one.h).contains(&middle)
+                    })
+                })
+            })
+            .map(|(name, _)| name)
+            .collect()
+    }
+
+    /// What an English Windows made of it: the second tab lost its « github_pat »
+    /// and its digits, the enlarged reading skipped it.
+    #[test]
+    fn a_tab_that_repeats_a_key_is_masked() {
+        #[derive(serde::Deserialize)]
+        struct Reading {
+            full: Vec<OcrWord>,
+            crop: Vec<OcrWord>,
+        }
+        let reading: Reading =
+            serde_json::from_str(include_str!("../tests/fixtures/editor-tabs-reading.json"))
+                .expect("the reading parses");
+        let image = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/editor-tabs.png");
+        let picture = image::open(image).expect("the fixture opens").into_luma8();
+        let ordinary: Vec<OcrWord> = reading
+            .full
+            .iter()
+            .filter(|word| ["fausses-cles.txt", "package.json", "normale"].contains(&&*word.text))
+            .cloned()
+            .collect();
+        assert_eq!(ordinary.len(), 3);
+        let boxes = boxes_of(reading.full, reading.crop, Some(&picture));
+        assert_eq!(left_in_view(&boxes), Vec::<String>::new());
+        for word in ordinary {
+            let hidden = boxes.iter().any(|one| {
+                shared(
+                    one,
+                    &SecretBox {
+                        kind: String::new(),
+                        x: word.x,
+                        y: word.y,
+                        w: word.w,
+                        h: word.h,
+                    },
+                ) > 0.0
+            });
+            assert!(!hidden, "{} was masked for nothing", word.text);
+        }
+    }
+
     /// An editor drawn with made-up secrets: tabs in small print and a password.
     /// Read by the real reader of the system, so skipped where there is none.
     #[test]
@@ -169,24 +240,7 @@ mod tests {
         let left = std::fs::read_dir(&scratch).map_or(0, |files| files.count());
         assert_eq!(left, 0, "an enlarged capture stayed on the disk");
 
-        // Left, top, right, bottom of every secret, as drawn.
-        let secrets: Vec<(String, [f64; 4])> =
-            serde_json::from_str(include_str!("../tests/fixtures/editor-tabs.json"))
-                .expect("the list of secrets reads");
-        let missed: Vec<&String> = secrets
-            .iter()
-            .filter(|(_, [left, top, right, bottom])| {
-                let middle = (top + bottom) / 2.0;
-                !(0..=10).all(|step| {
-                    let x = left + (right - left) * f64::from(step) / 10.0;
-                    scan.boxes.iter().any(|one| {
-                        (one.x..=one.x + one.w).contains(&x)
-                            && (one.y..=one.y + one.h).contains(&middle)
-                    })
-                })
-            })
-            .map(|(name, _)| name)
-            .collect();
+        let missed = left_in_view(&scan.boxes);
         let read = |words: &[OcrWord]| -> Vec<String> {
             words
                 .iter()

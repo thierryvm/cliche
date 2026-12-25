@@ -3,7 +3,8 @@
 //!
 //! Windows reads one tab and skips the next, or loses the beginning that names a
 //! key. Next to a key that WAS found, one clue is enough: characters without a
-//! meaning, or something written that no reading could read.
+//! meaning, characters of that key again, or something written that no reading
+//! could read.
 
 use super::ink::Ink;
 use super::tokens::is_token_fragment;
@@ -16,6 +17,8 @@ const KIND: &str = "Jeton / Secret";
 /// Eight characters read, or the width of about as many that were not.
 const SHORTEST: usize = 8;
 const NARROWEST: f64 = 5.0;
+/// As many characters in a row of a key make the same key, or one of its family.
+const REPEATED: usize = 6;
 
 /// Adds to `boxes` what stands beside a key and may be another one. `words` are the
 /// words of every reading of the capture.
@@ -50,14 +53,27 @@ pub fn mask_beside_keys(
             })
         };
         let ink = picture.and_then(|picture| Ink::around(picture, line, tall));
+        let known: Vec<String> = words
+            .iter()
+            .filter(|word| {
+                let area = Area::of(word);
+                area.shares_line_with(line) && hidden(boxes, area)
+            })
+            .map(|word| look(&word.text))
+            .collect();
         for word in words {
             let area = Area::of(word);
             if area.shares_line_with(line)
-                && is_token_fragment(&word.text, SHORTEST)
+                && (is_token_fragment(&word.text, SHORTEST) || repeats(&word.text, &known))
                 && !hidden(boxes, area)
             {
-                // The beginning of the key is often what was not read.
-                let whole = ink.as_ref().map_or(area, |ink| ink.whole_word(area));
+                // The beginning of the key is often what was not read. The « _ » that
+                // ties it to the rest is under the letters.
+                let deeper = Area {
+                    bottom: area.bottom + tall * 0.35,
+                    ..area
+                };
+                let whole = ink.as_ref().map_or(area, |ink| ink.whole_word(deeper));
                 boxes.push(padded_box(&whole.as_word(), KIND));
             }
         }
@@ -72,6 +88,29 @@ pub fn mask_beside_keys(
             }
         }
     }
+}
+
+/// The text as the eye sees it: the readers take these characters for one another.
+fn look(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            'I' | 'l' | '|' => '1',
+            'O' => '0',
+            _ => c,
+        })
+        .collect()
+}
+
+/// Whether a word holds a piece of a known key. Plain lower case letters are left
+/// out: « github » stands in the key and in many other places.
+fn repeats(text: &str, known: &[String]) -> bool {
+    let seen: Vec<char> = look(text).chars().collect();
+    seen.windows(REPEATED).any(|piece| {
+        piece.iter().filter(|c| c.is_ascii_uppercase()).count() >= 3
+            && known
+                .iter()
+                .any(|key| key.contains(&piece.iter().collect::<String>()))
+    })
 }
 
 fn names_a_key(kind: &str) -> bool {
