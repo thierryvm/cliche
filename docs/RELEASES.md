@@ -28,6 +28,7 @@ certaines erreurs n'apparaissent que là.
 
 ```powershell
 work perso -NoCd; node scripts/check-version.mjs          # les 3 versions concordent
+work perso -NoCd; node scripts/changelog.mjs --check      # la version a son entrée, CHANGELOG.md est à jour
 work perso -NoCd; pnpm typecheck                          # tsc --noEmit, strict
 work perso -NoCd; cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 work perso -NoCd; cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
@@ -94,6 +95,33 @@ il rend 0 quand les trois concordent, 1 quand on en fait diverger une.
 `tauri.conf.json` fait bien retomber Tauri sur la version du `Cargo.toml`. Si
 c'est le cas, deux fichiers suffisent et le script se simplifie. Tant que ce
 n'est pas mesuré sur un binaire construit, on ne touche à rien.
+
+### Le changelog — un seul fichier écrit à la main
+
+`src/changelog.json` contient toutes les phrases, en français, de la version la
+plus récente à la plus ancienne. Tout le reste en découle, sans rien retaper :
+
+| Ce qui s'affiche | D'où ça vient |
+| --- | --- |
+| La fenêtre « Quoi de neuf », montrée une fois après une mise à jour | l'application lit le JSON (`src/changelog.ts`) et affiche les 4 premières lignes |
+| L'onglet **Aide → Nouveautés** | l'application lit le JSON, au complet |
+| `CHANGELOG.md` | `node scripts/changelog.mjs` |
+| Les notes montrées avant d'installer une mise à jour (`latest.json`) | `release.yml`, par `--notes` |
+| Le corps de la release GitHub | `release.yml`, par `--section` |
+
+**Pendant le développement**, chaque changement visible s'ajoute à l'entrée
+`"unreleased"`, en tête du fichier (à créer si elle n'y est plus). L'application
+ne montre jamais cette entrée.
+
+**Pour publier**, dans le même commit que les trois numéros de version :
+
+1. remplacer `"unreleased"` par le numéro, et `null` par la date du jour (`"2026-12-25"`) ;
+2. mettre les 4 changements les plus importants en premier ;
+3. lancer `node scripts/changelog.mjs`, puis committer le JSON et `CHANGELOG.md` ensemble.
+
+Un numéro de version sans entrée fait échouer `pnpm test`, la CI et la release.
+Dans le workflow de release, laisser le champ `notes` vide : un texte tapé là
+remplace celui du changelog.
 
 ---
 

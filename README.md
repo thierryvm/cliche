@@ -232,6 +232,7 @@ Built artifacts are emitted to:
 
 | Document | Purpose |
 | --- | --- |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version, in French (generated from `src/changelog.json`) |
 | [`docs/RELEASES.md`](docs/RELEASES.md) | Release checklist, NSIS manifest inspection (`scripts/inspect-nsis.py`), SHA-256 rules |
 | [`docs/STACK.md`](docs/STACK.md) | Why Rust + Tauri v2 + native Win32 APIs |
 | [`docs/PLAN.md`](docs/PLAN.md) | Architectural milestones and engineering invariants |

@@ -23,9 +23,9 @@ on:
         required: true
         type: string
       notes:
-        description: 'Short release notes embedded in latest.json'
+        description: 'Leave empty: the notes come from src/changelog.json. Text typed here replaces them (required for v0.6.7 and older).'
         required: false
-        default: 'Authenticated release signed with Ed25519 minisign.'
+        default: ''
         type: string
 
 permissions:
@@ -68,6 +68,14 @@ jobs:
             Write-Error "Tag ${{ inputs.tag }} does not match package.json version $pkgVer"
             exit 1
           }
+
+      # Here and not only at publication, which waits for this job: a missing
+      # entry then fails in the first minute and not after every build. Skipped
+      # when notes were typed by hand, which also keeps v0.6.7 and older
+      # publishable: the script does not exist in those tags.
+      - name: Verify the changelog describes this version
+        if: inputs.notes == ''
+        run: node scripts/changelog.mjs --check
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -360,6 +368,23 @@ jobs:
             pnpm tauri signer sign "$artifact"
           done
 
+      # The typed notes travel as an environment variable and never as part of
+      # the script: pasted into it, a quote or a `$(...)` in a sentence would be
+      # executed, in the job that holds the signing key.
+      - name: Write the release notes
+        env:
+          TYPED_NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          if [ -n "$TYPED_NOTES" ]; then
+            printf '%s\n' "$TYPED_NOTES" | tee update-notes.txt > release-section.md
+          else
+            node scripts/changelog.mjs --notes "$VERSION" > update-notes.txt
+            node scripts/changelog.mjs --section "$VERSION" > release-section.md
+          fi
+          cat update-notes.txt
+
       - name: Generate latest.json updater manifest
         run: |
           VERSION=$(node -p "require('./package.json').version")
@@ -368,7 +393,7 @@ jobs:
             --tag "${{ inputs.tag }}" \
             --dir ./release-artifacts \
             --out ./release-artifacts/latest.json \
-            --notes "${{ inputs.notes }}"
+            --notes "$(cat update-notes.txt)"
 
       - name: CI test — verify every .sig and latest.json entry against final artifacts
         run: |
@@ -424,7 +449,7 @@ jobs:
           {
             echo "## Cliché Studio v${VERSION}"
             echo ""
-            echo "${{ inputs.notes }}"
+            cat release-section.md
             echo ""
             echo "### Verification"
             echo "- In-app updates are cryptographically authenticated via **Ed25519 minisign** (\`latest.json\` + \`.sig\`)."

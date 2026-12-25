@@ -94,6 +94,12 @@ jobs:
       - name: The hidden attribute actually hides
         run: node scripts/check-hidden.mjs
 
+      # Sixth: a version nobody described. The « Quoi de neuf » window and the
+      # update notes both come from src/changelog.json, so a version bump without
+      # its entry would ship an update that has nothing to say.
+      - name: Every version has its changelog entry
+        run: node scripts/changelog.mjs --check
+
       - name: TypeScript - strict, zero any
         run: pnpm typecheck
 

@@ -83,6 +83,8 @@ export interface StudioPrefsSnapshot {
   readonly editorShortcuts: Readonly<Record<string, string>>;
   /** `true` in the Microsoft Store edition, where the Store delivers updates. */
   readonly managedByStore: boolean;
+  /** Version whose news were dismissed; `null` after an update from 0.6.7 or older. */
+  readonly lastSeenVersion: string | null;
 }
 
 export type StitchLayout = 'vertical' | 'grid';
@@ -246,6 +248,11 @@ export function setOpenEditorAfterCapture(enabled: boolean): Promise<StudioPrefs
 
 export function setAutoCheckUpdates(enabled: boolean): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_auto_check_updates', { enabled });
+}
+
+/** Records that the news of the running version were read, so they are shown once. */
+export function markReleaseSeen(): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('mark_release_seen');
 }
 
 export function setMinimizeToTray(enabled: boolean): Promise<StudioPrefsSnapshot> {

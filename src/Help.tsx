@@ -1,6 +1,6 @@
 /*
  * Cliché Studio v0.6.2 — Structured Help Center:
- * - Clean 3-tab navigation (Guide & Outils · Raccourcis · Système & Confidentialité)
+ * - Clean 4-tab navigation (Guide & Outils · Raccourcis · Nouveautés · Système & Confidentialité)
  * - Instant search across all features and keyboard shortcuts
  * - Equal-height 2-column feature cards with category filters
  * - Live customized shortcut reference synced with Settings + hardware display probe
@@ -13,6 +13,7 @@ import {
   BookOpen,
   Columns2,
   Cpu,
+  History,
   Keyboard,
   Layers,
   Monitor,
@@ -34,6 +35,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import DisplaysProbe from './DisplaysProbe';
 import Keys from './Keys';
+import ReleaseHistory from './ReleaseHistory';
 import { helpSections } from './help-rows';
 import type { HelpSection } from './help-rows';
 import { readRegistry, waiting } from './shortcut-probe';
@@ -47,7 +49,7 @@ import type { ExtraShortcutState } from './studio/api';
 import './design/components.css';
 import './studio/studio.css';
 
-type HelpTab = 'guide' | 'shortcuts' | 'system';
+export type HelpTab = 'guide' | 'shortcuts' | 'releases' | 'system';
 type FeatureCategory = 'all' | 'capture' | 'editor' | 'workflow';
 
 interface FeatureGuideCard {
@@ -204,9 +206,14 @@ const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; reado
   { keys: ['Suppr'], label: 'Retirer l’annotation sélectionnée' },
 ];
 
-export default function Help() {
+interface HelpProps {
+  /** The tab to open on. Read once: `App` gives each route its own `key`. */
+  readonly initialTab?: HelpTab;
+}
+
+export default function Help({ initialTab = 'guide' }: HelpProps) {
   const [appVersion, setAppVersion] = useState('0.6.5');
-  const [activeTab, setActiveTab] = useState<HelpTab>('guide');
+  const [activeTab, setActiveTab] = useState<HelpTab>(initialTab);
   const [category, setCategory] = useState<FeatureCategory>('all');
   const [query, setQuery] = useState('');
   const [read, setRead] = useState<RegistryRead>({ status: 'reading' });
@@ -341,6 +348,19 @@ export default function Help() {
           >
             <Keyboard size={15} strokeWidth={2} aria-hidden="true" />
             <span>Raccourcis</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="s-help-tab"
+            aria-selected={activeTab === 'releases'}
+            // Coming from the dialog shown after an update, whose button is
+            // gone: without this the arrow keys would scroll nothing.
+            autoFocus={initialTab === 'releases'}
+            onClick={() => setActiveTab('releases')}
+          >
+            <History size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{UI_STRINGS.releaseHistoryTab}</span>
           </button>
           <button
             type="button"
@@ -599,7 +619,10 @@ export default function Help() {
         </section>
       )}
 
-      {/* TAB 3: HARDWARE & PRIVACY */}
+      {/* TAB 3: RELEASE HISTORY */}
+      {activeTab === 'releases' && !isSearching && <ReleaseHistory installed={appVersion} />}
+
+      {/* TAB 4: HARDWARE & PRIVACY */}
       {activeTab === 'system' && !isSearching && (
         <>
           <section className="s-panel" aria-label="Diagnostic matériel">

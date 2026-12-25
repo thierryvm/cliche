@@ -179,6 +179,7 @@ pub fn run() {
             prefs::set_studio_theme,
             prefs::set_open_editor_after_capture,
             prefs::set_auto_check_updates,
+            prefs::mark_release_seen,
             prefs::set_minimize_to_tray,
             prefs::set_launch_at_startup,
             prefs::set_export_format,
