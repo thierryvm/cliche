@@ -10,7 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, Webview};
 
 use crate::capture::{self, Frame};
-use crate::{clipboard, ipc, launch, prefs, tray};
+use crate::{ipc, launch, prefs, tray};
 
 const MAX_SCROLL_FRAMES: usize = 25;
 const MAX_STITCHED_HEIGHT: u32 = 18_000;
@@ -473,10 +473,8 @@ pub async fn finish_scroll_capture(
             .await
             .map_err(|e| format!("assemblage interrompu : {e}"))??;
 
-    clipboard::copy_selection(&app, &stitched)?;
     let label = format!("Défilante ({step_count} vues) · {monitor_name}");
-    tray::record_capture(&app, &stitched, "scroll", &label)
-        .ok_or_else(|| "impossible d'enregistrer la capture défilante dans le bac".to_owned())
+    tray::record_then_copy(&app, &stitched, "scroll", &label)
 }
 
 #[tauri::command]
@@ -561,10 +559,8 @@ pub async fn run_auto_scroll_capture(
     }
 
     let (stitched, monitor_name, count) = result??;
-    clipboard::copy_selection(&app, &stitched)?;
     let label = format!("Défilante auto ({count} vues) · {monitor_name}");
-    tray::record_capture(&app, &stitched, "scroll", &label)
-        .ok_or_else(|| "impossible d'enregistrer la capture défilante dans le bac".to_owned())
+    tray::record_then_copy(&app, &stitched, "scroll", &label)
 }
 
 #[cfg(test)]

@@ -489,7 +489,7 @@ impl StudioPrefs {
                 },
                 ExtraShortcutState {
                     id: EXTRA_BATCH_COPY_ID.to_owned(),
-                    label: "Copier tout le bac (lot IA · Ctrl+V)".to_owned(),
+                    label: "Copier le lot : vues cochées, sinon tout le bac".to_owned(),
                     accelerator: guard.persisted.batch_accel.clone(),
                     keys: batch_keys,
                     registered: guard.batch_registered,
@@ -526,7 +526,9 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
                     }
                 });
             } else if kind == EXTRA_BATCH_COPY_ID {
-                if let Err(error) = tray::copy_all_to_batch_clipboard(handle) {
+                if let Err(error) =
+                    tray::copy_to_batch_clipboard(handle, tray::BatchScope::Selection)
+                {
                     eprintln!("[cliche] shortcut batch copy failed: {error}");
                 }
             }

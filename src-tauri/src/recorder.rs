@@ -163,6 +163,14 @@ pub fn start_recording(
         .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
 
     let mut guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+    // A recording that reached its time limit ends by itself. If nobody collected
+    // it, it must not stand in the way of the next one until a restart.
+    if guard
+        .as_ref()
+        .is_some_and(|active| active.worker.is_finished())
+    {
+        *guard = None;
+    }
     if guard.is_some() {
         return Err("un enregistrement est déjà en cours".to_owned());
     }

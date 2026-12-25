@@ -12,10 +12,11 @@ use super::VEIL_WINDOW_LABEL;
 /// # Every hide in this module goes through here, and that is the point
 ///
 /// `set_ignore_cursor_events(true)` is set in exactly ONE place - a successful
-/// copy, see `AfterSelection` - and cleared in exactly one: this function.
-/// The pairing is what keeps the NEXT capture usable. It is cleared BEFORE the
-/// window is hidden rather than after, so that a `hide()` that fails still
-/// leaves a window the user can act on.
+/// copy, see `AfterSelection` - and cleared here, or by [`take_down_stale_veil`]
+/// when the next capture arrives before this function had its turn. The pairing
+/// is what keeps the NEXT capture usable. It is cleared BEFORE the window is
+/// hidden rather than after, so that a `hide()` that fails still leaves a window
+/// the user can act on.
 ///
 /// **It is also where the MAIN window comes back.** Every caller here is a
 /// capture ending, and a capture started from the launcher tile hid the main
@@ -34,6 +35,31 @@ pub(super) fn hide_veil(window: &WebviewWindow, why: &str) {
     }
 
     crate::launch::restore_main_window(window.app_handle());
+}
+
+/// Takes down a veil the previous capture left on screen. Returns whether there
+/// was one, because the caller then has to let the screen recompose.
+///
+/// For about 2.5 s after a copy the veil still shows « copié » and lets every
+/// click through. A capture started in that window used to reuse it as it was: the
+/// frozen image came up, the drag meant for it reached the application BEHIND,
+/// and that application took the keyboard, Escape included. The confirmation was
+/// photographed too.
+///
+/// Not [`hide_veil`]: that one ends a capture and brings the main window back,
+/// which here would put it in the picture. The capture that follows ends through
+/// `hide_veil` and brings it back then.
+pub(super) fn take_down_stale_veil(window: &WebviewWindow) -> bool {
+    if !window.is_visible().unwrap_or(false) {
+        return false;
+    }
+    if let Err(error) = window.set_ignore_cursor_events(false) {
+        eprintln!("[cliche] veil: could not take the pointer back from a stale veil: {error}");
+    }
+    if let Err(error) = window.hide() {
+        eprintln!("[cliche] veil: could not hide a stale veil: {error}");
+    }
+    true
 }
 
 /// Snaps the veil window onto a monitor's exact physical bounds.

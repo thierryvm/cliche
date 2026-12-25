@@ -171,6 +171,7 @@ pub fn run() {
             tray::rename_tray_item,
             tray::delete_tray_item,
             tray::clear_tray,
+            tray::set_batch_selection,
             tray::export_tray_item,
             tray::open_tray_folder,
             tray::open_project_repo,

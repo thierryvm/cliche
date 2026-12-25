@@ -5,10 +5,11 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 use crate::capture::{self, MARK_CAPTURE};
+use crate::compositor;
 use crate::timing::Timings;
 
 use super::state::{Transport, Veil};
-use super::window::{apply_monitor_bounds, hide_veil};
+use super::window::{apply_monitor_bounds, hide_veil, take_down_stale_veil};
 use super::{MARK_TRANSPORT, VEIL_ORIGIN, VEIL_WINDOW_LABEL};
 
 /// How long after the page was handed the frame the veil is shown ANYWAY.
@@ -64,6 +65,11 @@ pub fn perform_capture_on(app: &AppHandle, monitor_id: Option<u32>) {
         eprintln!("[cliche] veil: the veil window does not exist; this run was not measured");
         return;
     };
+
+    // Before t0: a veil still up from the previous capture is not part of this one.
+    if take_down_stale_veil(&window) {
+        let _ = compositor::settle_after_hide(crate::launch::RECOMPOSE_SETTLE);
+    }
 
     // t0: everything after this line is inside the 150 ms budget.
     timings.begin_run();

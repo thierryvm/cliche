@@ -24,8 +24,10 @@ pub fn initial_pin_size(width: u32, height: u32) -> (f64, f64) {
     (scaled_w.round(), scaled_h.round())
 }
 
+/// `async` on purpose: Tauri runs a synchronous command on the main thread, and on
+/// Windows building a window there waits for that same thread, forever.
 #[tauri::command]
-pub fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<String, String> {
+pub async fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<String, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pin_tray_item")?;
 
     if !tray::is_safe_id(&id) {

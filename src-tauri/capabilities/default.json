@@ -30,6 +30,7 @@
     "allow-rename-tray-item",
     "allow-delete-tray-item",
     "allow-clear-tray",
+    "allow-set-batch-selection",
     "allow-export-tray-item",
     "allow-open-tray-folder",
     "allow-open-project-repo",

@@ -168,6 +168,11 @@ export function deleteTrayItem(id: string): Promise<boolean> {
   return invoke<boolean>('delete_tray_item', { id });
 }
 
+/** Keeps the batch shortcut on the captures ticked in the tray. */
+export function setBatchSelection(ids: readonly string[]): Promise<void> {
+  return invoke<void>('set_batch_selection', { ids });
+}
+
 export function clearTray(): Promise<number> {
   return invoke<number>('clear_tray');
 }

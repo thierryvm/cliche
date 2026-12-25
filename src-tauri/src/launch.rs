@@ -83,7 +83,6 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Webview};
 
 use crate::capture;
-use crate::clipboard;
 use crate::compositor;
 use crate::ipc;
 use crate::tray::{self, TrayItem};
@@ -135,7 +134,7 @@ use crate::veil;
 /// show that a flush speaks for what THIS process queued in DirectX, and our
 /// `hide()` is not that. Nothing about waiting for presentations licenses
 /// lowering this figure, and nothing has measured it either.
-const RECOMPOSE_SETTLE: Duration = Duration::from_millis(120);
+pub(crate) const RECOMPOSE_SETTLE: Duration = Duration::from_millis(120);
 
 /// One presentation at 60 Hz, the slower of the two refresh rates
 /// [`RECOMPOSE_SETTLE`] is argued against.
@@ -550,12 +549,8 @@ pub async fn capture_fullscreen(
 
         let result = (|| -> Result<TrayItem, String> {
             let (frame, monitor) = capture::capture_monitor(monitor_id)?;
-            clipboard::copy_selection(&app, &frame)?;
-            let tray = app
-                .try_state::<tray::Tray>()
-                .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
             let label = format!("Écran · {}", monitor.name);
-            tray.push_frame(&app, &frame, "screen", &label)
+            tray::record_then_copy(&app, &frame, "screen", &label)
         })();
 
         restore_main_window(&app);
@@ -675,11 +670,7 @@ pub async fn capture_window(
             } else {
                 capture::capture_window(window_id)?
             };
-            clipboard::copy_selection(&app, &frame)?;
-            let tray = app
-                .try_state::<tray::Tray>()
-                .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
-            tray.push_frame(&app, &frame, "window", &title)
+            tray::record_then_copy(&app, &frame, "window", &title)
         })();
 
         if hidden {
