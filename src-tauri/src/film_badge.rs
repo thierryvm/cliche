@@ -153,13 +153,15 @@ impl Badge {
 pub fn hide(app: &AppHandle) {
     TURN.fetch_add(1, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window(FILM_WINDOW_LABEL) {
-        if let Err(error) = window.hide() {
-            eprintln!("[cliche] film badge: could not hide it: {error}");
+        // Closed for good, not kept hidden: shown a second time, GTK loses presses on its
+        // button. It also gives its memory back between two recordings.
+        if let Err(error) = window.destroy() {
+            eprintln!("[cliche] film badge: could not close it: {error}");
         }
     }
 }
 
-/// The window, hidden. Kept from one recording to the next.
+/// The window, hidden.
 fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     if let Some(existing) = app.get_webview_window(FILM_WINDOW_LABEL) {
         return Ok(existing);

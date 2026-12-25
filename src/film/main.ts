@@ -23,11 +23,17 @@ const show = (state: FilmState, seconds?: number, max?: number) => {
 
 if (stop) {
   stop.textContent = 'Arrêter';
-  stop.addEventListener('click', () => {
+  const ask = () => {
     invoke('stop_film').catch((error: unknown) => {
       console.error('[cliche] film: could not stop the recording', error);
     });
+  };
+  // On the press: WebKitGTK often sends no `click` in a window that never takes the
+  // focus. `click` stays for assistive technologies; asking twice changes nothing.
+  stop.addEventListener('pointerdown', (event) => {
+    if (event.button === 0) ask();
   });
+  stop.addEventListener('click', ask);
 }
 show('filming', 0, 15);
 window.__clicheFilm = show;

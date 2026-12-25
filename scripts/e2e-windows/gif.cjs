@@ -5,7 +5,7 @@ const { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } = r
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { PNG } = require('pngjs');
-const { evidence, sleep, photograph, powershell, startCliche } = require('./lib.cjs');
+const { evidence, sleep, photograph, powershell, pressAt, startCliche } = require('./lib.cjs');
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const exe = process.argv[2];
@@ -151,7 +151,11 @@ const check = (what, ok, seen = '') => {
   await waitFor('large: the recording starts', recording, 5000);
   await sleep(3000);
   check('large: the window is on screen', badgeIsUp());
-  await badge().locator('#stop').click();
+  const [stopX, stopY] = await badge().evaluate(() => {
+    const box = document.getElementById('stop').getBoundingClientRect();
+    return [screenX + box.x + box.width / 2, screenY + box.y + box.height / 2].map((v) => Math.round(v * devicePixelRatio));
+  });
+  pressAt(stopX, stopY);
   await waitFor('large: its button stops the recording', async () => !(await recording()), 2000);
   await collected('large', 3);
   const black = blackness('large');
@@ -167,11 +171,12 @@ const check = (what, ok, seen = '') => {
   // A folder of its own for the GIFs, inside the one of the captures.
   const apart = join(folder, 'GIF');
   await cliche.invoke('set_gif_dir', { dir: apart });
+  const listed = async () => (await cliche.invoke('list_tray')).items;
+  const before = (await listed()).length; // the scrolling captures of the other script too
   await button('Enregistrer GIF').click();
   await sleep(2000);
   await button('Arrêter GIF').click();
-  const listed = async () => (await cliche.invoke('list_tray')).items;
-  await waitFor('folder: the GIF is listed', async () => (await listed()).length === 5, 20000);
+  await waitFor('folder: the GIF is listed', async () => (await listed()).length === before + 1, 20000);
   const [newest] = await listed();
   check('folder: it is in the folder chosen', newest.path === join(apart, newest.filename) && existsSync(newest.path), newest.path);
   await cliche.invoke('clear_tray');
