@@ -94,6 +94,11 @@ jobs:
       - name: The hidden attribute actually hides
         run: node scripts/check-hidden.mjs
 
+      # The website reuses the application's colours through a generated file, so
+      # a token changed here has to reach the site in the same pull request.
+      - name: The website uses the application's colours
+        run: node scripts/site-tokens.mjs --check
+
       # Sixth: a version nobody described. The « Quoi de neuf » window and the
       # update notes both come from src/changelog.json, so a version bump without
       # its entry would ship an update that has nothing to say.
