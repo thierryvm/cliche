@@ -5,6 +5,7 @@ import { UI_STRINGS } from '../../strings';
 import { BEAUTIFY_BACKGROUNDS } from '../annotations';
 import type { BeautifyOptions } from '../annotations';
 import { BEAUTIFY_PADDINGS, BEAUTIFY_RADII } from './constants';
+import { t } from '../../i18n/translate';
 
 interface BeautifyBarProps {
   readonly beautify: BeautifyOptions;
@@ -38,12 +39,12 @@ export default function BeautifyBar({
       ref={popoverRef}
       className="s-editor__frame-popover"
       role="dialog"
-      aria-label="Options du cadre (Mode Vitrine)"
+      aria-label={t('Options du cadre (Mode Vitrine)')}
     >
       <div className="s-editor__frame-popover-head">
         <div className="s-editor__frame-popover-title">
           <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
-          <span>Cadre &amp; fond dégradé</span>
+          <span>{t('Cadre & fond dégradé')}</span>
         </div>
         <div className="s-editor__cluster">
           <button
@@ -52,7 +53,7 @@ export default function BeautifyBar({
             aria-pressed={beautify.enabled}
             onClick={() => onChange((prev) => ({ ...prev, enabled: !prev.enabled }))}
           >
-            {beautify.enabled ? 'Activé' : 'Désactivé'}
+            {beautify.enabled ? t('Activé') : t('Désactivé')}
           </button>
           <button
             type="button"
@@ -66,8 +67,8 @@ export default function BeautifyBar({
       </div>
 
       <div className="s-editor__frame-section">
-        <span className="s-editor__mini-label">Fond dégradé (12 thèmes)</span>
-        <div className="s-grad-grid" role="group" aria-label="Fonds dégradés">
+        <span className="s-editor__mini-label">{t('Fond dégradé (12 thèmes)')}</span>
+        <div className="s-grad-grid" role="group" aria-label={t('Fonds dégradés')}>
           {BEAUTIFY_BACKGROUNDS.map((bg) => (
             <button
               key={bg.id}
@@ -84,8 +85,8 @@ export default function BeautifyBar({
       </div>
 
       <div className="s-editor__frame-controls">
-        <div className="s-editor__cluster" role="group" aria-label="Marge extérieure">
-          <span className="s-editor__mini-label">Marge</span>
+        <div className="s-editor__cluster" role="group" aria-label={t('Marge extérieure')}>
+          <span className="s-editor__mini-label">{t('Marge')}</span>
           {BEAUTIFY_PADDINGS.map((p) => (
             <button
               key={p.value}
@@ -101,8 +102,8 @@ export default function BeautifyBar({
 
         <span className="s-editor__divider" aria-hidden="true" />
 
-        <div className="s-editor__cluster" role="group" aria-label="Coins arrondis">
-          <span className="s-editor__mini-label">Coins</span>
+        <div className="s-editor__cluster" role="group" aria-label={t('Coins arrondis')}>
+          <span className="s-editor__mini-label">{t('Coins')}</span>
           {BEAUTIFY_RADII.map((r) => (
             <button
               key={r.value}
@@ -124,7 +125,7 @@ export default function BeautifyBar({
           aria-pressed={beautify.shadow}
           onClick={() => onChange((prev) => ({ ...prev, enabled: true, shadow: !prev.shadow }))}
         >
-          Ombre
+          {t('Ombre')}
         </button>
       </div>
     </div>

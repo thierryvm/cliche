@@ -14,6 +14,7 @@ import BeautifyBar from './BeautifyBar';
 import { BLUR_MODES, FILL_MODES, TEXT_STYLES } from './constants';
 import type { ToolMeta } from './constants';
 import type { OcrBusyKind } from './types';
+import { t } from '../../i18n/translate';
 
 interface EditorDockProps {
   readonly tools: readonly ToolMeta[];
@@ -85,7 +86,7 @@ export default function EditorDock({
   const frameTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   return (
-    <div className="s-editor__dock" role="toolbar" aria-label="Outils d'annotation">
+    <div className="s-editor__dock" role="toolbar" aria-label={t("Outils d'annotation")}>
       <div className="s-editor__dock-row s-editor__dock-row--tools">
         {tools.map((t, index) => {
           const IconComp = t.Icon;
@@ -116,7 +117,7 @@ export default function EditorDock({
       </div>
 
       <div className="s-editor__dock-row s-editor__dock-row--props">
-        <div className="s-swatch-group" role="group" aria-label="Palette de couleurs">
+        <div className="s-swatch-group" role="group" aria-label={t('Palette de couleurs')}>
           {ANNOTATION_COLORS.map((swatch) => (
             <button
               key={swatch.id}
@@ -133,7 +134,7 @@ export default function EditorDock({
 
         <span className="s-editor__divider" aria-hidden="true" />
 
-        <div className="s-editor__cluster" role="group" aria-label="Épaisseur du trait">
+        <div className="s-editor__cluster" role="group" aria-label={t('Épaisseur du trait')}>
           {STROKE_WEIGHTS.map((weight) => (
             <button
               key={weight.id}
@@ -151,7 +152,7 @@ export default function EditorDock({
         {showBlurModes && (
           <>
             <span className="s-editor__divider" aria-hidden="true" />
-            <div className="s-editor__cluster" role="group" aria-label="Style de masquage">
+            <div className="s-editor__cluster" role="group" aria-label={t('Style de masquage')}>
               {BLUR_MODES.map((m) => (
                 <button
                   key={m.id}
@@ -171,7 +172,7 @@ export default function EditorDock({
         {showFillModes && (
           <>
             <span className="s-editor__divider" aria-hidden="true" />
-            <div className="s-editor__cluster" role="group" aria-label="Remplissage de forme">
+            <div className="s-editor__cluster" role="group" aria-label={t('Remplissage de forme')}>
               {FILL_MODES.map((m) => (
                 <button
                   key={m.id}
@@ -190,7 +191,7 @@ export default function EditorDock({
         {showTextModes && (
           <>
             <span className="s-editor__divider" aria-hidden="true" />
-            <div className="s-editor__cluster" role="group" aria-label="Style du texte">
+            <div className="s-editor__cluster" role="group" aria-label={t('Style du texte')}>
               {TEXT_STYLES.map((s) => (
                 <button
                   key={s.id}
@@ -209,7 +210,7 @@ export default function EditorDock({
         {showMagModes && (
           <>
             <span className="s-editor__divider" aria-hidden="true" />
-            <div className="s-editor__cluster" role="group" aria-label="Grossissement loupe">
+            <div className="s-editor__cluster" role="group" aria-label={t('Grossissement loupe')}>
               {([2, 3] as const).map((factor) => (
                 <button
                   key={factor}
@@ -231,22 +232,22 @@ export default function EditorDock({
           type="button"
           className="s-tool-btn s-tool-btn--compact"
           disabled={ocrBusy !== null}
-          title="Détection automatique par motifs via OCR local (clés API, tokens, e-mails, IP, IBAN). Peut manquer certains secrets : vérifiez toujours visuellement avant de partager et couvrez ce qui reste avec Masquer (B), puis Noir plein."
+          title={t('Détection automatique par motifs via OCR local (clés API, tokens, e-mails, IP, IBAN). Peut manquer certains secrets : vérifiez toujours visuellement avant de partager et couvrez ce qui reste avec Masquer (B), puis Noir plein.')}
           onClick={onAutoMaskSecrets}
         >
           <ShieldAlert size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{ocrBusy === 'secrets' ? 'Analyse…' : 'Auto-secrets'}</span>
+          <span>{ocrBusy === 'secrets' ? t('Analyse…') : t('Auto-secrets')}</span>
         </button>
 
         <button
           type="button"
           className="s-tool-btn s-tool-btn--compact"
           disabled={ocrBusy !== null}
-          title="Extrait 100 % localement tout le texte visible sur cette image et le copie dans le presse-papiers"
+          title={t('Extrait 100 % localement tout le texte visible sur cette image et le copie dans le presse-papiers')}
           onClick={onExtractOcr}
         >
           <ScanText size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{ocrBusy === 'ocr' ? 'OCR…' : 'OCR Texte'}</span>
+          <span>{ocrBusy === 'ocr' ? t('OCR…') : t('OCR Texte')}</span>
         </button>
 
         <button
@@ -256,21 +257,21 @@ export default function EditorDock({
           aria-pressed={beautify.enabled || beautifyBarOpen}
           aria-expanded={beautifyBarOpen}
           aria-haspopup="dialog"
-          title="Cadre (Mode Vitrine) : fond dégradé, marges, coins arrondis et ombre (sans déplacer l'image)"
+          title={t("Cadre (Mode Vitrine) : fond dégradé, marges, coins arrondis et ombre (sans déplacer l'image)")}
           onClick={onToggleBeautifyBar}
         >
           <Sparkles size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{beautify.enabled ? 'Cadre actif' : 'Cadre'}</span>
+          <span>{beautify.enabled ? t('Cadre actif') : t('Cadre')}</span>
         </button>
 
         <span className="s-editor__divider" aria-hidden="true" />
 
-        <div className="s-zoom-controls" role="group" aria-label="Zoom de l'image">
+        <div className="s-zoom-controls" role="group" aria-label={t("Zoom de l'image")}>
           <button
             type="button"
             className="s-tool-btn s-tool-btn--compact"
-            title="Dézoomer (- ou Ctrl+Molette sur le point visé)"
-            aria-label="Dézoomer"
+            title={t('Dézoomer (- ou Ctrl+Molette sur le point visé)')}
+            aria-label={t('Dézoomer')}
             onClick={() => onZoomStep(-1)}
           >
             <ZoomOut size={15} strokeWidth={2} aria-hidden="true" />
@@ -278,16 +279,16 @@ export default function EditorDock({
           <button
             type="button"
             className="s-tool-btn s-tool-btn--compact s-zoom-readout"
-            title="Basculer entre 100 % et ajusté à la fenêtre (0) · Espace+Glisser pour déplacer"
+            title={t('Basculer entre 100 % et ajusté à la fenêtre (0) · Espace+Glisser pour déplacer')}
             onClick={onToggleZoomFit}
           >
-            {zoom === null ? 'Ajuster' : `${Math.round(zoom * 100)} %`}
+            {zoom === null ? t('Ajuster') : `${Math.round(zoom * 100)} %`}
           </button>
           <button
             type="button"
             className="s-tool-btn s-tool-btn--compact"
-            title="Zoomer (+ ou Ctrl+Molette sur le point visé)"
-            aria-label="Zoomer"
+            title={t('Zoomer (+ ou Ctrl+Molette sur le point visé)')}
+            aria-label={t('Zoomer')}
             onClick={() => onZoomStep(1)}
           >
             <ZoomIn size={15} strokeWidth={2} aria-hidden="true" />
@@ -296,8 +297,8 @@ export default function EditorDock({
             <button
               type="button"
               className="s-tool-btn s-tool-btn--compact"
-              title="Ajuster à la fenêtre (0)"
-              aria-label="Ajuster à la fenêtre"
+              title={t('Ajuster à la fenêtre (0)')}
+              aria-label={t('Ajuster à la fenêtre')}
               onClick={onResetZoomFit}
             >
               <Maximize2 size={14} strokeWidth={2} aria-hidden="true" />

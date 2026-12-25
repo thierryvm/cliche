@@ -9,13 +9,14 @@ import type { OcrResult, SecretScanResult } from '../api';
 import { uid } from './constants';
 import { DEFAULT_BLUR_MODE, hiddenAreas } from './mask-safety';
 import type { OcrBusyKind } from './types';
+import { t } from '../../i18n/translate';
 
 export const AUTO_SECRETS_WARNING =
-  'Relisez toujours l’image avant de partager : la détection automatique peut manquer des secrets.';
+  t('Relisez toujours l’image avant de partager : la détection automatique peut manquer des secrets.');
 
 /** Masks are annotations until the editor saves: leaving before that shares the original. */
 export const AUTO_SECRETS_UNSAVED =
-  'Masques pas encore enregistrés : terminez par « Enregistrer & Copier ».';
+  t('Masques pas encore enregistrés : terminez par « Enregistrer & Copier ».');
 
 export function formatAutoSecretsStatus(scan: SecretScanResult): string {
   if (scan.boxes.length === 0) {

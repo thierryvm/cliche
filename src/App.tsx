@@ -36,6 +36,7 @@ import { leaveThrough } from './studio/leave-guard';
 
 import './design/components.css';
 import './studio/theme.css';
+import { t } from './i18n/translate';
 
 /** The design system page. Draws every state; calls nothing. */
 const SHOWCASE_ROUTE = '#/systeme';
@@ -241,8 +242,8 @@ export default function App() {
           <div className="s-update-notice__left">
             <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
             <span>
-              <strong>Nouvelle version Cliché Studio v{availableUpdate.latestVersion}</strong>{' '}
-              disponible{availableUpdate.signed ? ' (signée minisign)' : ''}.
+              <strong>{t('Nouvelle version Cliché Studio v')}{availableUpdate.latestVersion}</strong>{' '}
+              {t('disponible')}{availableUpdate.signed ? t(' (signée minisign)') : ''}.
             </span>
           </div>
           <div className="s-update-notice__actions">
@@ -252,20 +253,20 @@ export default function App() {
               onClick={() => openUpdates(true)}
             >
               <Download size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Installer maintenant</span>
+              <span>{t('Installer maintenant')}</span>
             </button>
             <button
               type="button"
               className="s-btn-compact"
               onClick={() => openUpdates(false)}
             >
-              <span>Voir les détails</span>
+              <span>{t('Voir les détails')}</span>
             </button>
             <button
               type="button"
               className="s-btn-compact s-btn-compact--icon"
-              aria-label="Plus tard"
-              title="Plus tard"
+              aria-label={t('Plus tard')}
+              title={t('Plus tard')}
               onClick={() => setUpdateBannerDismissed(true)}
             >
               <X size={14} strokeWidth={2} aria-hidden="true" />

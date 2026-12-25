@@ -3,6 +3,7 @@ import { Copy, X } from 'lucide-react';
 import { UI_STRINGS } from '../../strings';
 import type { CropBox } from '../annotations';
 import type { PendingTextState, PickedColorState } from './types';
+import { t } from '../../i18n/translate';
 
 interface EditorOverlaysProps {
   readonly pendingText: PendingTextState | null;
@@ -41,7 +42,7 @@ export default function EditorOverlays({
           <input
             type="text"
             className="s-editor__text-input"
-            placeholder="Saisissez une note…"
+            placeholder={t('Saisissez une note…')}
             autoFocus
             value={pendingText.value}
             onChange={(event) => onChangePendingText(event.target.value)}
@@ -76,14 +77,14 @@ export default function EditorOverlays({
           <span className="s-editor__eyedropper-rgb">{pickedColor.rgb}</span>
           <button type="button" className="s-btn-compact" onClick={onCopyPickedHex}>
             <Copy size={13} strokeWidth={2} aria-hidden="true" />
-            <span>{pickedColor.copied ? 'Copié !' : 'Copier HEX'}</span>
+            <span>{pickedColor.copied ? t('Copié !') : t('Copier HEX')}</span>
           </button>
           <button
             type="button"
             className="s-btn-compact s-btn-compact--primary"
             onClick={() => onUsePickedColor(pickedColor.hex)}
           >
-            Utiliser
+            {t('Utiliser')}
           </button>
           <button
             type="button"
@@ -99,17 +100,17 @@ export default function EditorOverlays({
       {cropBox && cropBox.w >= 16 && cropBox.h >= 16 && (
         <div className="s-editor__crop-bar">
           <span className="s-card__dims">
-            Recadrage : {Math.round(cropBox.w)}×{Math.round(cropBox.h)}
+            {t('Recadrage :')} {Math.round(cropBox.w)}×{Math.round(cropBox.h)}
           </span>
           <button
             type="button"
             className="s-btn-compact s-btn-compact--primary"
             onClick={onApplyCrop}
           >
-            Appliquer &amp; Enregistrer
+            {t('Appliquer & Enregistrer')}
           </button>
           <button type="button" className="s-btn-compact" onClick={onCancelCrop}>
-            Annuler
+            {t('Annuler')}
           </button>
         </div>
       )}
