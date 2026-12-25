@@ -18,7 +18,7 @@ document.addEventListener('click', (event) => {
   if (target) flash(target);
 });
 
-// A loupe over the screenshots -----------------------------------------------
+// A loupe over the editor, whose section lists the tool -----------------------------------------------
 const ZOOM = 2;
 const loupe = document.createElement('div');
 loupe.className = 'loupe';
@@ -42,7 +42,7 @@ function look(event) {
   loupe.style.translate = `${event.clientX - half}px ${event.clientY - half}px`;
 }
 const putAway = () => { loupe.hidden = true; };
-for (const img of document.querySelectorAll('.shot')) {
+for (const img of document.querySelectorAll('.tools .shot')) {
   img.addEventListener('pointermove', look);
   img.addEventListener('pointerleave', putAway);
 }
@@ -56,14 +56,13 @@ if (chat) {
   keys.type = 'button';
   keys.className = 'keys';
   keys.title = 'Refaire le collage';
-  keys.setAttribute('aria-label', 'Refaire le collage');
   keys.append(...chat.querySelector('.keys').childNodes);
   chat.querySelector('.keys').replaceWith(keys);
 
   const paste = () => {
     chat.classList.remove('waiting');
     if (calm.matches) return;
-    for (const key of keys.children) {
+    for (const key of keys.querySelectorAll('kbd')) {
       key.animate([{ translate: '0 0' }, { translate: '0 4px', filter: 'brightness(1.25)' }, { translate: '0 0' }], { duration: 260 });
     }
     const from = keys.getBoundingClientRect();
@@ -99,3 +98,47 @@ if (chat) {
     if (visible && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v' && !event.repeat) paste();
   });
 }
+
+// Before and after masking: a scan passes once, then the visitor holds it -------
+const compare = document.getElementById('compare');
+if (compare) {
+  const cut = document.getElementById('cut');
+  const set = (value) => compare.style.setProperty('--cut', `${value}%`);
+  compare.querySelector('.before').hidden = false;
+  cut.hidden = false;
+  compare.classList.add('ready');
+  set(cut.value);
+  let touched = calm.matches;
+  cut.addEventListener('input', () => { touched = true; set(cut.value); });
+  const watch = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    watch.disconnect();
+    if (touched) return;
+    const start = performance.now();
+    const scan = (now) => {
+      if (touched) return;
+      const t = Math.min((now - start) / 2200, 1);
+      // All the way across, then back to the middle of the secrets.
+      const at = t < 0.65 ? 100 * Math.sin((t / 0.65) * Math.PI / 2) : 100 - 60 * (1 - Math.cos(((t - 0.65) / 0.35) * Math.PI)) / 2;
+      cut.value = at;
+      set(at);
+      if (t < 1) requestAnimationFrame(scan);
+    };
+    requestAnimationFrame(scan);
+  }, { threshold: 0.5 });
+  watch.observe(compare);
+}
+
+// The framed capture leans towards the pointer, and the light follows ----------
+const stage = document.querySelector('.stage');
+stage?.addEventListener('pointermove', (event) => {
+  if (event.pointerType !== 'mouse' || calm.matches) return;
+  const box = stage.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width;
+  const y = (event.clientY - box.top) / box.height;
+  stage.style.setProperty('--lx', `${x * 100}%`);
+  stage.style.setProperty('--ly', `${y * 100}%`);
+  stage.style.setProperty('--ry', `${(x - 0.5) * 9}deg`);
+  stage.style.setProperty('--rx', `${(0.5 - y) * 9}deg`);
+});
+stage?.addEventListener('pointerleave', () => stage.removeAttribute('style'));
