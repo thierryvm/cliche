@@ -34,6 +34,7 @@
     "allow-set-unsaved-capture",
     "allow-export-tray-item",
     "allow-open-tray-folder",
+    "allow-open-tray-gif",
     "allow-open-project-repo",
     "allow-pin-tray-item",
     "allow-list-capture-monitors",

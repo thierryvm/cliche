@@ -179,6 +179,12 @@ const check = (what, ok, seen = '') => {
   await waitFor('folder: the GIF is listed', async () => (await listed()).length === before + 1, 20000);
   const [newest] = await listed();
   check('folder: it is in the folder chosen', newest.path === join(apart, newest.filename) && existsSync(newest.path), newest.path);
+  // Its card opens it in the application Windows plays GIFs with.
+  const windowsNow = () => powershell("(Get-Process | Where-Object { $_.MainWindowTitle }).MainWindowTitle -join '|'");
+  await cliche.main.locator('.s-card__media').first().dblclick();
+  await waitFor('folder: a double-click opens the GIF', async () => windowsNow().includes(newest.id), 20000);
+  console.log('windows:', windowsNow());
+  photograph('gif-opened.png');
   await cliche.invoke('clear_tray');
   check('folder: « Tout vider » empties the tray', (await listed()).length === 0);
   check('folder: and leaves every GIF on the disk', existsSync(newest.path) && gifs().length === 4);

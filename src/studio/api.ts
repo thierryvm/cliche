@@ -204,6 +204,11 @@ export function openTrayFolder(): Promise<void> {
   return invoke<void>('open_tray_folder');
 }
 
+/** Plays a GIF of the tray in the system's own viewer, or shows its folder. */
+export function openTrayGif(id: string, folder = false): Promise<void> {
+  return invoke<void>('open_tray_gif', { id, folder });
+}
+
 export function openProjectRepo(): Promise<void> {
   return invoke<void>('open_project_repo');
 }

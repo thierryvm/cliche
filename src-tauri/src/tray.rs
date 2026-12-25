@@ -1775,6 +1775,50 @@ pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> 
     }
 }
 
+/// Opens a GIF of the tray in the application this computer plays GIFs with, or the
+/// folder it is in. Never another kind of file: the system runs what it is handed.
+#[tauri::command]
+pub fn open_tray_gif(
+    app: AppHandle,
+    webview: Webview,
+    id: String,
+    folder: bool,
+) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "open_tray_gif")?;
+    let gif = app
+        .try_state::<Tray>()
+        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?
+        .find(&id)
+        .filter(TrayItem::is_gif)
+        .map(|item| PathBuf::from(item.path))
+        .ok_or_else(|| "ce GIF n'est plus dans le bac".to_owned())?;
+    if !gif.is_file() {
+        return Err("ce GIF n'est plus sur le disque".to_owned());
+    }
+    let target = match gif.parent() {
+        Some(parent) if folder => parent,
+        _ => gif.as_path(),
+    };
+
+    #[cfg(windows)]
+    let spawned = {
+        use std::os::windows::process::CommandExt;
+        // Quoted by hand: Explorer cuts an unquoted path at its first comma, and a
+        // Windows path cannot hold a quote.
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("\"{}\"", target.display()))
+            .spawn()
+    };
+    #[cfg(target_os = "macos")]
+    let spawned = std::process::Command::new("open").arg(target).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let spawned = std::process::Command::new("xdg-open").arg(target).spawn();
+
+    spawned
+        .map(|_| ())
+        .map_err(|error| format!("impossible d'ouvrir le GIF : {error}"))
+}
+
 /// Opens the official Cliché Studio GitHub repository (`https://github.com/thierryvm/cliche`)
 /// in the system's default web browser. URL is hardcoded on purpose (zero arbitrary-URL surface).
 #[tauri::command]

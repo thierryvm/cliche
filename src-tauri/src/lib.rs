@@ -181,6 +181,7 @@ pub fn run() {
             tray::set_unsaved_capture,
             tray::export_tray_item,
             tray::open_tray_folder,
+            tray::open_tray_gif,
             tray::open_project_repo,
             pin::pin_tray_item,
             prefs::get_studio_prefs,

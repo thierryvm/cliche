@@ -98,6 +98,11 @@ description = "Opens the local tray folder in Windows Explorer."
 commands.allow = ["open_tray_folder"]
 
 [[permission]]
+identifier = "allow-open-tray-gif"
+description = "Opens a GIF of the session tray, or its folder, with the system."
+commands.allow = ["open_tray_gif"]
+
+[[permission]]
 identifier = "allow-open-project-repo"
 description = "Opens the official Cliché Studio GitHub repository in the default browser."
 commands.allow = ["open_project_repo"]

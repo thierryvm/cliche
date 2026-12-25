@@ -77,6 +77,7 @@ import {
   onRecordingTick,
   onTrayUpdated,
   openTrayFolder,
+  openTrayGif,
   pinTrayItem,
   runAutoScrollCapture,
   setSelectedMonitor,
@@ -639,6 +640,14 @@ export default function Launcher() {
     }
   };
 
+  const handleOpenGif = async (id: string, folder = false) => {
+    try {
+      await openTrayGif(id, folder);
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const handleExportOne = async (item: TrayItem) => {
     try {
       const res = await exportTrayItem(item.id);
@@ -1187,7 +1196,8 @@ export default function Launcher() {
                 type="button"
                 className="s-btn-compact"
                 onClick={() => {
-                  void openTrayFolder();
+                  // The GIF's own folder: it can be another one than the captures'.
+                  void handleOpenGif(lastGifResult.filename.replace(/\.gif$/, ''), true);
                 }}
               >
                 <FolderOpen size={14} strokeWidth={2} aria-hidden="true" />
@@ -1516,11 +1526,14 @@ export default function Launcher() {
                       (isSelected
                         ? `Sélectionnée (#${selIndex + 1}) — cliquer pour retirer du lot`
                         : 'Cliquer pour sélectionner dans le lot') +
-                      (isGif(item) ? '' : ' · Double-cliquer pour annoter')
+                      (isGif(item)
+                        ? ' · Double-cliquer pour ouvrir le GIF'
+                        : ' · Double-cliquer pour annoter')
                     }
                     onClick={() => toggleSelect(item.id)}
                     onDoubleClick={() => {
-                      if (!isGif(item)) setEditingItem(item);
+                      if (isGif(item)) void handleOpenGif(item.id);
+                      else setEditingItem(item);
                     }}
                   >
                     <img
