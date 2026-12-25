@@ -48,6 +48,8 @@
     "allow-set-selected-monitor",
     "allow-set-save-dir",
     "allow-pick-save-folder",
+    "allow-set-gif-dir",
+    "allow-pick-gif-folder",
     "allow-set-extra-shortcut",
     "allow-set-shortcut-recording",
     "allow-set-editor-shortcut",

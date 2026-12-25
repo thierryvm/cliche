@@ -84,6 +84,7 @@ use tauri::{AppHandle, Manager, Webview};
 
 use crate::capture;
 use crate::compositor;
+use crate::film_badge;
 use crate::ipc;
 use crate::recorder;
 use crate::tray::{self, TrayItem};
@@ -520,6 +521,8 @@ pub fn choose_recording_zone(
         "choose_recording_zone",
     )?;
     recorder::ensure_idle(&app)?;
+    // « GIF prêt » may still be on screen: it would be in the picture the zone is drawn on.
+    film_badge::hide(&app);
     let guard = CaptureGuard::try_acquire()?;
 
     std::thread::spawn(move || {

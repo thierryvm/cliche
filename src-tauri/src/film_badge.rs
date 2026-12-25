@@ -1,0 +1,307 @@
+//! The small window beside a zone while it is filmed: it says that the recording runs, how
+//! to stop it, then that the GIF is ready. Without it nothing on screen said any of it.
+//!
+//! It must never be in the GIF. It stands outside the zone whenever there is room, and
+//! Windows is asked to leave it out of every capture. Where the zone leaves no room, it is
+//! shown during the recording on Windows only, the one system where that promise holds.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, Webview, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
+
+use crate::film_zone::FilmZone;
+use crate::{ipc, recorder};
+
+pub const FILM_WINDOW_LABEL: &str = "film";
+
+const WIDTH: f64 = 340.0;
+const HEIGHT: f64 = 44.0;
+const GAP: f64 = 12.0;
+/// How long the last message stays, and how often it is said again meanwhile: a page that
+/// was still loading missed the first time.
+const FAREWELL: Duration = Duration::from_secs(6);
+const REPEAT: Duration = Duration::from_millis(500);
+
+/// The recording the window speaks for. An earlier one must not hide it.
+static TURN: AtomicU64 = AtomicU64::new(0);
+
+/// A rectangle of the desktop, in pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Area {
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+}
+
+impl Area {
+    fn right(&self) -> i32 {
+        self.x.saturating_add(self.width)
+    }
+
+    fn bottom(&self) -> i32 {
+        self.y.saturating_add(self.height)
+    }
+}
+
+/// Where the window goes, and whether it leaves the zone free: below, above, right, left,
+/// and in the zone's corner when it fits nowhere else.
+fn place(zone: Area, screen: Area, width: i32, height: i32, gap: i32) -> (i32, i32, bool) {
+    let across = |x: i32| x.clamp(screen.x, (screen.right() - width).max(screen.x));
+    let down = |y: i32| y.clamp(screen.y, (screen.bottom() - height).max(screen.y));
+    let centred = across(zone.x + (zone.width - width) / 2);
+    let middle = down(zone.y + (zone.height - height) / 2);
+
+    if zone.bottom() + gap + height <= screen.bottom() {
+        (centred, down(zone.bottom() + gap), true)
+    } else if zone.y - gap - height >= screen.y {
+        (centred, down(zone.y - gap - height), true)
+    } else if zone.right() + gap + width <= screen.right() {
+        (across(zone.right() + gap), middle, true)
+    } else if zone.x - gap - width >= screen.x {
+        (across(zone.x - gap - width), middle, true)
+    } else {
+        (
+            across(zone.right() - gap - width),
+            down(zone.bottom() - gap - height),
+            false,
+        )
+    }
+}
+
+/// What the window says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Say {
+    Filming { seconds: u64, max: u8 },
+    Encoding,
+    Ready { copied: bool },
+    Failed,
+}
+
+impl Say {
+    /// Only words of this list and numbers go into the script.
+    fn script(self) -> String {
+        let arguments = match self {
+            Self::Filming { seconds, max } => format!("'filming',{seconds},{max}"),
+            Self::Encoding => "'encoding'".to_owned(),
+            Self::Ready { copied: true } => "'copied'".to_owned(),
+            Self::Ready { copied: false } => "'ready'".to_owned(),
+            Self::Failed => "'failed'".to_owned(),
+        };
+        format!("window.__clicheFilm?.({arguments})")
+    }
+}
+
+pub struct Badge {
+    app: AppHandle,
+    turn: u64,
+}
+
+impl Badge {
+    /// Opens the window beside `zone`, without waiting for it.
+    pub fn open(app: &AppHandle, zone: FilmZone) -> Self {
+        let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
+        let handle = app.clone();
+        std::thread::spawn(move || {
+            if let Err(error) = show(&handle, zone, turn) {
+                eprintln!("[cliche] film badge: {error}");
+            }
+        });
+        Self {
+            app: app.clone(),
+            turn,
+        }
+    }
+
+    pub fn say(&self, what: Say) {
+        if TURN.load(Ordering::SeqCst) != self.turn {
+            return;
+        }
+        if let Some(window) = self.app.get_webview_window(FILM_WINDOW_LABEL) {
+            if let Err(error) = window.eval(what.script()) {
+                eprintln!("[cliche] film badge: could not update it: {error}");
+            }
+        }
+    }
+
+    /// Says how it ended, then leaves by itself.
+    pub fn finish(self, what: Say) {
+        std::thread::spawn(move || {
+            for _ in 0..(FAREWELL.as_millis() / REPEAT.as_millis()) {
+                if TURN.load(Ordering::SeqCst) != self.turn {
+                    return;
+                }
+                self.say(what);
+                // Nothing is filmed any more: it can be shown even over the zone.
+                if let Some(window) = self.app.get_webview_window(FILM_WINDOW_LABEL) {
+                    let _ = window.show();
+                }
+                std::thread::sleep(REPEAT);
+            }
+            if TURN.load(Ordering::SeqCst) == self.turn {
+                hide(&self.app);
+            }
+        });
+    }
+}
+
+/// Takes the window down, whatever it was saying.
+pub fn hide(app: &AppHandle) {
+    TURN.fetch_add(1, Ordering::SeqCst);
+    if let Some(window) = app.get_webview_window(FILM_WINDOW_LABEL) {
+        if let Err(error) = window.hide() {
+            eprintln!("[cliche] film badge: could not hide it: {error}");
+        }
+    }
+}
+
+/// The window, hidden. Kept from one recording to the next.
+fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
+    if let Some(existing) = app.get_webview_window(FILM_WINDOW_LABEL) {
+        return Ok(existing);
+    }
+    WebviewWindowBuilder::new(app, FILM_WINDOW_LABEL, WebviewUrl::App("film.html".into()))
+        .title("Cliché · GIF")
+        .inner_size(WIDTH, HEIGHT)
+        .decorations(false)
+        // GTK gives a window that cannot be resized the size its page asks for: 200 px high.
+        .resizable(cfg!(target_os = "linux"))
+        .skip_taskbar(true)
+        .shadow(false)
+        .always_on_top(true)
+        // It must not take the keyboard from the application being filmed.
+        .focusable(false)
+        .focused(false)
+        .content_protected(true)
+        .visible(false)
+        .build()
+        .map_err(|error| format!("could not open it: {error}"))
+}
+
+fn show(app: &AppHandle, zone: FilmZone, turn: u64) -> Result<(), String> {
+    let screen = zone.screen();
+    let monitor = app
+        .available_monitors()
+        .map_err(|error| format!("could not list the screens: {error}"))?
+        .into_iter()
+        .find(|monitor| {
+            let at = monitor.position();
+            if cfg!(target_os = "macos") {
+                // The zone's screen is placed in points there, and Tauri's in pixels.
+                let points = at.to_logical::<i32>(monitor.scale_factor());
+                (points.x, points.y) == (screen.x, screen.y)
+            } else {
+                (at.x, at.y) == (screen.x, screen.y)
+            }
+        })
+        .ok_or_else(|| "the screen of the zone is gone".to_owned())?;
+
+    let pixels = |value: u32| i32::try_from(value).unwrap_or(i32::MAX);
+    let scaled = |value: f64| (value * monitor.scale_factor()).round() as i32;
+    let rect = zone.rect();
+    let filmed = Area {
+        x: monitor.position().x.saturating_add(pixels(rect.x())),
+        y: monitor.position().y.saturating_add(pixels(rect.y())),
+        width: pixels(rect.width()),
+        height: pixels(rect.height()),
+    };
+    let free = monitor.work_area();
+    let around = Area {
+        x: free.position.x,
+        y: free.position.y,
+        width: pixels(free.size.width),
+        height: pixels(free.size.height),
+    };
+    let (width, height) = (scaled(WIDTH), scaled(HEIGHT));
+    let (x, y, outside) = place(filmed, around, width, height, scaled(GAP));
+
+    let window = window(app)?;
+    let size = PhysicalSize::new(width.unsigned_abs(), height.unsigned_abs());
+    // Twice, as the veil does: the first move can change the scale of the window.
+    for _ in 0..2 {
+        window
+            .set_position(PhysicalPosition::new(x, y))
+            .and_then(|()| window.set_size(size))
+            .map_err(|error| format!("could not place it: {error}"))?;
+    }
+    if (outside || cfg!(windows)) && TURN.load(Ordering::SeqCst) == turn {
+        window
+            .show()
+            .map_err(|error| format!("could not show it: {error}"))?;
+    }
+    Ok(())
+}
+
+/// The window's « Arrêter » button.
+#[tauri::command]
+pub fn stop_film(app: AppHandle, webview: Webview) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), FILM_WINDOW_LABEL, "stop_film")?;
+    recorder::ask_to_stop(&app);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCREEN: Area = Area {
+        x: -1920,
+        y: 0,
+        width: 1920,
+        height: 1040,
+    };
+
+    fn beside(x: i32, y: i32, width: i32, height: i32) -> (i32, i32, bool) {
+        let zone = Area {
+            x,
+            y,
+            width,
+            height,
+        };
+        let (left, top, outside) = place(zone, SCREEN, 340, 44, 12);
+        assert!(left >= SCREEN.x && left + 340 <= SCREEN.right());
+        assert!(top >= SCREEN.y && top + 44 <= SCREEN.bottom());
+        let apart = left + 340 <= zone.x
+            || left >= zone.right()
+            || top + 44 <= zone.y
+            || top >= zone.bottom();
+        assert_eq!(apart, outside, "it says it is outside only when it is");
+        (left, top, outside)
+    }
+
+    #[test]
+    fn it_stays_out_of_the_zone_while_there_is_room() {
+        assert_eq!(beside(-1500, 200, 640, 400), (-1350, 612, true), "below");
+        assert_eq!(beside(-1500, 700, 640, 340), (-1350, 644, true), "above");
+        assert_eq!(beside(-1920, 0, 900, 1040), (-1008, 498, true), "right");
+        assert_eq!(beside(-900, 0, 900, 1040), (-1252, 498, true), "left");
+        // A small zone in a corner: the window is wider than it is.
+        assert!(beside(-1920, 0, 50, 50).2);
+        assert!(beside(-50, 990, 50, 50).2);
+    }
+
+    #[test]
+    fn a_zone_as_large_as_the_screen_leaves_no_room() {
+        assert!(!beside(-1920, 0, 1920, 1040).2);
+    }
+
+    #[test]
+    fn only_known_words_reach_the_page() {
+        assert_eq!(
+            Say::Filming {
+                seconds: 3,
+                max: 15
+            }
+            .script(),
+            "window.__clicheFilm?.('filming',3,15)"
+        );
+        assert_eq!(
+            Say::Ready { copied: true }.script(),
+            "window.__clicheFilm?.('copied')"
+        );
+    }
+}

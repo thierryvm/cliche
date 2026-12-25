@@ -148,6 +148,16 @@ description = "Sets or resets the custom local save directory for all captures."
 commands.allow = ["set_save_dir"]
 
 [[permission]]
+identifier = "allow-set-gif-dir"
+description = "Sets a separate folder for the animated GIFs, or puts them back with the captures."
+commands.allow = ["set_gif_dir"]
+
+[[permission]]
+identifier = "allow-pick-gif-folder"
+description = "Opens the native folder picker dialog to choose the folder of the GIFs."
+commands.allow = ["pick_gif_folder"]
+
+[[permission]]
 identifier = "allow-pick-save-folder"
 description = "Opens the native Windows folder picker dialog to choose the save directory."
 commands.allow = ["pick_save_folder"]
@@ -231,6 +241,11 @@ commands.allow = ["start_recording"]
 identifier = "allow-stop-recording"
 description = "Stops recording, encodes the animated GIF locally, and places it in the file clipboard."
 commands.allow = ["stop_recording"]
+
+[[permission]]
+identifier = "allow-stop-film"
+description = "Ends the recording of a zone from the small window beside it."
+commands.allow = ["stop_film"]
 
 [[permission]]
 identifier = "allow-get-recording-status"

@@ -17,6 +17,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Webview};
 
 use crate::capture::{self, Frame};
+use crate::film_badge::{Badge, Say};
 use crate::film_zone::{self, FilmZone};
 use crate::{compositor, ipc, launch, prefs, tray};
 
@@ -48,6 +49,9 @@ pub struct RecordingResult {
     pub duration_ms: u64,
     pub bytes: usize,
     pub copied_to_clipboard: bool,
+    /// The folder chosen for the GIFs, when it could not be used: this one is with the
+    /// captures.
+    pub missing_folder: Option<String>,
 }
 
 struct ActiveRecording {
@@ -217,6 +221,16 @@ pub fn ensure_idle(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Ends the running recording, if there is one. The main window collects it as usual.
+pub fn ask_to_stop(app: &AppHandle) {
+    if let Some(recorder) = app.try_state::<Recorder>() {
+        let guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(active) = guard.as_ref() {
+            active.stop_flag.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
 const ALREADY_RECORDING: &str = "un enregistrement est déjà en cours";
 
 /// One picture of what is being filmed.
@@ -254,11 +268,6 @@ fn begin(
 
     let fps_val = fps.clamp(MIN_FPS, MAX_FPS);
     let max_sec = max_seconds.clamp(3, MAX_SECONDS_LIMIT);
-    let save_dir: PathBuf = app
-        .try_state::<tray::Tray>()
-        .map(|t| t.dir())
-        .unwrap_or_else(|| std::env::temp_dir().join("cliche-recordings"));
-
     let stop_flag = Arc::new(AtomicBool::new(false));
     let elapsed_ms = Arc::new(AtomicU64::new(0));
     let frame_count = Arc::new(AtomicU32::new(0));
@@ -277,6 +286,7 @@ fn begin(
             film_zone::make_sure_it_left(&app_c);
             let _ = compositor::settle_after_hide(launch::RECOMPOSE_SETTLE);
         }
+        let badge = target.zone.map(|zone| Badge::open(&app_c, zone));
         let interval = Duration::from_millis((1000 / fps_val as u64).max(80));
         let max_duration = Duration::from_secs(max_sec as u64);
         let started = Instant::now();
@@ -295,6 +305,12 @@ fn begin(
                 let elapsed = started.elapsed().as_millis() as u64;
                 frames_c.store(count, Ordering::Relaxed);
                 elapsed_c.store(elapsed, Ordering::Relaxed);
+                if let Some(badge) = &badge {
+                    badge.say(Say::Filming {
+                        seconds: elapsed / 1000,
+                        max: max_sec,
+                    });
+                }
                 let _ = app_c.emit(
                     RECORDING_TICK_EVENT,
                     RecordingStatus {
@@ -314,6 +330,9 @@ fn begin(
 
         stop_c.store(true, Ordering::Relaxed);
         let total_ms = started.elapsed().as_millis() as u64;
+        if let Some(badge) = &badge {
+            badge.say(Say::Encoding);
+        }
         if target.stepped_aside {
             film_zone::come_back(&app_c);
         }
@@ -328,38 +347,16 @@ fn begin(
             },
         );
 
-        std::fs::create_dir_all(&save_dir)
-            .map_err(|e| format!("impossible de créer le dossier d'enregistrement : {e}"))?;
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        let filename = format!("cliche-rec-{stamp}.gif");
-        let dest = save_dir.join(&filename);
-
-        let actual_delay = if captured.is_empty() {
-            125
-        } else {
-            ((total_ms / captured.len() as u64) as u32).clamp(80, 400)
-        };
-        let bytes = encode_animated_gif(&captured, actual_delay, &dest)?;
-        let (width, height) = captured
-            .first()
-            .map(|img| (img.width(), img.height()))
-            .unwrap_or((0, 0));
-
-        let copied = tray::write_hdrop_clipboard(std::slice::from_ref(&dest)).is_ok();
-
-        Ok(RecordingResult {
-            path: dest.to_string_lossy().into_owned(),
-            filename,
-            width,
-            height,
-            frames: captured.len(),
-            duration_ms: total_ms,
-            bytes,
-            copied_to_clipboard: copied,
-        })
+        let saved = save(&app_c, &captured, total_ms);
+        if let Some(badge) = badge {
+            badge.finish(match &saved {
+                Ok(result) => Say::Ready {
+                    copied: result.copied_to_clipboard,
+                },
+                Err(_) => Say::Failed,
+            });
+        }
+        saved
     });
 
     *guard = Some(ActiveRecording {
@@ -377,6 +374,62 @@ fn begin(
         frame_count: 0,
         max_seconds: max_sec,
         fps: fps_val,
+    })
+}
+
+/// Writes the GIF into the capture folder, shows it in the session tray, and copies it.
+fn save(app: &AppHandle, frames: &[RgbaImage], total_ms: u64) -> Result<RecordingResult, String> {
+    let tray = app.try_state::<tray::Tray>();
+    let with_captures: PathBuf = tray
+        .as_ref()
+        .map(|tray| tray.dir())
+        .unwrap_or_else(|| std::env::temp_dir().join("cliche-recordings"));
+    // A folder that is gone, on an unplugged drive for instance, must not cost the film.
+    let (apart, missing) = match app
+        .try_state::<prefs::StudioPrefs>()
+        .and_then(|prefs| prefs.gif_save_dir())
+    {
+        Some(dir) if tray::usable_folder(&dir).is_ok() => (Some(dir), None),
+        Some(dir) => (None, Some(dir.to_string_lossy().into_owned())),
+        None => (None, None),
+    };
+    let save_dir = apart.unwrap_or(with_captures);
+    std::fs::create_dir_all(&save_dir)
+        .map_err(|e| format!("impossible de créer le dossier d'enregistrement : {e}"))?;
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let filename = format!("cliche-rec-{stamp}.gif");
+    let dest = save_dir.join(&filename);
+
+    let actual_delay = if frames.is_empty() {
+        125
+    } else {
+        ((total_ms / frames.len() as u64) as u32).clamp(80, 400)
+    };
+    let bytes = encode_animated_gif(frames, actual_delay, &dest)?;
+    let (width, height) = frames
+        .first()
+        .map(|img| (img.width(), img.height()))
+        .unwrap_or((0, 0));
+
+    if let Some(tray) = tray {
+        let label = format!("GIF animé ({} s)", (total_ms + 500) / 1000);
+        tray.push_gif(app, &dest, width, height, bytes, &label)?;
+    }
+    let copied = tray::write_hdrop_clipboard(std::slice::from_ref(&dest)).is_ok();
+
+    Ok(RecordingResult {
+        path: dest.to_string_lossy().into_owned(),
+        filename,
+        width,
+        height,
+        frames: frames.len(),
+        duration_ms: total_ms,
+        bytes,
+        copied_to_clipboard: copied,
+        missing_folder: missing,
     })
 }
 

@@ -14,12 +14,14 @@ on:
       - ".github/workflows/windows-e2e.yml"
       - "scripts/e2e-windows/**"
       - "src-tauri/src/capture/**"
+      - "src-tauri/src/film_badge.rs"
       - "src-tauri/src/film_zone.rs"
       - "src-tauri/src/launch.rs"
       - "src-tauri/src/recorder.rs"
       - "src-tauri/src/scroll.rs"
       - "src-tauri/src/veil/**"
       - "src/Launcher.tsx"
+      - "src/film/**"
       - "src/veil/**"
 
 permissions:

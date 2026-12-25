@@ -49,6 +49,13 @@ pub struct TrayItem {
     pub revision: u64,
 }
 
+impl TrayItem {
+    /// An animated GIF: copied, pinned and exported as it is, never redrawn as a PNG.
+    pub fn is_gif(&self) -> bool {
+        self.filename.ends_with(".gif")
+    }
+}
+
 /// Snapshot returned to the main window when listing the session tray.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -121,11 +128,7 @@ impl Tray {
             .map_err(|error| format!("could not create tray directory: {error}"))?;
 
         let items = load_index(&dir);
-        let max_seq = items
-            .iter()
-            .filter_map(|item| item.id.rsplit('-').next()?.parse::<u64>().ok())
-            .max()
-            .unwrap_or(0);
+        let max_seq = last_sequence(&items);
 
         Ok(Self {
             dir: Mutex::new(dir),
@@ -159,11 +162,7 @@ impl Tray {
             .map_err(|error| format!("impossible de créer le dossier choisi : {error}"))?;
         check_writable(&new_dir)?;
         let reloaded = load_index(&new_dir);
-        let max_seq = reloaded
-            .iter()
-            .filter_map(|item| item.id.rsplit('-').next()?.parse::<u64>().ok())
-            .max()
-            .unwrap_or(0);
+        let max_seq = last_sequence(&reloaded);
 
         {
             let mut dir_guard = self
@@ -256,6 +255,52 @@ impl Tray {
         Ok(item)
     }
 
+    /// Lists a GIF the recorder has just written into the folder.
+    pub fn push_gif(
+        &self,
+        app: &AppHandle,
+        path: &Path,
+        width: u32,
+        height: u32,
+        bytes: usize,
+        label: &str,
+    ) -> Result<TrayItem, String> {
+        let item = self.list_gif(path, width, height, bytes, label)?;
+        emit_updated(app);
+        Ok(item)
+    }
+
+    fn list_gif(
+        &self,
+        path: &Path,
+        width: u32,
+        height: u32,
+        bytes: usize,
+        label: &str,
+    ) -> Result<TrayItem, String> {
+        let name =
+            |part: Option<&std::ffi::OsStr>| part.and_then(|p| p.to_str()).map(str::to_owned);
+        let (Some(id), Some(filename)) = (name(path.file_stem()), name(path.file_name())) else {
+            return Err("nom de GIF illisible".to_owned());
+        };
+        let item = TrayItem {
+            id,
+            filename,
+            path: path.to_string_lossy().into_owned(),
+            width,
+            height,
+            bytes,
+            created_at_ms: now_ms(),
+            source: "gif".to_owned(),
+            label: sanitize_field(label),
+            revision: 1,
+        };
+        let mut guard = self.lock_items();
+        show_newest_first(&mut guard, item.clone());
+        save_index(&self.dir(), &guard);
+        Ok(item)
+    }
+
     fn replace_png_bytes(
         &self,
         app: &AppHandle,
@@ -273,6 +318,9 @@ impl Tray {
             let Some(item) = guard.iter_mut().find(|candidate| candidate.id == id) else {
                 return Err(format!("capture `{id}` not found in tray"));
             };
+            if item.is_gif() {
+                return Err("un GIF ne s'annote pas : l'animation serait perdue".to_owned());
+            }
 
             disk::replace_file(Path::new(&item.path), png)
                 .map_err(|error| format!("could not overwrite capture PNG: {error}"))?;
@@ -363,13 +411,15 @@ impl Tray {
     ///
     /// The folder can be one the user chose - Images, the desktop - so what is
     /// swept is decided by [`is_capture_filename`] and never by the extension.
-    /// Sweeping every `.png` deleted holiday photos.
+    /// Sweeping every `.png` deleted holiday photos. A GIF only leaves the list: people
+    /// keep them, in a folder of their own if they chose one.
     fn clear_files(&self) -> (usize, usize) {
         let dir = self.dir();
         let mut removed = 0;
         let mut kept = 0;
 
         let mut guard = self.lock_items();
+        guard.retain(|item| !item.is_gif());
         guard.retain(|item| match remove_capture_file(Path::new(&item.path)) {
             Ok(()) => {
                 removed += 1;
@@ -460,6 +510,48 @@ impl Tray {
             .collect();
         (taken, left_out)
     }
+}
+
+/// The highest number given to a capture. A GIF has none: its name ends with a date.
+fn last_sequence(items: &[TrayItem]) -> u64 {
+    items
+        .iter()
+        .filter(|item| !item.is_gif())
+        .filter_map(|item| item.id.rsplit('-').next()?.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0)
+}
+
+/// Creates a folder if it has to, and makes sure that files can be written there.
+pub fn usable_folder(dir: &Path) -> Result<(), String> {
+    fs::create_dir_all(dir)
+        .map_err(|error| format!("impossible d'utiliser ce dossier : {error}"))?;
+    check_writable(dir)
+}
+
+/// What the index says of where a picture is: its name, or for a GIF kept in a folder of
+/// its own, the whole path.
+fn location(dir: &Path, item: &TrayItem) -> String {
+    if item.is_gif() && Path::new(&item.path) != dir.join(&item.filename) {
+        item.path.clone()
+    } else {
+        item.filename.clone()
+    }
+}
+
+/// Reads [`location`] back. Out of the folder, only a file named as the recorder names its
+/// GIFs is accepted: the bin of a card deletes the file it lists.
+fn locate(dir: &Path, id: &str, location: &str) -> Option<PathBuf> {
+    if location == format!("{id}.png") || location == format!("{id}.gif") {
+        return Some(dir.join(location));
+    }
+    let path = Path::new(location);
+    let stamp = id.strip_prefix("cliche-rec-")?;
+    let recorded = !stamp.is_empty()
+        && stamp.bytes().all(|byte| byte.is_ascii_digit())
+        && path.is_absolute()
+        && path.file_name()?.to_str()? == format!("{id}.gif");
+    recorded.then(|| path.to_owned())
 }
 
 /// Refuses a folder where no capture could be saved. It was accepted, and the
@@ -602,13 +694,13 @@ fn sanitize_field(value: &str) -> String {
 
 const INDEX_FILE: &str = "tray.tsv";
 
-fn render_index(items: &[TrayItem]) -> String {
+fn render_index(dir: &Path, items: &[TrayItem]) -> String {
     let mut out = String::new();
     for item in items {
         out.push_str(&format!(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             item.id,
-            item.filename,
+            location(dir, item),
             item.width,
             item.height,
             item.bytes,
@@ -627,7 +719,7 @@ fn parse_index(dir: &Path, text: &str) -> Vec<TrayItem> {
         let mut parts = line.splitn(9, '\t');
         let (
             Some(id),
-            Some(filename),
+            Some(place),
             Some(width),
             Some(height),
             Some(bytes),
@@ -650,10 +742,15 @@ fn parse_index(dir: &Path, text: &str) -> Vec<TrayItem> {
             continue;
         };
 
-        if !is_safe_id(id) || filename != format!("{id}.png") {
+        if !is_safe_id(id) {
             continue;
         }
-        let path = dir.join(filename);
+        let Some(path) = locate(dir, id, place) else {
+            continue;
+        };
+        let Some(filename) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
         if !path.is_file() {
             continue;
         }
@@ -693,7 +790,7 @@ fn load_index(dir: &Path) -> Vec<TrayItem> {
 
 fn save_index(dir: &Path, items: &[TrayItem]) {
     let index_path = dir.join(INDEX_FILE);
-    let content = render_index(items);
+    let content = render_index(dir, items);
     if let Err(error) = disk::replace_file(&index_path, content.as_bytes()) {
         eprintln!("[cliche] tray: could not persist tray index: {error}");
     }
@@ -748,6 +845,7 @@ pub fn serve_asset(
     };
 
     match fs::read(&item.path) {
+        Ok(bytes) if item.is_gif() => http_response(200, "image/gif", bytes),
         Ok(bytes) => http_response(200, "image/png", bytes),
         Err(_) => http_response(404, "text/plain", b"capture file missing".to_vec()),
     }
@@ -1276,6 +1374,10 @@ pub fn copy_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<()
     let item = tray
         .find(&id)
         .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+    if item.is_gif() {
+        // As a file: copied as an image it would arrive frozen.
+        return write_hdrop_clipboard(&[PathBuf::from(&item.path)]);
+    }
     let bytes =
         fs::read(&item.path).map_err(|error| format!("impossible de lire la capture : {error}"))?;
     let frame = capture::decode_png(&bytes)?;
@@ -1337,7 +1439,11 @@ pub fn stitch_tray_items(
         };
         let bytes = fs::read(&item.path)
             .map_err(|error| format!("impossible de lire une capture à assembler : {error}"))?;
-        frames.push(capture::decode_png(&bytes)?);
+        frames.push(if item.is_gif() {
+            first_picture(&bytes)?
+        } else {
+            capture::decode_png(&bytes)?
+        });
     }
 
     if frames.is_empty() {
@@ -1349,6 +1455,14 @@ pub fn stitch_tray_items(
     let item = tray.push_frame(&app, &stitched, "sheet", &label)?;
     clipboard::copy_selection(&app, &stitched)?;
     Ok(item)
+}
+
+/// A contact sheet does not move: a GIF is on it as its first picture.
+fn first_picture(gif: &[u8]) -> Result<Frame, String> {
+    let picture = image::load_from_memory_with_format(gif, image::ImageFormat::Gif)
+        .map_err(|error| format!("GIF illisible : {error}"))?
+        .to_rgba8();
+    Frame::new(picture.width(), picture.height(), picture.into_raw())
 }
 
 const MAX_IMPORT_PNG_BYTES: usize = 32 * 1024 * 1024;
@@ -1608,7 +1722,11 @@ pub fn export_tray_item(
 
     let raw_png = fs::read(&item.path)
         .map_err(|error| format!("impossible de lire la capture source : {error}"))?;
-    let (encoded, ext) = encode_export_bytes(&raw_png, &chosen_format, chosen_quality)?;
+    let (encoded, ext) = if item.is_gif() {
+        (raw_png, "gif")
+    } else {
+        encode_export_bytes(&raw_png, &chosen_format, chosen_quality)?
+    };
     let filename = format!("cliche-{}.{ext}", item.created_at_ms);
     let dest = export_dir.join(&filename);
     disk::replace_file(&dest, &encoded)
@@ -1781,6 +1899,55 @@ mod tests {
             "a capture outside the tray must go too"
         );
         assert!(tray.snapshot().items.is_empty());
+    }
+
+    #[test]
+    fn a_gif_is_listed_like_a_capture_and_stays_on_the_disk() {
+        let folder = Folder::new("gif");
+        let older = folder.put("cliche-rec-1766600000000.gif");
+        let path = folder.0.join("cliche-rec-1766600000001.gif");
+        let pictures = [RgbaImage::from_pixel(4, 3, Rgba([200, 0, 0, 255]))];
+        crate::recorder::encode_animated_gif(&pictures, 100, &path).expect("a GIF");
+        let tray = folder.tray(&["cap-1766600000000-7"]);
+        tray.list_gif(&path, 4, 3, 7, "GIF animé (1 s)")
+            .expect("listed");
+
+        // Read again from the disk, as at the next start.
+        let tray = Tray::open_in(folder.0.clone()).expect("tray opens");
+        let newest = tray.snapshot().items[0].clone();
+        assert!(newest.is_gif());
+        assert_eq!(tray.sequence.load(Ordering::Relaxed), 7);
+        assert_eq!(tray.batch_paths(BatchScope::Everything).0.len(), 2);
+        let still = first_picture(&fs::read(&path).expect("reads")).expect("decodes");
+        assert_eq!((still.width(), still.height()), (4, 3));
+
+        assert_eq!(tray.clear_files(), (1, 0));
+        assert!(tray.snapshot().items.is_empty());
+        assert!(path.is_file() && older.is_file(), "no GIF leaves the disk");
+    }
+
+    #[test]
+    fn a_gif_kept_in_its_own_folder_is_found_again_and_nothing_else_is() {
+        let folder = Folder::new("gif-captures");
+        let apart = Folder::new("gif-apart");
+        let path = apart.put("cliche-rec-1766600000001.gif");
+        let tray = folder.tray(&["cap-1766600000000-1"]);
+        tray.list_gif(&path, 4, 3, 7, "GIF").expect("listed");
+
+        let tray = Tray::open_in(folder.0.clone()).expect("tray opens");
+        let newest = tray.snapshot().items[0].clone();
+        assert_eq!(newest.filename, "cliche-rec-1766600000001.gif");
+        assert_eq!(Path::new(&newest.path), path);
+
+        // An index edited by hand must not put other files under the bin of a card.
+        let photo = apart.put("photo.gif").to_string_lossy().into_owned();
+        for id in ["photo", "cliche-rec-", "cliche-rec-1766600000001"] {
+            assert_eq!(locate(&folder.0, id, &photo), None);
+        }
+        assert_eq!(locate(&folder.0, "cap-1-1", "../cap-1-1.png"), None);
+
+        assert_eq!(tray.clear_files(), (1, 0));
+        assert!(path.is_file() && Path::new(&photo).is_file());
     }
 
     #[test]

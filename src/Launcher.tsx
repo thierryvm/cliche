@@ -120,6 +120,8 @@ function sourceBadgeLabel(source: string): string {
       return 'Importée';
     case 'scroll':
       return 'Défilante';
+    case 'gif':
+      return 'GIF';
     default:
       return 'PNG';
   }
@@ -154,6 +156,11 @@ let keptSelection: readonly string[] = [];
 /** The scrolling capture in progress, kept for the same reason. */
 let keptScroll: ScrollSessionStatus | null = null;
 let missingDirTold = false;
+
+/** An animated GIF: annotating it, or reading its text, would lose the animation. */
+function isGif(item: TrayItem): boolean {
+  return item.source === 'gif';
+}
 
 /** Every capture in the order it was taken: the tray lists the newest first. */
 function idsAsTaken(items: readonly TrayItem[]): readonly string[] {
@@ -211,7 +218,18 @@ export default function Launcher() {
 
   const handleImportFiles = useCallback(
     async (files: readonly File[], openFirstInEditor: boolean) => {
-      const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+      let imageFiles = files.filter((f) => f.type.startsWith('image/'));
+      if (imageFiles.some((f) => f.type === 'image/gif')) {
+        // The recorder's own GIF, pasted back: the tray already has it, and importing it
+        // would add a frozen picture of it.
+        const { items: listed } = await listTray();
+        const known = new Set(listed.map((item) => item.filename));
+        const others = imageFiles.filter((f) => !known.has(f.name));
+        if (others.length < imageFiles.length) {
+          showToast('success', 'Ce GIF est déjà dans le bac de session');
+        }
+        imageFiles = others;
+      }
       if (imageFiles.length === 0) return;
       let firstCreated: TrayItem | null = null;
       let importedCount = 0;
@@ -601,7 +619,12 @@ export default function Launcher() {
     try {
       await copyTrayItem(item.id);
       setCopiedIds((prev) => markCopiedIds(prev, [item.id]));
-      showToast('success', `${item.width}×${item.height} ${UI_STRINGS.copied}`);
+      showToast(
+        'success',
+        isGif(item)
+          ? `GIF ${UI_STRINGS.copied} — faites Ctrl+V où vous voulez`
+          : `${item.width}×${item.height} ${UI_STRINGS.copied}`,
+      );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -739,12 +762,19 @@ export default function Launcher() {
         bytes: res.bytes,
         copiedToClipboard: res.copiedToClipboard,
       });
+      if (res.missingFolder) {
+        showToast(
+          'danger',
+          `Dossier des GIF introuvable : ${res.missingFolder}. Ce GIF est avec vos captures.`,
+        );
+        return;
+      }
       showToast(
         'success',
         `GIF animé enregistré (${res.filename} · ${res.frames} img · ${formatBytes(res.bytes)}) — ${
           res.copiedToClipboard
             ? 'faites Ctrl+V dans GitHub, Slack ou Discord'
-            : 'il est dans votre dossier, pas dans le presse-papiers'
+            : 'il est dans le bac, pas dans le presse-papiers'
         }`,
       );
     } catch (error: unknown) {
@@ -791,7 +821,11 @@ export default function Launcher() {
       const count = await clearTray();
       setSelectedIds([]);
       setCopiedIds([]);
-      showToast('success', `${count} fichier${count > 1 ? 's' : ''} supprimés du disque`);
+      showToast(
+        'success',
+        // Only GIFs were listed: they left the tray, not the disk.
+        count === 0 ? 'Bac vidé' : `${count} fichier${count > 1 ? 's' : ''} supprimés du disque`,
+      );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -1144,8 +1178,8 @@ export default function Launcher() {
                 {lastGifResult.filename} ({lastGifResult.frames} images ·{' '}
                 {formatBytes(lastGifResult.bytes)}) —{' '}
                 {lastGifResult.copiedToClipboard
-                  ? 'déjà dans le presse-papiers : faites Ctrl+V dans GitHub, Slack, Discord ou l’Explorateur'
-                  : 'enregistré dans votre dossier local'}
+                  ? 'dans le bac et dans le presse-papiers : faites Ctrl+V dans GitHub, Slack, Discord ou l’Explorateur'
+                  : 'il est dans le bac de session'}
               </span>
             </div>
             <div className="s-batch-bar__group">
@@ -1479,12 +1513,15 @@ export default function Launcher() {
                     className="s-card__media"
                     aria-pressed={isSelected}
                     title={
-                      isSelected
-                        ? `Sélectionnée (#${selIndex + 1}) — cliquer pour retirer du lot · Double-cliquer pour annoter`
-                        : 'Cliquer pour sélectionner dans le lot · Double-cliquer pour annoter'
+                      (isSelected
+                        ? `Sélectionnée (#${selIndex + 1}) — cliquer pour retirer du lot`
+                        : 'Cliquer pour sélectionner dans le lot') +
+                      (isGif(item) ? '' : ' · Double-cliquer pour annoter')
                     }
                     onClick={() => toggleSelect(item.id)}
-                    onDoubleClick={() => setEditingItem(item)}
+                    onDoubleClick={() => {
+                      if (!isGif(item)) setEditingItem(item);
+                    }}
                   >
                     <img
                       className="s-card__img"
@@ -1512,39 +1549,55 @@ export default function Launcher() {
                     </div>
 
                     <div className="s-card__actions">
-                      <button
-                        type="button"
-                        className="s-card__action s-card__action--grow"
-                        onClick={() => setEditingItem(item)}
-                      >
-                        <Pencil size={14} strokeWidth={2} aria-hidden="true" />
-                        <span>Annoter</span>
-                      </button>
+                      {isGif(item) ? (
+                        <button
+                          type="button"
+                          className="s-card__action s-card__action--grow"
+                          title="Copier le GIF animé, prêt pour un Ctrl+V"
+                          onClick={() => {
+                            void handleCopyOne(item);
+                          }}
+                        >
+                          <Copy size={14} strokeWidth={2} aria-hidden="true" />
+                          <span>Copier le GIF</span>
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="s-card__action s-card__action--grow"
+                            onClick={() => setEditingItem(item)}
+                          >
+                            <Pencil size={14} strokeWidth={2} aria-hidden="true" />
+                            <span>Annoter</span>
+                          </button>
 
-                      <button
-                        type="button"
-                        className="s-card__action"
-                        title="Copier le texte de cette image (OCR 100 % local)"
-                        aria-label="OCR Texte"
-                        disabled={busy === 'ocr'}
-                        onClick={() => {
-                          void handleOcrOne(item);
-                        }}
-                      >
-                        <ScanText size={14} strokeWidth={2} aria-hidden="true" />
-                      </button>
+                          <button
+                            type="button"
+                            className="s-card__action"
+                            title="Copier le texte de cette image (OCR 100 % local)"
+                            aria-label="OCR Texte"
+                            disabled={busy === 'ocr'}
+                            onClick={() => {
+                              void handleOcrOne(item);
+                            }}
+                          >
+                            <ScanText size={14} strokeWidth={2} aria-hidden="true" />
+                          </button>
 
-                      <button
-                        type="button"
-                        className="s-card__action"
-                        title="Copier l'image seule"
-                        aria-label="Copier l'image"
-                        onClick={() => {
-                          void handleCopyOne(item);
-                        }}
-                      >
-                        <Copy size={14} strokeWidth={2} aria-hidden="true" />
-                      </button>
+                          <button
+                            type="button"
+                            className="s-card__action"
+                            title="Copier l'image seule"
+                            aria-label="Copier l'image"
+                            onClick={() => {
+                              void handleCopyOne(item);
+                            }}
+                          >
+                            <Copy size={14} strokeWidth={2} aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
 
                       <button
                         type="button"
@@ -1562,7 +1615,7 @@ export default function Launcher() {
                         type="button"
                         className="s-card__action"
                         title="Exporter dans Images\Cliche"
-                        aria-label="Exporter PNG"
+                        aria-label="Exporter"
                         onClick={() => {
                           void handleExportOne(item);
                         }}

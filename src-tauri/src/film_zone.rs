@@ -33,6 +33,10 @@ impl FilmZone {
         (right <= screen.width && bottom <= screen.height).then_some(Self { screen, rect })
     }
 
+    pub fn screen(&self) -> Screen {
+        self.screen
+    }
+
     pub fn rect(&self) -> PhysicalRect {
         self.rect
     }

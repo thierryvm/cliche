@@ -39,6 +39,7 @@ export default defineConfig({
         main: 'index.html',
         veil: 'veil.html',
         pin: 'pin.html',
+        film: 'film.html',
       },
     },
   },

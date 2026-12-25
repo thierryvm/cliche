@@ -51,6 +51,8 @@ pub struct StudioPrefsSnapshot {
     pub effective_save_dir: String,
     /// The chosen folder, when it could not be opened at this start.
     pub missing_save_dir: Option<String>,
+    /// A folder of their own for the GIFs, or `None` when they go with the captures.
+    pub gif_save_dir: Option<String>,
     pub open_editor_after_capture: bool,
     pub auto_check_updates: bool,
     pub minimize_to_tray: bool,
@@ -82,6 +84,7 @@ struct PersistedPrefs {
     last_seen_version: Option<String>,
     /// The last zone filmed as a GIF, proposed again next time.
     film_zone: Option<FilmZone>,
+    gif_save_dir: Option<String>,
 }
 
 impl Default for PersistedPrefs {
@@ -101,6 +104,7 @@ impl Default for PersistedPrefs {
             editor_shortcuts: default_editor_shortcuts(),
             last_seen_version: None,
             film_zone: None,
+            gif_save_dir: None,
         }
     }
 }
@@ -298,6 +302,9 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "last_seen_version" if updater::parse_semver(value).is_some() => {
                 prefs.last_seen_version = Some(value.to_owned());
             }
+            "gif_save_dir" if !value.is_empty() => {
+                prefs.gif_save_dir = Some(value.to_owned());
+            }
             "film_zone" => {
                 prefs.film_zone = FilmZone::from_pref(value);
             }
@@ -366,6 +373,12 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
     }
     if let Some(version) = &prefs.last_seen_version {
         lines.push(format!("last_seen_version\t{version}"));
+    }
+    if let Some(dir) = &prefs.gif_save_dir {
+        lines.push(format!(
+            "gif_save_dir\t{}",
+            dir.replace(['\t', '\n', '\r'], " ")
+        ));
     }
     if let Some(zone) = prefs.film_zone {
         lines.push(format!("film_zone\t{}", zone.to_pref()));
@@ -456,6 +469,15 @@ impl StudioPrefs {
 
     pub fn selected_monitor_id(&self) -> Option<u32> {
         self.lock().persisted.selected_monitor_id
+    }
+
+    /// The folder chosen for the GIFs, if they have their own.
+    pub fn gif_save_dir(&self) -> Option<PathBuf> {
+        self.lock()
+            .persisted
+            .gif_save_dir
+            .as_ref()
+            .map(PathBuf::from)
     }
 
     pub fn film_zone(&self) -> Option<FilmZone> {
@@ -564,6 +586,7 @@ impl StudioPrefs {
             custom_save_dir: guard.persisted.custom_save_dir.clone(),
             effective_save_dir: effective,
             missing_save_dir: guard.missing_save_dir.clone(),
+            gif_save_dir: guard.persisted.gif_save_dir.clone(),
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
             minimize_to_tray: guard.persisted.minimize_to_tray,
@@ -1033,6 +1056,58 @@ pub fn set_save_dir(
     Ok(prefs.snapshot())
 }
 
+/// Gives the GIFs a folder of their own, or puts them back with the captures.
+fn change_gif_dir(app: &AppHandle, dir: Option<&str>) -> Result<StudioPrefsSnapshot, String> {
+    let prefs = app
+        .try_state::<StudioPrefs>()
+        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    // The folder of the captures is no folder apart: they follow it if it changes.
+    let chosen = match dir {
+        Some(raw) => normalize_save_dir(raw, &prefs.effective_save_dir())?,
+        None => None,
+    };
+    if let Some(folder) = &chosen {
+        crate::tray::usable_folder(folder)?;
+    }
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.gif_save_dir = chosen.map(|pb| pb.to_string_lossy().into_owned());
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_gif_dir(
+    app: AppHandle,
+    webview: Webview,
+    dir: Option<String>,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_gif_dir")?;
+    change_gif_dir(&app, dir.as_deref())
+}
+
+#[tauri::command]
+pub async fn pick_gif_folder(
+    app: AppHandle,
+    webview: Webview,
+) -> Result<Option<StudioPrefsSnapshot>, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pick_gif_folder")?;
+    let initial = app.try_state::<StudioPrefs>().map(|prefs| {
+        prefs
+            .gif_save_dir()
+            .unwrap_or_else(|| prefs.effective_save_dir())
+    });
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        open_windows_folder_dialog(initial.as_deref())
+    })
+    .await
+    .map_err(|error| format!("dialogue interrompu : {error}"))??;
+    chosen
+        .map(|folder| change_gif_dir(&app, Some(&folder)))
+        .transpose()
+}
+
 #[tauri::command]
 pub async fn pick_save_folder(
     app: AppHandle,
@@ -1268,6 +1343,7 @@ mod tests {
             fullscreen_accel: "PrintScreen".to_owned(),
             batch_accel: "Ctrl+Shift+KeyC".to_owned(),
             editor_shortcuts: default_editor_shortcuts(),
+            gif_save_dir: Some("E:\\GIF".to_owned()),
             film_zone: FilmZone::from_pref("0,0,1920,1080,10,20,640,360"),
             last_seen_version: Some("0.6.7".to_owned()),
         };
@@ -1285,6 +1361,7 @@ mod tests {
         assert_eq!(parsed.fullscreen_accel, "PrintScreen");
         assert_eq!(parsed.batch_accel, "Ctrl+Shift+KeyC");
         assert_eq!(parsed.last_seen_version.as_deref(), Some("0.6.7"));
+        assert_eq!(parsed.gif_save_dir.as_deref(), Some("E:\\GIF"));
         assert!(parsed.film_zone.is_some());
         assert_eq!(parsed.film_zone, initial.film_zone);
     }

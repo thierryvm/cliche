@@ -15,6 +15,9 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 - **Nouveau** · « GIF d'une zone » filme seulement la partie de l'écran que vous tracez à la souris. Le GIF est plus léger, plus lisible, et ne montre pas le reste.
 - **Nouveau** · La dernière zone filmée est reproposée, dessinée à l'écran : Entrée pour la refilmer, ou tracez-en une autre.
+- **Nouveau** · Pendant le film, une petite fenêtre à côté de la zone montre le temps et permet d'arrêter. Elle annonce ensuite que le GIF est prêt.
+- **Nouveau** · Les GIF arrivent dans le bac de session, animés : copiez-les, épinglez-les ou supprimez-les comme une capture.
+- **Nouveau** · Vos GIF peuvent avoir leur propre dossier : Réglages, « Dossier d'enregistrement ». « Tout vider » ne les efface pas.
 - **Amélioré** · « Page défilante (Auto) » avance à plus grands pas : c'est plus rapide, et une page peut être deux fois plus longue.
 - **Corrigé** · « Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place.
 

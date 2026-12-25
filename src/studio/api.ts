@@ -71,6 +71,8 @@ export interface ExtraShortcutState {
 export interface StudioPrefsSnapshot {
   readonly theme: ThemeMode;
   readonly customSaveDir: string | null;
+  /** The GIFs' own folder, or null when they go with the captures. */
+  readonly gifSaveDir: string | null;
   readonly effectiveSaveDir: string;
   /** The chosen folder, when it could not be opened at this start. */
   readonly missingSaveDir: string | null;
@@ -389,6 +391,8 @@ export interface RecordingResult {
   readonly durationMs: number;
   readonly bytes: number;
   readonly copiedToClipboard: boolean;
+  /** The GIFs' folder, when it could not be used. */
+  readonly missingFolder: string | null;
 }
 
 export function startRecording(
@@ -426,6 +430,14 @@ export function setSelectedMonitor(monitorId: number | null): Promise<StudioPref
 
 export function setSaveDir(dir: string | null): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_save_dir', { dir });
+}
+
+export function setGifDir(dir: string | null): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_gif_dir', { dir });
+}
+
+export function pickGifFolder(): Promise<StudioPrefsSnapshot | null> {
+  return invoke<StudioPrefsSnapshot | null>('pick_gif_folder');
 }
 
 export function pickSaveFolder(): Promise<StudioPrefsSnapshot | null> {

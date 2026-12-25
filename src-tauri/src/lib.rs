@@ -10,6 +10,7 @@ mod closer_look;
 mod compositor;
 mod disk;
 mod displays;
+mod film_badge;
 mod film_zone;
 pub mod geometry;
 pub mod ipc;
@@ -192,6 +193,8 @@ pub fn run() {
             prefs::set_export_format,
             prefs::set_selected_monitor,
             prefs::set_save_dir,
+            prefs::set_gif_dir,
+            prefs::pick_gif_folder,
             prefs::pick_save_folder,
             prefs::set_extra_shortcut,
             prefs::set_editor_shortcut,
@@ -206,6 +209,7 @@ pub fn run() {
             recorder::start_recording,
             recorder::stop_recording,
             recorder::get_recording_status,
+            film_badge::stop_film,
             updater::check_for_update,
             updater::download_and_install_update,
             veil::veil_ready,
