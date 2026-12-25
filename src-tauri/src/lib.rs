@@ -17,6 +17,7 @@ pub mod pin;
 pub mod prefs;
 pub mod recorder;
 pub mod scroll;
+pub mod secrets;
 mod settings;
 mod shortcut;
 mod shortcuts;
