@@ -1141,6 +1141,44 @@ export default function Showcase() {
         </Section>
 
         {/* ---------------------------------------------------------- */}
+        <Section id="s-news" label="V1 · les nouveautés — montrées une fois, relues dans l'aide">
+          <div className="c-panel c-stack">
+            {/* AJOUTÉE LE 25 DÉCEMBRE 2026. Les mots de la fenêtre qui s'ouvre
+                après une mise à jour, et ceux de l'historique de l'aide. Les
+                phrases qui décrivent chaque version n'en font pas partie :
+                elles sont datées, et vivent dans src/changelog.json. */}
+            <Specimen caption="après une mise à jour · une seule fois, « Compris » la referme pour de bon" wide>
+              <section>
+                <h3 className="c-section__label">Quoi de neuf</h3>
+                <dl className="c-keymap">
+                  <dt>Nouveau</dt>
+                  <dd>Une fonction qui n&apos;existait pas.</dd>
+                  <dt>Amélioré</dt>
+                  <dd>Une fonction qui existait et qui sert mieux.</dd>
+                  <dt>Corrigé</dt>
+                  <dd>Un défaut qui a disparu.</dd>
+                  <dt>Sécurité</dt>
+                  <dd>Une protection ajoutée ou renforcée.</dd>
+                </dl>
+                <h3 className="c-section__label">Également depuis votre dernière mise à jour</h3>
+                <p>Les versions sautées, une ligne chacune.</p>
+                <button type="button" className="c-btn">
+                  Voir tout l&apos;historique
+                </button>{' '}
+                <button type="button" className="c-btn c-btn--primary">
+                  Compris
+                </button>
+              </section>
+            </Specimen>
+
+            <Specimen caption="Aide · l'onglet « Nouveautés » — la version en cours porte « Installée »" wide>
+              <section>
+                <h3 className="c-section__label">Toutes les versions</h3>
+              </section>
+            </Specimen>
+          </div>
+        </Section>
+
         <Section id="s-type" label="Typographie — quatre tailles, rapport 1,25">
           <div className="c-panel c-stack">
             <Specimen caption="--size-title · --font-display · une par fenêtre" wide>

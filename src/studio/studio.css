@@ -842,6 +842,12 @@
   backdrop-filter: blur(6px);
 }
 
+/* For a dialog that opens by itself: the title bar is the only way to move,
+   minimise or close the window, and nobody asked for it to be covered. */
+.s-modal-backdrop--below-titlebar {
+  inset-block-start: var(--titlebar-height);
+}
+
 .s-modal {
   width: min(40rem, 100%);
   max-height: min(35rem, 85vh);
@@ -984,6 +990,54 @@
   padding: var(--space-4);
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+/* Inside the edge: `.s-modal` clips, and would cut a ring drawn outside. */
+.s-modal__list:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.s-modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/* What changed in a version: the « Quoi de neuf » window and the help. */
+.s-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The first column is as wide as the longest badge, so every line of text
+   starts at the same place whatever its kind. */
+.s-changes__item {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: baseline;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.s-changes + .s-guide-card__title {
+  margin-block-start: var(--space-3);
+}
+
+.s-releases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .s-win-row {
@@ -1230,6 +1284,7 @@
 
 .s-help-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   padding: 0.22rem;
