@@ -1,5 +1,6 @@
 // Loaded before the first paint, so a saved choice never flashes the other theme.
 // Without one, the page follows the system. The choice stays in this browser.
+const english = document.documentElement.lang === 'en';
 const saved = (() => {
   try { return localStorage.getItem('theme'); } catch { return null; }
 })();
@@ -11,7 +12,9 @@ addEventListener('DOMContentLoaded', () => {
   const system = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => (document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
   const label = () => {
-    const text = isDark() ? 'Passer au thème clair' : 'Passer au thème sombre';
+    const text = english
+      ? `Switch to the ${isDark() ? 'light' : 'dark'} theme`
+      : `Passer au thème ${isDark() ? 'clair' : 'sombre'}`;
     button.setAttribute('aria-label', text);
     button.title = text;
   };
@@ -37,4 +40,40 @@ addEventListener('DOMContentLoaded', () => {
   system.addEventListener('change', label);
   button.hidden = false;
   label();
+});
+
+// The other language opens at the section being read: both pages use the same ids.
+document.addEventListener('click', (event) => {
+  const link = event.target.closest?.('.lang');
+  if (!link) return;
+  const read = [...document.querySelectorAll('section[id]')]
+    .findLast((section) => section.getBoundingClientRect().top < innerHeight / 2 && section.getBoundingClientRect().bottom > 0);
+  link.hash = read?.id ?? '';
+});
+
+// Back to the top: a shutter button whose ring fills as the page is read, and
+// unwinds on the way up while the arrow takes off.
+addEventListener('DOMContentLoaded', () => {
+  const up = document.createElement('button');
+  up.type = 'button';
+  up.className = 'up';
+  up.title = english ? 'Back to top' : 'Haut de page';
+  up.setAttribute('aria-label', up.title);
+  up.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+  up.addEventListener('click', () => {
+    up.classList.remove('go');
+    void up.offsetWidth; // restarts the animation on quick clicks
+    up.classList.add('go');
+    scrollTo({ top: 0 }); // smooth, unless the system asks for less motion: see style.css
+    document.querySelector('.top .brand').focus({ preventScroll: true });
+  });
+  document.body.append(up);
+  const update = () => {
+    const length = document.documentElement.scrollHeight - innerHeight;
+    up.classList.toggle('on', scrollY > innerHeight);
+    up.style.setProperty('--read', `${length > 0 ? Math.min(scrollY / length, 1) * 360 : 0}deg`);
+  };
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
 });

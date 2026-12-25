@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#172d3f" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_BE">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Cliché Studio">
 <meta property="og:description" content="Montrez votre écran à l’IA. Pas vos mots de passe. Logiciel libre et gratuit pour Windows, macOS et Linux.">
 <meta property="og:url" content="https://clichestudio.dev/">
@@ -17,6 +18,9 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://clichestudio.dev/">
+<link rel="alternate" hreflang="fr" href="https://clichestudio.dev/">
+<link rel="alternate" hreflang="en" href="https://clichestudio.dev/en/">
+<link rel="alternate" hreflang="x-default" href="https://clichestudio.dev/en/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="color-scheme" content="light dark">
@@ -56,6 +60,7 @@
     <a href="#masquer">Masquer</a>
     <a href="#outils">Outils</a>
     <a href="#questions">Questions</a>
+    <a class="lang" href="/en/" hreflang="en" lang="en" aria-label="English"><span>English</span><b>EN</b></a>
     <button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="only-light"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></g><g class="only-dark"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><a class="nav-dl" href="#telecharger">Télécharger</a>
   </nav>
 </header>
@@ -83,7 +88,7 @@
         <p>DB_HOTE=<em>base.lune.example</em></p>
         <p>DB_MOT_DE_PASSE=<b data-secret>faux-passe-lune</b></p>
         <p class="c gap"># Boutique</p>
-        <p>PAYS=<em>BE</em></p>
+        <p>DEVISE=<em>EUR</em></p>
         <p>CONTACT=<b data-secret>camille@lune.example</b></p>
       </div>
     </div></div>
@@ -213,29 +218,29 @@
 <section class="band dl" id="telecharger">
   <div class="intro">
     <h2>Télécharger Cliché Studio</h2>
-    <p>Gratuit. Vous recevez toujours la dernière version, directement depuis GitHub.</p>
+    <p>Gratuit. Vous recevez toujours la dernière version, directement depuis GitHub. L’application est en français.</p>
   </div>
   <div class="os">
     <article>
       <h3>Windows</h3>
       <p>Windows 10 et 11, 64 bits. Environ 5 Mo.</p>
       <a class="btn" data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger pour Windows</a>
-      <p class="how"><b>Windows peut afficher un avertissement.</b> L’installateur n’a pas de signature payante, donc Windows ne connaît pas son auteur. S’il vient bien d’ici : « Informations complémentaires », puis « Exécuter quand même ».</p>
+      <p class="how"><b>Windows peut afficher un avertissement.</b> Le fichier n’est pas signé par un éditeur que Windows reconnaît (signature Authenticode). S’il vient bien d’ici : « Informations complémentaires », puis « Exécuter quand même ».</p>
     </article>
     <article>
       <h3>macOS</h3>
-      <p>Mac avec une puce Apple (M1 et suivantes). Environ 7 Mo.</p>
+      <p>Puce Apple (M1 et suivantes), pas les Mac Intel. Environ 7 Mo.</p>
       <a class="btn alt" data-os="mac" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger pour Mac</a>
-      <p class="how"><b>Au premier lancement,</b> autorisez l’application dans Réglages Système, « Confidentialité et sécurité », puis donnez-lui l’enregistrement de l’écran. Cette version est moins essayée que celle de Windows.</p>
+      <p class="how"><b>Au premier lancement, macOS bloque l’application,</b> car Apple ne l’a pas vérifiée (elle n’est pas « notarisée »). Ouvrez Réglages Système, « Confidentialité et sécurité », puis « Ouvrir quand même ». Donnez-lui ensuite l’enregistrement de l’écran. Cette version est moins essayée que celle de Windows.</p>
     </article>
     <article>
       <h3>Linux</h3>
       <p>64 bits. Le .deb pèse environ 9 Mo, l’AppImage 90 Mo.</p>
       <a class="btn alt" data-os="deb" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger le .deb</a>
-      <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Préférer l’AppImage</a>.</b> Pour copier plusieurs images d’un coup, installez <code>wl&#8209;copy</code> ou <code>xclip</code>. Pour lire le texte, <code>tesseract-ocr</code>.</p>
+      <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Préférer l’AppImage</a>.</b> Pour copier plusieurs images d’un coup, installez <code>wl&#8209;copy</code> ou <code>xclip</code>. Pour lire le texte et pour Auto-secrets, <code>tesseract-ocr</code> : sans lui, ces deux outils ne marchent pas.</p>
     </article>
   </div>
-  <p class="note">Chaque version publie ses empreintes SHA‑256. <a href="/nouveautes">Toutes les versions et leurs nouveautés</a></p>
+  <p class="note">Chaque mise à jour est signée, et l’application vérifie cette signature avant de l’installer. <a href="/nouveautes">Toutes les versions et leurs nouveautés</a></p>
 </section>
 
 <section class="band faq" id="questions">
@@ -247,6 +252,7 @@
     <details><summary>Est-ce que Cliché utilise une IA ?</summary><p>Non. Il prépare vos captures, c’est vous qui les collez dans l’IA de votre choix. Il n’en contient aucune et n’en appelle aucune.</p></details>
     <details><summary>Et si j’ai déjà partagé un mot de passe ?</summary><p>Changez-le tout de suite auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.</p></details>
     <details><summary>Où vont mes captures ?</summary><p>Dans un dossier de votre ordinateur, que vous pouvez choisir. Attention : si ce dossier est synchronisé avec OneDrive, iCloud ou Dropbox, une copie part chez eux.</p></details>
+    <details><summary>Comment vérifier le fichier téléchargé ?</summary><p>Chaque version publie les empreintes SHA‑256 de ses fichiers, dans le fichier SHA256SUMS.txt de <a href="https://github.com/thierryvm/cliche/releases/latest" target="_blank" rel="noopener">la page GitHub de la version</a>. Sous Windows, ouvrez PowerShell dans le dossier du fichier et tapez <code>Get-FileHash</code> suivi de son nom. Sur Mac, la commande est <code>shasum -a 256</code>. Sous Linux, <code>sha256sum</code>. Si les deux empreintes sont identiques, le fichier est intact.</p></details>
     <details><summary>L’application existe-t-elle en anglais ?</summary><p>Pas encore, elle est en français pour le moment.</p></details>
     <details><summary>J’ai trouvé un problème. Où le dire ?</summary><p>Sur <a href="https://github.com/thierryvm/cliche/issues" target="_blank" rel="noopener">la page des signalements GitHub</a>. Pensez à masquer vos secrets sur la capture.</p></details>
   </div>
