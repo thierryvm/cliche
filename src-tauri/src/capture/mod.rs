@@ -9,11 +9,14 @@
 //! - [`encode`]: PNG/BMP encoding, PNG decoding, and physical-pixel [`crop`]
 //! - [`gdi`]: Windows GDI `GetDC(None)` + `SRCCOPY | CAPTUREBLT` popup-safe grab
 //! - [`monitors`]: display discovery, cursor-aware resolution, and monitor capture
+//! - `popups`: menus that stick out of the captured window (Windows)
 //! - [`windows`]: desktop window filtering, UIPI admin fallback, and window capture
 
 mod encode;
 mod gdi;
 mod monitors;
+#[cfg(any(windows, test))]
+mod popups;
 mod types;
 mod windows;
 

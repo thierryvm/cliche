@@ -502,3 +502,25 @@ fn a_github_key_with_blurred_letters_is_masked() {
         );
     }
 }
+
+#[test]
+fn a_key_whose_beginning_was_read_is_masked_whatever_the_rest_became() {
+    let (mut x, mut words) = (16.0, Vec::new());
+    for (text, w) in [("ghp_j", 46.0), ("y", 10.0), ("11", 17.0), ("ypkr", 38.0)] {
+        words.push(OcrWord {
+            text: text.to_owned(),
+            x,
+            y: 316.0,
+            w,
+            h: 15.0,
+        });
+        x += w + 1.0;
+    }
+    let boxes = detect_secret_boxes(&words, None);
+    assert!(
+        boxes
+            .iter()
+            .any(|one| one.x <= 16.0 && one.x + one.w >= x - 1.0),
+        "{boxes:?}"
+    );
+}
