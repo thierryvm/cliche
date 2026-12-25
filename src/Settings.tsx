@@ -318,7 +318,7 @@ export default function Settings({
     let abandoned = false;
     hold(true);
     onShortcutAlreadyUsed(() => {
-      setExtraRefusal(UI_STRINGS.shortcutAlreadyUsed);
+      if (!listeningPrimary) setExtraRefusal(UI_STRINGS.shortcutAlreadyUsed);
       setField((current) =>
         current.phase === 'listening' ? { ...current, refusal: 'shortcutAlreadyUsed' } : current,
       );
@@ -337,7 +337,7 @@ export default function Settings({
       hold(false);
       setExtraRefusal(null);
     };
-  }, [recording]);
+  }, [recording, listeningPrimary]);
 
   // Recorder listener for the extra Studio global shortcuts (fullscreen & batch copy)
   useEffect(() => {

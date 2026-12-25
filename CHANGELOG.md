@@ -15,7 +15,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 - **Sécurité** · Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver.
 - **Sécurité** · Quand « Auto-secrets » reconnaît une clé écrite sur plusieurs lignes, il la masque en entier, même les lignes que Windows n'a pas su lire.
-- **Sécurité** · « Auto-secrets » regarde aussi l'image agrandie, pour les petits textes comme les titres d'onglets, et reconnaît une clé même coupée par des points de suspension.
+- **Sécurité** · « Auto-secrets » regarde aussi l'image agrandie, pour les petits textes comme les titres d'onglets, et reconnaît une clé même coupée par des points de suspension. Sur la ligne d'une clé trouvée, il masque aussi ce qui ressemble à une autre clé, même mal lue.
 - **Sécurité** · « Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image.
 - **Sécurité** · « OCR Texte » ne copie plus les mots placés sous vos masques, et « Épingler » n'affiche plus une capture sans ses masques.
 - **Sécurité** · Le lot n'emporte plus une capture dont les masques ne sont pas encore enregistrés.

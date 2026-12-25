@@ -12,6 +12,7 @@
 //! - [`blocks`]: a key written over several lines.
 //! - [`private_key`]: the same, under a header that names it.
 //! - [`ink`]: what the picture shows and the reader did not read.
+//! - [`neighbours`]: what stands on the line of a key.
 //! - [`numbers`]: numbers written in groups.
 //! - here: what the NEIGHBOURS give away (labels, options), and where the mask goes.
 
@@ -19,6 +20,7 @@
 mod block_tests;
 mod blocks;
 mod ink;
+mod neighbours;
 mod numbers;
 mod private_key;
 #[cfg(test)]
@@ -28,6 +30,7 @@ mod tokens;
 use crate::ocr::{OcrWord, SecretBox};
 use image::GrayImage;
 use ink::Ink;
+pub use neighbours::mask_beside_keys;
 use tokens::{
     assignment_value_start, broken_token_kind, find_token, is_email, is_harmless_value,
     is_ip_address, is_loose_fragment, is_sensitive_key, is_strong_password, is_token_fragment,
@@ -66,6 +69,8 @@ const SPOKEN_LABELS: [(&str, Expected); 25] = [
 /// The widest gap, in heights of text, between two pieces of one word. A space is
 /// wider in a terminal and about as wide in a sentence.
 const TIGHT: f64 = 0.5;
+/// The hole a colon leaves with its two spaces, in heights of text.
+const COLON_HOLE: std::ops::RangeInclusive<f64> = 1.6..=3.3;
 /// Below this one there is no space at all: the reader cut a word.
 const GLUED: f64 = 0.35;
 
@@ -415,7 +420,18 @@ impl<'a> Scan<'a> {
 
         // A form or a table: no colon, the password beside its label or under it.
         if spoken(self, index) == Some(Expected::Password) {
-            // The reader turns the colon into a dot, a dash or a bullet.
+            // The reader turns the colon into a dot, or leaves the hole it stood in,
+            // wider than a space. What follows is then the password, whatever it is.
+            if let Some(next) = self.next[index] {
+                let sign = matches!(self.text(next), "." | "," | ";" | "·" | "•");
+                let value = if sign { self.next[next] } else { Some(next) };
+                if let Some(value) = value.filter(|_| sign || COLON_HOLE.contains(&self.gap(index)))
+                {
+                    self.labelled_value(index, value, Expected::Password);
+                    return;
+                }
+            }
+            // Or into a dash.
             let beside = self.next[index].and_then(|next| {
                 let sign = self.text(next);
                 let lost_colon = sign.chars().count() <= 2 && !sign.contains(char::is_alphanumeric);

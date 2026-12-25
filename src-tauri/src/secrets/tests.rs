@@ -386,3 +386,70 @@ fn names_of_keys_and_their_documentation_stay_readable() {
         );
     }
 }
+
+/// What the Windows reader really made of five editor windows full of invented keys.
+#[test]
+fn what_windows_reads_of_tabs_and_labels_is_masked() {
+    #[derive(serde::Deserialize)]
+    struct Reading {
+        seed: u32,
+        /// Name, then left, top, right, bottom.
+        secrets: Vec<(String, [f64; 4])>,
+        full: Vec<OcrWord>,
+        crop: Vec<OcrWord>,
+    }
+    let readings: Vec<Reading> =
+        serde_json::from_str(include_str!("../../tests/fixtures/windows-readings.json"))
+            .expect("the readings parse");
+    let mut left = Vec::new();
+    for reading in &readings {
+        // The picture, letters as bars: what was read, and the keys that were not.
+        let mut picture = GrayImage::from_pixel(2_800, 1_000, image::Luma([48]));
+        let mut write = |left: f64, right: f64, top: f64, bottom: f64| {
+            for x in (left as u32..right as u32).filter(|x| x % 6 < 2) {
+                for y in top as u32..bottom as u32 {
+                    picture.put_pixel(x, y, image::Luma([216]));
+                }
+            }
+        };
+        for word in &reading.full {
+            write(word.x, word.x + word.w, word.y, word.y + word.h);
+        }
+        for (_, [x0, y0, x1, y1]) in &reading.secrets {
+            let (middle, half) = ((y0 + y1) / 2.0, (y1 - y0) / 4.0);
+            write(*x0, *x1, middle - half, middle + half);
+        }
+        let picture = Some(&picture);
+        let mut boxes = detect_secret_boxes(&reading.full, picture);
+        boxes.extend(detect_secret_boxes(&reading.crop, picture));
+        let words = [&reading.full[..], &reading.crop[..]].concat();
+        mask_beside_keys(&words, picture, &mut boxes);
+        for harmless in ["notes.txt", "package.json", "normale", "Preferences"] {
+            for word in reading.full.iter().filter(|word| word.text == harmless) {
+                let hidden = boxes.iter().any(|b| {
+                    b.y <= word.y
+                        && b.y + b.h >= word.y
+                        && b.x < word.x + word.w
+                        && b.x + b.w > word.x
+                });
+                assert!(!hidden, "{harmless} was masked in {}", reading.seed);
+            }
+        }
+        for (name, [x0, y0, x1, y1]) in &reading.secrets {
+            let y = (y0 + y1) / 2.0;
+            let covered = (0..=10)
+                .filter(|step| {
+                    let x = x0 + (x1 - x0) * f64::from(*step) / 10.0;
+                    boxes
+                        .iter()
+                        .any(|b| (b.x..=b.x + b.w).contains(&x) && (b.y..=b.y + b.h).contains(&y))
+                })
+                .count();
+            // The names are drawn a little wider here than they were.
+            if covered < 9 {
+                left.push(format!("{} {name}: {covered}/11", reading.seed));
+            }
+        }
+    }
+    assert!(left.is_empty(), "left in view: {left:#?}");
+}

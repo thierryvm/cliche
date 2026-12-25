@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use image::{imageops, GrayImage};
 
 use crate::ocr::{run_local_ocr, OcrWord, SecretBox, SecretScanResult};
-use crate::secrets::detect_secret_boxes;
+use crate::secrets::{detect_secret_boxes, mask_beside_keys};
 
 /// The Windows reader refuses a side of 10 000 pixels, and time grows with it.
 const LONGEST_SIDE: u32 = 8_000;
@@ -29,16 +29,22 @@ pub fn find_secrets(image: &Path, scratch: &Path) -> Result<SecretScanResult, St
         (first, closer.and_then(|reading| reading.join().ok()))
     });
     let (_, words, engine) = first?;
+    let words_scanned = words.len();
+    let mut all = words.clone();
     let mut boxes = detect_secret_boxes(&words, picture.as_ref());
     match second {
-        Some(Ok(closer)) => add_missing(&mut boxes, detect_secret_boxes(&closer, picture.as_ref())),
+        Some(Ok(closer)) => {
+            add_missing(&mut boxes, detect_secret_boxes(&closer, picture.as_ref()));
+            all.extend(closer);
+        }
         Some(Err(error)) => eprintln!("[cliche] secrets: no second reading: {error}"),
         None => {}
     }
+    mask_beside_keys(&all, picture.as_ref(), &mut boxes);
     Ok(SecretScanResult {
         boxes,
         engine,
-        words_scanned: words.len(),
+        words_scanned,
     })
 }
 
@@ -149,6 +155,10 @@ mod tests {
         let (_, words, engine) = match run_local_ocr(&image) {
             Ok(read) => read,
             Err(error) => {
+                // The machine that checks every change has the Windows reader: a
+                // silent skip there would pass for a success.
+                let must_read = cfg!(windows) && std::env::var_os("CI").is_some();
+                assert!(!must_read, "the Windows reader did not answer: {error}");
                 eprintln!("skipped, no reader here: {error}");
                 return;
             }

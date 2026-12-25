@@ -162,6 +162,33 @@ impl<'a> Ink<'a> {
         })
     }
 
+    /// Every word of at least `narrowest` heights on the line of `area`, over the whole
+    /// width. A picture or a frame goes on above and below: it is not a word.
+    pub(super) fn written_on(&self, area: Area, narrowest: f64) -> Vec<Area> {
+        let wide = Area {
+            left: 0.0,
+            right: f64::from(self.picture.width()),
+            ..area
+        };
+        self.runs(wide, self.hole)
+            .into_iter()
+            .map(|(from, to)| Area {
+                left: from as f64,
+                right: to as f64,
+                ..area
+            })
+            .filter(|word| word.width() >= self.tall * narrowest)
+            .filter(|&word| {
+                let reach = self.tall * 0.9;
+                let clear = |rows: std::ops::Range<u32>| {
+                    rows.into_iter().any(|y| !self.row_has_ink(y, word))
+                };
+                clear(self.rows(area.top - reach, area.top + 1.0))
+                    && clear(self.rows(area.bottom - 1.0, area.bottom + reach))
+            })
+            .collect()
+    }
+
     /// The right edge of a block of text, whose lines may hold spaces.
     pub(super) fn text_end(&self, area: Area) -> f64 {
         let wide = Area {
