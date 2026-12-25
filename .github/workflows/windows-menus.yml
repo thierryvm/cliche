@@ -8,8 +8,13 @@ name: Windows open menus
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-ob45ik]
+  pull_request:
+    branches: [main]
+    paths:
+      - src-tauri/src/capture/**
+      - src-tauri/src/launch.rs
+      - scripts/e2e-windows/menus.*
+      - .github/workflows/windows-menus.yml
 
 permissions:
   contents: read

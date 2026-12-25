@@ -131,7 +131,8 @@ function menuKept(before, during, capture) {
     'web-select': { window: 'edge', open: async () => { await hands.move(selectX, selectY); await hands.left(); } },
     'edge-right-click': { window: 'edge', open: async () => { await hands.move(900, 600); await hands.right(); } },
     'notepad-file': { window: 'notepad', open: async () => { await hands.press([0x12, 0x46]); } },
-    'notepad-small': { window: 'notepad', small: true, open: async () => { await hands.press([0x12, 0x46]); } },
+    'notepad-small': { window: 'notepad', small: [420, 200], open: async () => { await hands.press([0x12, 0x46]); } },
+    'edge-small': { window: 'edge', small: [700, 300], open: async () => { await hands.move(400, 200); await hands.right(); } },
   };
 
   const button = (text) => cliche.main.locator('button', { hasText: text }).first();
@@ -168,10 +169,14 @@ function menuKept(before, during, capture) {
         const target = windows[menu.window];
         if (menu.window === 'notepad') {
           await hands.front(target, menu.small ? 9 : 3);
-          if (menu.small) await hands.run(`[void][W.U]::MoveWindow([IntPtr]${target}, 0, 0, 420, 200, $true)`);
         } else {
           await hands.run(`[void][W.U]::ShowWindow([IntPtr]${windows.notepad}, 6)`);
-          await hands.front(target, 3);
+          await hands.front(target, menu.small ? 9 : 3);
+        }
+        // Windows adds an invisible border of 7 px: at -7, what is drawn starts at 0.
+        if (menu.small) {
+          await hands.run(`[void][W.U]::MoveWindow([IntPtr]${target}, -7, 0, ${menu.small[0]}, ${menu.small[1]}, $true)`);
+          await sleep(900);
         }
         await hands.move(1500, 900);
         await sleep(700);

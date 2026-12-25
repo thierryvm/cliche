@@ -9,6 +9,12 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
+## À venir
+
+**Menus entiers dans les captures de fenêtre**
+
+- **Corrigé** · Sous Windows, « Capturer une fenêtre » avec le délai garde en entier un menu qui dépasse de la fenêtre. Avant, il était coupé au bord. Ce qui se trouve autour est remplacé par du blanc.
+
 ## 0.7.0 · 2026-12-25
 
 **Vos captures mieux protégées**

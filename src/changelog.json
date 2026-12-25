@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "unreleased",
+      "date": null,
+      "title": "Menus entiers dans les captures de fenêtre",
+      "changes": [
+        { "type": "fixed", "text": "Sous Windows, « Capturer une fenêtre » avec le délai garde en entier un menu qui dépasse de la fenêtre. Avant, il était coupé au bord. Ce qui se trouve autour est remplacé par du blanc." }
+      ]
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-25",
       "title": "Vos captures mieux protégées",
