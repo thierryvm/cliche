@@ -59,6 +59,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # The build takes minutes and the checks after it can fail on their own.
+          cache-on-failure: true
 
       - name: Build cliche.exe
         run: pnpm tauri build --no-bundle

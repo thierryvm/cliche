@@ -61,6 +61,27 @@ function Find-Element([System.Windows.Automation.AutomationElement] $Root, [stri
     }
 }
 
+# A plain button answers to Invoke, one that carries `aria-pressed` to Toggle.
+function Push-Button([System.Windows.Automation.AutomationElement] $Root, [string] $Pattern) {
+    $isButton = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Button)
+    $button = Wait-For "the button $Pattern is there" 60 {
+        $Root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $isButton) |
+            Where-Object { $_.Current.Name -match $Pattern } | Select-Object -First 1
+    }
+    $action = $null
+    if ($button.TryGetCurrentPattern(
+            [System.Windows.Automation.InvokePattern]::Pattern, [ref] $action)) {
+        $action.Invoke()
+    } elseif ($button.TryGetCurrentPattern(
+            [System.Windows.Automation.TogglePattern]::Pattern, [ref] $action)) {
+        $action.Toggle()
+    } else {
+        throw "The button $Pattern cannot be pushed"
+    }
+}
+
 function Get-Window([System.Diagnostics.Process] $Of) {
     $Of.Refresh()
     if ($Of.MainWindowHandle -ne [IntPtr]::Zero) {
@@ -121,8 +142,7 @@ $window = Wait-For 'the main window is on screen' 60 { Get-Window $process }
 Start-Sleep -Seconds 5
 
 Write-Host '--- Settings screen: updates belong to the Store'
-$settingsTab = Wait-For 'the settings tab is there' 60 { Find-Element $window '^R.glages$' }
-$settingsTab.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Push-Button $window '^R.glages$'
 $storeText = Wait-For 'the settings screen speaks of the Microsoft Store' 30 {
     Find-Element $window 'arrivent par le Microsoft Store'
 }
@@ -133,8 +153,7 @@ if ($storeText.TryGetCurrentPattern($scroll, [ref] $pattern)) { $pattern.ScrollI
 Start-Sleep -Seconds 2
 
 Write-Host '--- A changed setting stays inside the package'
-$light = Wait-For 'the light theme button is there' 30 { Find-Element $window '^Clair$' }
-$light.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Push-Button $window '^Clair$'
 Wait-For 'the setting is saved in the private folder of the package' 30 {
     Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache") -Recurse `
         -Filter studio-prefs.tsv -ErrorAction SilentlyContinue |
