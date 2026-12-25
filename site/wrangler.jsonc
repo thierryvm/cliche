@@ -1,0 +1,9 @@
+{
+  // Static site only: no Worker script, so every request stays free.
+  "name": "cliche-studio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}
