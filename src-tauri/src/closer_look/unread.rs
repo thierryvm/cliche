@@ -24,6 +24,8 @@ const MOST_PIECES: usize = 120;
 const SEGMENT: f64 = 7.0;
 /// Narrower than this, in heights, a word is never given up on for its length.
 const LONG: f64 = 10.0;
+/// How far under the letters a « _ » is drawn, in heights of the letters.
+const UNDERLINE: f64 = 0.4;
 /// The widest hole inside one word, in heights.
 const WORD_HOLE: f64 = 0.45;
 /// More of them than this, and what is unread is a drawing or a photograph.
@@ -124,8 +126,9 @@ fn words_of(picture: &GrayImage, piece: Piece) -> Vec<Piece> {
     let hole = (f64::from(piece.height()) * WORD_HOLE).max(3.0) as u32;
     let mut found: Vec<Piece> = Vec::new();
     // The « _ » that ties the parts of a key is under the letters.
+    let under = (f64::from(piece.height()) * UNDERLINE).ceil() as u32;
     let deeper = Piece {
-        bottom: (piece.bottom + 2).min(picture.height()),
+        bottom: (piece.bottom + under).min(picture.height()),
         ..piece
     };
     let columns = ink_columns(picture, deeper);
@@ -428,6 +431,20 @@ mod tests {
             let column = pair[0].right;
             assert!((0..40).all(|y| picture.get_pixel(column, y)[0] == 30));
         }
+    }
+
+    #[test]
+    fn a_line_under_the_letters_ties_the_parts_of_a_key() {
+        let mut picture = blocks(&[3, 3, 40]);
+        // From one part to the next, four rows below the last row of the letters.
+        for (from, to) in [(35, 47), (72, 84)] {
+            for x in from..to {
+                picture.put_pixel(x, 27, Luma([220]));
+            }
+        }
+        let words = unreadable_words(&picture, &[]);
+        assert_eq!(words.len(), 1, "{words:?}");
+        assert!(words[0].left <= 10, "{words:?}");
     }
 
     #[test]

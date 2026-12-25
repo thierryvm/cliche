@@ -81,6 +81,13 @@ fn every_scene_is_masked(name: &str, draw: &str, scenes: std::ops::Range<u32>) {
         ));
         let readings = [words.clone(), closer.clone(), left_out.clone()];
         let boxes = boxes_of(&readings, &pieces, Some(&picture));
+        report.push(format!(
+            "  masked: {:?}",
+            boxes
+                .iter()
+                .map(|one| format!("{:.0}-{:.0} at {:.0}", one.x, one.x + one.w, one.y))
+                .collect::<Vec<_>>()
+        ));
         for (name, area) in &secrets {
             let masked = hidden(&boxes, *area);
             // A name to leave in view is announced as such.
