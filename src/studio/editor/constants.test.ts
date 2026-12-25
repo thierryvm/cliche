@@ -131,8 +131,17 @@ describe('editor constants and pure draft helpers', () => {
     expect(hitMsg).toContain(AUTO_SECRETS_WARNING);
     expect(hitMsg).toContain(AUTO_SECRETS_UNSAVED);
 
-    expect(
-      formatOcrStatus({ fullText: '', words: [], engine: 'WinRT', copiedToClipboard: false }),
-    ).toContain('Aucun texte reconnu');
+    const nothing = {
+      fullText: '',
+      words: [],
+      engine: 'WinRT',
+      copiedToClipboard: false,
+      wordsUnderMasks: 0,
+    };
+    expect(formatOcrStatus(nothing)).toContain('Aucun texte reconnu');
+    expect(formatOcrStatus(nothing)).not.toContain('masques');
+    expect(formatOcrStatus({ ...nothing, wordsUnderMasks: 2 })).toContain(
+      '2 mots sous vos masques',
+    );
   });
 });

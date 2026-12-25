@@ -7,7 +7,7 @@ import type { Annotation, EditorHistory } from '../annotations';
 import { detectTraySecrets, ocrTrayItem } from '../api';
 import type { OcrResult, SecretScanResult } from '../api';
 import { uid } from './constants';
-import { DEFAULT_BLUR_MODE } from './mask-safety';
+import { DEFAULT_BLUR_MODE, hiddenAreas } from './mask-safety';
 import type { OcrBusyKind } from './types';
 
 export const AUTO_SECRETS_WARNING =
@@ -26,18 +26,22 @@ export function formatAutoSecretsStatus(scan: SecretScanResult): string {
 }
 
 export function formatOcrStatus(res: OcrResult): string {
+  const n = res.wordsUnderMasks;
+  const kept =
+    n === 0 ? '' : ` ${n} mot${n > 1 ? 's' : ''} sous vos masques, laissé${n > 1 ? 's' : ''} de côté.`;
   if (res.fullText.trim().length === 0) {
-    return `Aucun texte reconnu dans cette vue (${res.engine})`;
+    return `Aucun texte reconnu dans cette vue (${res.engine}).${kept}`;
   }
   const preview =
     res.fullText.length > 90
       ? `${res.fullText.slice(0, 90).replace(/\s+/g, ' ')}…`
       : res.fullText.replace(/\s+/g, ' ');
-  return `OCR ${UI_STRINGS.copied} (${res.words.length} mots · ${res.engine}) : « ${preview} »`;
+  return `OCR ${UI_STRINGS.copied} (${res.words.length} mots · ${res.engine}) : « ${preview} ».${kept}`;
 }
 
 interface UseEditorOcrParams {
   readonly itemId: string;
+  readonly annotations: readonly Annotation[];
   readonly color: string;
   readonly strokeWidth: number;
   readonly setHistory: Dispatch<SetStateAction<EditorHistory>>;
@@ -47,6 +51,7 @@ interface UseEditorOcrParams {
 
 export function useEditorOcr({
   itemId,
+  annotations,
   color,
   strokeWidth,
   setHistory,
@@ -88,14 +93,14 @@ export function useEditorOcr({
     setOcrBusy('ocr');
     setLoadError(null);
     try {
-      const res = await ocrTrayItem(itemId, true);
+      const res = await ocrTrayItem(itemId, true, hiddenAreas(annotations));
       setStatusBanner(formatOcrStatus(res));
     } catch (error: unknown) {
       setLoadError(error instanceof Error ? error.message : String(error));
     } finally {
       setOcrBusy(null);
     }
-  }, [itemId, setLoadError, setStatusBanner]);
+  }, [annotations, itemId, setLoadError, setStatusBanner]);
 
   return { ocrBusy, handleAutoMaskSecrets, handleExtractOcr };
 }

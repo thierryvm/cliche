@@ -35,7 +35,12 @@ import EditorOverlays from './editor/EditorOverlays';
 import EditorTopBar from './editor/EditorTopBar';
 import { TOOLS, resolveToolShortcuts, uid } from './editor/constants';
 import UnsavedNote from './editor/UnsavedNote';
-import { DEFAULT_BLUR_MODE, hasUnsavedWork, withPendingText } from './editor/mask-safety';
+import {
+  DEFAULT_BLUR_MODE,
+  PIN_NEEDS_SAVE,
+  hasUnsavedWork,
+  withPendingText,
+} from './editor/mask-safety';
 import type { EditorPanState, PendingTextState, PickedColorState } from './editor/types';
 import { useEditorExport } from './editor/useEditorExport';
 import { useEditorKeyboard } from './editor/useEditorKeyboard';
@@ -128,6 +133,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
 
   const { ocrBusy, handleAutoMaskSecrets, handleExtractOcr } = useEditorOcr({
     itemId: item.id,
+    annotations: history.present,
     color,
     strokeWidth,
     setHistory,
@@ -477,6 +483,11 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           setSelectedId(undefined);
         }}
         onPin={() => {
+          // The pinned window shows the saved file: without the masks drawn here.
+          if (unsaved) {
+            setStatusBanner(PIN_NEEDS_SAVE);
+            return;
+          }
           void pinTrayItem(item.id).catch((err: unknown) => {
             setLoadError(err instanceof Error ? err.message : String(err));
           });

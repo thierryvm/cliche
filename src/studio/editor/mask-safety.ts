@@ -9,6 +9,7 @@
 
 import { hitTestAnnotation, patchAnnotation } from '../annotations';
 import type { Annotation, BlurMode, CropBox, Point2D, TextStyleMode, ToolKind } from '../annotations';
+import type { HiddenArea } from '../api';
 import type { PendingTextState } from './types';
 
 /**
@@ -52,6 +53,9 @@ export function eraserTarget(
   return undefined;
 }
 
+export const PIN_NEEDS_SAVE =
+  'Pas encore épinglé : la fenêtre montrerait la capture sans vos masques. Faites « Enregistrer & Copier », puis épinglez-la depuis le bac.';
+
 export interface EditorWork {
   readonly annotations: readonly Annotation[];
   readonly cropBox: CropBox | null;
@@ -66,6 +70,26 @@ export function hasUnsavedWork({ annotations, cropBox, framed, pendingText }: Ed
     cropBox !== null ||
     framed ||
     (pendingText !== null && pendingText.value.trim() !== '')
+  );
+}
+
+/**
+ * What the drawings cover, whatever the kind of mask. « OCR Texte » reads the
+ * saved file, where those words are still in clear, so it is told to leave them
+ * out. Corners are put in order: a mask can be drawn from right to left.
+ */
+export function hiddenAreas(annotations: readonly Annotation[]): readonly HiddenArea[] {
+  return annotations.flatMap((item) =>
+    item.kind === 'blur'
+      ? [
+          {
+            x: Math.min(item.x, item.x + item.w),
+            y: Math.min(item.y, item.y + item.h),
+            w: Math.abs(item.w),
+            h: Math.abs(item.h),
+          },
+        ]
+      : [],
   );
 }
 

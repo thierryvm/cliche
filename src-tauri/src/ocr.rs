@@ -35,6 +35,49 @@ pub struct OcrResult {
     pub words: Vec<OcrWord>,
     pub engine: String,
     pub copied_to_clipboard: bool,
+    /// Words left out because a mask not saved yet covers them.
+    pub words_under_masks: usize,
+}
+
+/// A mask drawn in the editor and not saved yet. The file on disk still shows
+/// what it covers, and that file is what the text is read from.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct HiddenArea {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+impl HiddenArea {
+    /// One pixel shared is a border; more than that and the word is covered.
+    /// Leaving out a readable word costs nothing, letting a hidden one through
+    /// puts it on the clipboard.
+    fn covers(&self, word: &OcrWord) -> bool {
+        let shared = |a: f64, a_len: f64, b: f64, b_len: f64| (a + a_len).min(b + b_len) - a.max(b);
+        shared(self.x, self.w, word.x, word.w) > 1.0 && shared(self.y, self.h, word.y, word.h) > 1.0
+    }
+}
+
+/// The words no mask covers, and their text, one line of the image per line.
+fn text_outside(words: Vec<OcrWord>, hidden: &[HiddenArea]) -> (String, Vec<OcrWord>) {
+    let shown: Vec<OcrWord> = words
+        .into_iter()
+        .filter(|word| !hidden.iter().any(|area| area.covers(word)))
+        .collect();
+
+    let mut text = String::new();
+    let mut previous: Option<&OcrWord> = None;
+    for word in &shown {
+        if let Some(before) = previous {
+            let step = (word.y + word.h / 2.0) - (before.y + before.h / 2.0);
+            let new_line = step.abs() > word.h.max(before.h) * 0.6 || word.x < before.x;
+            text.push(if new_line { '\n' } else { ' ' });
+        }
+        text.push_str(&word.text);
+        previous = Some(word);
+    }
+    (text, shown)
 }
 
 /// One detected secret region (ready to turn into a mask annotation).
@@ -387,6 +430,7 @@ pub async fn ocr_tray_item(
     webview: Webview,
     id: String,
     copy_to_clipboard: bool,
+    hidden: Vec<HiddenArea>,
 ) -> Result<OcrResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "ocr_tray_item")?;
     let tray = app
@@ -402,6 +446,14 @@ pub async fn ocr_tray_item(
             .await
             .map_err(|e| format!("tâche OCR interrompue : {e}"))??;
 
+    let read = words.len();
+    let (full_text, words) = if hidden.is_empty() {
+        (full_text, words)
+    } else {
+        text_outside(words, &hidden)
+    };
+    let words_under_masks = read - words.len();
+
     let mut copied = false;
     if copy_to_clipboard && !full_text.trim().is_empty() {
         copied = app.clipboard().write_text(full_text.clone()).is_ok();
@@ -412,6 +464,7 @@ pub async fn ocr_tray_item(
         words,
         engine,
         copied_to_clipboard: copied,
+        words_under_masks,
     })
 }
 
@@ -464,6 +517,34 @@ mod tests {
         assert_eq!(words.len(), 3);
         assert_eq!(words[0].x, 12.0);
         assert_eq!(words[2].text, "v0.6.0");
+    }
+
+    #[test]
+    fn a_word_under_a_mask_never_reaches_the_text() {
+        let word = |text: &str, x: f64, y: f64| OcrWord {
+            text: text.to_owned(),
+            x,
+            y,
+            w: 60.0,
+            h: 16.0,
+        };
+        let words = vec![
+            word("Mot", 10.0, 10.0),
+            word("de", 80.0, 10.0),
+            word("passe", 150.0, 10.0),
+            word("Tr0ub4dor", 10.0, 40.0),
+            word("Fin", 10.0, 70.0),
+        ];
+        // Over a corner of the secret only, and touching the line above.
+        let mask = HiddenArea {
+            x: 40.0,
+            y: 26.0,
+            w: 200.0,
+            h: 24.0,
+        };
+        let (text, shown) = text_outside(words, &[mask]);
+        assert_eq!(text, "Mot de passe\nFin");
+        assert_eq!(shown.len(), 4);
     }
 
     #[test]

@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import dock from './EditorDock.tsx?raw';
 import ocr from './useEditorOcr.ts?raw';
+import editor from '../AnnotationEditor.tsx?raw';
 import type { Annotation } from '../annotations';
 import { BLUR_MODES } from './constants';
 import {
   DEFAULT_BLUR_MODE,
   eraserTarget,
   hasUnsavedWork,
+  hiddenAreas,
   mayGrabSelected,
   withPendingText,
 } from './mask-safety';
@@ -109,5 +111,25 @@ describe('the note still in its field', () => {
     const editing = { ...PENDING, editingId: 'note', value: 'salut' };
     expect(withPendingText([note], editing, INK)[0]).toMatchObject({ id: 'note', text: 'salut' });
     expect(withPendingText([note], { ...editing, value: '' }, INK)).toEqual([]);
+  });
+});
+
+describe('what a mask covers stays out of the copied text', () => {
+  it('lists every mask, whatever its look, and nothing else', () => {
+    const mosaic: Annotation = { ...MASK, id: 'mosaic', mode: 'mosaic' };
+    expect(hiddenAreas([MASK, ARROW, mosaic])).toHaveLength(2);
+  });
+
+  it('puts the corners in order when the mask was drawn from right to left', () => {
+    const backwards: Annotation = { ...MASK, x: 300, y: 120, w: -200, h: -20 };
+    expect(hiddenAreas([backwards])).toEqual([{ x: 100, y: 100, w: 200, h: 20 }]);
+  });
+
+  it('sends them with the request', () => {
+    expect(ocr).toContain('ocrTrayItem(itemId, true, hiddenAreas(annotations))');
+  });
+
+  it('does not pin the saved file while masks are waiting to be saved', () => {
+    expect(editor).toMatch(/onPin=\{\(\) => \{[^}]*if \(unsaved\)/);
   });
 });

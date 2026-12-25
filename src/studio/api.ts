@@ -289,6 +289,8 @@ export interface OcrResult {
   readonly words: readonly OcrWord[];
   readonly engine: string;
   readonly copiedToClipboard: boolean;
+  /** Words left out because a mask not saved yet covers them. */
+  readonly wordsUnderMasks: number;
 }
 
 export interface SecretBox {
@@ -305,8 +307,20 @@ export interface SecretScanResult {
   readonly wordsScanned: number;
 }
 
-export function ocrTrayItem(id: string, copyToClipboard = true): Promise<OcrResult> {
-  return invoke<OcrResult>('ocr_tray_item', { id, copyToClipboard });
+export interface HiddenArea {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** `hidden`: the masks not saved yet, whose words must not be copied. */
+export function ocrTrayItem(
+  id: string,
+  copyToClipboard = true,
+  hidden: readonly HiddenArea[] = [],
+): Promise<OcrResult> {
+  return invoke<OcrResult>('ocr_tray_item', { id, copyToClipboard, hidden });
 }
 
 export function detectTraySecrets(id: string): Promise<SecretScanResult> {

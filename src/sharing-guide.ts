@@ -159,7 +159,7 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     id: 'save-the-mask',
     tag: 'Éditeur',
     title: 'Un masque non enregistré est perdu',
-    body: 'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » et « OCR Texte » partent de l’image enregistrée, sans les masques en cours.',
+    body: 'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » attend que l’image soit enregistrée. « OCR Texte » ne copie pas les mots placés sous vos masques.',
     actionLabel: 'Vérification',
     action: 'De retour dans le bac, regardez la miniature : les zones doivent être masquées.',
     keywords: 'sauvegarder, échap, annotation perdue',
