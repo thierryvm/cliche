@@ -7,6 +7,7 @@
       "changes": [
         { "type": "security", "text": "Pour masquer, le style de départ est maintenant « Noir plein », à la main comme avec « Auto-secrets ». C'est le seul qui ne laisse rien à retrouver." },
         { "type": "security", "text": "Quand « Auto-secrets » reconnaît une clé écrite sur plusieurs lignes, il la masque en entier, même les lignes que Windows n'a pas su lire." },
+        { "type": "security", "text": "« Auto-secrets » regarde aussi l'image agrandie, pour les petits textes comme les titres d'onglets, et reconnaît une clé même coupée par des points de suspension." },
         { "type": "security", "text": "« Auto-secrets » reconnaît bien plus de formes : mots de passe après leur libellé, clés privées, téléphones, cartes bancaires… Il peut encore en manquer : relisez toujours l'image." },
         { "type": "security", "text": "« OCR Texte » ne copie plus les mots placés sous vos masques, et « Épingler » n'affiche plus une capture sans ses masques." },
         { "type": "security", "text": "Le lot n'emporte plus une capture dont les masques ne sont pas encore enregistrés." },

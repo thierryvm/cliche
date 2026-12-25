@@ -238,6 +238,27 @@ fn prefixed_kind(clean: &str) -> Option<&'static str> {
                 && (*shortest < 20 || has_digit(clean))
         })
         .map(|(_, _, kind)| *kind)
+        .or_else(|| cut_short_kind(clean))
+}
+
+/// A key a tab or a table cut to its width: `ghp_9aK2…`, `github_pat_11AB`. Whole
+/// prefix, and enough after it to tell it from its own documentation, `ghp_…`.
+fn cut_short_kind(clean: &str) -> Option<&'static str> {
+    let shown = clean.trim_end_matches(['.', '…']);
+    PREFIXES
+        .iter()
+        .filter(|(prefix, shortest, _)| {
+            // These two never stand for anything but a key, even without the dots.
+            let always = matches!(*prefix, "github_pat_" | "sk-");
+            prefix.len() >= 3 && *shortest < 24 && (always || shown.len() < clean.len())
+        })
+        .find(|(prefix, ..)| {
+            shown.strip_prefix(prefix).is_some_and(|tail| {
+                let tail = tail.trim_start_matches("proj-").trim_start_matches("ant-");
+                tail.len() >= 3 && has_digit(tail) && has_letter(tail)
+            })
+        })
+        .map(|(_, _, kind)| *kind)
 }
 
 /// A key or token anywhere in the word, with the byte where it starts.
@@ -288,6 +309,10 @@ pub(super) fn broken_token_kind(pieces: &[&str]) -> Option<&'static str> {
         .find(|(prefix, _)| {
             lower.strip_prefix(prefix).is_some_and(|tail| {
                 let run = average_run(glued.get(prefix.len()..).unwrap_or(""));
+                // Every one of them goes on with `11`, which small letters blur.
+                if *prefix == "githubpat" && tail.len() >= 4 {
+                    return tail.starts_with(['1', 'l', 'i']) && has_digit(tail);
+                }
                 tail.len() >= 16 && run <= if has_digit(tail) { 3.2 } else { NO_DIGIT_RUN }
             })
         })

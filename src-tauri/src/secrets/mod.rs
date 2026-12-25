@@ -379,18 +379,10 @@ impl<'a> Scan<'a> {
     fn label(&mut self, index: usize) {
         let text = self.text(index);
         let separated = text.ends_with([':', '=']);
-        let spoken = |scan: &Self, end: usize| {
-            let phrase: String = scan
-                .before(end, 3)
-                .into_iter()
-                .flat_map(|at| scan.text(at).chars())
-                .filter_map(plain_letter)
-                .collect();
-            SPOKEN_LABELS
-                .iter()
-                .find(|(label, _)| phrase.ends_with(label))
-                .map(|(_, expected)| *expected)
-        };
+        let spoken = |scan: &Self, end: usize| scan.spoken_label(end, scan.text(end));
+        if self.glued_label(index) {
+            return;
+        }
 
         if separated {
             let named = if text.trim_end_matches([':', '=']).is_empty() {
@@ -423,12 +415,75 @@ impl<'a> Scan<'a> {
 
         // A form or a table: no colon, the password beside its label or under it.
         if spoken(self, index) == Some(Expected::Password) {
-            if let Some(value) = self.next[index].or_else(|| self.under_label(index)) {
+            // The reader turns the colon into a dot, a dash or a bullet.
+            let beside = self.next[index].and_then(|next| {
+                let sign = self.text(next);
+                let lost_colon = sign.chars().count() <= 2 && !sign.contains(char::is_alphanumeric);
+                if lost_colon {
+                    self.next[next]
+                } else {
+                    Some(next)
+                }
+            });
+            if let Some(value) = beside.or_else(|| self.under_label(index)) {
                 if is_strong_password(self.text(value)) {
                     self.mask(value, "Mot de passe");
                 }
             }
         }
+    }
+
+    /// What the words up to `end` announce, `last` standing for the one at `end`.
+    fn spoken_label(&self, end: usize, last: &str) -> Option<Expected> {
+        let words = self.before(end, 3);
+        let phrase: String = words[..words.len() - 1]
+            .iter()
+            .map(|&at| self.text(at))
+            .chain([last])
+            .flat_map(str::chars)
+            .filter_map(plain_letter)
+            .collect();
+        SPOKEN_LABELS
+            .iter()
+            .find(|(label, _)| phrase.ends_with(label))
+            .map(|(_, expected)| *expected)
+    }
+
+    /// « passe :Soleil » or « passe:Soleil » : the reader lost the space after the
+    /// colon, so the value sits in the same word.
+    fn glued_label(&mut self, index: usize) -> bool {
+        let text = self.text(index);
+        let Some((name, value)) = text.split_once([':', '=']) else {
+            return false;
+        };
+        let end = if name.is_empty() {
+            index
+                .checked_sub(1)
+                .filter(|&before| self.next[before] == Some(index))
+        } else {
+            Some(index)
+        };
+        let expected = end.and_then(|end| {
+            self.spoken_label(
+                end,
+                if name.is_empty() {
+                    self.text(end)
+                } else {
+                    name
+                },
+            )
+        });
+        let clean = strip_punctuation(value);
+        let password = expected == Some(Expected::Password)
+            && clean.chars().count() >= 4
+            && !value.starts_with([':', '/'])
+            && !is_harmless_value(clean);
+        if password && !self.masked[index] {
+            let start = text.len() - value.len();
+            self.mask_from(index, start, SECRET_KIND);
+            self.mask_rest_of_value(index, value, SECRET_KIND);
+        }
+        password
     }
 
     /// The word of a form field, right under the first word of its label.
@@ -556,11 +611,11 @@ impl<'a> Scan<'a> {
         }
     }
 
-    /// A known key in several pieces. The first space may be a wide one, where the
+    /// A known key in several pieces. The first two spaces may be wide ones, where the
     /// reader dropped an underscore.
     fn broken_token(&mut self, index: usize) {
         let mut pieces = vec![index];
-        for widest in [1.2, TIGHT, TIGHT, TIGHT, TIGHT] {
+        for widest in [1.2, 1.2, TIGHT, TIGHT, TIGHT] {
             let texts: Vec<&str> = pieces.iter().map(|&at| self.text(at)).collect();
             if let Some(kind) = broken_token_kind(&texts) {
                 self.mask_together(&pieces, kind);

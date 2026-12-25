@@ -6,6 +6,7 @@
 pub mod authenticode;
 pub mod capture;
 pub mod clipboard;
+mod closer_look;
 mod compositor;
 mod disk;
 mod displays;

@@ -304,3 +304,85 @@ fn ordinary_screens_are_left_alone() {
         assert!(boxes.is_empty(), "{line}: {boxes:?}");
     }
 }
+
+/// One line of text, 9 pixels a letter, cut in words where the spaces are.
+fn line(text: &str, y: f64) -> Vec<OcrWord> {
+    let mut at = 0;
+    let mut words = Vec::new();
+    for piece in text.split(' ') {
+        let length = piece.chars().count();
+        words.push(word(
+            piece,
+            10.0 + 9.0 * at as f64,
+            y,
+            9.0 * length as f64,
+            16.0,
+        ));
+        at += length + 1;
+    }
+    words
+}
+
+/// Whether the last word of the line is under a mask.
+fn hides_the_end_of(text: &str) -> bool {
+    let words = line(text, 40.0);
+    let Some(last) = words.last() else {
+        return false;
+    };
+    let middle = last.x + last.w * 0.75;
+    detect_secret_boxes(&words, None)
+        .iter()
+        .any(|found| found.x <= middle && found.x + found.w >= last.x + last.w)
+}
+
+#[test]
+fn a_password_is_found_however_the_colon_was_read() {
+    for text in [
+        "Mot de passe : Faux-Soleil2026!",
+        "Mot de passe :Faux-Soleil2026!",
+        "Mot de passe: Faux-Soleil2026!",
+        "Mot de passe:Faux-Soleil2026!",
+        "Mot de passe . Faux-Soleil2026!",
+        "Mot de passe • Faux-Soleil2026!",
+        "22 Mot de passe - Faux-Soleil2026!",
+        "Password:Lune-Verte99?",
+        "mdp:hibou-violet",
+    ] {
+        assert!(hides_the_end_of(text), "left in view: {text}");
+    }
+}
+
+#[test]
+fn a_key_cut_by_the_width_of_a_tab_is_found() {
+    for text in [
+        "github_pat_11FA9",
+        "github_pat_11FAUX0ab…",
+        "github_pat_11FAUX0ab...",
+        "github pat 11FAUX0ab",
+        "github_pat_llFAUX0ab",
+        "ghp_9aK2…",
+        "ghp_9aK2...",
+        "sk-proj-9aK2",
+    ] {
+        assert!(hides_the_end_of(text), "left in view: {text}");
+    }
+}
+
+#[test]
+fn names_of_keys_and_their_documentation_stay_readable() {
+    for text in [
+        "ghp_…",
+        "github_pat_…",
+        "sk-...",
+        "github_path",
+        "sk-learn",
+        "mot de passe : obligatoire",
+        "mot de passe - oublié",
+        "Password:string",
+    ] {
+        assert!(
+            detect_secret_boxes(&line(text, 40.0), None).is_empty(),
+            "masked for nothing: {text}"
+        );
+    }
+}

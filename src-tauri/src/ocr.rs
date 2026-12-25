@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Webview};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
+use crate::closer_look;
 use crate::ipc;
-use crate::secrets;
 use crate::tray::Tray;
 
 /// One recognized OCR word with its pixel bounding box inside the image.
@@ -136,7 +136,7 @@ where
 }
 
 #[cfg(windows)]
-fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
+pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
 
@@ -257,7 +257,7 @@ try {
 }
 
 #[cfg(target_os = "macos")]
-fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
+pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     use std::process::Command;
 
     let script = r#"
@@ -342,7 +342,7 @@ if let data = try? JSONSerialization.data(withJSONObject: payload, options: []),
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
+pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     use std::process::Command;
 
     let path_str = image_path
@@ -350,6 +350,8 @@ fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), St
         .ok_or_else(|| "chemin d'image non UTF-8".to_owned())?;
 
     let output = Command::new("tesseract")
+        // Two readings at once fight over the cores and take a hundred times longer.
+        .env("OMP_THREAD_LIMIT", "1")
         .args([path_str, "stdout", "tsv"])
         .output()
         .map_err(|_| {
@@ -507,19 +509,14 @@ pub async fn detect_tray_secrets(
         .find(&id)
         .ok_or_else(|| format!("capture `{id}` introuvable"))?;
     let path = std::path::PathBuf::from(item.path);
+    let scratch = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| format!("dossier de travail introuvable : {e}"))?;
 
-    tauri::async_runtime::spawn_blocking(move || {
-        let (_full_text, words, engine) = run_local_ocr(&path)?;
-        // Without the picture, only what the reader read can be masked.
-        let picture = image::open(&path).ok().map(|image| image.into_luma8());
-        Ok(SecretScanResult {
-            boxes: secrets::detect_secret_boxes(&words, picture.as_ref()),
-            engine,
-            words_scanned: words.len(),
-        })
-    })
-    .await
-    .map_err(|e| format!("analyse de secrets interrompue : {e}"))?
+    tauri::async_runtime::spawn_blocking(move || closer_look::find_secrets(&path, &scratch))
+        .await
+        .map_err(|e| format!("analyse de secrets interrompue : {e}"))?
 }
 
 #[cfg(test)]
