@@ -38,11 +38,13 @@ const check = (what, ok, seen = '') => {
   };
   const collected = async (name, count) => {
     await waitFor(`${name}: the GIF is written`, () => gifs().length === count, 40000);
-    await sleep(1500);
+    // The file exists from the first encoded picture on: only the app's own line, with
+    // this file's name in it, says that it is complete.
+    const ready = cliche.main.locator('[role=status]', { hasText: 'GIF prêt' }).filter({ hasText: gifs().at(-1) });
+    await waitFor(`${name}: the « GIF prêt » line names it`, async () => (await ready.count()) === 1, 20000);
     copyFileSync(join(folder, gifs().at(-1)), join(evidence, `${name}.gif`));
     photograph(`${name}-after.png`);
     check(`${name}: Cliché is back`, !(await minimised()));
-    check(`${name}: the « GIF prêt » line is there`, (await cliche.main.getByText('GIF prêt').count()) === 1);
   };
   const veilIsUp = () => cliche.veil.evaluate(() => !document.getElementById('frame').hidden);
 
