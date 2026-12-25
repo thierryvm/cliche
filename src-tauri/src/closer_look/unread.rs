@@ -19,6 +19,15 @@ const MARGIN: u32 = 6;
 const ZOOM: u32 = 3;
 /// A photograph is full of edges: past this many pieces the rest is not read.
 const MOST_PIECES: usize = 120;
+/// Windows gives up on a whole line when it is one long key. In pieces of about ten
+/// letters it reads it.
+const SEGMENT: f64 = 7.0;
+/// Narrower than this, in heights, a word is never given up on for its length.
+const LONG: f64 = 12.0;
+/// The widest hole inside one word, in heights.
+const WORD_HOLE: f64 = 0.45;
+/// More of them than this, and what is unread is a drawing or a photograph.
+const MOST_UNREADABLE: usize = 12;
 /// The Windows reader refuses a side of 10 000 pixels.
 const LONGEST_SIDE: u32 = 8_000;
 
@@ -32,6 +41,17 @@ pub struct Piece {
 }
 
 impl Piece {
+    /// The rectangle, as a word the reader would have returned.
+    pub fn as_word(self) -> OcrWord {
+        OcrWord {
+            text: String::new(),
+            x: f64::from(self.left),
+            y: f64::from(self.top),
+            w: f64::from(self.width()),
+            h: f64::from(self.height()),
+        }
+    }
+
     fn width(self) -> u32 {
         self.right - self.left
     }
@@ -71,6 +91,101 @@ pub fn unread_pieces(picture: &GrayImage, readings: &[&[OcrWord]]) -> Vec<Piece>
     pieces.sort_by_key(|(times, _)| *times);
     pieces.truncate(MOST_PIECES);
     pieces.into_iter().map(|(_, piece)| piece).collect()
+}
+
+/// The long words that no reading could read, spaces excluded. They are what a key
+/// looks like to a reader that gives up on it.
+pub fn unreadable_words(picture: &GrayImage, words: &[OcrWord]) -> Vec<Piece> {
+    let found: Vec<Piece> = written_pieces(picture)
+        .into_iter()
+        .filter(|piece| !piece.was_read(words))
+        .flat_map(|piece| words_of(picture, piece))
+        .filter(|word| f64::from(word.width()) >= f64::from(word.height()) * LONG)
+        .filter(|word| !word.was_read(words))
+        .collect();
+    if found.len() > MOST_UNREADABLE {
+        return Vec::new();
+    }
+    found
+}
+
+/// Which columns of a piece hold the edge of a letter.
+fn edge_columns(picture: &GrayImage, piece: Piece) -> Vec<bool> {
+    (piece.left..piece.right)
+        .map(|x| {
+            x > 0
+                && (piece.top..piece.bottom).any(|y| {
+                    picture.get_pixel(x, y)[0].abs_diff(picture.get_pixel(x - 1, y)[0]) >= EDGE
+                })
+        })
+        .collect()
+}
+
+fn words_of(picture: &GrayImage, piece: Piece) -> Vec<Piece> {
+    let hole = (f64::from(piece.height()) * WORD_HOLE).max(3.0) as u32;
+    let mut found: Vec<Piece> = Vec::new();
+    let columns = edge_columns(picture, piece);
+    for (x, _) in (piece.left..).zip(columns).filter(|(_, edge)| *edge) {
+        match found.last_mut() {
+            Some(word) if x - word.right <= hole => word.right = x + 1,
+            _ => found.push(Piece {
+                left: x,
+                right: x + 1,
+                ..piece
+            }),
+        }
+    }
+    found
+}
+
+/// Which columns of a piece hold ink: the inside of a wide letter has no edge.
+fn ink_columns(picture: &GrayImage, piece: Piece) -> Vec<bool> {
+    let mut shades = [0_u32; 256];
+    for x in piece.left..piece.right {
+        for y in piece.top..piece.bottom {
+            shades[usize::from(picture.get_pixel(x, y)[0])] += 1;
+        }
+    }
+    let background = (0..=u8::MAX)
+        .max_by_key(|&shade| shades[usize::from(shade)])
+        .unwrap_or(0);
+    (piece.left..piece.right)
+        .map(|x| {
+            (piece.top..piece.bottom)
+                .any(|y| picture.get_pixel(x, y)[0].abs_diff(background) >= EDGE)
+        })
+        .collect()
+}
+
+/// A long word cut between its letters, in pieces that the reader accepts.
+pub fn segments(picture: &GrayImage, word: Piece) -> Vec<Piece> {
+    let columns = ink_columns(picture, word);
+    let step = (f64::from(word.height()) * SEGMENT) as usize;
+    let slack = step / 4;
+    let mut cuts = vec![0];
+    let mut at = step;
+    while step > 0 && at + step / 2 < columns.len() {
+        // The middle of the widest hole around, or right there when there is none.
+        let mut best = (0, at);
+        let mut from = at - slack;
+        for (x, ink) in columns.iter().enumerate().take(at + slack).skip(at - slack) {
+            if *ink {
+                from = x + 1;
+            } else if x + 1 - from > best.0 {
+                best = (x + 1 - from, from.midpoint(x + 1));
+            }
+        }
+        cuts.push(best.1);
+        at = best.1 + step;
+    }
+    cuts.push(columns.len());
+    cuts.windows(2)
+        .map(|pair| Piece {
+            left: word.left + pair[0] as u32,
+            right: word.left + pair[1] as u32,
+            ..word
+        })
+        .collect()
 }
 
 /// Every piece of writing: rows of close edges, joined to those right below.
@@ -146,22 +261,31 @@ pub struct Page {
 
 impl Page {
     pub fn of(picture: &GrayImage, pieces: &[Piece]) -> Option<Self> {
+        Self::with_margin(picture, pieces, MARGIN)
+    }
+
+    /// The same for pieces of one word: the letters beside them are not theirs.
+    pub fn of_segments(picture: &GrayImage, pieces: &[Piece]) -> Option<Self> {
+        Self::with_margin(picture, pieces, 0)
+    }
+
+    fn with_margin(picture: &GrayImage, pieces: &[Piece], beside: u32) -> Option<Self> {
         let gap = MARGIN * ZOOM;
         let mut lines = Vec::new();
         let (mut width, mut height) = (0, gap);
         for piece in pieces {
             let cut = Piece {
-                left: piece.left.saturating_sub(MARGIN),
-                right: (piece.right + MARGIN).min(picture.width()),
+                left: piece.left.saturating_sub(beside),
+                right: (piece.right + beside).min(picture.width()),
                 top: piece.top.saturating_sub(MARGIN),
                 bottom: (piece.bottom + MARGIN).min(picture.height()),
             };
             let below = height + cut.height() * ZOOM + gap;
-            if below > LONGEST_SIDE || cut.width() * ZOOM > LONGEST_SIDE {
+            if below > LONGEST_SIDE || cut.width() * ZOOM + 2 * gap > LONGEST_SIDE {
                 continue;
             }
             lines.push((cut, height));
-            width = width.max(cut.width() * ZOOM);
+            width = width.max(cut.width() * ZOOM + 2 * gap);
             height = below;
         }
         if lines.is_empty() {
@@ -179,7 +303,7 @@ impl Page {
                 cut.height() * ZOOM,
                 imageops::FilterType::CatmullRom,
             );
-            imageops::replace(&mut page, &large, 0, i64::from(*row));
+            imageops::replace(&mut page, &large, i64::from(gap), i64::from(*row));
         }
         Some(Self {
             picture: page,
@@ -200,7 +324,7 @@ impl Page {
                     .rev()
                     .find(|(_, row)| f64::from(*row) <= middle)?;
                 Some(OcrWord {
-                    x: f64::from(cut.left) + word.x / zoom,
+                    x: f64::from(cut.left) + word.x / zoom - f64::from(MARGIN),
                     y: f64::from(cut.top) + (word.y - f64::from(*row)) / zoom,
                     w: word.w / zoom,
                     h: word.h / zoom,
@@ -261,10 +385,53 @@ mod tests {
         assert!((400..=408).contains(&title.left) && (526..=534).contains(&title.right));
 
         let page = Page::of(&picture, &pieces).expect("a page");
-        let on_page = word(18.0, 36.0, 378.0, 36.0);
+        let on_page = word(36.0, 36.0, 378.0, 36.0);
         let placed = page.on_the_capture(vec![on_page]);
         assert!((placed[0].x - f64::from(title.left)).abs() < 1.0);
         assert!((placed[0].y - f64::from(title.top)).abs() < 1.0);
+    }
+
+    /// Blocks that stand for letters: seven pixels wide, two apart, a space of ten.
+    fn blocks(words: &[u32]) -> GrayImage {
+        let mut picture = GrayImage::from_pixel(900, 40, Luma([30]));
+        let mut x = 10;
+        for letters in words {
+            for _ in 0..*letters {
+                for (dx, dy) in (0..7).flat_map(|dx| (0..12).map(move |dy| (dx, dy))) {
+                    if dx % 6 < 2 || dy < 2 {
+                        picture.put_pixel(x + dx, 12 + dy, Luma([220]));
+                    }
+                }
+                x += 9;
+            }
+            x += 10;
+        }
+        picture
+    }
+
+    #[test]
+    fn a_long_word_nobody_read_is_cut_in_pieces_that_cover_it() {
+        let picture = blocks(&[4, 60, 6]);
+        let words = unreadable_words(&picture, &[]);
+        assert_eq!(words.len(), 1, "{words:?}");
+        let pieces = segments(&picture, words[0]);
+        assert!(pieces.len() >= 4, "{pieces:?}");
+        assert_eq!(pieces[0].left, words[0].left);
+        assert_eq!(pieces[pieces.len() - 1].right, words[0].right);
+        for pair in pieces.windows(2) {
+            assert_eq!(pair[0].right, pair[1].left);
+            // Never through a letter.
+            let column = pair[0].right;
+            assert!((0..40).all(|y| picture.get_pixel(column, y)[0] == 30));
+        }
+    }
+
+    #[test]
+    fn short_words_and_words_that_were_read_are_left_alone() {
+        assert!(unreadable_words(&blocks(&[4, 9, 6, 12]), &[]).is_empty());
+        let picture = blocks(&[60]);
+        let read = unreadable_words(&picture, &[])[0].as_word();
+        assert!(unreadable_words(&picture, &[read]).is_empty());
     }
 
     #[test]

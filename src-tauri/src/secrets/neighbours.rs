@@ -7,7 +7,7 @@
 //! could read.
 
 use super::ink::Ink;
-use super::tokens::is_token_fragment;
+use super::tokens::{find_token, is_token_fragment};
 use super::{padded_box, usual_height, Area};
 use crate::ocr::{OcrWord, SecretBox};
 use image::GrayImage;
@@ -32,7 +32,7 @@ pub fn mask_headless_keys(
 ) {
     let Some(picture) = picture else { return };
     let tall = usual_height(words).max(1.0);
-    for word in words.iter().filter(|word| is_jumble(&word.text)) {
+    for word in words.iter().filter(|word| has_lost_its_head(&word.text)) {
         let area = Area::of(word);
         let Some(ink) = Ink::around(picture, area, tall) else {
             continue;
@@ -55,6 +55,19 @@ pub fn mask_headless_keys(
             boxes.push(padded_box(&whole.as_word(), KIND));
         }
     }
+}
+
+/// The end of a key, of the kind that a reading returns without its beginning.
+fn has_lost_its_head(text: &str) -> bool {
+    is_jumble(text) || matches!(find_token(text), Some((0, "Jeton / Secret")))
+}
+
+/// Long words that no reading could read. A reader gives up on keys, hardly ever on
+/// a word: hidden, because nobody can tell what they say.
+pub fn mask_unreadable(words: impl Iterator<Item = OcrWord>) -> Vec<SecretBox> {
+    words
+        .map(|word| padded_box(&word, "Texte illisible"))
+        .collect()
 }
 
 /// Capitals and digits only, as many as no sign or title of a column holds glued.

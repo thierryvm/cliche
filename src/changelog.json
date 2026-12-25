@@ -5,6 +5,7 @@
       "date": null,
       "title": "Prochaine version",
       "changes": [
+        { "type": "security", "text": "« Auto-secrets » masque bien mieux les longues clés écrites dans un fichier, comme « github_pat_ ». Windows sautait parfois la ligne entière ou le début de la clé. Un long mot que Windows n'arrive pas à lire est maintenant masqué aussi." },
         { "type": "fixed", "text": "Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure." }
       ]
     },

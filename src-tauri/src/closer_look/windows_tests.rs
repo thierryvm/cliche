@@ -66,22 +66,30 @@ fn every_scene_is_masked(name: &str, draw: &str, scenes: u32) {
         let (_, words, engine) = run_local_ocr(&image).expect("a first reading");
         let closer = read_enlarged(&picture, &folder).expect("a second reading");
         let left_out = read_left_out(&picture, &words, &closer, &folder).expect("a third reading");
+        let all = [words.clone(), closer.clone(), left_out.clone()].concat();
+        let pieces = read_in_pieces(&picture, &all, &folder).expect("a reading in pieces");
         report.push(format!(
             "== {scene} {engine}, pieces left out: {:?}",
             unread_pieces(&picture, &[&words, &closer])
         ));
         let boxes = boxes_of(
-            [words.clone(), closer.clone(), left_out.clone()],
+            &[
+                words.clone(),
+                closer.clone(),
+                left_out.clone(),
+                pieces.clone(),
+            ],
             Some(&picture),
         );
         for (name, area) in &secrets {
             let masked = hidden(&boxes, *area);
             failed |= !masked;
             report.push(format!(
-                "{name} {area:?} masked: {masked}\n  1: {:?}\n  2: {:?}\n  3: {:?}",
+                "{name} {area:?} masked: {masked}\n  1: {:?}\n  2: {:?}\n  3: {:?}\n  4: {:?}",
                 near(&words, *area),
                 near(&closer, *area),
-                near(&left_out, *area)
+                near(&left_out, *area),
+                near(&pieces, *area)
             ));
         }
         for plain in ["normale", "README.md", "package.json"] {

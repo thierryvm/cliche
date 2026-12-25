@@ -1,5 +1,5 @@
-//! Searches a capture for secrets three times: as it is, enlarged, then only what
-//! the first two did not read.
+//! Searches a capture for secrets: as it is, enlarged, then only what the first two
+//! did not read, whole and at last in short pieces.
 //!
 //! The readers miss small print, such as the title of a tab, and read it once it is
 //! twice as large. They also lose words by enlarging, so each reading adds
@@ -15,8 +15,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use image::{imageops, GrayImage};
 
 use crate::ocr::{run_local_ocr, OcrWord, SecretBox, SecretScanResult};
-use crate::secrets::{detect_secret_boxes, mask_beside_keys, mask_headless_keys};
-use unread::{unread_pieces, Page};
+use crate::secrets::{detect_secret_boxes, mask_beside_keys, mask_headless_keys, mask_unreadable};
+use unread::{segments, unread_pieces, unreadable_words, Page};
 
 /// The Windows reader refuses a side of 10 000 pixels, and time grows with it.
 const LONGEST_SIDE: u32 = 8_000;
@@ -54,17 +54,30 @@ pub fn find_secrets(image: &Path, scratch: &Path) -> Result<SecretScanResult, St
         }
         None => Vec::new(),
     };
+    let readings = [words, closer, left_out];
+    let in_pieces = picture
+        .as_ref()
+        .map(|picture| read_in_pieces(picture, &readings.concat(), scratch));
+    let in_pieces = match in_pieces {
+        Some(Ok(words)) => words,
+        Some(Err(error)) => {
+            eprintln!("[cliche] secrets: no reading in pieces: {error}");
+            Vec::new()
+        }
+        None => Vec::new(),
+    };
+    let [words, closer, left_out] = readings;
     Ok(SecretScanResult {
         words_scanned: words.len(),
-        boxes: boxes_of([words, closer, left_out], picture.as_ref()),
+        boxes: boxes_of(&[words, closer, left_out, in_pieces], picture.as_ref()),
         engine,
     })
 }
 
-/// Everything to mask, from the three readings.
-fn boxes_of(readings: [Vec<OcrWord>; 3], picture: Option<&GrayImage>) -> Vec<SecretBox> {
+/// Everything to mask, from all the readings.
+fn boxes_of(readings: &[Vec<OcrWord>], picture: Option<&GrayImage>) -> Vec<SecretBox> {
     let mut boxes = Vec::new();
-    for words in &readings {
+    for words in readings {
         add_missing(&mut boxes, detect_secret_boxes(words, picture));
     }
     let all = readings.concat();
@@ -72,6 +85,11 @@ fn boxes_of(readings: [Vec<OcrWord>; 3], picture: Option<&GrayImage>) -> Vec<Sec
     mask_headless_keys(&all, picture, &mut headless);
     add_missing(&mut boxes, headless);
     mask_beside_keys(&all, picture, &mut boxes);
+    if let Some(picture) = picture {
+        let unreadable = unreadable_words(picture, &all).into_iter();
+        let words = unreadable.map(|piece| piece.as_word());
+        add_missing(&mut boxes, mask_unreadable(words));
+    }
     boxes
 }
 
@@ -110,6 +128,22 @@ fn read_left_out(
     scratch: &Path,
 ) -> Result<Vec<OcrWord>, String> {
     match Page::of(picture, &unread_pieces(picture, &[words, closer])) {
+        Some(page) => Ok(page.on_the_capture(read_picture(&page.picture, scratch)?)),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// The long words that none of the readings got, cut in pieces short enough.
+fn read_in_pieces(
+    picture: &GrayImage,
+    words: &[OcrWord],
+    scratch: &Path,
+) -> Result<Vec<OcrWord>, String> {
+    let pieces: Vec<_> = unreadable_words(picture, words)
+        .into_iter()
+        .flat_map(|word| segments(picture, word))
+        .collect();
+    match Page::of_segments(picture, &pieces) {
         Some(page) => Ok(page.on_the_capture(read_picture(&page.picture, scratch)?)),
         None => Ok(Vec::new()),
     }
@@ -234,7 +268,7 @@ mod tests {
             .cloned()
             .collect();
         assert_eq!(ordinary.len(), 3);
-        let boxes = boxes_of([reading.full, reading.crop, Vec::new()], Some(&picture));
+        let boxes = boxes_of(&[reading.full, reading.crop, Vec::new()], Some(&picture));
         assert_eq!(left_in_view(&boxes), Vec::<String>::new());
         for word in ordinary {
             let hidden = boxes.iter().any(|one| {
@@ -268,14 +302,18 @@ mod tests {
         };
         let title = word("notes.txt", 14.0, 68.0, 46.0, 9.0);
         let end = word("UJZDE8GXD06", 285.0, 68.0, 83.0, 9.0);
-        let found = boxes_of([vec![title.clone(), end], vec![], vec![]], Some(&picture));
+        let found = boxes_of(&[vec![title.clone(), end], vec![], vec![]], Some(&picture));
         let whole = found
             .iter()
             .any(|one| one.x <= 209.0 && one.x + one.w >= 369.0);
         assert!(whole, "{found:?}");
 
         let alone = word("NOTES2026", 14.0, 68.0, 46.0, 9.0);
-        assert!(boxes_of([vec![alone], vec![], vec![]], Some(&picture)).is_empty());
+        let found = boxes_of(&[vec![alone], vec![], vec![]], Some(&picture));
+        assert!(
+            found.iter().all(|one| one.kind == "Texte illisible"),
+            "{found:?}"
+        );
     }
 
     /// An editor drawn with made-up secrets: tabs in small print and a password.

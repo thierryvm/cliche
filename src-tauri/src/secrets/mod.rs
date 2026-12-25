@@ -30,7 +30,7 @@ mod tokens;
 use crate::ocr::{OcrWord, SecretBox};
 use image::GrayImage;
 use ink::Ink;
-pub use neighbours::{mask_beside_keys, mask_headless_keys};
+pub use neighbours::{mask_beside_keys, mask_headless_keys, mask_unreadable};
 use tokens::{
     assignment_value_start, broken_token_kind, find_token, is_email, is_harmless_value,
     is_ip_address, is_loose_fragment, is_sensitive_key, is_strong_password, is_token_fragment,

@@ -13,6 +13,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 **Prochaine version**
 
+- **Sécurité** · « Auto-secrets » masque bien mieux les longues clés écrites dans un fichier, comme « github_pat_ ». Windows sautait parfois la ligne entière ou le début de la clé. Un long mot que Windows n'arrive pas à lire est maintenant masqué aussi.
 - **Corrigé** · Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure.
 
 ## 0.7.0 · 2026-12-25
