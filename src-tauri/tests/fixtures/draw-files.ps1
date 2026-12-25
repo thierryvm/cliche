@@ -22,7 +22,7 @@ $looks = @(
   @('#303841', '#99C794', 'Consolas', 13, 2540, 1385),
   @('#0C0C0C', '#CCCCCC', 'Consolas', 16, 1100, 620),
   @('#FFFFFF', '#1F2328', 'Segoe UI', 14, 1400, 700),
-  @('#1E1E1E', '#D4D4D4', 'Courier New', 16, 760, 180),
+  @('#1E1E1E', '#D4D4D4', 'Courier New', 16, 1000, 420),
   @('#FFFFFF', '#000000', 'Consolas', 24, 1800, 900)
 )
 # Before the key, then the key: the two kinds of GitHub, then what a person makes up.
@@ -74,4 +74,29 @@ foreach ($look in $looks) {
     [System.IO.File]::WriteAllText((Join-Path $folder "$number.json"), (ConvertTo-Json -Compress -Depth 5 -InputObject $secrets))
     $number++
   }
+}
+
+# The tabs of an editor, none of them named after a key: nothing to hide.
+foreach ($ink in '#D8DEE9', '#C0C5CE') {
+  $image = New-Object System.Drawing.Bitmap 2540, 1385
+  $draw = [System.Drawing.Graphics]::FromImage($image)
+  $draw.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
+  $draw.Clear((Get-Color '#303841'))
+  $draw.FillRectangle((New-Object System.Drawing.SolidBrush (Get-Color '#6B727A')), 0, 52, 2540, 36)
+  $brush = New-Object System.Drawing.SolidBrush (Get-Color $ink)
+  $names = New-Object System.Collections.ArrayList
+  $x = 52
+  $row = 61
+  foreach ($name in 'KEEPASSXC_MASTER_PASSWORD_FIRST_TIME.txt', 'AgentOS', 'SECRETS_EN_CLAIR_A_DEPLACER.md', 'notes', 'SECRETS EN CLAIR A TRIER.md', 'README', 'SECRETS-EN-CLAIR-2026.md', 'LISEZ_MOI_AVANT_DE_PARTIR.txt') {
+    $font = New-Object System.Drawing.Font 'Segoe UI', 12, ([System.Drawing.GraphicsUnit]::Pixel)
+    $draw.DrawString($name, $font, $brush, $x, $row, $format)
+    $wide = $draw.MeasureString($name, $font, 1000, $format).Width
+    [void]$names.Add(@("plain $name", @($x, ($row + 2), [int]($x + $wide), ($row + 12))))
+    $x += 306
+  }
+  $draw.Dispose()
+  $image.Save((Join-Path $folder "$number.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+  $image.Dispose()
+  [System.IO.File]::WriteAllText((Join-Path $folder "$number.json"), (ConvertTo-Json -Compress -Depth 5 -InputObject $names))
+  $number++
 }

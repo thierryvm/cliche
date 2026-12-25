@@ -62,6 +62,12 @@ fn has_lost_its_head(text: &str) -> bool {
     is_jumble(text) || matches!(find_token(text), Some((0, "Jeton / Secret")))
 }
 
+/// About ten characters cut out of a long word: letters and digits mixed as no name
+/// of a file mixes them.
+pub fn is_piece_of_key(text: &str) -> bool {
+    is_token_fragment(text, 5) || is_jumble(text)
+}
+
 /// Long words that no reading could read. A reader gives up on keys, hardly ever on
 /// a word: hidden, because nobody can tell what they say.
 pub fn mask_unreadable(words: impl Iterator<Item = OcrWord>) -> Vec<SecretBox> {
@@ -74,10 +80,28 @@ pub fn mask_unreadable(words: impl Iterator<Item = OcrWord>) -> Vec<SecretBox> {
 fn is_jumble(text: &str) -> bool {
     let clean = text.trim_end_matches(['.', '…', '_', '-']);
     clean.len() >= 6
+        && !reads_as_a_word(clean)
         && clean
             .bytes()
             .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
         && clean.bytes().any(|b| b.is_ascii_uppercase())
+}
+
+/// `SECRETS`, in the title of a tab named `SECRETS_EN_CLAIR.md`: letters alone, that
+/// can be said out loud. Capitals drawn at random hardly ever can.
+fn reads_as_a_word(text: &str) -> bool {
+    let is_vowel = |b: &u8| matches!(b, b'A' | b'E' | b'I' | b'O' | b'U' | b'Y');
+    let letters = text.as_bytes();
+    let vowels = letters.iter().filter(|b| is_vowel(b)).count();
+    letters.iter().all(u8::is_ascii_uppercase)
+        && vowels * 4 >= letters.len()
+        && vowels * 3 <= letters.len() * 2
+        && letters
+            .split(is_vowel)
+            .all(|consonants| consonants.len() <= 3)
+        && !letters
+            .iter()
+            .any(|b| matches!(b, b'Q' | b'X' | b'Z' | b'K' | b'J'))
 }
 
 /// Adds to `boxes` what stands beside a key and may be another one. `words` are the
@@ -213,5 +237,20 @@ fn area_of(found: &SecretBox) -> Area {
         right: found.x + found.w,
         top: found.y,
         bottom: found.y + found.h,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_in_capitals_is_not_the_rest_of_a_key() {
+        for word in ["SECRETS", "CLAIR", "DEPLACER", "PASSWORD", "MASTER"] {
+            assert!(!is_jumble(word), "{word}");
+        }
+        for key in ["UJZDE8GXD06", "QZKXWV", "BCDFGHA", "A0B1C2D3", "TRLMNPS"] {
+            assert!(is_jumble(key), "{key}");
+        }
     }
 }

@@ -15,7 +15,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use image::{imageops, GrayImage};
 
 use crate::ocr::{run_local_ocr, OcrWord, SecretBox, SecretScanResult};
-use crate::secrets::{detect_secret_boxes, mask_beside_keys, mask_headless_keys, mask_unreadable};
+use crate::secrets::{
+    detect_secret_boxes, is_piece_of_key, mask_beside_keys, mask_headless_keys, mask_unreadable,
+};
 use unread::{segments, unread_pieces, unreadable_words, Page};
 
 /// The Windows reader refuses a side of 10 000 pixels, and time grows with it.
@@ -23,6 +25,8 @@ const LONGEST_SIDE: u32 = 8_000;
 const ZOOM: f64 = 2.0;
 /// Below this one the letters are hardly larger, not worth a second reading.
 const SMALLEST_ZOOM: f64 = 1.25;
+/// How much of a word has to be read in pieces to leave it in view.
+const MOSTLY_READ: f64 = 0.75;
 
 pub fn find_secrets(image: &Path, scratch: &Path) -> Result<SecretScanResult, String> {
     // Without the picture, only what the reader read can be masked.
@@ -66,28 +70,39 @@ pub fn find_secrets(image: &Path, scratch: &Path) -> Result<SecretScanResult, St
         }
         None => Vec::new(),
     };
-    let [words, closer, left_out] = readings;
     Ok(SecretScanResult {
-        words_scanned: words.len(),
-        boxes: boxes_of(&[words, closer, left_out, in_pieces], picture.as_ref()),
+        words_scanned: readings[0].len(),
+        boxes: boxes_of(&readings, &in_pieces, picture.as_ref()),
         engine,
     })
 }
 
-/// Everything to mask, from all the readings.
-fn boxes_of(readings: &[Vec<OcrWord>], picture: Option<&GrayImage>) -> Vec<SecretBox> {
+/// Everything to mask, from the three readings and what was read in pieces.
+fn boxes_of(
+    readings: &[Vec<OcrWord>; 3],
+    in_pieces: &[OcrWord],
+    picture: Option<&GrayImage>,
+) -> Vec<SecretBox> {
     let mut boxes = Vec::new();
-    for words in readings {
+    for words in readings.iter().map(Vec::as_slice).chain([in_pieces]) {
         add_missing(&mut boxes, detect_secret_boxes(words, picture));
     }
-    let all = readings.concat();
+    let whole = readings.concat();
+    let all = [whole.as_slice(), in_pieces].concat();
     let mut headless = Vec::new();
     mask_headless_keys(&all, picture, &mut headless);
     add_missing(&mut boxes, headless);
     mask_beside_keys(&all, picture, &mut boxes);
     if let Some(picture) = picture {
-        let unreadable = unreadable_words(picture, &all).into_iter();
-        let words = unreadable.map(|piece| piece.as_word());
+        // Hidden whole: of a key read in pieces, some always stay unread.
+        let words = unreadable_words(picture, &whole)
+            .into_iter()
+            .filter(|word| {
+                let mut pieces = in_pieces.iter().filter(|piece| word.holds(piece));
+                word.share_read(in_pieces) < MOSTLY_READ
+                    || pieces.any(|piece| is_piece_of_key(&piece.text))
+            })
+            .map(|word| word.as_word());
         add_missing(&mut boxes, mask_unreadable(words));
     }
     boxes
@@ -268,7 +283,11 @@ mod tests {
             .cloned()
             .collect();
         assert_eq!(ordinary.len(), 3);
-        let boxes = boxes_of(&[reading.full, reading.crop, Vec::new()], Some(&picture));
+        let boxes = boxes_of(
+            &[reading.full, reading.crop, Vec::new()],
+            &[],
+            Some(&picture),
+        );
         assert_eq!(left_in_view(&boxes), Vec::<String>::new());
         for word in ordinary {
             let hidden = boxes.iter().any(|one| {
@@ -302,14 +321,18 @@ mod tests {
         };
         let title = word("notes.txt", 14.0, 68.0, 46.0, 9.0);
         let end = word("UJZDE8GXD06", 285.0, 68.0, 83.0, 9.0);
-        let found = boxes_of(&[vec![title.clone(), end], vec![], vec![]], Some(&picture));
+        let found = boxes_of(
+            &[vec![title.clone(), end], vec![], vec![]],
+            &[],
+            Some(&picture),
+        );
         let whole = found
             .iter()
             .any(|one| one.x <= 209.0 && one.x + one.w >= 369.0);
         assert!(whole, "{found:?}");
 
         let alone = word("NOTES2026", 14.0, 68.0, 46.0, 9.0);
-        let found = boxes_of(&[vec![alone], vec![], vec![]], Some(&picture));
+        let found = boxes_of(&[vec![alone], vec![], vec![]], &[], Some(&picture));
         assert!(
             found.iter().all(|one| one.kind == "Texte illisible"),
             "{found:?}"

@@ -36,7 +36,7 @@ fn a_lonely_key_in_a_tab_of_a_large_window_is_masked() {
 
 #[test]
 fn a_github_key_in_a_file_is_masked() {
-    every_scene_is_masked("files", FILES, 16);
+    every_scene_is_masked("files", FILES, 18);
 }
 
 fn every_scene_is_masked(name: &str, draw: &str, scenes: u32) {
@@ -72,20 +72,20 @@ fn every_scene_is_masked(name: &str, draw: &str, scenes: u32) {
             "== {scene} {engine}, pieces left out: {:?}",
             unread_pieces(&picture, &[&words, &closer])
         ));
-        let boxes = boxes_of(
-            &[
-                words.clone(),
-                closer.clone(),
-                left_out.clone(),
-                pieces.clone(),
-            ],
-            Some(&picture),
-        );
+        let readings = [words.clone(), closer.clone(), left_out.clone()];
+        let boxes = boxes_of(&readings, &pieces, Some(&picture));
         for (name, area) in &secrets {
             let masked = hidden(&boxes, *area);
-            failed |= !masked;
+            // A name to leave in view is announced as such.
+            let plain = name.starts_with("plain ");
+            let touched = boxes.iter().any(|one| {
+                let [left, top, right, bottom] = *area;
+                one.x < right && one.x + one.w > left && one.y < bottom && one.y + one.h > top
+            });
+            let wrong = if plain { touched } else { !masked };
+            failed |= wrong;
             report.push(format!(
-                "{name} {area:?} masked: {masked}\n  1: {:?}\n  2: {:?}\n  3: {:?}\n  4: {:?}",
+                "{name} {area:?} wrong: {wrong}\n  1: {:?}\n  2: {:?}\n  3: {:?}\n  4: {:?}",
                 near(&words, *area),
                 near(&closer, *area),
                 near(&left_out, *area),

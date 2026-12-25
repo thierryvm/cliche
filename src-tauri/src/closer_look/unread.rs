@@ -23,7 +23,7 @@ const MOST_PIECES: usize = 120;
 /// letters it reads it.
 const SEGMENT: f64 = 7.0;
 /// Narrower than this, in heights, a word is never given up on for its length.
-const LONG: f64 = 12.0;
+const LONG: f64 = 10.0;
 /// The widest hole inside one word, in heights.
 const WORD_HOLE: f64 = 0.45;
 /// More of them than this, and what is unread is a drawing or a photograph.
@@ -62,6 +62,17 @@ impl Piece {
 
     /// Whether words cover at least half of it.
     fn was_read(self, words: &[OcrWord]) -> bool {
+        self.share_read(words) >= 0.5
+    }
+
+    pub fn holds(self, word: &OcrWord) -> bool {
+        let (x, y) = (word.x + word.w / 2.0, word.y + word.h / 2.0);
+        (f64::from(self.left)..=f64::from(self.right)).contains(&x)
+            && (f64::from(self.top) - 2.0..=f64::from(self.bottom) + 2.0).contains(&y)
+    }
+
+    /// How much of its width the words cover.
+    pub fn share_read(self, words: &[OcrWord]) -> f64 {
         let middle = f64::from(self.top + self.bottom) / 2.0;
         let mut covered = vec![false; self.width() as usize];
         for word in words {
@@ -73,7 +84,7 @@ impl Piece {
                 }
             }
         }
-        covered.iter().filter(|column| **column).count() * 2 >= covered.len()
+        covered.iter().filter(|column| **column).count() as f64 / covered.len().max(1) as f64
     }
 }
 
