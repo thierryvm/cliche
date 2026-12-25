@@ -29,9 +29,26 @@ const photograph = (name) =>
       `$i.Save('${join(process.cwd(), evidence, name)}')`,
   );
 
+/**
+ * Opens the debugging port. The environment variable alone is not enough on a runner:
+ * its account is an administrator, and WebView2 did not follow it there. The machine-wide
+ * policy is.
+ */
+const PORT = '--remote-debugging-port=9222';
+const openPort = () =>
+  powershell(
+    "$k = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments';" +
+      `New-Item -Path $k -Force | Out-Null; Set-ItemProperty -Path $k -Name 'cliche.exe' -Value '${PORT}'`,
+  );
+const commandLines = () =>
+  powershell(
+    `Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 2 -ExpandProperty CommandLine`,
+  );
+
 async function startCliche(exe) {
+  openPort();
   const child = spawn(exe, [], {
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: PORT },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const log = [];
@@ -42,7 +59,9 @@ async function startCliche(exe) {
   for (let attempt = 0; !browser; attempt++) {
     await sleep(1000);
     browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch((error) => {
-      if (attempt > 40) throw new Error(`Cliché never answered: ${error}\n${log.join('')}`);
+      if (attempt > 25) {
+        throw new Error(`Cliché never answered: ${error}\n${log.join('')}\n${commandLines()}`);
+      }
     });
   }
   const pages = () => browser.contexts().flatMap((context) => context.pages());
