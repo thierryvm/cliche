@@ -13,9 +13,9 @@
  *
  * # Every sentence describes what the application does TODAY
  *
- * Nothing here is a promise. When a behaviour changes - a confirmation in
- * front of « Tout vider », a safer default for Auto-secrets - the sentence
- * about it changes in the same pull request.
+ * Nothing here is a promise. When a behaviour changes, what « Tout vider »
+ * deletes or the mask Auto-secrets draws, the sentence about it changes in the
+ * same pull request.
  */
 
 export type SharingTipId =
@@ -92,7 +92,7 @@ export const TOOL_CHOICES: readonly ToolChoiceGroup[] = [
       },
       {
         need: 'Des secrets à repérer vite',
-        note: 'Une aide à la relecture, qui peut en manquer. Choisissez « Noir plein » avant de la lancer.',
+        note: 'Une aide à la relecture, qui peut en manquer. Elle masque toujours en « Noir plein ».',
         tools: ['Auto-secrets'],
       },
     ],
@@ -141,7 +141,7 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     id: 'auto-secrets-limits',
     tag: 'À savoir',
     title: 'Auto-secrets peut en manquer',
-    body: 'Il lit le texte de l’image, puis cherche des formes connues : clés API, e-mails, IBAN… Si un caractère est mal lu ou si la forme est inconnue, le secret reste visible. Les mots de passe, les longues clés et les petits caractères sont les plus exposés.',
+    body: 'Il lit le texte de l’image, puis cherche des formes connues : clés API, mots de passe après leur libellé, e-mails, téléphones, IBAN, cartes… Si le texte est mal lu ou si la forme est inconnue, le secret reste visible. Les petits caractères sont les plus exposés.',
     actionLabel: 'Le bon réflexe',
     action: 'Zoomez et relisez toute l’image, même après « Aucun secret détecté ».',
     keywords: 'mot de passe, clé api, token, secret, donnée sensible',
@@ -149,17 +149,17 @@ export const SHARING_TIPS: readonly SharingTip[] = [
   {
     id: 'solid-mask',
     tag: 'Masquage',
-    title: 'Pour un secret, préférez « Noir plein »',
+    title: 'Pour un secret, gardez « Noir plein »',
     body: 'La mosaïque et le flou sont calculés à partir des vrais pixels : un outil peut retrouver le texte, surtout sous « Flou doux ». « Noir plein » recouvre la zone d’un aplat opaque, sans rien laisser paraître.',
     actionLabel: 'Comment faire',
-    action: 'Choisissez « Flouter » (B), puis « Noir plein », avant de lancer Auto-secrets ou de tracer la zone.',
+    action: 'Avec « Flouter » (B), « Noir plein » est déjà choisi : tracez la zone en débordant un peu. Pour déplacer un masque, prenez « Déplacer » (V).',
     keywords: 'masquer, flou, pixel, caviarder, mot de passe, secret',
   },
   {
     id: 'save-the-mask',
     tag: 'Éditeur',
     title: 'Un masque non enregistré est perdu',
-    body: 'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier ». Si vous quittez l’éditeur avant, la capture non masquée reste dans le bac. « Épingler » et « OCR Texte » partent eux aussi de l’image enregistrée, sans les masques en cours.',
+    body: 'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » et « OCR Texte » partent de l’image enregistrée, sans les masques en cours.',
     actionLabel: 'Vérification',
     action: 'De retour dans le bac, regardez la miniature : les zones doivent être masquées.',
     keywords: 'sauvegarder, échap, annotation perdue',
@@ -168,18 +168,18 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     id: 'check-the-batch',
     tag: 'Partage IA',
     title: 'Le lot part tel quel',
-    body: '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Et le raccourci global « Copier tout le bac » prend toutes les vues, cochées ou non.',
+    body: '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Et sans aucune vue cochée, le raccourci clavier du lot prend tout le bac.',
     actionLabel: 'Le bon réflexe',
-    action: 'Cochez seulement les vues relues, puis cliquez sur le bouton « Copier le lot ».',
+    action: 'Cochez seulement les vues relues, puis copiez avec « Copier le lot » ou son raccourci : les deux prennent les mêmes.',
     keywords: 'sélection, envoyer, coller, fuite',
   },
   {
     id: 'plain-files',
     tag: 'Stockage',
     title: 'Vos captures sont de simples fichiers',
-    body: 'Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Si le dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.',
+    body: 'Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.',
     actionLabel: 'Attention',
-    action: 'Réservez un dossier à Cliché : « Tout vider » supprime toutes les images PNG du dossier d’enregistrement, sans passer par la corbeille.',
+    action: '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.',
     keywords: 'supprimer, effacer, dossier, cloud, sauvegarde',
   },
   {

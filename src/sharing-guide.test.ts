@@ -26,11 +26,12 @@ import {
 } from './sharing-guide';
 
 /** Where each quoted label is drawn. The global shortcut's label is Rust's. */
-const DRAWN_BY: Readonly<Record<string, string | null>> = {
+const DRAWN_BY: Readonly<Record<string, string>> = {
   'Noir plein': editorConstants,
   'Flou doux': editorConstants,
   'OCR Texte': editorDock,
   Flouter: editorConstants,
+  Déplacer: editorConstants,
   Teinté: editorConstants,
   'Aucun secret détecté': editorOcr,
   'Enregistrer & Copier': topBar,
@@ -38,8 +39,6 @@ const DRAWN_BY: Readonly<Record<string, string | null>> = {
   Dupliquer: topBar,
   'Copier le lot': launcher,
   'Tout vider': launcher,
-  // src-tauri/src/prefs.rs, out of reach of `?raw` from here.
-  'Copier tout le bac': null,
 };
 
 function quotedLabels(text: string): readonly string[] {
@@ -60,10 +59,9 @@ describe('the sharing guide', () => {
 
     for (const label of labels) {
       expect(Object.keys(DRAWN_BY), `« ${label} » is not accounted for`).toContain(label);
-      const source = DRAWN_BY[label];
-      if (typeof source === 'string') {
-        expect(source, `« ${label} » is no longer drawn where the guide says`).toContain(label);
-      }
+      expect(DRAWN_BY[label], `« ${label} » is no longer drawn where the guide says`).toContain(
+        label,
+      );
     }
   });
 
