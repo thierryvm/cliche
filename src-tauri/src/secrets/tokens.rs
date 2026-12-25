@@ -322,6 +322,26 @@ pub(super) fn broken_token_kind(pieces: &[&str]) -> Option<&'static str> {
             })
         })
         .map(|(_, kind)| *kind)
+        .or_else(|| is_blurred_github_key(&glued).then_some("Token GitHub"))
+}
+
+/// `github_pat_11` in small print comes out as « github9at_11 » or « gitr,ubJat II ».
+fn is_blurred_github_key(glued: &str) -> bool {
+    let lower = glued.to_ascii_lowercase();
+    lower.starts_with("git")
+        && (5..=8).any(|at| {
+            let tail = glued.get(at + 2..).unwrap_or("");
+            let ones = tail.chars().take(2);
+            lower.get(at..at + 2) == Some("at")
+                && tail.len() >= 5
+                && ones.filter(|c| matches!(c, '1' | 'l' | 'I')).count() == 2
+                && tail
+                    .chars()
+                    .skip(2)
+                    .filter(char::is_ascii_uppercase)
+                    .count()
+                    >= 2
+        })
 }
 
 /// Whether a piece is the head of a known key, too short to be sure by itself.

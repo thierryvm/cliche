@@ -1,4 +1,4 @@
-//! What is written on the picture and that no reading read.
+//! What is written on the picture and that a reading left out.
 //!
 //! On a large and nearly empty capture, the Windows reader leaves out short pieces
 //! of small print, such as the title of a tab, however large the picture is made.
@@ -57,14 +57,20 @@ impl Piece {
     }
 }
 
-/// The pieces of writing that none of `words` covers, from top to bottom.
-pub fn unread_pieces(picture: &GrayImage, words: &[OcrWord]) -> Vec<Piece> {
-    let mut pieces: Vec<Piece> = written_pieces(picture)
+/// The pieces of writing that at least one of the readings left out, those that all
+/// of them did first.
+pub fn unread_pieces(picture: &GrayImage, readings: &[&[OcrWord]]) -> Vec<Piece> {
+    let mut pieces: Vec<(usize, Piece)> = written_pieces(picture)
         .into_iter()
-        .filter(|piece| !piece.was_read(words))
+        .map(|piece| {
+            let times = readings.iter().filter(|words| piece.was_read(words));
+            (times.count(), piece)
+        })
+        .filter(|(times, _)| *times < readings.len())
         .collect();
+    pieces.sort_by_key(|(times, _)| *times);
     pieces.truncate(MOST_PIECES);
-    pieces
+    pieces.into_iter().map(|(_, piece)| piece).collect()
 }
 
 /// Every piece of writing: rows of close edges, joined to those right below.
@@ -249,7 +255,7 @@ mod tests {
             word(560.0, 66.0, 800.0, 14.0),
             word(0.0, 95.0, 1400.0, 200.0),
         ];
-        let pieces = unread_pieces(&picture, &read);
+        let pieces = unread_pieces(&picture, &[&read]);
         assert_eq!(pieces.len(), 1, "{pieces:?}");
         let title = pieces[0];
         assert!((400..=408).contains(&title.left) && (526..=534).contains(&title.right));
@@ -264,7 +270,7 @@ mod tests {
     #[test]
     fn an_empty_picture_has_nothing_to_read() {
         let picture = GrayImage::from_pixel(300, 100, Luma([40]));
-        assert!(unread_pieces(&picture, &[]).is_empty());
+        assert!(unread_pieces(&picture, &[&[]]).is_empty());
         assert!(Page::of(&picture, &[]).is_none());
     }
 }

@@ -23,7 +23,13 @@ $scenes = @(
   @(12, '#6B727A', '#E6E6E6', ('github_pat_11' + (New-Text 3 $upper) + $cut)),
   @(15, '#5E666E', '#D8DEE9', ('github_pat_11' + (New-Text 5 $upper) + $cut)),
   @(12, '#5E666E', '#D8DEE9', ('ghp_' + (New-Text 12 $any) + $cut)),
-  @(13, '#565D66', '#CDD3DE', ('github_pat_11' + (New-Text 9 $upper) + '0' + (New-Text 12 $any)))
+  @(13, '#565D66', '#CDD3DE', ('github_pat_11' + (New-Text 9 $upper) + '0' + (New-Text 12 $any))),
+  @(12, '#4F565E', '#D8DEE9', ('github_pat_11' + (New-Text 9 $upper) + $cut)),
+  @(12, '#5A6169', '#B8BEC8', ('github_pat_11' + (New-Text 7 $upper) + $cut)),
+  @(12, '#777E86', '#FFFFFF', ('github_pat_11' + (New-Text 6 $upper) + $cut)),
+  @(12, '#565D66', '#CDD3DE', ('sk-proj-' + (New-Text 9 $any) + $cut)),
+  @(16, '#4F565E', '#D8DEE9', ('github_pat_11' + (New-Text 8 $upper) + $cut)),
+  @(12, '#5E666E', '#D8DEE9', ('"github_pat_11' + (New-Text 9 $upper) + '0' + $cut))
 )
 
 $number = 0

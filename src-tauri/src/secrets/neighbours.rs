@@ -33,6 +33,9 @@ pub fn mask_beside_keys(
         .filter(|found| names_a_key(&found.kind) && found.h <= tall * 3.0)
         .map(area_of)
         .collect();
+    if let Some(picture) = picture {
+        cover_the_end(picture, tall, boxes);
+    }
     let mut lines: Vec<Area> = Vec::new();
     for key in keys {
         if !lines.iter().any(|line| line.shares_line_with(key)) {
@@ -111,6 +114,33 @@ fn repeats(text: &str, known: &[String]) -> bool {
                 .iter()
                 .any(|key| key.contains(&piece.iter().collect::<String>()))
     })
+}
+
+/// Stretches the mask of a key to the end of its ink: the last characters, or the
+/// « … » of a tab, are often left out. Never to the left, where its name may be.
+fn cover_the_end(picture: &GrayImage, tall: f64, boxes: &mut [SecretBox]) {
+    for found in boxes
+        .iter_mut()
+        .filter(|found| names_a_key(&found.kind) && found.h <= tall * 3.0)
+    {
+        let area = area_of(found);
+        // The margin of the mask, as `padded_box` puts it.
+        let line = found.h / 1.4;
+        let (beside, above) = (
+            (line * 0.25).clamp(4.0, 12.0),
+            (line * 0.2).clamp(3.0, 10.0),
+        );
+        let bare = Area {
+            left: area.left + beside,
+            right: area.right - beside,
+            top: area.top + above,
+            bottom: area.bottom - above,
+        };
+        if let Some(ink) = Ink::around(picture, bare, tall) {
+            let end = ink.whole_word(bare).right + beside;
+            found.w = found.w.max(end - found.x);
+        }
+    }
 }
 
 fn names_a_key(kind: &str) -> bool {

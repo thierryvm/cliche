@@ -453,3 +453,52 @@ fn what_windows_reads_of_tabs_and_labels_is_masked() {
     }
     assert!(left.is_empty(), "left in view: {left:#?}");
 }
+
+/// Six pieces for one key, read by Windows on a tab that it drew itself.
+#[test]
+fn a_key_in_crumbs_is_masked() {
+    let read = |text: &str, x: f64, y: f64, w: f64, h: f64| OcrWord {
+        text: text.to_owned(),
+        x,
+        y,
+        w,
+        h,
+    };
+    let words = [
+        read("courses.txt", 20.0, 65.0, 60.0, 9.0),
+        read("gith", 270.0, 65.0, 20.0, 12.0),
+        read("u", 292.0, 68.0, 5.0, 6.0),
+        read("b_pat_", 299.0, 65.0, 33.0, 12.0),
+        read("I", 333.0, 65.0, 4.0, 9.0),
+        read("I", 340.0, 65.0, 4.0, 9.0),
+        read("G48ML03HGOgu.", 346.0, 65.0, 96.0, 12.0),
+        read("README.md", 520.0, 65.0, 60.0, 9.0),
+    ];
+    let boxes = detect_secret_boxes(&words, None);
+    assert_eq!(boxes.len(), 1, "{boxes:?}");
+    assert!(boxes[0].x <= 270.0 && boxes[0].x + boxes[0].w >= 442.0);
+}
+
+#[test]
+fn a_github_key_with_blurred_letters_is_masked() {
+    for text in [
+        "github9at_11SHQ81X",
+        "gitr,ubJat IIUJZDE_",
+        "github_pat llR8Q6G",
+    ] {
+        assert!(
+            !detect_secret_boxes(&line(text, 40.0), None).is_empty(),
+            "{text}"
+        );
+    }
+    for text in [
+        "github actions 11 jobs",
+        "gitchat link",
+        "github_pat_… à créer",
+    ] {
+        assert!(
+            detect_secret_boxes(&line(text, 40.0), None).is_empty(),
+            "{text}"
+        );
+    }
+}

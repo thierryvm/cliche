@@ -45,7 +45,7 @@ pub fn find_secrets(image: &Path, scratch: &Path) -> Result<SecretScanResult, St
     };
     let left_out = picture
         .as_ref()
-        .map(|picture| read_left_out(picture, &[&words[..], &closer[..]].concat(), scratch));
+        .map(|picture| read_left_out(picture, &words, &closer, scratch));
     let left_out = match left_out {
         Some(Ok(words)) => words,
         Some(Err(error)) => {
@@ -97,13 +97,15 @@ fn read_enlarged(picture: &GrayImage, scratch: &Path) -> Result<Vec<OcrWord>, St
         .collect())
 }
 
-/// The words of what is written but that none of `words` covers.
+/// The words of what is written and that one of the two readings, or both, left out:
+/// what only one saw, it often read badly.
 fn read_left_out(
     picture: &GrayImage,
     words: &[OcrWord],
+    closer: &[OcrWord],
     scratch: &Path,
 ) -> Result<Vec<OcrWord>, String> {
-    match Page::of(picture, &unread_pieces(picture, words)) {
+    match Page::of(picture, &unread_pieces(picture, &[words, closer])) {
         Some(page) => Ok(page.on_the_capture(read_picture(&page.picture, scratch)?)),
         None => Ok(Vec::new()),
     }

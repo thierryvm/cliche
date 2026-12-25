@@ -46,7 +46,7 @@ fn a_lonely_key_in_a_tab_of_a_large_window_is_masked() {
 
     let mut report = Vec::new();
     let mut failed = false;
-    for scene in 0..6 {
+    for scene in 0..12 {
         let image = folder.join(format!("{scene}.png"));
         let secrets: Secrets = serde_json::from_str(
             &std::fs::read_to_string(folder.join(format!("{scene}.json"))).expect("the list"),
@@ -55,11 +55,10 @@ fn a_lonely_key_in_a_tab_of_a_large_window_is_masked() {
         let picture = image::open(&image).expect("a picture").into_luma8();
         let (_, words, engine) = run_local_ocr(&image).expect("a first reading");
         let closer = read_enlarged(&picture, &folder).expect("a second reading");
-        let both = [&words[..], &closer[..]].concat();
-        let left_out = read_left_out(&picture, &both, &folder).expect("a third reading");
+        let left_out = read_left_out(&picture, &words, &closer, &folder).expect("a third reading");
         report.push(format!(
             "== {scene} {engine}, pieces left out: {:?}",
-            unread_pieces(&picture, &both)
+            unread_pieces(&picture, &[&words, &closer])
         ));
         let boxes = boxes_of(
             [words.clone(), closer.clone(), left_out.clone()],

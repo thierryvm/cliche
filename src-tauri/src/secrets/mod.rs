@@ -69,6 +69,8 @@ const SPOKEN_LABELS: [(&str, Expected); 25] = [
 /// The widest gap, in heights of text, between two pieces of one word. A space is
 /// wider in a terminal and about as wide in a sentence.
 const TIGHT: f64 = 0.5;
+/// Windows cut `github_pat_11` in six: gith, u, b_pat_, I, I and the rest.
+const MOST_PIECES: usize = 9;
 /// The hole a colon leaves with its two spaces, in heights of text.
 const COLON_HOLE: std::ops::RangeInclusive<f64> = 1.6..=3.3;
 /// Below this one there is no space at all: the reader cut a word.
@@ -631,7 +633,8 @@ impl<'a> Scan<'a> {
     /// reader dropped an underscore.
     fn broken_token(&mut self, index: usize) {
         let mut pieces = vec![index];
-        for widest in [1.2, 1.2, TIGHT, TIGHT, TIGHT] {
+        for step in 0..MOST_PIECES {
+            let widest = if step < 2 { 1.2 } else { TIGHT };
             let texts: Vec<&str> = pieces.iter().map(|&at| self.text(at)).collect();
             if let Some(kind) = broken_token_kind(&texts) {
                 self.mask_together(&pieces, kind);
