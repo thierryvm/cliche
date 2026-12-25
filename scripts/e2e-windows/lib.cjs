@@ -1,0 +1,117 @@
+// Drives the real cliche.exe on a real Windows desktop: WebView2 opens a debugging port
+// when the environment asks for it, and Playwright clicks the application's own buttons.
+const { spawn, execFileSync } = require('node:child_process');
+const { mkdirSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { chromium } = require('playwright-core');
+const { PNG } = require('pngjs');
+
+const evidence = process.env.EVIDENCE ?? 'evidence';
+mkdirSync(evidence, { recursive: true });
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const powershell = (script) =>
+  execFileSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' }).trim();
+
+const FORMS = 'Add-Type -AssemblyName System.Windows.Forms, System.Drawing;';
+
+/** Puts the REAL pointer somewhere: the wheel goes to whatever is under it. */
+const pointAt = (x, y) =>
+  powershell(`${FORMS} [Windows.Forms.Cursor]::Position = New-Object Drawing.Point(${x}, ${y})`);
+
+/** What a person would see, whole screen. */
+const photograph = (name) =>
+  powershell(
+    `${FORMS} $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds;` +
+      '$i = New-Object Drawing.Bitmap $b.Width, $b.Height;' +
+      '[Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size);' +
+      `$i.Save('${join(process.cwd(), evidence, name)}')`,
+  );
+
+async function startCliche(exe) {
+  const child = spawn(exe, [], {
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const log = [];
+  child.stdout.on('data', (text) => log.push(String(text)));
+  child.stderr.on('data', (text) => log.push(String(text)));
+
+  let browser;
+  for (let attempt = 0; !browser; attempt++) {
+    await sleep(1000);
+    browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch((error) => {
+      if (attempt > 40) throw new Error(`Cliché never answered: ${error}\n${log.join('')}`);
+    });
+  }
+  const pages = () => browser.contexts().flatMap((context) => context.pages());
+  while (pages().length < 2) await sleep(300);
+  const veil = pages().find((page) => page.url().includes('veil.html'));
+  const main = pages().find((page) => !page.url().includes('veil.html'));
+  await main.waitForSelector('.s-capture-grid', { timeout: 30000 });
+  await sleep(1500);
+  const close = main.locator('.s-modal__footer .s-btn-compact--primary');
+  if (await close.count()) await close.click();
+
+  const invoke = (command, args = {}) =>
+    main.evaluate(([name, value]) => window.__TAURI_INTERNALS__.invoke(name, value), [command, args]);
+  const newest = async () => (await invoke('list_tray')).items[0];
+  const png = async (id) => {
+    const bytes = await main.evaluate(
+      async (wanted) => Array.from(new Uint8Array(await window.__TAURI_INTERNALS__.invoke('read_tray_png', { id: wanted }))),
+      id,
+    );
+    return Buffer.from(bytes);
+  };
+  return {
+    main,
+    veil,
+    invoke,
+    newest,
+    png,
+    async stop() {
+      writeFileSync(join(evidence, 'cliche.log'), log.join(''));
+      await browser.close().catch(() => {});
+      child.kill();
+    },
+  };
+}
+
+/** Reads the row numbers back, top to bottom. */
+function rowNumbers(buffer) {
+  const image = PNG.sync.read(buffer);
+  const at = (x, y) => {
+    const p = (y * image.width + x) * 4;
+    return [image.data[p], image.data[p + 1], image.data[p + 2]];
+  };
+  const pink = ([r, g, b]) => r > 200 && g < 60 && b > 200;
+  const found = [];
+  // The first column that is pink most often is the left border of the codes.
+  let left = 0;
+  let best = 0;
+  for (let x = 0; x < Math.min(image.width, 400); x++) {
+    let count = 0;
+    for (let y = 0; y < image.height; y += 3) if (pink(at(x, y))) count++;
+    if (count > best * 1.05) [best, left] = [count, x];
+  }
+  const damaged = [];
+  for (let y = 0; y < image.height; y++) {
+    if (!pink(at(left, y))) continue;
+    let end = y;
+    while (end < image.height && pink(at(left, end))) end++;
+    if (end - y === 32) {
+      let value = 0;
+      for (let bit = 0; bit < 12; bit++) {
+        value = value * 2 + (at(left + 4 + bit * 12 + 6, y + 16)[0] < 128 ? 1 : 0);
+      }
+      found.push(value);
+    } else {
+      damaged.push({ y, height: end - y });
+    }
+    y = end;
+  }
+  return { found, damaged, width: image.width, height: image.height };
+}
+
+module.exports = { evidence, sleep, powershell, pointAt, photograph, startCliche, rowNumbers };

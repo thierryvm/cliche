@@ -1,0 +1,79 @@
+# Cliche - the real application on a real Windows desktop
+#
+# Builds cliche.exe, opens menus with a real mouse in Edge and Notepad, captures, then
+# compares the pictures it made with the screen. Publishes nothing:
+# the captures stay a workflow artifact.
+
+name: Windows open menus
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-ob45ik]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  desktop:
+    name: Open menus in every capture mode
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+
+      - name: Build cliche.exe
+        run: pnpm tauri build --no-bundle
+
+      # Kept out of package.json: only this workflow needs them.
+      - name: Test tools
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\tools" | Out-Null
+          npm install --prefix "$env:RUNNER_TEMP\tools" --no-save --ignore-scripts playwright-core@1.56.1 pngjs@7.0.0
+          "NODE_PATH=$env:RUNNER_TEMP\tools\node_modules" >> $env:GITHUB_ENV
+
+      - name: A screen of an ordinary size
+        shell: powershell
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
+
+      - name: Open menus
+        run: node scripts/e2e-windows/menus.cjs src-tauri/target/release/cliche.exe
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-menus
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
