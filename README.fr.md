@@ -13,6 +13,9 @@
   </p>
 
   <p>
+    <a href="https://clichestudio.dev">
+      <img src="https://img.shields.io/badge/Site-Cliché_Studio-0369a1?style=for-the-badge" alt="Voir la page de Cliché Studio" />
+    </a>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
       <img src="https://img.shields.io/badge/Télécharger-v0.7.0_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.7.0 pour Windows, macOS et Linux" />
     </a>

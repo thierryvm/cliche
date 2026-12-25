@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cliché Studio : capture d’écran gratuite qui cache vos mots de passe</title>
+<meta name="description" content="Logiciel libre et gratuit de captures d’écran pour Windows, macOS et Linux. Masquez ce qui est privé, puis collez plusieurs captures d’un coup dans votre IA. Tout reste sur votre ordinateur.">
+<meta name="theme-color" content="#0369a1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#172d3f" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_BE">
+<meta property="og:title" content="Cliché Studio">
+<meta property="og:description" content="Montrez votre écran à l’IA. Pas vos mots de passe. Logiciel libre et gratuit pour Windows, macOS et Linux.">
+<meta property="og:url" content="https://clichestudio.dev/">
+<meta property="og:image" content="https://clichestudio.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://clichestudio.dev/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
+<script src="/app.js" type="module"></script>
+<script src="/effects.js" type="module"></script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "Cliché Studio",
+ "url": "https://clichestudio.dev/",
+ "description": "Logiciel libre et gratuit de captures d’écran pour Windows, macOS et Linux. Masquez ce qui est privé, puis collez plusieurs captures d’un coup dans votre IA. Tout reste sur votre ordinateur.",
+ "image": "https://clichestudio.dev/og.png",
+ "applicationCategory": "UtilitiesApplication",
+ "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+ "inLanguage": "fr",
+ "isAccessibleForFree": true,
+ "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+ "downloadUrl": "https://github.com/thierryvm/cliche/releases/latest",
+ "sameAs": "https://github.com/thierryvm/cliche",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "EUR"
+ }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a>
+  <nav aria-label="Navigation principale">
+    <a href="#masquer">Masquer</a>
+    <a href="#outils">Outils</a>
+    <a href="#questions">Questions</a>
+    <button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="only-light"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></g><g class="only-dark"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><a class="nav-dl" href="#telecharger">Télécharger</a>
+  </nav>
+</header>
+
+<main id="contenu">
+<section class="hero">
+  <div class="hero-text">
+    <h1>Montrez votre écran à l’IA. <span>Pas vos mots de passe.</span></h1>
+    <p class="lead">Cliché Studio est un logiciel de capture d’écran gratuit. Il vous aide à cacher ce qui est privé, puis à coller toutes vos images d’un coup dans Claude, ChatGPT ou un message.</p>
+    <p class="actions">
+      <a class="btn" id="main-dl" href="#telecharger">Télécharger gratuitement</a>
+      <a class="link" href="https://github.com/thierryvm/cliche">Voir le code source</a>
+    </p>
+    <p class="fine">Logiciel libre. Sans compte. Windows, macOS et Linux.</p>
+  </div>
+
+  <div class="try" id="try">
+    <div class="aim"><div class="win">
+      <div class="win-bar"><i></i><i></i><i></i><span>.env</span></div>
+      <div class="sheet" id="sheet">
+        <p class="c"># Livraison</p>
+        <p>LIVRAISON_CLE=<b data-secret>cle-inventee-7431</b></p>
+        <p>DELAI_MAX=<em>3000</em></p>
+        <p class="c gap"># Base de données</p>
+        <p>DB_HOTE=<em>base.lune.example</em></p>
+        <p>DB_MOT_DE_PASSE=<b data-secret>faux-passe-lune</b></p>
+        <p class="c gap"># Boutique</p>
+        <p>PAYS=<em>BE</em></p>
+        <p>CONTACT=<b data-secret>camille@lune.example</b></p>
+      </div>
+    </div></div>
+    <div class="try-foot">
+      <p id="try-status" role="status">Une capture, trois secrets. Essayez de les cacher.</p>
+      <p class="try-actions" id="try-actions" hidden>
+        <button type="button" id="try-auto">Masquer à ma place</button>
+        <button type="button" id="try-reset">Recommencer</button>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="band batch">
+  <div class="intro">
+    <h2>Quatre captures, un seul collage</h2>
+    <p>Expliquer un problème demande souvent plusieurs images. Au lieu de les coller une par une, vous les empilez dans le bac, vous cochez celles qui comptent, et tout part ensemble.</p>
+  </div>
+  <picture class="only-light"><source media="(max-width:600px)" srcset="/img/bac-m.webp"><img class="shot" src="/img/bac.webp" width="1800" height="1269" loading="lazy" alt="Le bac de Cliché Studio : quatre captures cochées, et le bouton « Copier le lot » prêt pour un seul Ctrl+V."></picture>
+  <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/bac-dark-m.webp"><img class="shot" src="/img/bac-dark.webp" width="1800" height="1269" loading="lazy" alt="Le bac de Cliché Studio : quatre captures cochées, et le bouton « Copier le lot » prêt pour un seul Ctrl+V."></picture>
+  <div class="chat">
+    <p class="chat-top"><b>Votre message à l’IA</b><span>4 images</span></p>
+    <div class="thumbs">
+      <img src="/img/vue-panier.webp" width="900" height="562" alt="Capture d’un panier dont le total affiche NaN €" loading="lazy">
+      <img src="/img/vue-console.webp" width="900" height="562" alt="Capture d’un message d’erreur" loading="lazy">
+      <img src="/img/vue-journal.webp" width="900" height="562" alt="Capture d’un tableau de livraisons avec une ligne en erreur" loading="lazy">
+      <img src="/img/vue-config.webp" width="900" height="562" alt="Capture d’un fichier de configuration, secrets masqués en noir" loading="lazy">
+    </div>
+    <p class="msg"><span>Pourquoi le total de mon panier est‑il faux ?</span><span class="keys"><span class="once">Tout collé d’un coup avec</span><kbd>Ctrl</kbd><kbd>V</kbd></span></p>
+  </div>
+  <p class="note">Votre IA ne prend qu’une image à la fois ? Une « planche » réunit vos captures numérotées en une seule.</p>
+</section>
+
+<section class="band mask" id="masquer">
+  <div class="intro">
+    <h2>Un flou se devine. Un cadre noir, non.</h2>
+    <p>Un texte flouté ou pixélisé peut parfois être retrouvé. C’est pourquoi l’outil « Masquer » commence par « Noir plein » : une fois l’image enregistrée, le texte n’y est plus.</p>
+  </div>
+  <ul class="styles">
+    <li><span class="chip"><img src="/img/style-mosaique.webp" width="700" height="38" alt="Une clé sous une mosaïque de pixels"></span><p><b>Mosaïque</b> Pour l’esthétique, jamais pour un secret.</p></li>
+    <li><span class="chip"><img src="/img/style-flou.webp" width="700" height="38" alt="Une clé floutée, dont on devine encore les mots"></span><p><b>Flou doux</b> On devine encore la forme des mots.</p></li>
+    <li class="good"><span class="chip"><img src="/img/style-noir.webp" width="700" height="38" alt="Une clé recouverte d’un cadre noir"></span><p><b>Noir plein</b> Le bon choix pour une clé, un IBAN, une adresse.</p></li>
+  </ul>
+  <div class="auto">
+    <div class="compare" id="compare">
+      <picture class="only-light"><source media="(max-width:600px)" srcset="/img/masquer-m.webp"><img class="shot" src="/img/masquer.webp" width="1800" height="1269" loading="lazy" alt="L’éditeur de Cliché Studio : trois secrets recouverts de noir dans un fichier de configuration."></picture>
+      <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/masquer-dark-m.webp"><img class="shot" src="/img/masquer-dark.webp" width="1800" height="1269" loading="lazy" alt="L’éditeur de Cliché Studio : trois secrets recouverts de noir dans un fichier de configuration."></picture>
+      <div class="before" hidden>
+        <picture class="only-light"><source media="(max-width:600px)" srcset="/img/avant-m.webp"><img class="shot" src="/img/avant.webp" width="1800" height="1269" loading="lazy" alt=""></picture>
+        <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/avant-dark-m.webp"><img class="shot" src="/img/avant-dark.webp" width="1800" height="1269" loading="lazy" alt=""></picture>
+      </div>
+      <input type="range" id="cut" min="0" max="100" value="40" aria-label="Comparer après et avant le masquage" hidden>
+    </div>
+    <div>
+      <h3>Auto-secrets fait un premier passage</h3>
+      <p>En un clic, il lit l’image sur votre ordinateur et couvre ce qu’il reconnaît : clés d’accès, mots de passe après leur libellé, e‑mails, téléphones, IBAN, cartes bancaires.</p>
+      <p class="warn">C’est une aide, pas une garantie. Il peut en manquer : relisez toujours votre image avant de la partager.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band tools" id="outils">
+  <div class="intro">
+    <h2>De quoi montrer du doigt, sans ouvrir un autre logiciel</h2>
+    <p>Entourez, numérotez, surlignez. Seize outils sur une barre, chacun avec sa touche au clavier.</p>
+  </div>
+  <picture class="only-light"><source media="(max-width:600px)" srcset="/img/editeur-m.webp"><img class="shot" src="/img/editeur.webp" width="1800" height="1269" loading="lazy" alt="L’éditeur de Cliché Studio : le total d’un panier est encadré en rouge, avec deux pastilles numérotées."></picture>
+  <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/editeur-dark-m.webp"><img class="shot" src="/img/editeur-dark.webp" width="1800" height="1269" loading="lazy" alt="L’éditeur de Cliché Studio : le total d’un panier est encadré en rouge, avec deux pastilles numérotées."></picture>
+  <dl class="more">
+    <div><dt>Page défilante</dt><dd>Une longue page réunie en une seule image. Automatique sous Windows, étape par étape ailleurs.</dd></div>
+    <div><dt>GIF</dt><dd>Jusqu’à 15 secondes de votre écran, pour montrer un geste.</dd></div>
+    <div><dt>Délai de 3 ou 5 secondes</dt><dd>Le temps d’ouvrir un menu avant la photo.</dd></div>
+    <div><dt>Lecture du texte</dt><dd>Copiez les mots d’une image, sans envoyer l’image nulle part.</dd></div>
+    <div><dt>Épingler</dt><dd>Gardez une capture au-dessus de vos autres fenêtres.</dd></div>
+    <div><dt>Loupe, règle, pipette</dt><dd>Un détail agrandi, une mesure en pixels, le code d’une couleur.</dd></div>
+  </dl>
+</section>
+
+<section class="band vitrine" id="cadre">
+  <div class="intro">
+    <h2>Une capture qu’on a envie de montrer</h2>
+    <p>Pour un article, une présentation ou un réseau social, l’outil « Cadre » pose votre image sur un beau fond, avec des marges, des coins arrondis et une ombre. Essayez : ce sont les douze fonds de l’application.</p>
+  </div>
+  <div class="frame">
+    <div class="stage"><div class="framed"><img src="/img/cadre.webp" width="1800" height="1125" loading="lazy" alt="Capture d’une boutique, posée sur un fond en dégradé."></div></div>
+    <div class="options">
+      <fieldset class="swatches"><legend>Fond</legend>
+        <div>
+          <label data-bg="polar"><input type="radio" name="fond" value="polar"><span>Nuit polaire</span></label>
+          <label data-bg="ocean"><input type="radio" name="fond" value="ocean"><span>Océan boréal</span></label>
+          <label data-bg="aurora"><input type="radio" name="fond" value="aurora" checked><span>Aurore corail</span></label>
+          <label data-bg="emerald"><input type="radio" name="fond" value="emerald"><span>Émeraude</span></label>
+          <label data-bg="amethyst"><input type="radio" name="fond" value="amethyst"><span>Améthyste</span></label>
+          <label data-bg="slate"><input type="radio" name="fond" value="slate"><span>Ardoise claire</span></label>
+          <label data-bg="sunset"><input type="radio" name="fond" value="sunset"><span>Crépuscule</span></label>
+          <label data-bg="nordic"><input type="radio" name="fond" value="nordic"><span>Forêt nordique</span></label>
+          <label data-bg="solar"><input type="radio" name="fond" value="solar"><span>Or solaire</span></label>
+          <label data-bg="midnight"><input type="radio" name="fond" value="midnight"><span>Minuit indigo</span></label>
+          <label data-bg="sand"><input type="radio" name="fond" value="sand"><span>Sable doux</span></label>
+          <label data-bg="carbon"><input type="radio" name="fond" value="carbon"><span>Carbone mat</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="pills"><legend>Marge</legend>
+        <label><input type="radio" name="marge" value="s"><span>S</span></label>
+        <label><input type="radio" name="marge" value="m"><span>M</span></label>
+        <label><input type="radio" name="marge" value="l" checked><span>L</span></label>
+      </fieldset>
+      <fieldset class="pills"><legend>Coins</legend>
+        <label><input type="radio" name="coins" value="c0"><span>Droits</span></label>
+        <label><input type="radio" name="coins" value="c12"><span>Arrondis</span></label>
+        <label><input type="radio" name="coins" value="c20" checked><span>Très arrondis</span></label>
+      </fieldset>
+    </div>
+  </div>
+</section>
+
+<section class="band priv">
+  <h2>Cliché n’envoie vos captures nulle part</h2>
+  <div class="facts">
+    <p><b>Pas de cloud</b>Les images sont de simples fichiers, dans un dossier de votre ordinateur que vous choisissez.</p>
+    <p><b>Pas de compte, pas de mesure</b>Aucune inscription, aucune statistique d’utilisation, aucun rapport envoyé.</p>
+    <p><b>Une seule connexion</b>Cliché demande à GitHub s’il existe une nouvelle version. Vous pouvez couper cette vérification dans les Réglages.</p>
+    <p><b>Un code ouvert</b>Licence GPL-3.0 : chacun peut lire le code et vérifier ce qui est écrit ici.</p>
+  </div>
+</section>
+
+<section class="band dl" id="telecharger">
+  <div class="intro">
+    <h2>Télécharger Cliché Studio</h2>
+    <p>Gratuit. Vous recevez toujours la dernière version, directement depuis GitHub.</p>
+  </div>
+  <div class="os">
+    <article>
+      <h3>Windows</h3>
+      <p>Windows 10 et 11, 64 bits. Environ 5 Mo.</p>
+      <a class="btn" data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger pour Windows</a>
+      <p class="how"><b>Windows peut afficher un avertissement.</b> L’installateur n’a pas de signature payante, donc Windows ne connaît pas son auteur. S’il vient bien d’ici : « Informations complémentaires », puis « Exécuter quand même ».</p>
+    </article>
+    <article>
+      <h3>macOS</h3>
+      <p>Mac avec une puce Apple (M1 et suivantes). Environ 7 Mo.</p>
+      <a class="btn alt" data-os="mac" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger pour Mac</a>
+      <p class="how"><b>Au premier lancement,</b> autorisez l’application dans Réglages Système, « Confidentialité et sécurité », puis donnez-lui l’enregistrement de l’écran. Cette version est moins essayée que celle de Windows.</p>
+    </article>
+    <article>
+      <h3>Linux</h3>
+      <p>64 bits. Le .deb pèse environ 9 Mo, l’AppImage 90 Mo.</p>
+      <a class="btn alt" data-os="deb" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger le .deb</a>
+      <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Préférer l’AppImage</a>.</b> Pour copier plusieurs images d’un coup, installez <code>wl&#8209;copy</code> ou <code>xclip</code>. Pour lire le texte, <code>tesseract-ocr</code>.</p>
+    </article>
+  </div>
+  <p class="note">Chaque version publie ses empreintes SHA‑256. <a href="https://github.com/thierryvm/cliche/releases">Toutes les versions et leurs nouveautés</a></p>
+</section>
+
+<section class="band faq" id="questions">
+  <h2>Questions fréquentes</h2>
+  <div>
+    <details><summary>Comment coller plusieurs captures d’un coup dans ChatGPT ou Claude ?</summary><p>Prenez vos captures, cochez dans le bac celles qui comptent, cliquez sur « Copier le lot », puis faites Ctrl+V dans la conversation. Si votre IA n’accepte qu’une image à la fois, choisissez une planche : elle réunit tout en une seule image numérotée.</p></details>
+    <details><summary>Comment cacher un mot de passe sur une capture d’écran ?</summary><p>Couvrez-le d’un cadre plein, pas d’un flou : un texte flouté peut parfois être retrouvé. Dans Cliché Studio, c’est l’outil « Masquer », réglé sur « Noir plein ». Relisez toujours l’image avant de l’envoyer.</p></details>
+    <details><summary>C’est vraiment gratuit ?</summary><p>Oui. Cliché Studio est un logiciel libre, sans version payante ni publicité.</p></details>
+    <details><summary>Est-ce que Cliché utilise une IA ?</summary><p>Non. Il prépare vos captures, c’est vous qui les collez dans l’IA de votre choix. Il n’en contient aucune et n’en appelle aucune.</p></details>
+    <details><summary>Et si j’ai déjà partagé un mot de passe ?</summary><p>Changez-le tout de suite auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.</p></details>
+    <details><summary>Où vont mes captures ?</summary><p>Dans un dossier de votre ordinateur, que vous pouvez choisir. Attention : si ce dossier est synchronisé avec OneDrive, iCloud ou Dropbox, une copie part chez eux.</p></details>
+    <details><summary>L’application existe-t-elle en anglais ?</summary><p>Pas encore, elle est en français pour le moment.</p></details>
+    <details><summary>J’ai trouvé un problème. Où le dire ?</summary><p>Sur <a href="https://github.com/thierryvm/cliche/issues">la page des signalements GitHub</a>. Pensez à masquer vos secrets sur la capture.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a>
+  <p>Un logiciel libre publié par <a href="https://github.com/thierryvm">thierryvm</a>. Les captures de cette page montrent une boutique inventée.</p>
+  <p><a href="/confidentialite">Confidentialité et mentions légales</a> <a href="https://github.com/thierryvm/cliche">Code source</a></p>
+</footer>
+</body>
+</html>
