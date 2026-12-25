@@ -15,6 +15,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 use crate::capture;
 use crate::clipboard;
 use crate::ipc;
+use crate::packaged;
 use crate::shortcuts::Combination;
 use crate::tray::{self, Tray};
 
@@ -54,6 +55,8 @@ pub struct StudioPrefsSnapshot {
     pub selected_monitor_id: Option<u32>,
     pub extra_shortcuts: Vec<ExtraShortcutState>,
     pub editor_shortcuts: BTreeMap<String, String>,
+    /// `true` in the Microsoft Store edition, where the Store delivers updates.
+    pub managed_by_store: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -453,6 +456,8 @@ impl StudioPrefs {
     }
 
     pub fn snapshot(&self) -> StudioPrefsSnapshot {
+        // Asked before the lock: in the Store edition Windows takes its time.
+        let startup_task = packaged::startup_task_enabled();
         let guard = self.lock();
         let effective = guard
             .persisted
@@ -474,7 +479,7 @@ impl StudioPrefs {
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
             minimize_to_tray: guard.persisted.minimize_to_tray,
-            launch_at_startup: guard.persisted.launch_at_startup,
+            launch_at_startup: startup_task.unwrap_or(guard.persisted.launch_at_startup),
             export_format: guard.persisted.export_format.clone(),
             export_quality: guard.persisted.export_quality,
             selected_monitor_id: guard.persisted.selected_monitor_id,
@@ -497,6 +502,7 @@ impl StudioPrefs {
                 },
             ],
             editor_shortcuts: guard.persisted.editor_shortcuts.clone(),
+            managed_by_store: packaged::is_packaged(),
         }
     }
 }

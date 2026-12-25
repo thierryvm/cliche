@@ -1,0 +1,97 @@
+# Cliche - Microsoft Store (MSIX) package, TEST ONLY
+#
+# Builds the package, installs it on the runner, launches it and checks the
+# batch copy from outside the package. It signs nothing, submits nothing and
+# publishes nothing: the .msix stays a workflow artifact, with an identity the
+# Store refuses. `packaging/msix/README.md` has the rest.
+
+name: MSIX test package
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/msix-test.yml"
+      - "packaging/msix/**"
+      - "scripts/build-msix.mjs"
+      - "src-tauri/Cargo.lock"
+      - "src-tauri/src/packaged.rs"
+      - "src-tauri/src/systray.rs"
+      - "src-tauri/src/tray.rs"
+      - "src-tauri/src/updater.rs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: Build, install and try the package
+    # Unsigned packages need Windows 11 or its server edition.
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build cliche.exe
+        run: pnpm tauri build --no-bundle
+
+      - name: Build the package
+        run: node scripts/build-msix.mjs --out dist-packages/msix
+
+      - name: Build the Rust tests that run inside the package
+        id: tests
+        shell: pwsh
+        run: |
+          $binary = cargo test --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json |
+            ForEach-Object { try { $_ | ConvertFrom-Json } catch { $null } } |
+            Where-Object { $_.reason -eq 'compiler-artifact' -and $_.executable } |
+            Select-Object -Last 1 -ExpandProperty executable
+          if (-not $binary) { throw 'No test binary was produced' }
+          "binary=$binary" >> $env:GITHUB_OUTPUT
+
+      - name: Install, launch, capture, paste, uninstall
+        shell: powershell
+        env:
+          TEST_BINARY: ${{ steps.tests.outputs.binary }}
+        run: |
+          $package = Get-Item dist-packages\msix\*.msix
+          .\packaging\msix\smoke-test.ps1 -Package $package.FullName -TestBinary $env:TEST_BINARY -Evidence "$PWD\dist-packages\evidence"
+
+      - name: Keep the package and the captures taken by the test
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cliche-msix-test
+          path: |
+            dist-packages/msix/*.msix
+            dist-packages/evidence/
+          if-no-files-found: warn
+          retention-days: 14

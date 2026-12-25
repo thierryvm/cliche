@@ -81,6 +81,8 @@ export interface StudioPrefsSnapshot {
   readonly selectedMonitorId: number | null;
   readonly extraShortcuts: readonly ExtraShortcutState[];
   readonly editorShortcuts: Readonly<Record<string, string>>;
+  /** `true` in the Microsoft Store edition, where the Store delivers updates. */
+  readonly managedByStore: boolean;
 }
 
 export type StitchLayout = 'vertical' | 'grid';

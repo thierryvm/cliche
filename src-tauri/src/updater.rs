@@ -27,7 +27,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::ipc;
+use crate::{ipc, packaged};
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const GITHUB_RELEASES_PAGE: &str = "https://github.com/thierryvm/cliche/releases";
@@ -324,6 +324,22 @@ fn format_updater_error(err: tauri_plugin_updater::Error, context: UpdaterErrorC
     classify_updater_error(&raw, context)
 }
 
+/// The answer when there is nothing to install.
+fn up_to_date() -> UpdateCheckResult {
+    UpdateCheckResult {
+        current_version: CURRENT_VERSION.to_owned(),
+        latest_version: CURRENT_VERSION.to_owned(),
+        update_available: false,
+        release_title: format!("Cliché Studio v{CURRENT_VERSION}"),
+        release_notes: String::new(),
+        release_url: GITHUB_RELEASES_PAGE.to_owned(),
+        published_at: None,
+        installer_name: None,
+        download_url: None,
+        signed: false,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Tauri commands (strictly `main` window only)
 // ---------------------------------------------------------------------------
@@ -334,6 +350,11 @@ pub async fn check_for_update(
     webview: Webview,
 ) -> Result<UpdateCheckResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "check_for_update")?;
+
+    // The Store delivers the updates of its edition: no request leaves for GitHub.
+    if packaged::is_packaged() {
+        return Ok(up_to_date());
+    }
 
     let updater = app
         .updater()
@@ -349,18 +370,7 @@ pub async fn check_for_update(
 
     let Some(update) = maybe_update else {
         *guard = None;
-        return Ok(UpdateCheckResult {
-            current_version: CURRENT_VERSION.to_owned(),
-            latest_version: CURRENT_VERSION.to_owned(),
-            update_available: false,
-            release_title: format!("Cliché Studio v{CURRENT_VERSION}"),
-            release_notes: String::new(),
-            release_url: GITHUB_RELEASES_PAGE.to_owned(),
-            published_at: None,
-            installer_name: None,
-            download_url: None,
-            signed: false,
-        });
+        return Ok(up_to_date());
     };
 
     let download_url = update.download_url.to_string();
@@ -407,6 +417,11 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         ipc::MAIN_WINDOW_LABEL,
         "download_and_install_update",
     )?;
+
+    // The GitHub installer would add a second Cliché next to the Store's.
+    if packaged::is_packaged() {
+        return Err("Les mises à jour de cette version passent par le Microsoft Store.".to_owned());
+    }
 
     let update = {
         let pending_state = app.state::<PendingUpdate>();

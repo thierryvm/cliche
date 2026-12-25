@@ -73,7 +73,7 @@ export default function App() {
         if (cancelled) return;
         setTheme(prefs.theme);
         applyDocumentTheme(prefs.theme);
-        setAutoCheckUpdatesState(prefs.autoCheckUpdates);
+        setAutoCheckUpdatesState(prefs.autoCheckUpdates && !prefs.managedByStore);
       },
       () => {
         /* Plain browser tab outside Tauri keeps system theme. */

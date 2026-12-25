@@ -61,6 +61,7 @@ import type {
   UpdateCheckResult,
   UpdateProgressEvent,
 } from './studio/api';
+import StoreUpdatesPanel from './studio/StoreUpdatesPanel';
 
 import './design/components.css';
 import './studio/studio.css';
@@ -1257,159 +1258,163 @@ export default function Settings({
       </section>
 
       {/* SECTION 4: OPT-IN IN-APP UPDATES */}
-      <section className="s-panel" aria-label="Mises à jour de Cliché Studio">
-        <div className="s-panel__header">
-          <div className="s-panel__title-row">
-            <Download size={18} strokeWidth={2} aria-hidden="true" />
-            <h2 className="s-heading">Mises à jour</h2>
-          </div>
-          <span className="s-badge">
-            <ShieldCheck size={13} strokeWidth={2} aria-hidden="true" />
-            <span>À la demande · HTTPS + minisign</span>
-          </span>
-        </div>
-
-        <p className="s-panel__sub">
-          Vérifiez sur GitHub Releases si une version plus récente est disponible et
-          installez-la en un clic avec signature cryptographique Ed25519 (minisign).
-        </p>
-
-        <div className="s-setting-row">
-          <div className="s-setting-row__info">
-            <span className="s-setting-row__label">
-              Notifier les nouvelles versions au démarrage
-            </span>
-            <span className="s-setting-row__desc">
-              Affiche une alerte discrète dès qu&apos;une mise à jour est publiée sur GitHub
-              (sans bloquer le lancement ; désactivable pour un mode 100 % manuel).
-            </span>
-          </div>
-          <button
-            type="button"
-            className={
-              prefs?.autoCheckUpdates !== false
-                ? 's-btn-compact s-btn-compact--primary'
-                : 's-btn-compact'
-            }
-            aria-pressed={prefs?.autoCheckUpdates !== false}
-            onClick={() => {
-              void handleToggleAutoCheckUpdates();
-            }}
-          >
-            {prefs?.autoCheckUpdates === false ? 'Désactivé' : 'Activé'}
-          </button>
-        </div>
-
-        <div className="s-setting-row">
-          <div className="s-setting-row__info">
-            <span className="s-setting-row__label">Version installée : v{appVersion}</span>
-            <span className="s-setting-row__desc">
-              {updateState.kind === 'idle' &&
-                'Prêt à vérifier les nouvelles versions sur thierryvm/cliche.'}
-              {updateState.kind === 'checking' &&
-                'Interrogation de GitHub Releases en cours…'}
-              {updateState.kind === 'checked' &&
-                !updateState.info.updateAvailable &&
-                `Cliché Studio v${updateState.info.currentVersion} est déjà à jour (vérifié à ${updateState.checkedAt}).`}
-              {updateState.kind === 'checked' &&
-                updateState.info.updateAvailable &&
-                `Nouvelle version v${updateState.info.latestVersion} prête à installer (signature minisign).`}
-              {updateState.kind === 'downloading' &&
-                (updateState.progress?.stage === 'verifying'
-                  ? 'Vérification de la signature cryptographique minisign…'
-                  : updateState.progress?.stage === 'launching'
-                    ? 'Lancement de l’installeur Cliché Studio…'
-                    : `Téléchargement de ${updateState.info.installerName ?? 'la mise à jour'}…`)}
-              {updateState.kind === 'error' && updateState.message}
+      {prefs?.managedByStore ? (
+        <StoreUpdatesPanel appVersion={appVersion} />
+      ) : (
+        <section className="s-panel" aria-label="Mises à jour de Cliché Studio">
+          <div className="s-panel__header">
+            <div className="s-panel__title-row">
+              <Download size={18} strokeWidth={2} aria-hidden="true" />
+              <h2 className="s-heading">Mises à jour</h2>
+            </div>
+            <span className="s-badge">
+              <ShieldCheck size={13} strokeWidth={2} aria-hidden="true" />
+              <span>À la demande · HTTPS + minisign</span>
             </span>
           </div>
 
-          <div className="s-setting-row__actions">
+          <p className="s-panel__sub">
+            Vérifiez sur GitHub Releases si une version plus récente est disponible et
+            installez-la en un clic avec signature cryptographique Ed25519 (minisign).
+          </p>
+
+          <div className="s-setting-row">
+            <div className="s-setting-row__info">
+              <span className="s-setting-row__label">
+                Notifier les nouvelles versions au démarrage
+              </span>
+              <span className="s-setting-row__desc">
+                Affiche une alerte discrète dès qu&apos;une mise à jour est publiée sur GitHub
+                (sans bloquer le lancement ; désactivable pour un mode 100 % manuel).
+              </span>
+            </div>
             <button
               type="button"
-              className="s-btn-compact"
-              disabled={updateState.kind === 'checking' || updateState.kind === 'downloading'}
+              className={
+                prefs?.autoCheckUpdates !== false
+                  ? 's-btn-compact s-btn-compact--primary'
+                  : 's-btn-compact'
+              }
+              aria-pressed={prefs?.autoCheckUpdates !== false}
               onClick={() => {
-                void handleCheckUpdate();
+                void handleToggleAutoCheckUpdates();
               }}
             >
-              <RefreshCw
-                size={15}
-                strokeWidth={2}
-                aria-hidden="true"
-                className={updateState.kind === 'checking' ? 's-spin' : undefined}
-              />
-              <span>
-                {updateState.kind === 'checking'
-                  ? 'Vérification…'
-                  : 'Vérifier les mises à jour'}
-              </span>
+              {prefs?.autoCheckUpdates === false ? 'Désactivé' : 'Activé'}
             </button>
+          </div>
 
-            {updateState.kind === 'checked' && updateState.info.updateAvailable && (
+          <div className="s-setting-row">
+            <div className="s-setting-row__info">
+              <span className="s-setting-row__label">Version installée : v{appVersion}</span>
+              <span className="s-setting-row__desc">
+                {updateState.kind === 'idle' &&
+                  'Prêt à vérifier les nouvelles versions sur thierryvm/cliche.'}
+                {updateState.kind === 'checking' &&
+                  'Interrogation de GitHub Releases en cours…'}
+                {updateState.kind === 'checked' &&
+                  !updateState.info.updateAvailable &&
+                  `Cliché Studio v${updateState.info.currentVersion} est déjà à jour (vérifié à ${updateState.checkedAt}).`}
+                {updateState.kind === 'checked' &&
+                  updateState.info.updateAvailable &&
+                  `Nouvelle version v${updateState.info.latestVersion} prête à installer (signature minisign).`}
+                {updateState.kind === 'downloading' &&
+                  (updateState.progress?.stage === 'verifying'
+                    ? 'Vérification de la signature cryptographique minisign…'
+                    : updateState.progress?.stage === 'launching'
+                      ? 'Lancement de l’installeur Cliché Studio…'
+                      : `Téléchargement de ${updateState.info.installerName ?? 'la mise à jour'}…`)}
+                {updateState.kind === 'error' && updateState.message}
+              </span>
+            </div>
+
+            <div className="s-setting-row__actions">
               <button
                 type="button"
-                className="s-btn-compact s-btn-compact--primary"
+                className="s-btn-compact"
+                disabled={updateState.kind === 'checking' || updateState.kind === 'downloading'}
                 onClick={() => {
-                  void handleInstallUpdate(updateState.info);
+                  void handleCheckUpdate();
                 }}
               >
-                <Download size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Télécharger et installer v{updateState.info.latestVersion}</span>
+                <RefreshCw
+                  size={15}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className={updateState.kind === 'checking' ? 's-spin' : undefined}
+                />
+                <span>
+                  {updateState.kind === 'checking'
+                    ? 'Vérification…'
+                    : 'Vérifier les mises à jour'}
+                </span>
               </button>
-            )}
-          </div>
-        </div>
 
-        {updateState.kind === 'checked' && !updateState.info.updateAvailable && (
-          <div className="s-update-banner s-update-banner--ok" role="status">
-            <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
-            <span>
-              Vous utilisez la dernière version publiée (v{updateState.info.latestVersion}).
-            </span>
-          </div>
-        )}
-
-        {updateState.kind === 'checked' && updateState.info.updateAvailable && (
-          <div className="s-update-card">
-            <div className="s-update-card__head">
-              <strong>{updateState.info.releaseTitle}</strong>
-              {updateState.info.signed && (
-                <span className="s-badge s-badge--accent">Minisign Ed25519</span>
+              {updateState.kind === 'checked' && updateState.info.updateAvailable && (
+                <button
+                  type="button"
+                  className="s-btn-compact s-btn-compact--primary"
+                  onClick={() => {
+                    void handleInstallUpdate(updateState.info);
+                  }}
+                >
+                  <Download size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Télécharger et installer v{updateState.info.latestVersion}</span>
+                </button>
               )}
             </div>
-            {updateState.info.releaseNotes && (
-              <pre className="s-update-card__notes">{updateState.info.releaseNotes}</pre>
-            )}
           </div>
-        )}
 
-        {updateState.kind === 'downloading' && (
-          <div className="s-update-progress" role="status">
-            <div className="s-update-progress__track">
-              <div
-                className="s-update-progress__fill"
-                style={{ width: `${updateState.progress?.percent ?? 15}%` }}
-              />
+          {updateState.kind === 'checked' && !updateState.info.updateAvailable && (
+            <div className="s-update-banner s-update-banner--ok" role="status">
+              <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+              <span>
+                Vous utilisez la dernière version publiée (v{updateState.info.latestVersion}).
+              </span>
             </div>
-            <span className="s-update-progress__meta">
-              {updateState.progress?.percent != null
-                ? `${updateState.progress.percent} %`
-                : 'En cours…'}
-              {updateState.progress
-                ? ` · ${formatBytes(updateState.progress.downloaded)}${updateState.progress.total ? ` / ${formatBytes(updateState.progress.total)}` : ''}`
-                : ''}
-            </span>
-          </div>
-        )}
+          )}
 
-        {updateState.kind === 'error' && (
-          <div className="c-note c-note--danger" role="alert">
-            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
-            <span>{updateState.message}</span>
-          </div>
-        )}
-      </section>
+          {updateState.kind === 'checked' && updateState.info.updateAvailable && (
+            <div className="s-update-card">
+              <div className="s-update-card__head">
+                <strong>{updateState.info.releaseTitle}</strong>
+                {updateState.info.signed && (
+                  <span className="s-badge s-badge--accent">Minisign Ed25519</span>
+                )}
+              </div>
+              {updateState.info.releaseNotes && (
+                <pre className="s-update-card__notes">{updateState.info.releaseNotes}</pre>
+              )}
+            </div>
+          )}
+
+          {updateState.kind === 'downloading' && (
+            <div className="s-update-progress" role="status">
+              <div className="s-update-progress__track">
+                <div
+                  className="s-update-progress__fill"
+                  style={{ width: `${updateState.progress?.percent ?? 15}%` }}
+                />
+              </div>
+              <span className="s-update-progress__meta">
+                {updateState.progress?.percent != null
+                  ? `${updateState.progress.percent} %`
+                  : 'En cours…'}
+                {updateState.progress
+                  ? ` · ${formatBytes(updateState.progress.downloaded)}${updateState.progress.total ? ` / ${formatBytes(updateState.progress.total)}` : ''}`
+                  : ''}
+              </span>
+            </div>
+          )}
+
+          {updateState.kind === 'error' && (
+            <div className="c-note c-note--danger" role="alert">
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+              <span>{updateState.message}</span>
+            </div>
+          )}
+        </section>
+      )}
 
       {feedback && (
         <div

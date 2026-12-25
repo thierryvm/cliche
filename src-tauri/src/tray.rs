@@ -110,8 +110,13 @@ impl Tray {
         })
     }
 
-    /// Resolves the default local tray directory under `app_local_data_dir`.
+    /// Resolves the default local tray directory under `app_local_data_dir`, or
+    /// under the package's `LocalState` in the Microsoft Store edition: the batch
+    /// copy hands these paths to other applications (see `packaged.rs`).
     pub fn default_dir(app: &AppHandle) -> Result<PathBuf, String> {
+        if let Some(local_state) = crate::packaged::local_state_dir() {
+            return Ok(local_state.join("tray"));
+        }
         let base = app
             .path()
             .app_local_data_dir()

@@ -13,6 +13,7 @@ pub mod ipc;
 mod launch;
 mod lifecycle;
 pub mod ocr;
+mod packaged;
 pub mod pin;
 pub mod prefs;
 pub mod recorder;
