@@ -13,10 +13,11 @@ GitHub, not a replacement.
 ## What differs from the GitHub edition
 
 Same source, same build. The app asks Windows whether it runs from a package
-(`src-tauri/src/packaged.rs`) and changes three things:
+(`src-tauri/src/packaged.rs`) and changes four things:
 
 | | GitHub installer | Store package |
 | --- | --- | --- |
+| Identifier (preferences, single-instance lock) | `dev.thierryvm.cliche` | `dev.thierryvm.cliche.store` |
 | Captures folder | `%LOCALAPPDATA%\dev.thierryvm.cliche\tray` | `%LOCALAPPDATA%\Packages\<package>\LocalState\tray` |
 | Updates | GitHub Releases, minisign | Microsoft Store; both updater commands are refused |
 | Start with Windows | `Run` registry value | startup task of the package |
@@ -29,8 +30,8 @@ On Windows 11, with the Windows SDK installed:
 pnpm tauri build --no-bundle
 node scripts/build-msix.mjs --out dist-packages/msix
 
-# Elevated PowerShell. Quit the installed Cliché first: both editions share the
-# single-instance lock and the global shortcuts.
+# Elevated PowerShell. Quit the installed Cliché first: only one edition at a
+# time can hold the global shortcuts.
 Add-AppxPackage -Path dist-packages\msix\ClicheStudio_1.6.7.0_x64.msix -AllowUnsigned
 
 # To remove it, captures included:
@@ -54,14 +55,17 @@ app itself keeps showing its real version.
   test identity carries a marker the Store refuses.
 - Describe the Store edition in `PRIVACY.md` and in the Help screen: both still
   say that updates come from GitHub.
-- Replace the OCR call to `powershell.exe`: Microsoft advises packaged apps not
-  to start command-line tools.
+- Replace the OCR call to `powershell.exe` and the repository link opened through
+  `cmd.exe`: Microsoft advises packaged apps not to start command-line tools, and
+  Windows in S mode blocks both.
 - Get the owner's explicit approval.
 
 ## Known limits
 
 - Uninstalling the package deletes the captures kept in its default folder.
-- Captures of an existing GitHub installation are not imported.
+- Captures and preferences of an existing GitHub installation are not imported.
+- Both editions can run side by side, but the second one to start is refused the
+  global shortcuts, and the app shows the refusal.
 - A custom captures folder chosen under `AppData` is redirected by Windows, so
   the batch copy would not work from there.
 - Without the WebView2 Runtime (rare: it ships with Windows 11 and current

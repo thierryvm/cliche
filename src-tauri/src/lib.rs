@@ -411,7 +411,7 @@ pub fn run() {
 
             Ok(())
         })
-        .run(app_context());
+        .run(packaged::with_own_identifier(app_context()));
 
     // No `unwrap`/`expect` on a real execution path: a failed start must say
     // what went wrong and exit non-zero, not print a backtrace.

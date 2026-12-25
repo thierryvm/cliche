@@ -70,7 +70,8 @@ jobs:
         id: tests
         shell: pwsh
         run: |
-          $binary = cargo test --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json |
+          # Same profile and feature as `tauri build`, so its dependencies are reused.
+          $binary = cargo test --manifest-path src-tauri/Cargo.toml --lib --no-run --release --features tauri/custom-protocol --message-format=json |
             ForEach-Object { try { $_ | ConvertFrom-Json } catch { $null } } |
             Where-Object { $_.reason -eq 'compiler-artifact' -and $_.executable } |
             Select-Object -Last 1 -ExpandProperty executable
@@ -83,7 +84,7 @@ jobs:
           TEST_BINARY: ${{ steps.tests.outputs.binary }}
         run: |
           $package = Get-Item dist-packages\msix\*.msix
-          .\packaging\msix\smoke-test.ps1 -Package $package.FullName -TestBinary $env:TEST_BINARY -Evidence "$PWD\dist-packages\evidence"
+          .\packaging\msix\smoke-test.ps1 -Package $package.FullName -TestBinary $env:TEST_BINARY -GitHubEdition "$PWD\src-tauri\target\release\cliche.exe" -Evidence "$PWD\dist-packages\evidence"
 
       - name: Keep the package and the captures taken by the test
         if: always()

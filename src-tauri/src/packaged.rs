@@ -5,11 +5,16 @@
 //! started by the NSIS installer has none. Nothing here is a build flag, so the
 //! two editions cannot drift apart: what CI tests for one is the code of both.
 //!
-//! Three things have to differ inside a package:
+//! Four things have to differ inside a package:
 //!
-//! - **The captures folder.** Windows redirects what a packaged app writes under
-//!   `AppData` to a private place, and only that app sees it at the path it
-//!   asked for. The batch copy hands FILE PATHS to other applications
+//! - **The application identifier.** Windows redirects the NEW files a packaged
+//!   app creates under `AppData`, but lets it edit in place those that already
+//!   exist. With the same identifier, the Store edition would rewrite the
+//!   preferences of an installed GitHub edition, and the single-instance lock
+//!   would open that edition instead of this one. Its own identifier separates
+//!   the folders, the lock and the WebView2 data at once.
+//! - **The captures folder.** Only the app itself sees a redirected file at the
+//!   path it asked for. The batch copy hands FILE PATHS to other applications
 //!   (`CF_HDROP`), so a redirected path would paste nothing. `LocalState` is the
 //!   one per-app folder whose path is the same for everybody.
 //! - **Updates.** The Store delivers them. Running the GitHub installer from
@@ -27,6 +32,21 @@ const STARTUP_TASK_ID: &str = "ClicheStudioStartup";
 /// `true` when this process runs from an MSIX package (Microsoft Store edition).
 pub fn is_packaged() -> bool {
     imp::is_packaged()
+}
+
+/// Gives the Store edition its own identifier; returns any other edition's
+/// context untouched. Must run before Tauri starts, which derives every folder
+/// and the single-instance lock from it.
+pub fn with_own_identifier(mut context: tauri::Context) -> tauri::Context {
+    if is_packaged() {
+        let identifier = &mut context.config_mut().identifier;
+        *identifier = store_identifier(identifier);
+    }
+    context
+}
+
+fn store_identifier(identifier: &str) -> String {
+    format!("{identifier}.store")
 }
 
 /// The package's `LocalState` folder, or `None` outside a package.
@@ -190,6 +210,17 @@ mod tests {
         assert!(!is_packaged());
         assert_eq!(local_state_dir(), None);
         assert_eq!(startup_task_enabled(), None);
+
+        let context = with_own_identifier(crate::app_context());
+        assert_eq!(context.config().identifier, "dev.thierryvm.cliche");
+    }
+
+    #[test]
+    fn the_store_edition_does_not_share_the_identifier_of_the_other_one() {
+        assert_eq!(
+            store_identifier("dev.thierryvm.cliche"),
+            "dev.thierryvm.cliche.store"
+        );
     }
 
     #[test]

@@ -154,6 +154,7 @@ export default function Settings({
   const [appVersion, setAppVersion] = useState('0.6.5');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
+  const [startupRefusal, setStartupRefusal] = useState<string | undefined>(undefined);
   const [saveDirDraft, setSaveDirDraft] = useState('');
   const [savingDir, setSavingDir] = useState(false);
   const [listeningExtraId, setListeningExtraId] = useState<string | null>(null);
@@ -545,6 +546,7 @@ export default function Settings({
 
   const handleToggleLaunchAtStartup = async () => {
     if (!prefs) return;
+    setStartupRefusal(undefined);
     try {
       const updated = await setLaunchAtStartup(!prefs.launchAtStartup);
       setPrefs(updated);
@@ -555,7 +557,10 @@ export default function Settings({
           : 'Lancement automatique au démarrage désactivé',
       );
     } catch (error: unknown) {
-      notify('danger', error instanceof Error ? error.message : String(error));
+      const reason = error instanceof Error ? error.message : String(error);
+      // Windows explains there how to switch it back on: too long for a toast.
+      if (prefs.managedByStore) setStartupRefusal(reason);
+      else notify('danger', reason);
     }
   };
 
@@ -1211,6 +1216,12 @@ export default function Settings({
             {prefs?.launchAtStartup ? 'Activé' : 'Désactivé'}
           </button>
         </div>
+        {startupRefusal && (
+          <div className="c-note c-note--danger" role="alert">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{startupRefusal}</span>
+          </div>
+        )}
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">

@@ -12,6 +12,8 @@ param(
     [Parameter(Mandatory)] [string] $Package,
     # The compiled `cliche_lib` test binary, run with the package's identity.
     [Parameter(Mandatory)] [string] $TestBinary,
+    # `cliche.exe` as the GitHub installer would lay it down, without a package.
+    [Parameter(Mandatory)] [string] $GitHubEdition,
     [Parameter(Mandatory)] [string] $Evidence
 )
 
@@ -53,7 +55,24 @@ function Find-Element([System.Windows.Automation.AutomationElement] $Root, [stri
         [System.Windows.Automation.TreeScope]::Descendants,
         [System.Windows.Automation.Condition]::TrueCondition)
     foreach ($element in $all) {
-        if ($element.Current.Name -match $Pattern) { return $element }
+        # The page redraws while it is read: an element may be gone already.
+        try { $name = $element.Current.Name } catch { continue }
+        if ($name -match $Pattern) { return $element }
+    }
+}
+
+function Get-Window([System.Diagnostics.Process] $Of) {
+    $Of.Refresh()
+    if ($Of.MainWindowHandle -ne [IntPtr]::Zero) {
+        [System.Windows.Automation.AutomationElement]::FromHandle($Of.MainWindowHandle)
+    }
+}
+
+function Start-StoreEdition {
+    Start-Process "shell:AppsFolder\$family!$ApplicationId"
+    Wait-For 'the Store edition runs from the package folder' 60 {
+        Get-Process cliche -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -like "$($installed.InstallLocation)*" }
     }
 }
 
@@ -79,20 +98,26 @@ try {
     if (Test-Path $log) { Get-Content $log }
 }
 
+Write-Host '--- Next to a running GitHub edition'
+# An existing preference file is the case that matters: Windows lets a packaged
+# app edit in place what is already in AppData, and only redirects new files.
+$gitHubPrefs = Join-Path $env:APPDATA 'dev.thierryvm.cliche\studio-prefs.tsv'
+New-Item -ItemType Directory -Force (Split-Path $gitHubPrefs) | Out-Null
+[System.IO.File]::WriteAllText($gitHubPrefs, "theme`tdark`n")
+$gitHub = Start-Process $GitHubEdition -PassThru
+Wait-For 'the GitHub edition is on screen' 60 { Get-Window $gitHub } | Out-Null
+$process = Start-StoreEdition
+Wait-For 'the Store edition opens its own window' 60 { Get-Window $process } | Out-Null
+if ($gitHub.HasExited) { throw 'The Store edition closed the GitHub one' }
+Stop-Process -Id $gitHub.Id, $process.Id -Force
+Start-Sleep -Seconds 3
+$gitHubPrefsBefore = (Get-FileHash $gitHubPrefs).Hash
+
 Write-Host '--- Launch from the Start menu entry'
-Start-Process "shell:AppsFolder\$family!$ApplicationId"
-$process = Wait-For 'the process runs from the package folder' 60 {
-    Get-Process cliche -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -like "$($installed.InstallLocation)*" }
-}
+$process = Start-StoreEdition
 $tray = Join-Path $localState 'tray'
 Wait-For 'the captures folder is LocalState\tray' 60 { Test-Path $tray } | Out-Null
-$window = Wait-For 'the main window is on screen' 60 {
-    $process.Refresh()
-    if ($process.MainWindowHandle -ne [IntPtr]::Zero) {
-        [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-    }
-}
+$window = Wait-For 'the main window is on screen' 60 { Get-Window $process }
 Start-Sleep -Seconds 5
 
 Write-Host '--- Settings screen: updates belong to the Store'
@@ -106,6 +131,19 @@ $scroll = [System.Windows.Automation.ScrollItemPattern]::Pattern
 $pattern = $null
 if ($storeText.TryGetCurrentPattern($scroll, [ref] $pattern)) { $pattern.ScrollIntoView() }
 Start-Sleep -Seconds 2
+
+Write-Host '--- A changed setting stays inside the package'
+$light = Wait-For 'the light theme button is there' 30 { Find-Element $window '^Clair$' }
+$light.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Wait-For 'the setting is saved in the private folder of the package' 30 {
+    Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache") -Recurse `
+        -Filter studio-prefs.tsv -ErrorAction SilentlyContinue |
+        Where-Object { (Get-Content -Raw $_.FullName) -match "theme`tlight" }
+} | Out-Null
+if ((Get-FileHash $gitHubPrefs).Hash -ne $gitHubPrefsBefore) {
+    throw 'The Store edition rewrote the preferences of the GitHub edition'
+}
+Write-Host 'OK: the preferences of the GitHub edition did not change'
 
 Write-Host '--- Two captures, then the batch copy'
 foreach ($expected in 1..2) {
