@@ -17,8 +17,55 @@ const KIND: &str = "Jeton / Secret";
 /// Eight characters read, or the width of about as many that were not.
 const SHORTEST: usize = 8;
 const NARROWEST: f64 = 5.0;
+/// `github_pat_11` is about seven heights wide.
+const SHORTEST_NAME: f64 = 4.0;
 /// As many characters in a row of a key make the same key, or one of its family.
 const REPEATED: usize = 6;
+
+/// Adds to `boxes` the keys whose name no reading read: Windows often skips
+/// `github_pat_11` and reads the capitals glued to it. Long, unread and without a
+/// space before a jumble of capitals, there is little else it can be.
+pub fn mask_headless_keys(
+    words: &[OcrWord],
+    picture: Option<&GrayImage>,
+    boxes: &mut Vec<SecretBox>,
+) {
+    let Some(picture) = picture else { return };
+    let tall = usual_height(words).max(1.0);
+    for word in words.iter().filter(|word| is_jumble(&word.text)) {
+        let area = Area::of(word);
+        let Some(ink) = Ink::around(picture, area, tall) else {
+            continue;
+        };
+        let whole = ink.whole_word(Area {
+            bottom: area.bottom + tall * 0.35,
+            ..area
+        });
+        let head = Area {
+            right: area.left,
+            ..whole
+        };
+        let read: f64 = words
+            .iter()
+            .map(Area::of)
+            .filter(|other| other.shares_line_with(area))
+            .map(|other| (other.right.min(head.right) - other.left.max(head.left)).max(0.0))
+            .fold(0.0, f64::max);
+        if head.width() >= tall * SHORTEST_NAME && read < head.width() * 0.5 {
+            boxes.push(padded_box(&whole.as_word(), KIND));
+        }
+    }
+}
+
+/// Capitals and digits only, as many as no sign or title of a column holds glued.
+fn is_jumble(text: &str) -> bool {
+    let clean = text.trim_end_matches(['.', '…', '_', '-']);
+    clean.len() >= 6
+        && clean
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        && clean.bytes().any(|b| b.is_ascii_uppercase())
+}
 
 /// Adds to `boxes` what stands beside a key and may be another one. `words` are the
 /// words of every reading of the capture.

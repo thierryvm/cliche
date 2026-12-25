@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use image::{imageops, GrayImage};
 
 use crate::ocr::{run_local_ocr, OcrWord, SecretBox, SecretScanResult};
-use crate::secrets::{detect_secret_boxes, mask_beside_keys};
+use crate::secrets::{detect_secret_boxes, mask_beside_keys, mask_headless_keys};
 use unread::{unread_pieces, Page};
 
 /// The Windows reader refuses a side of 10 000 pixels, and time grows with it.
@@ -67,7 +67,11 @@ fn boxes_of(readings: [Vec<OcrWord>; 3], picture: Option<&GrayImage>) -> Vec<Sec
     for words in &readings {
         add_missing(&mut boxes, detect_secret_boxes(words, picture));
     }
-    mask_beside_keys(&readings.concat(), picture, &mut boxes);
+    let all = readings.concat();
+    let mut headless = Vec::new();
+    mask_headless_keys(&all, picture, &mut headless);
+    add_missing(&mut boxes, headless);
+    mask_beside_keys(&all, picture, &mut boxes);
     boxes
 }
 
@@ -247,6 +251,31 @@ mod tests {
             });
             assert!(!hidden, "{} was masked for nothing", word.text);
         }
+    }
+
+    /// A lonely tab whose « github_pat_11 » no reading read, with the end that all of
+    /// them read; then the same capitals where nothing is glued to them.
+    #[test]
+    fn a_key_without_its_name_is_masked() {
+        let image = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/editor-tabs.png");
+        let picture = image::open(image).expect("the fixture opens").into_luma8();
+        let word = |text: &str, x: f64, y: f64, w: f64, h: f64| OcrWord {
+            text: text.to_owned(),
+            x,
+            y,
+            w,
+            h,
+        };
+        let title = word("notes.txt", 14.0, 68.0, 46.0, 9.0);
+        let end = word("UJZDE8GXD06", 285.0, 68.0, 83.0, 9.0);
+        let found = boxes_of([vec![title.clone(), end], vec![], vec![]], Some(&picture));
+        let whole = found
+            .iter()
+            .any(|one| one.x <= 209.0 && one.x + one.w >= 369.0);
+        assert!(whole, "{found:?}");
+
+        let alone = word("NOTES2026", 14.0, 68.0, 46.0, 9.0);
+        assert!(boxes_of([vec![alone], vec![], vec![]], Some(&picture)).is_empty());
     }
 
     /// An editor drawn with made-up secrets: tabs in small print and a password.
