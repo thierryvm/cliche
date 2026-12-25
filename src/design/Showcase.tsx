@@ -701,7 +701,7 @@ export default function Showcase() {
             <div className="c-band__half c-band__half--dark" />
             <div className="c-band__half c-band__half--light" />
             <p className="c-veil-hint">
-              Entrée filme cette zone, 15 s maximum · Rouvrir Cliché arrête · Échap annule
+              Entrée filme (15 s max) · Rouvrir Cliché arrête · Échap annule
             </p>
             <p className="c-band__caption">la même, pour la zone d&apos;un GIF</p>
           </div>

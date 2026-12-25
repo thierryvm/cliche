@@ -741,7 +741,11 @@ export default function Launcher() {
       });
       showToast(
         'success',
-        `GIF animé enregistré (${res.filename} · ${res.frames} img · ${formatBytes(res.bytes)}) — faites Ctrl+V dans GitHub, Slack ou Discord`,
+        `GIF animé enregistré (${res.filename} · ${res.frames} img · ${formatBytes(res.bytes)}) — ${
+          res.copiedToClipboard
+            ? 'faites Ctrl+V dans GitHub, Slack ou Discord'
+            : 'il est dans votre dossier, pas dans le presse-papiers'
+        }`,
       );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));

@@ -4,7 +4,7 @@ const { spawn, execSync } = require('node:child_process');
 const { copyFileSync, readdirSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { evidence, sleep, photograph, startCliche } = require('./lib.cjs');
+const { evidence, sleep, photograph, powershell, startCliche } = require('./lib.cjs');
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const exe = process.argv[2];
@@ -83,7 +83,8 @@ const check = (what, ok, seen = '') => {
   });
   check('again: the last zone is proposed', drawn.join() === '640,300,640,400', drawn.join());
   photograph('again-zone.png');
-  await cliche.veil.keyboard.press('Enter');
+  // The real keyboard: nothing was clicked on the veil, so it must have the focus itself.
+  powershell("Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.SendKeys]::SendWait('{ENTER}')");
   await waitFor('again: the recording starts', recording, 5000);
   await sleep(4000);
   const reopened = Date.now();
