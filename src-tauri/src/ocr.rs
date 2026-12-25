@@ -173,6 +173,8 @@ $imgPath = $env:CLICHE_OCR_IMAGE
 if ([string]::IsNullOrWhiteSpace($imgPath) -or -not (Test-Path -LiteralPath $imgPath)) {
   throw 'Fichier image introuvable pour analyse OCR.'
 }
+# WinRT refuses a path with forward slashes, that everything else accepts.
+$imgPath = [System.IO.Path]::GetFullPath($imgPath)
 
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 if (-not $engine) {
