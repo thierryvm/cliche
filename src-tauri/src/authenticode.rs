@@ -174,11 +174,11 @@ pub fn enforce_policy(outcome: &AuthenticodeOutcome, require_strict: bool) -> Re
         )),
         AuthenticodeOutcome::Unsigned => Err(tr!(
             "Signature Authenticode absente — installation refusée par sécurité.",
-            "No Authenticode signature: installation refused for security."
+            "No Authenticode signature: installation refused for security reasons."
         )),
         AuthenticodeOutcome::InvalidSignature { code } => Err(tr!(
             "Signature Authenticode invalide (0x{:08X}) — installation refusée par sécurité.",
-            "Invalid Authenticode signature (0x{:08X}): installation refused for security.",
+            "Invalid Authenticode signature (0x{:08X}): installation refused for security reasons.",
             *code as u32
         )),
     }

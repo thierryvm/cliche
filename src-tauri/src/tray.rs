@@ -584,7 +584,7 @@ fn check_writable(dir: &Path) -> Result<(), String> {
     fs::write(&probe, b"").map_err(|_| {
         tr!(
             "Cliché n'a pas le droit d'écrire dans ce dossier : choisissez-en un autre.",
-            "Cliché is not allowed to write in this folder: choose another one."
+            "Cliché is not allowed to write to this folder: choose another one."
         )
     })?;
     let _ = fs::remove_file(&probe);
@@ -1147,7 +1147,10 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
         }
     }
 
-    Err("copie multi-fichiers Linux : installez `wl-copy` (Wayland) ou `xclip` (X11)".to_owned())
+    Err(tr!(
+        "copie multi-fichiers Linux : installez `wl-copy` (Wayland) ou `xclip` (X11)",
+        "copying several files on Linux: install `wl-copy` (Wayland) or `xclip` (X11)"
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -1159,7 +1162,7 @@ pub fn stitch_frames(frames: &[Frame], layout: StitchLayout) -> Result<Frame, St
     if frames.is_empty() {
         return Err(tr!(
             "sélectionnez au moins une capture à assembler",
-            "select at least one capture to join"
+            "select at least one capture to combine"
         ));
     }
 
@@ -1254,7 +1257,7 @@ pub fn stitch_frames(frames: &[Frame], layout: StitchLayout) -> Result<Frame, St
     if total_w > 16_000 || total_h > 32_000 {
         return Err(tr!(
             "la planche assemblée ({total_w}×{total_h} px) dépasse la limite de sécurité mémoire",
-            "the contact sheet ({total_w}×{total_h} px) is too large to be made safely"
+            "the contact sheet ({total_w}×{total_h} px) is too large to create safely"
         ));
     }
 
@@ -1544,7 +1547,7 @@ pub fn stitch_tray_items(
         let bytes = fs::read(&item.path).map_err(|error| {
             tr!(
                 "impossible de lire une capture à assembler : {error}",
-                "could not read one of the captures to join: {error}"
+                "could not read one of the captures to combine: {error}"
             )
         })?;
         frames.push(if item.is_gif() {
@@ -1557,7 +1560,7 @@ pub fn stitch_tray_items(
     if frames.is_empty() {
         return Err(tr!(
             "sélectionnez au moins une capture à assembler",
-            "select at least one capture to join"
+            "select at least one capture to combine"
         ));
     }
 
@@ -1799,8 +1802,9 @@ pub fn encode_export_bytes(
 ) -> Result<(Vec<u8>, &'static str), String> {
     match format.trim().to_ascii_lowercase().as_str() {
         "jpeg" | "jpg" => {
-            let decoded = image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
-                .map_err(|e| format!("PNG source illisible : {e}"))?;
+            let decoded =
+                image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
+                    .map_err(|e| tr!("PNG source illisible : {e}", "unreadable source PNG: {e}"))?;
             let rgb = decoded.to_rgb8();
             let mut buf = Vec::new();
             let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(
@@ -1816,8 +1820,9 @@ pub fn encode_export_bytes(
             Ok((buf, "jpg"))
         }
         "webp" => {
-            let decoded = image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
-                .map_err(|e| format!("PNG source illisible : {e}"))?;
+            let decoded =
+                image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
+                    .map_err(|e| tr!("PNG source illisible : {e}", "unreadable source PNG: {e}"))?;
             let rgba = decoded.to_rgba8();
             let mut buf = Vec::new();
             let encoder = image::codecs::webp::WebPEncoder::new_lossless(&mut buf);
@@ -1871,7 +1876,12 @@ pub fn export_tray_item(
         .path()
         .picture_dir()
         .or_else(|_| app.path().desktop_dir())
-        .map_err(|error| format!("dossier Images introuvable : {error}"))?
+        .map_err(|error| {
+            tr!(
+                "dossier Images introuvable : {error}",
+                "Pictures folder not found: {error}"
+            )
+        })?
         .join("Cliche");
 
     fs::create_dir_all(&export_dir).map_err(|error| {

@@ -66,7 +66,7 @@ export const EDITOR = {
     'Reads all the text visible in this image, 100% locally, and copies it to the clipboard',
   'OCR…': 'Reading…',
   'Relisez toujours l’image avant de partager : la détection automatique peut manquer des secrets.':
-    'Always read the image again before sharing: automatic detection can miss secrets.',
+    'Always check the image yourself before sharing: automatic detection can miss secrets.',
   'Masques pas encore enregistrés : terminez par « Enregistrer & Copier ».':
     'Masks not saved yet: finish with “Save & Copy”.',
   'Aucun secret détecté ({n} mot analysé · {engine}).': 'No secret found ({n} word read · {engine}).',
@@ -148,13 +148,13 @@ export const EDITOR = {
   'Modifications non enregistrées': 'Unsaved changes',
   'Pas encore enregistré.': 'Not saved yet.',
   'Si vous quittez maintenant, vos masques et annotations sont perdus, et la capture reste dans le bac sans aucun masque.':
-    'If you leave now, your masks and annotations are lost, and the capture stays in the tray without any mask.',
+    'If you leave now, your masks and annotations will be lost, and the capture will stay in the tray without any masks.',
   'Quitter sans enregistrer': 'Leave without saving',
   'Continuer à annoter': 'Keep annotating',
   'Pas encore épinglé : la fenêtre montrerait la capture sans vos masques. Faites « Enregistrer & Copier », puis épinglez-la depuis le bac.':
-    'Not pinned yet: the window would show the capture without your masks. Click “Save & Copy”, then pin it from the tray.',
+    'Not pinned yet: the pinned window would show the capture without your masks. Click “Save & Copy”, then pin it from the tray.',
   'Cette capture n’est pas partie avec le lot : ses modifications ne sont pas enregistrées. Faites « Enregistrer & Copier », puis recopiez le lot.':
-    'This capture did not go with the batch: its changes are not saved. Click “Save & Copy”, then copy the batch again.',
+    'This capture was left out of the batch: its changes are not saved. Click “Save & Copy”, then copy the batch again.',
   'Image non chargée': 'Image not loaded',
   'Contexte recadrage indisponible': 'Could not prepare the crop',
   'Contexte du cadre indisponible': 'Could not prepare the frame',
