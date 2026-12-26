@@ -226,8 +226,12 @@ pub fn veil_selected(
     };
 
     if let Some((monitor, screen)) = veil.films(run) {
-        let zone = FilmZone::new(screen, rectangle)
-            .ok_or_else(|| "la zone dépasse de l'écran".to_owned())?;
+        let zone = FilmZone::new(screen, rectangle).ok_or_else(|| {
+            tr!(
+                "la zone dépasse de l'écran",
+                "the region goes past the edge of the screen"
+            )
+        })?;
         recorder::ensure_idle(&app)?;
         veil.release(run);
         // The veil goes first, and with no confirmation: it would be in the GIF.
@@ -291,7 +295,7 @@ pub fn veil_selected(
 
     // Record this region capture in the local session tray so multi-capture
     // batch pasting (CF_HDROP) and annotation editing work immediately.
-    let _ = crate::tray::record_capture(&app, &cut, "region", "Zone");
+    let _ = crate::tray::record_capture(&app, &cut, "region", &tr!("Zone", "Region"));
 
     Ok(CopiedSize {
         width: cut.width(),

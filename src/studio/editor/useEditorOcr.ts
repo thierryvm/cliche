@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { UI_STRINGS } from '../../strings';
 import { commitHistory } from '../annotations';
 import type { Annotation, EditorHistory } from '../annotations';
 import { detectTraySecrets, ocrTrayItem } from '../api';
@@ -9,34 +8,55 @@ import type { OcrResult, SecretScanResult } from '../api';
 import { uid } from './constants';
 import { DEFAULT_BLUR_MODE, hiddenAreas } from './mask-safety';
 import type { OcrBusyKind } from './types';
+import { t, tn } from '../../i18n/translate';
 
 export const AUTO_SECRETS_WARNING =
-  'Relisez toujours l’image avant de partager : la détection automatique peut manquer des secrets.';
+  t('Relisez toujours l’image avant de partager : la détection automatique peut manquer des secrets.');
 
 /** Masks are annotations until the editor saves: leaving before that shares the original. */
 export const AUTO_SECRETS_UNSAVED =
-  'Masques pas encore enregistrés : terminez par « Enregistrer & Copier ».';
+  t('Masques pas encore enregistrés : terminez par « Enregistrer & Copier ».');
 
 export function formatAutoSecretsStatus(scan: SecretScanResult): string {
   if (scan.boxes.length === 0) {
-    return `Aucun secret détecté (${scan.wordsScanned} mots analysés · ${scan.engine}). ${AUTO_SECRETS_WARNING}`;
+    const none = tn(
+      scan.wordsScanned,
+      'Aucun secret détecté ({n} mot analysé · {engine}).',
+      'Aucun secret détecté ({n} mots analysés · {engine}).',
+      { engine: scan.engine },
+    );
+    return `${none} ${AUTO_SECRETS_WARNING}`;
   }
   const kinds = Array.from(new Set(scan.boxes.map((b) => b.kind))).join(', ');
-  return `${scan.boxes.length} secret${scan.boxes.length > 1 ? 's' : ''} masqué${scan.boxes.length > 1 ? 's' : ''} (${kinds} · Ctrl+Z pour annuler). ${AUTO_SECRETS_UNSAVED} ${AUTO_SECRETS_WARNING}`;
+  const masked = tn(
+    scan.boxes.length,
+    '{n} secret masqué ({kinds} · Ctrl+Z pour annuler).',
+    '{n} secrets masqués ({kinds} · Ctrl+Z pour annuler).',
+    { kinds },
+  );
+  return `${masked} ${AUTO_SECRETS_UNSAVED} ${AUTO_SECRETS_WARNING}`;
 }
 
 export function formatOcrStatus(res: OcrResult): string {
   const n = res.wordsUnderMasks;
   const kept =
-    n === 0 ? '' : ` ${n} mot${n > 1 ? 's' : ''} sous vos masques, laissé${n > 1 ? 's' : ''} de côté.`;
+    n === 0
+      ? ''
+      : ` ${tn(n, '{n} mot sous vos masques, laissé de côté.', '{n} mots sous vos masques, laissés de côté.')}`;
   if (res.fullText.trim().length === 0) {
-    return `Aucun texte reconnu dans cette vue (${res.engine}).${kept}`;
+    return t('Aucun texte reconnu dans cette vue ({engine}).', { engine: res.engine }) + kept;
   }
   const preview =
     res.fullText.length > 90
       ? `${res.fullText.slice(0, 90).replace(/\s+/g, ' ')}…`
       : res.fullText.replace(/\s+/g, ' ');
-  return `OCR ${UI_STRINGS.copied} (${res.words.length} mots · ${res.engine}) : « ${preview} ».${kept}`;
+  const copied = tn(
+    res.words.length,
+    'OCR copié ({n} mot · {engine}) : « {preview} ».',
+    'OCR copié ({n} mots · {engine}) : « {preview} ».',
+    { engine: res.engine, preview },
+  );
+  return copied + kept;
 }
 
 interface UseEditorOcrParams {

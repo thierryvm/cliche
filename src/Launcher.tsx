@@ -97,30 +97,28 @@ import type {
 
 import './design/components.css';
 import './studio/studio.css';
+import { drawn } from './shortcut-recorder';
+import { t, tn } from './i18n/translate';
 
 const RESERVED_CAP = ' ';
 const DELAY_OPTIONS = [0, 3000, 5000] as const;
 
-function drawn(keys: readonly string[]): string {
-  return keys.join(' + ');
-}
-
 function sourceBadgeLabel(source: string): string {
   switch (source) {
     case 'region':
-      return 'Zone';
+      return t('Zone');
     case 'screen':
-      return 'Plein';
+      return t('Plein');
     case 'window':
-      return 'Fenêtre';
+      return t('Fenêtre');
     case 'sheet':
-      return 'Planche';
+      return t('Planche');
     case 'edited':
-      return 'Annotée';
+      return t('Annotée');
     case 'import':
-      return 'Importée';
+      return t('Importée');
     case 'scroll':
-      return 'Défilante';
+      return t('Défilante');
     case 'gif':
       return 'GIF';
     default:
@@ -143,7 +141,7 @@ async function fileToPngBytes(file: Blob): Promise<Uint8Array> {
     const pngBlob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((res) => {
         if (res) resolve(res);
-        else reject(new Error('Conversion PNG impossible'));
+        else reject(new Error(t('Conversion PNG impossible')));
       }, 'image/png');
     });
     return new Uint8Array(await pngBlob.arrayBuffer());
@@ -227,7 +225,7 @@ export default function Launcher() {
         const known = new Set(listed.map((item) => item.filename));
         const others = imageFiles.filter((f) => !known.has(f.name));
         if (others.length < imageFiles.length) {
-          showToast('success', 'Ce GIF est déjà dans le bac de session');
+          showToast('success', t('Ce GIF est déjà dans le bac de session'));
         }
         imageFiles = others;
       }
@@ -237,7 +235,7 @@ export default function Launcher() {
       for (const file of imageFiles) {
         try {
           const bytes = await fileToPngBytes(file);
-          const cleanName = file.name ? file.name.replace(/\.[^.]+$/, '') : 'Image collée';
+          const cleanName = file.name ? file.name.replace(/\.[^.]+$/, '') : t('Image collée');
           const created = await importTrayPng(bytes, cleanName, false);
           if (!firstCreated) firstCreated = created;
           importedCount += 1;
@@ -249,8 +247,8 @@ export default function Launcher() {
         showToast(
           'success',
           importedCount === 1
-            ? `Image importée (${firstCreated.width}×${firstCreated.height})`
-            : `${importedCount} images importées dans le bac`,
+            ? t('Image importée ({size})', { size: `${firstCreated.width}×${firstCreated.height}` })
+            : t('{n} images importées dans le bac', { n: importedCount }),
         );
         if (openFirstInEditor || openEditorAfter) {
           openIfFree(firstCreated);
@@ -265,7 +263,7 @@ export default function Launcher() {
       const created = await importClipboardImage();
       showToast(
         'success',
-        `Presse-papiers importé (${created.width}×${created.height})`,
+        t('Presse-papiers importé ({size})', { size: `${created.width}×${created.height}` }),
       );
       if (openEditorAfter) {
         openIfFree(created);
@@ -375,7 +373,9 @@ export default function Launcher() {
           missingDirTold = true;
           showToast(
             'danger',
-            `Dossier introuvable : ${prefs.missingSaveDir}. Vos captures vont ailleurs, voyez ${UI_STRINGS.settingsTitle}.`,
+            t('Dossier introuvable : {dir}. Vos captures vont ailleurs, voyez Réglages.', {
+            dir: prefs.missingSaveDir,
+          }),
           );
         }
       },
@@ -478,7 +478,9 @@ export default function Launcher() {
     if (delayMs > 0) {
       showToast(
         'success',
-        `Déclenchement dans ${Math.round(delayMs / 1000)} s — ouvrez votre menu déroulant…`,
+        t('Déclenchement dans {seconds} s — ouvrez votre menu déroulant…', {
+          seconds: Math.round(delayMs / 1000),
+        }),
       );
     }
     zoneAskedRef.current = openEditorAfter ? Date.now() : null;
@@ -568,7 +570,7 @@ export default function Launcher() {
     }
     try {
       const created = await captureWindowById(windowId, delayMs);
-      showToast('success', `Fenêtre ${created.width}×${created.height} ajoutée au bac`);
+      showToast('success', t('Fenêtre {size} ajoutée au bac', { size: `${created.width}×${created.height}` }));
       if (openEditorAfter) {
         openIfFree(created);
       }
@@ -590,7 +592,11 @@ export default function Launcher() {
       setCopiedIds((prev) => markCopiedIds(prev, activeBatchIds));
       showToast(
         'success',
-        `${result.count} fichier${result.count > 1 ? 's' : ''} prêts — faites Ctrl+V dans votre IA`,
+        tn(
+          result.count,
+          '{n} fichier prêt — faites Ctrl+V dans votre IA',
+          '{n} fichiers prêts — faites Ctrl+V dans votre IA',
+        ),
       );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -599,7 +605,7 @@ export default function Launcher() {
 
   const handleStitch = async (layout: StitchLayout) => {
     if (activeBatchIds.length < 2) {
-      showToast('danger', 'Prenez ou cochez au moins 2 vues pour créer une planche.');
+      showToast('danger', t('Prenez ou cochez au moins 2 vues pour créer une planche.'));
       return;
     }
     setBusy('stitch');
@@ -607,7 +613,7 @@ export default function Launcher() {
       const sheet = await stitchTrayItems(activeBatchIds, layout);
       showToast(
         'success',
-        `${sheet.label} créée (${sheet.width}×${sheet.height}) et copiée`,
+        t('{label} créée ({size}) et copiée', { label: sheet.label, size: `${sheet.width}×${sheet.height}` }),
       );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -623,7 +629,7 @@ export default function Launcher() {
       showToast(
         'success',
         isGif(item)
-          ? `GIF ${UI_STRINGS.copied} — faites Ctrl+V où vous voulez`
+          ? t('GIF copié — faites Ctrl+V où vous voulez')
           : `${item.width}×${item.height} ${UI_STRINGS.copied}`,
       );
     } catch (error: unknown) {
@@ -634,7 +640,7 @@ export default function Launcher() {
   const handlePinOne = async (item: TrayItem) => {
     try {
       await pinTrayItem(item.id);
-      showToast('success', 'Image épinglée au-dessus du bureau');
+      showToast('success', t('Image épinglée au-dessus du bureau'));
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -651,7 +657,7 @@ export default function Launcher() {
   const handleExportOne = async (item: TrayItem) => {
     try {
       const res = await exportTrayItem(item.id);
-      showToast('success', `Exporté : Images\\Cliche\\${res.filename}`);
+      showToast('success', t('Exporté : Images\\Cliche\\{file}', { file: res.filename }));
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -662,11 +668,16 @@ export default function Launcher() {
     try {
       const res = await ocrTrayItem(item.id, true);
       if (res.fullText.trim().length === 0) {
-        showToast('danger', `Aucun texte reconnu (${res.engine})`);
+        showToast('danger', t('Aucun texte reconnu ({engine})', { engine: res.engine }));
       } else {
         showToast(
           'success',
-          `Texte OCR ${UI_STRINGS.copied} (${res.words.length} mots · ${res.engine})`,
+          tn(
+            res.words.length,
+            'Texte OCR copié ({n} mot · {engine})',
+            'Texte OCR copié ({n} mots · {engine})',
+            { engine: res.engine },
+          ),
         );
       }
     } catch (error: unknown) {
@@ -683,12 +694,12 @@ export default function Launcher() {
 
   const handleAutoScroll = async () => {
     setBusy('scroll-auto');
-    showToast('success', 'Défilement auto dans 1,5 s — placez le curseur sur la page à défiler…');
+    showToast('success', t('Défilement auto dans 1,5 s — placez le curseur sur la page à défiler…'));
     try {
       const { item: created, warning } = await runAutoScrollCapture(selectedMonitorId);
       showToast(
         warning ? 'danger' : 'success',
-        warning ?? `${created.label} (${created.width}×${created.height}) ajoutée au bac`,
+        warning ?? t('{label} ({size}) ajoutée au bac', { label: created.label, size: `${created.width}×${created.height}` }),
       );
       if (openEditorAfter) openIfFree(created);
     } catch (error: unknown) {
@@ -703,7 +714,7 @@ export default function Launcher() {
     try {
       const status = await startScrollCapture(selectedMonitorId);
       followScroll(status);
-      showToast('success', `Défilement démarré (1/${status.maxSteps}) — faites défiler puis cliquez + Étape`);
+      showToast('success', t('Défilement démarré (1/{max}) — faites défiler puis cliquez + Étape', { max: status.maxSteps }));
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     } finally {
@@ -719,15 +730,19 @@ export default function Launcher() {
       if (status.overlapMissing) {
         showToast(
           'danger',
-          'Vue refusée : je ne retrouve pas la suite de la page. Remontez un peu, puis refaites + Étape',
+          t('Vue refusée : je ne retrouve pas la suite de la page. Remontez un peu, puis refaites + Étape'),
         );
         return;
       }
       showToast(
         'success',
         status.duplicateSkipped
-          ? `Vue identique ignorée (${status.stepCount} étapes) — faites défiler davantage`
-          : `Étape ${status.stepCount}/${status.maxSteps} ajoutée`,
+          ? tn(
+              status.stepCount,
+              'Vue identique ignorée ({n} étape) — faites défiler davantage',
+              'Vue identique ignorée ({n} étapes) — faites défiler davantage',
+            )
+          : t('Étape {step}/{max} ajoutée', { step: status.stepCount, max: status.maxSteps }),
       );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -743,7 +758,7 @@ export default function Launcher() {
       followScroll(null);
       showToast(
         warning ? 'danger' : 'success',
-        warning ?? `${created.label} (${created.width}×${created.height}) assemblée et copiée`,
+        warning ?? t('{label} ({size}) assemblée et copiée', { label: created.label, size: `${created.width}×${created.height}` }),
       );
       if (openEditorAfter) openIfFree(created);
     } catch (error: unknown) {
@@ -774,17 +789,20 @@ export default function Launcher() {
       if (res.missingFolder) {
         showToast(
           'danger',
-          `Dossier des GIF introuvable : ${res.missingFolder}. Ce GIF est avec vos captures.`,
+          t('Dossier des GIF introuvable : {dir}. Ce GIF est avec vos captures.', { dir: res.missingFolder }),
         );
         return;
       }
       showToast(
         'success',
-        `GIF animé enregistré (${res.filename} · ${res.frames} img · ${formatBytes(res.bytes)}) — ${
+        t(
           res.copiedToClipboard
-            ? 'faites Ctrl+V dans GitHub, Slack ou Discord'
-            : 'il est dans le bac, pas dans le presse-papiers'
-        }`,
+            ? 'GIF animé enregistré ({file}) — faites Ctrl+V dans GitHub, Slack ou Discord'
+            : 'GIF animé enregistré ({file}) — il est dans le bac, pas dans le presse-papiers',
+          {
+            file: `${res.filename} · ${t('{n} img', { n: res.frames })} · ${formatBytes(res.bytes)}`,
+          },
+        ),
       );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -806,7 +824,7 @@ export default function Launcher() {
       const status = await startRecording(selectedMonitorId, 8, 15);
       uncollectedRef.current = true;
       setRecording(status);
-      showToast('success', 'Enregistrement GIF en cours (8 img/s · max 15 s)');
+      showToast('success', t('Enregistrement GIF en cours (8 img/s · max 15 s)'));
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -817,7 +835,7 @@ export default function Launcher() {
       await deleteTrayItem(item.id);
       setSelectedIds((prev) => prev.filter((id) => id !== item.id));
       setCopiedIds((prev) => prev.filter((id) => id !== item.id));
-      showToast('success', 'Vue supprimée définitivement du disque');
+      showToast('success', t('Vue supprimée définitivement du disque'));
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -833,7 +851,9 @@ export default function Launcher() {
       showToast(
         'success',
         // Only GIFs were listed: they left the tray, not the disk.
-        count === 0 ? 'Bac vidé' : `${count} fichier${count > 1 ? 's' : ''} supprimés du disque`,
+        count === 0
+          ? t('Bac vidé')
+          : tn(count, '{n} fichier supprimé du disque', '{n} fichiers supprimés du disque'),
       );
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -886,26 +906,26 @@ export default function Launcher() {
             <h1 className="c-screen__name">{UI_STRINGS.capture}</h1>
             <span className="s-badge">
               <span className="s-badge__dot" aria-hidden="true" />
-              100 % local · zéro envoi
+              {t('100 % local · zéro envoi')}
             </span>
           </div>
 
           <div className="s-hero__controls">
             {/* Multi-monitor selector (shown whenever 2+ monitors are connected) */}
             {monitors.length > 1 && (
-              <div className="s-segmented" role="group" aria-label="Écran cible">
+              <div className="s-segmented" role="group" aria-label={t('Écran cible')}>
                 <span className="s-segmented__label">
                   <Monitor size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>Écran cible</span>
+                  <span>{t('Écran cible')}</span>
                 </span>
                 <button
                   type="button"
                   className="s-segmented__btn"
                   aria-pressed={selectedMonitorId === null}
-                  title="Demande quel moniteur utiliser au clic, ou suit le curseur au raccourci clavier"
+                  title={t('Demande quel moniteur utiliser au clic, ou suit le curseur au raccourci clavier')}
                   onClick={() => handleSelectMonitor(null)}
                 >
-                  Auto
+                  {t('Auto')}
                 </button>
                 {monitors.map((mon) => (
                   <button
@@ -913,7 +933,7 @@ export default function Launcher() {
                     type="button"
                     className="s-segmented__btn"
                     aria-pressed={selectedMonitorId === mon.id}
-                    title={`${mon.name}${mon.isPrimary ? ' (Principal)' : ''} · ${mon.width}×${mon.height}`}
+                    title={`${mon.name}${mon.isPrimary ? ` (${t('Principal')})` : ''} · ${mon.width}×${mon.height}`}
                     onClick={() => handleSelectMonitor(mon.id)}
                   >
                     {mon.name} ({mon.width}×{mon.height})
@@ -922,11 +942,11 @@ export default function Launcher() {
                 <button
                   type="button"
                   className="s-segmented__btn"
-                  title="Re-détecter les moniteurs branchés"
-                  aria-label="Actualiser les moniteurs"
+                  title={t('Re-détecter les moniteurs branchés')}
+                  aria-label={t('Actualiser les moniteurs')}
                   onClick={() => {
                     void refreshMonitors().then((found) => {
-                      showToast('success', `${found.length} moniteurs détectés`);
+                      showToast('success', tn(found.length, '{n} moniteur détecté', '{n} moniteurs détectés'));
                     });
                   }}
                 >
@@ -935,10 +955,10 @@ export default function Launcher() {
               </div>
             )}
 
-            <div className="s-segmented" role="group" aria-label="Retardateur">
+            <div className="s-segmented" role="group" aria-label={t('Retardateur')}>
               <span className="s-segmented__label">
                 <Timer size={14} strokeWidth={2} aria-hidden="true" />
-                <span>Délai</span>
+                <span>{t('Délai')}</span>
               </span>
               {DELAY_OPTIONS.map((ms) => (
                 <button
@@ -971,10 +991,10 @@ export default function Launcher() {
               <span className="s-capture-card__title">{UI_STRINGS.captureRegion}</span>
               <span className="s-capture-card__sub">
                 {activeMonitor
-                  ? `Zone sur ${activeMonitor.name} (${activeMonitor.width}×${activeMonitor.height})`
+                  ? t('Zone sur {name} ({size})', { name: activeMonitor.name, size: `${activeMonitor.width}×${activeMonitor.height}` })
                   : monitors.length > 1
-                    ? 'Choisir le moniteur puis découper'
-                    : 'Zone ajustable + ajout au bac'}
+                    ? t('Choisir le moniteur puis découper')
+                    : t('Zone ajustable + ajout au bac')}
               </span>
             </span>
           </button>
@@ -992,14 +1012,14 @@ export default function Launcher() {
             </span>
             <span className="s-capture-card__body">
               <span className="s-capture-card__title">
-                {busy === 'screen' ? 'Prise en cours…' : UI_STRINGS.captureFullScreen}
+                {busy === 'screen' ? t('Prise en cours…') : UI_STRINGS.captureFullScreen}
               </span>
               <span className="s-capture-card__sub">
                 {activeMonitor
                   ? `${activeMonitor.name} · ${activeMonitor.width}×${activeMonitor.height}`
                   : monitors.length > 1
-                    ? 'Choisir parmi vos moniteurs'
-                    : 'Moniteur actif'}
+                    ? t('Choisir parmi vos moniteurs')
+                    : t('Moniteur actif')}
               </span>
             </span>
           </button>
@@ -1015,19 +1035,22 @@ export default function Launcher() {
             </span>
             <span className="s-capture-card__body">
               <span className="s-capture-card__title">
-                {busy === 'window' ? 'Prise en cours…' : UI_STRINGS.captureWindow}
+                {busy === 'window' ? t('Prise en cours…') : UI_STRINGS.captureWindow}
               </span>
-              <span className="s-capture-card__sub">Choisir une fenêtre ouverte</span>
+              <span className="s-capture-card__sub">{t('Choisir une fenêtre ouverte')}</span>
             </span>
           </button>
         </div>
 
-        <div className="s-batch-bar" role="toolbar" aria-label="Outils avancés de prise de vue">
+        <div className="s-batch-bar" role="toolbar" aria-label={t('Outils avancés de prise de vue')}>
           <div className="s-batch-bar__group">
             {scrollSession?.active ? (
               <>
                 <span className="s-badge s-badge--accent">
-                  Défilante · {scrollSession.stepCount}/{scrollSession.maxSteps} vues
+                  {t('Défilante · {step}/{max} vues', {
+                    step: scrollSession.stepCount,
+                    max: scrollSession.maxSteps,
+                  })}
                 </span>
                 <button
                   type="button"
@@ -1038,7 +1061,7 @@ export default function Launcher() {
                   }}
                 >
                   <Plus size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>+ Étape</span>
+                  <span>{t('+ Étape')}</span>
                 </button>
                 <button
                   type="button"
@@ -1049,7 +1072,7 @@ export default function Launcher() {
                   }}
                 >
                   <Check size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>Assembler</span>
+                  <span>{t('Assembler')}</span>
                 </button>
                 <button
                   type="button"
@@ -1059,7 +1082,7 @@ export default function Launcher() {
                   }}
                 >
                   <X size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>Annuler</span>
+                  <span>{t('Annuler')}</span>
                 </button>
               </>
             ) : (
@@ -1068,25 +1091,25 @@ export default function Launcher() {
                   type="button"
                   className="s-btn-compact"
                   disabled={busy !== null || recording?.active === true}
-                  title="Fait défiler automatiquement la page sous le curseur (délai 1,5 s) et assemble une longue image sans couture"
+                  title={t('Fait défiler automatiquement la page sous le curseur (délai 1,5 s) et assemble une longue image sans couture')}
                   onClick={() => {
                     void handleAutoScroll();
                   }}
                 >
                   <ScrollText size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>{busy === 'scroll-auto' ? 'Défilement…' : 'Page défilante (Auto)'}</span>
+                  <span>{busy === 'scroll-auto' ? t('Défilement…') : t('Page défilante (Auto)')}</span>
                 </button>
                 <button
                   type="button"
                   className="s-btn-compact"
                   disabled={busy !== null || recording?.active === true}
-                  title="Mode pas à pas compatible Windows, macOS et Linux : faites défiler manuellement entre chaque étape"
+                  title={t('Mode pas à pas compatible Windows, macOS et Linux : faites défiler manuellement entre chaque étape')}
                   onClick={() => {
                     void handleStartManualScroll();
                   }}
                 >
                   <Plus size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>Défilante manuelle</span>
+                  <span>{t('Défilante manuelle')}</span>
                 </button>
               </>
             )}
@@ -1107,8 +1130,11 @@ export default function Launcher() {
                 <Square size={13} strokeWidth={2.2} aria-hidden="true" />
                 <span>
                   {busy === 'rec-stop'
-                    ? 'Encodage GIF…'
-                    : `Arrêter GIF (${(recording.elapsedMs / 1000).toFixed(1)} s · ${recording.frameCount} img)`}
+                    ? t('Encodage GIF…')
+                    : t('Arrêter GIF ({seconds} s · {frames} img)', {
+                        seconds: (recording.elapsedMs / 1000).toFixed(1),
+                        frames: recording.frameCount,
+                      })}
                 </span>
               </button>
             ) : (
@@ -1116,13 +1142,13 @@ export default function Launcher() {
                 type="button"
                 className="s-btn-compact"
                 disabled={busy !== null || scrollSession?.active === true}
-                title="Enregistre le moniteur cible en GIF animé 100 % local (8 img/s, max 15 s) prêt à coller en Ctrl+V"
+                title={t('Enregistre le moniteur cible en GIF animé 100 % local (8 img/s, max 15 s) prêt à coller en Ctrl+V')}
                 onClick={() => {
                   void handleToggleRecording();
                 }}
               >
                 <Video size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Enregistrer GIF</span>
+                <span>{t('Enregistrer GIF')}</span>
               </button>
             )}
             {!recording?.active && (
@@ -1130,13 +1156,13 @@ export default function Launcher() {
                 type="button"
                 className="s-btn-compact"
                 disabled={busy !== null || scrollSession?.active === true}
-                title="Tracez la zone à filmer, ou reprenez la dernière, puis Entrée. Si Cliché est devant la zone, il se range dans la barre des tâches : rouvrez-le pour arrêter"
+                title={t('Tracez la zone à filmer, ou reprenez la dernière, puis Entrée. Si Cliché est devant la zone, il se range dans la barre des tâches : rouvrez-le pour arrêter')}
                 onClick={() => {
                   void handleRecordZone();
                 }}
               >
                 <Crop size={14} strokeWidth={2} aria-hidden="true" />
-                <span>GIF d’une zone</span>
+                <span>{t('GIF d’une zone')}</span>
               </button>
             )}
           </div>
@@ -1148,12 +1174,16 @@ export default function Launcher() {
               <span className="s-rec-dot" aria-hidden="true" />
               <div className="s-rec-banner__text">
                 <span className="s-rec-banner__title">
-                  ENREGISTREMENT GIF EN COURS · {(recording.elapsedMs / 1000).toFixed(1)} s /{' '}
-                  {recording.maxSeconds} s · {recording.frameCount} images
+                  {t('ENREGISTREMENT GIF EN COURS · {seconds} s / {max} s · {frames} images', {
+                    seconds: (recording.elapsedMs / 1000).toFixed(1),
+                    max: recording.maxSeconds,
+                    frames: recording.frameCount,
+                  })}
                 </span>
                 <span className="s-rec-banner__sub">
-                  Effectuez vos actions sur le moniteur cible, puis cliquez sur « Arrêter &amp;
-                  Copier GIF » (arrêt auto à {recording.maxSeconds} s).
+                  {t('Effectuez vos actions sur le moniteur cible, puis cliquez sur « Arrêter & Copier GIF » (arrêt auto à {max} s).', {
+                    max: recording.maxSeconds,
+                  })}
                 </span>
               </div>
             </div>
@@ -1166,7 +1196,7 @@ export default function Launcher() {
               }}
             >
               <Square size={13} strokeWidth={2.2} aria-hidden="true" />
-              <span>{busy === 'rec-stop' ? 'Encodage du GIF…' : 'Arrêter & Copier GIF'}</span>
+              <span>{busy === 'rec-stop' ? t('Encodage du GIF…') : t('Arrêter & Copier GIF')}</span>
             </button>
             <div className="s-rec-progress" aria-hidden="true">
               <div
@@ -1182,13 +1212,14 @@ export default function Launcher() {
         {lastGifResult && !recording?.active && (
           <div className="s-batch-bar" role="status">
             <div className="s-batch-bar__group">
-              <span className="s-badge s-badge--accent">GIF prêt</span>
+              <span className="s-badge s-badge--accent">{t('GIF prêt')}</span>
               <span className="s-card__dims">
-                {lastGifResult.filename} ({lastGifResult.frames} images ·{' '}
+                {lastGifResult.filename} (
+                {tn(lastGifResult.frames, '{n} image', '{n} images')} ·{' '}
                 {formatBytes(lastGifResult.bytes)}) —{' '}
                 {lastGifResult.copiedToClipboard
-                  ? 'dans le bac et dans le presse-papiers : faites Ctrl+V dans GitHub, Slack, Discord ou l’Explorateur'
-                  : 'il est dans le bac de session'}
+                  ? t('dans le bac et dans le presse-papiers : faites Ctrl+V dans GitHub, Slack, Discord ou l’Explorateur')
+                  : t('il est dans le bac de session')}
               </span>
             </div>
             <div className="s-batch-bar__group">
@@ -1201,7 +1232,7 @@ export default function Launcher() {
                 }}
               >
                 <FolderOpen size={14} strokeWidth={2} aria-hidden="true" />
-                <span>Ouvrir le dossier</span>
+                <span>{t('Ouvrir le dossier')}</span>
               </button>
               <button
                 type="button"
@@ -1271,16 +1302,16 @@ export default function Launcher() {
       </section>
 
       {/* SESSION STAGING TRAY */}
-      <section className="s-tray" aria-label="Bac de session">
+      <section className="s-tray" aria-label={t('Bac de session')}>
         <div className="s-tray__header">
           <div className="s-tray__heading">
-            <h2 className="s-heading">Bac de session</h2>
+            <h2 className="s-heading">{t('Bac de session')}</h2>
             <span className="s-badge s-badge--accent">
-              {items.length} {items.length > 1 ? 'vues' : 'vue'}
+              {tn(items.length, '{n} vue', '{n} vues')}
             </span>
             {selectedIds.length > 0 && (
               <span className="s-badge">
-                {selectedIds.length} {selectedIds.length > 1 ? 'cochées' : 'cochée'}
+                {tn(selectedIds.length, '{n} cochée', '{n} cochées')}
               </span>
             )}
           </div>
@@ -1303,41 +1334,41 @@ export default function Launcher() {
             <button
               type="button"
               className="s-btn-compact"
-              title="Coller l'image du presse-papiers (PrintScreen ou Ctrl+C)"
+              title={t("Coller l'image du presse-papiers (PrintScreen ou Ctrl+C)")}
               onClick={() => {
                 void handleImportClipboard();
               }}
             >
               <ClipboardPaste size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Presse-papiers</span>
+              <span>{t('Presse-papiers')}</span>
             </button>
             <button
               type="button"
               className="s-btn-compact"
-              title="Importer une image PNG/JPG (ou Ctrl+V / glisser-déposer)"
+              title={t('Importer une image PNG/JPG (ou Ctrl+V / glisser-déposer)')}
               onClick={() => fileInputRef.current?.click()}
             >
               <ImagePlus size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Importer</span>
+              <span>{t('Importer')}</span>
             </button>
             {items.length > 0 && (
               <>
                 {selectedIds.length < items.length && (
                   <button type="button" className="s-btn-compact" onClick={selectAllItems}>
                     <CheckSquare size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Tout cocher</span>
+                    <span>{t('Tout cocher')}</span>
                   </button>
                 )}
                 {selectedIds.length > 0 && (
                   <button type="button" className="s-btn-compact" onClick={clearSelection}>
                     <Square size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Tout décocher</span>
+                    <span>{t('Tout décocher')}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   className="s-btn-compact"
-                  title="Ouvrir le dossier local de captures"
+                  title={t('Ouvrir le dossier local de captures')}
                   onClick={() => {
                     void openTrayFolder().catch((error: unknown) => {
                       showToast('danger', error instanceof Error ? error.message : String(error));
@@ -1345,17 +1376,17 @@ export default function Launcher() {
                   }}
                 >
                   <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Dossier</span>
+                  <span>{t('Dossier')}</span>
                 </button>
                 <button
                   type="button"
                   className="s-btn-compact s-btn-compact--danger"
-                  title="Supprimer toutes les vues du bac"
+                  title={t('Supprimer toutes les vues du bac')}
                   aria-expanded={confirmingClear}
                   onClick={() => setConfirmingClear((shown) => !shown)}
                 >
                   <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Tout vider</span>
+                  <span>{t('Tout vider')}</span>
                 </button>
               </>
             )}
@@ -1366,14 +1397,12 @@ export default function Launcher() {
           <div
             className="c-note c-note--danger s-note-with-action"
             role="alertdialog"
-            aria-label="Confirmer la suppression"
+            aria-label={t('Confirmer la suppression')}
           >
             <div className="s-note-with-action__text">
               <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
               <span>
-                <strong>Supprimer toutes les captures de Cliché de ce dossier ?</strong> C&apos;est
-                définitif : elles ne passent pas par la corbeille. Vos autres images et vos GIF
-                restent en place.
+                <strong>{t('Supprimer toutes les captures de Cliché de ce dossier ?')}</strong> {t("C'est définitif : elles ne passent pas par la corbeille. Vos autres images et vos GIF restent en place.")}
               </span>
             </div>
             <div className="s-batch-bar__group">
@@ -1384,7 +1413,7 @@ export default function Launcher() {
                   void handleClearTray();
                 }}
               >
-                Tout supprimer
+                {t('Tout supprimer')}
               </button>
               <button
                 type="button"
@@ -1392,19 +1421,19 @@ export default function Launcher() {
                 autoFocus
                 onClick={() => setConfirmingClear(false)}
               >
-                Annuler
+                {t('Annuler')}
               </button>
             </div>
           </div>
         )}
 
-        <div className="s-batch-hero" role="toolbar" aria-label="Actions groupées">
+        <div className="s-batch-hero" role="toolbar" aria-label={t('Actions groupées')}>
           <div className="s-batch-hero__primary">
             <button
               type="button"
               className="s-batch-cta"
               disabled={batchCta.disabled}
-              title="Charge toutes vos captures du lot dans le presse-papiers fichiers (Ctrl+Maj+4) pour un seul Ctrl+V"
+              title={t('Charge toutes vos captures du lot dans le presse-papiers fichiers (Ctrl+Maj+4) pour un seul Ctrl+V')}
               onClick={() => {
                 void handleBatchCopy();
               }}
@@ -1412,7 +1441,7 @@ export default function Launcher() {
               <Layers size={18} strokeWidth={2.2} aria-hidden="true" />
               <span className="s-batch-cta__label">{batchCta.label}</span>
               <span className="s-batch-cta__kbd" aria-hidden="true">
-                Ctrl+Maj+4
+                {t('Ctrl+Maj+4')}
               </span>
             </button>
             <span className="s-batch-hero__sub">{batchCta.sublabel}</span>
@@ -1423,26 +1452,26 @@ export default function Launcher() {
               type="button"
               className="s-btn-compact"
               disabled={activeBatchIds.length < 2 || busy !== null}
-              title="Fusionner en une image verticale numérotée #1, #2… (scénario étape par étape)"
+              title={t('Fusionner en une image verticale numérotée #1, #2… (scénario étape par étape)')}
               onClick={() => {
                 void handleStitch('vertical');
               }}
             >
               <Columns2 size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Planche verticale</span>
+              <span>{t('Planche verticale')}</span>
             </button>
 
             <button
               type="button"
               className="s-btn-compact"
               disabled={activeBatchIds.length < 2 || busy !== null}
-              title="Fusionner en grille 2 colonnes numérotée #1, #2… (comparaison Avant/Après)"
+              title={t('Fusionner en grille 2 colonnes numérotée #1, #2… (comparaison Avant/Après)')}
               onClick={() => {
                 void handleStitch('grid');
               }}
             >
               <Grid2x2 size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Planche grille</span>
+              <span>{t('Planche grille')}</span>
             </button>
           </div>
         </div>
@@ -1452,11 +1481,9 @@ export default function Launcher() {
             <span className="s-empty__icon">
               <Layers size={28} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            <h3 className="s-empty__title">Votre bac de session est prêt</h3>
+            <h3 className="s-empty__title">{t('Votre bac de session est prêt')}</h3>
             <p className="s-empty__copy">
-              Enchaînez plusieurs vues (zone, fenêtre ou moniteur complet) : elles s&apos;empilent
-              ici automatiquement. Annotez-les en un clic, puis utilisez « Copier le lot » pour
-              tout coller d&apos;un seul Ctrl+V dans votre IA.
+              {t("Enchaînez plusieurs vues (zone, fenêtre ou moniteur complet) : elles s'empilent ici automatiquement. Annotez-les en un clic, puis utilisez « Copier le lot » pour tout coller d'un seul Ctrl+V dans votre IA.")}
             </p>
           </div>
         ) : (
@@ -1484,13 +1511,13 @@ export default function Launcher() {
                       aria-pressed={isSelected}
                       aria-label={
                         isSelected
-                          ? `Retirer la vue #${selIndex + 1} du lot`
-                          : 'Sélectionner cette vue pour le lot'
+                          ? t('Retirer la vue #{rank} du lot', { rank: selIndex + 1 })
+                          : t('Sélectionner cette vue pour le lot')
                       }
                       title={
                         isSelected
-                          ? 'Retirer cette capture du lot'
-                          : 'Sélectionner cette capture pour le lot'
+                          ? t('Retirer cette capture du lot')
+                          : t('Sélectionner cette capture pour le lot')
                       }
                       onClick={() => toggleSelect(item.id)}
                     >
@@ -1507,8 +1534,8 @@ export default function Launcher() {
                       <button
                         type="button"
                         className="s-card__quick-del"
-                        title="Supprimer cette vue"
-                        aria-label="Supprimer cette vue"
+                        title={t('Supprimer cette vue')}
+                        aria-label={t('Supprimer cette vue')}
                         onClick={() => {
                           void handleDeleteOne(item);
                         }}
@@ -1524,11 +1551,11 @@ export default function Launcher() {
                     aria-pressed={isSelected}
                     title={
                       (isSelected
-                        ? `Sélectionnée (#${selIndex + 1}) — cliquer pour retirer du lot`
-                        : 'Cliquer pour sélectionner dans le lot') +
+                        ? t('Sélectionnée (#{rank}) — cliquer pour retirer du lot', { rank: selIndex + 1 })
+                        : t('Cliquer pour sélectionner dans le lot')) +
                       (isGif(item)
-                        ? ' · Double-cliquer pour ouvrir le GIF'
-                        : ' · Double-cliquer pour annoter')
+                        ? t(' · Double-cliquer pour ouvrir le GIF')
+                        : t(' · Double-cliquer pour annoter'))
                     }
                     onClick={() => toggleSelect(item.id)}
                     onDoubleClick={() => {
@@ -1545,7 +1572,7 @@ export default function Launcher() {
                     {cardState.isCopied && (
                       <span className="s-card__copied-badge">
                         <Check size={12} strokeWidth={2.6} aria-hidden="true" />
-                        <span>Copiée</span>
+                        <span>{t('Copiée')}</span>
                       </span>
                     )}
                   </button>
@@ -1566,13 +1593,13 @@ export default function Launcher() {
                         <button
                           type="button"
                           className="s-card__action s-card__action--grow"
-                          title="Copier le GIF animé, prêt pour un Ctrl+V"
+                          title={t('Copier le GIF animé, prêt pour un Ctrl+V')}
                           onClick={() => {
                             void handleCopyOne(item);
                           }}
                         >
                           <Copy size={14} strokeWidth={2} aria-hidden="true" />
-                          <span>Copier le GIF</span>
+                          <span>{t('Copier le GIF')}</span>
                         </button>
                       ) : (
                         <>
@@ -1582,14 +1609,14 @@ export default function Launcher() {
                             onClick={() => setEditingItem(item)}
                           >
                             <Pencil size={14} strokeWidth={2} aria-hidden="true" />
-                            <span>Annoter</span>
+                            <span>{t('Annoter')}</span>
                           </button>
 
                           <button
                             type="button"
                             className="s-card__action"
-                            title="Copier le texte de cette image (OCR 100 % local)"
-                            aria-label="OCR Texte"
+                            title={t('Copier le texte de cette image (OCR 100 % local)')}
+                            aria-label={t('OCR Texte')}
                             disabled={busy === 'ocr'}
                             onClick={() => {
                               void handleOcrOne(item);
@@ -1601,8 +1628,8 @@ export default function Launcher() {
                           <button
                             type="button"
                             className="s-card__action"
-                            title="Copier l'image seule"
-                            aria-label="Copier l'image"
+                            title={t("Copier l'image seule")}
+                            aria-label={t("Copier l'image")}
                             onClick={() => {
                               void handleCopyOne(item);
                             }}
@@ -1615,8 +1642,8 @@ export default function Launcher() {
                       <button
                         type="button"
                         className="s-card__action"
-                        title="Épingler au-dessus du bureau"
-                        aria-label="Épingler"
+                        title={t('Épingler au-dessus du bureau')}
+                        aria-label={t('Épingler')}
                         onClick={() => {
                           void handlePinOne(item);
                         }}
@@ -1627,8 +1654,8 @@ export default function Launcher() {
                       <button
                         type="button"
                         className="s-card__action"
-                        title="Exporter dans Images\Cliche"
-                        aria-label="Exporter"
+                        title={t('Exporter dans Images\\Cliche')}
+                        aria-label={t('Exporter')}
                         onClick={() => {
                           void handleExportOne(item);
                         }}
@@ -1639,8 +1666,8 @@ export default function Launcher() {
                       <button
                         type="button"
                         className="s-card__action s-card__action--danger"
-                        title="Supprimer définitivement du disque"
-                        aria-label="Supprimer"
+                        title={t('Supprimer définitivement du disque')}
+                        aria-label={t('Supprimer')}
                         onClick={() => {
                           void handleDeleteOne(item);
                         }}
@@ -1679,7 +1706,7 @@ export default function Launcher() {
         <div className="s-drop-overlay" aria-hidden="true">
           <div className="s-drop-overlay__card">
             <ImagePlus size={32} strokeWidth={1.8} />
-            <span>Déposez vos images pour les ajouter au bac et les annoter</span>
+            <span>{t('Déposez vos images pour les ajouter au bac et les annoter')}</span>
           </div>
         </div>
       )}

@@ -18,6 +18,9 @@
  * same pull request.
  */
 
+import { language } from './i18n/language';
+import { t } from './i18n/translate';
+
 export type SharingTipId =
   | 'auto-secrets-limits'
   | 'solid-mask'
@@ -37,13 +40,13 @@ export interface SharingTip {
   readonly keywords: string;
 }
 
-export const SHARING_GUIDE_TITLE = 'Avant de partager une capture';
+export const SHARING_GUIDE_TITLE = t('Avant de partager une capture');
 
 export const SHARING_GUIDE_WARNING =
-  'Auto-secrets est une aide, pas une garantie. Relisez toujours l’image avant de la coller dans une IA ou une messagerie.';
+  t('Auto-secrets est une aide, pas une garantie. Relisez toujours l’image avant de la coller dans une IA ou une messagerie.');
 
 export const SHARING_GUIDE_LEAK =
-  'Secret déjà partagé ? Changez d’abord la clé ou le mot de passe auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.';
+  t('Secret déjà partagé ? Changez d’abord la clé ou le mot de passe auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.');
 
 /** One line of « Quel outil pour quoi faire ? »: what somebody wants, then what does it. */
 export interface ToolChoice {
@@ -61,9 +64,9 @@ export interface ToolChoiceGroup {
 }
 
 /** The only mask that removes what it covers; the guide sets it apart. */
-export const SAFE_MASK = 'Noir plein';
+export const SAFE_MASK = t('Noir plein');
 
-export const TOOL_GUIDE_TITLE = 'Quel outil pour quoi faire ?';
+export const TOOL_GUIDE_TITLE = t('Quel outil pour quoi faire ?');
 
 /**
  * Two groups, because the mistake that leaks something is crossing from one to
@@ -72,65 +75,65 @@ export const TOOL_GUIDE_TITLE = 'Quel outil pour quoi faire ?';
 export const TOOL_CHOICES: readonly ToolChoiceGroup[] = [
   {
     id: 'hide',
-    title: 'Pour cacher',
-    hint: 'Une seule règle à retenir : un secret se couvre avec « Noir plein », jamais avec un flou.',
+    title: t('Pour cacher'),
+    hint: t('Une seule règle à retenir : un secret se couvre avec « Noir plein », jamais avec un flou.'),
     choices: [
       {
-        need: 'Un mot de passe, une clé, un IBAN, une adresse',
-        note: 'Aplat opaque : le texte n’est plus dans l’image enregistrée. Débordez un peu de chaque côté.',
+        need: t('Un mot de passe, une clé, un IBAN, une adresse'),
+        note: t('Aplat opaque : le texte n’est plus dans l’image enregistrée. Débordez un peu de chaque côté.'),
         tools: [SAFE_MASK],
       },
       {
-        need: 'Toute une partie de l’image',
-        note: 'Ce qui est coupé n’est pas dans l’image enregistrée.',
-        tools: ['Recadrer'],
+        need: t('Toute une partie de l’image'),
+        note: t('Ce qui est coupé n’est pas dans l’image enregistrée.'),
+        tools: [t('Recadrer')],
       },
       {
-        need: 'Un détail sans importance, pour l’esthétique',
-        note: 'Les pixels sont mélangés, pas effacés : le texte peut parfois être retrouvé. Jamais pour un secret.',
-        tools: ['Mosaïque', 'Flou doux'],
+        need: t('Un détail sans importance, pour l’esthétique'),
+        note: t('Les pixels sont mélangés, pas effacés : le texte peut parfois être retrouvé. Jamais pour un secret.'),
+        tools: [t('Mosaïque'), t('Flou doux')],
       },
       {
-        need: 'Des secrets à repérer vite',
-        note: 'Une aide à la relecture, qui peut en manquer. Elle masque toujours en « Noir plein ».',
-        tools: ['Auto-secrets'],
+        need: t('Des secrets à repérer vite'),
+        note: t('Une aide à la relecture, qui peut en manquer. Elle masque toujours en « Noir plein ».'),
+        tools: [t('Auto-secrets')],
       },
     ],
   },
   {
     id: 'show',
-    title: 'Pour montrer',
-    hint: 'Ces outils ne cachent rien : le texte reste lisible dessous et autour.',
+    title: t('Pour montrer'),
+    hint: t('Ces outils ne cachent rien : le texte reste lisible dessous et autour.'),
     choices: [
       {
-        need: 'Désigner un endroit précis',
-        note: 'Même « Teinté », un rectangle ou un cercle laisse lire le texte.',
-        tools: ['Flèche', 'Rectangle', 'Cercle'],
+        need: t('Désigner un endroit précis'),
+        note: t('Même « Teinté », un rectangle ou un cercle laisse lire le texte.'),
+        tools: [t('Flèche'), t('Rectangle'), t('Cercle')],
       },
       {
-        need: 'Faire ressortir une zone',
-        note: 'Le reste s’assombrit, mais reste lisible.',
-        tools: ['Projecteur'],
+        need: t('Faire ressortir une zone'),
+        note: t('Le reste s’assombrit, mais reste lisible.'),
+        tools: [t('Projecteur')],
       },
       {
-        need: 'Souligner un passage de texte',
-        note: 'La couleur est transparente.',
-        tools: ['Surligner'],
+        need: t('Souligner un passage de texte'),
+        note: t('La couleur est transparente.'),
+        tools: [t('Surligner')],
       },
       {
-        need: 'Montrer un petit détail en grand',
-        note: 'Grossit ×2 ou ×3 ce qui se trouve sous le cercle.',
-        tools: ['Loupe'],
+        need: t('Montrer un petit détail en grand'),
+        note: t('Grossit ×2 ou ×3 ce qui se trouve sous le cercle.'),
+        tools: [t('Loupe')],
       },
       {
-        need: 'Expliquer dans l’ordre',
-        note: 'Des pastilles numérotées, avec un mot à côté si besoin.',
-        tools: ['Étape', 'Texte'],
+        need: t('Expliquer dans l’ordre'),
+        note: t('Des pastilles numérotées, avec un mot à côté si besoin.'),
+        tools: [t('Étape'), t('Texte')],
       },
       {
-        need: 'Donner une taille ou une couleur',
-        note: 'Une mesure en pixels, ou le code de la couleur.',
-        tools: ['Règle', 'Pipette'],
+        need: t('Donner une taille ou une couleur'),
+        note: t('Une mesure en pixels, ou le code de la couleur.'),
+        tools: [t('Règle'), t('Pipette')],
       },
     ],
   },
@@ -139,57 +142,57 @@ export const TOOL_CHOICES: readonly ToolChoiceGroup[] = [
 export const SHARING_TIPS: readonly SharingTip[] = [
   {
     id: 'auto-secrets-limits',
-    tag: 'À savoir',
-    title: 'Auto-secrets peut en manquer',
-    body: 'Il lit le texte de l’image, puis cherche des formes connues : clés API, mots de passe après leur libellé, e-mails, téléphones, IBAN, cartes… Si le texte est mal lu ou si la forme est inconnue, le secret reste visible. Les petits caractères sont les plus exposés.',
-    actionLabel: 'Le bon réflexe',
-    action: 'Zoomez et relisez toute l’image, même après « Aucun secret détecté ».',
-    keywords: 'mot de passe, clé api, token, secret, donnée sensible',
+    tag: t('À savoir'),
+    title: t('Auto-secrets peut en manquer'),
+    body: t('Il lit le texte de l’image, puis cherche des formes connues : clés API, mots de passe après leur libellé, e-mails, téléphones, IBAN, cartes… Si le texte est mal lu ou si la forme est inconnue, le secret reste visible. Les petits caractères sont les plus exposés.'),
+    actionLabel: t('Le bon réflexe'),
+    action: t('Zoomez et relisez toute l’image, même après « Aucun secret détecté ».'),
+    keywords: t('mot de passe, clé api, token, secret, donnée sensible'),
   },
   {
     id: 'solid-mask',
-    tag: 'Masquage',
-    title: 'Pour un secret, gardez « Noir plein »',
-    body: 'La mosaïque et le flou sont calculés à partir des vrais pixels : un outil peut retrouver le texte, surtout sous « Flou doux ». « Noir plein » recouvre la zone d’un aplat opaque, sans rien laisser paraître.',
-    actionLabel: 'Comment faire',
-    action: 'Avec « Masquer » (B), « Noir plein » est déjà choisi : tracez la zone en débordant un peu. Pour déplacer un masque, prenez « Déplacer » (V).',
-    keywords: 'masquer, flou, pixel, caviarder, mot de passe, secret',
+    tag: t('Masquage'),
+    title: t('Pour un secret, gardez « Noir plein »'),
+    body: t('La mosaïque et le flou sont calculés à partir des vrais pixels : un outil peut retrouver le texte, surtout sous « Flou doux ». « Noir plein » recouvre la zone d’un aplat opaque, sans rien laisser paraître.'),
+    actionLabel: t('Comment faire'),
+    action: t('Avec « Masquer » (B), « Noir plein » est déjà choisi : tracez la zone en débordant un peu. Pour déplacer un masque, prenez « Déplacer » (V).'),
+    keywords: t('masquer, flou, pixel, caviarder, mot de passe, secret'),
   },
   {
     id: 'save-the-mask',
-    tag: 'Éditeur',
-    title: 'Un masque non enregistré est perdu',
-    body: 'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » attend que l’image soit enregistrée. « OCR Texte » ne copie pas les mots placés sous vos masques, et le lot part sans la capture en cours.',
-    actionLabel: 'Vérification',
-    action: 'De retour dans le bac, regardez la miniature : les zones doivent être masquées.',
-    keywords: 'sauvegarder, échap, annotation perdue',
+    tag: t('Éditeur'),
+    title: t('Un masque non enregistré est perdu'),
+    body: t('Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » attend que l’image soit enregistrée. « OCR Texte » ne copie pas les mots placés sous vos masques, et le lot part sans la capture en cours.'),
+    actionLabel: t('Vérification'),
+    action: t('De retour dans le bac, regardez la miniature : les zones doivent être masquées.'),
+    keywords: t('sauvegarder, échap, annotation perdue'),
   },
   {
     id: 'check-the-batch',
-    tag: 'Partage IA',
-    title: 'Le lot part tel quel',
-    body: '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Et sans aucune vue cochée, le raccourci clavier du lot prend tout le bac.',
-    actionLabel: 'Le bon réflexe',
-    action: 'Cochez seulement les vues relues, puis copiez avec « Copier le lot » ou son raccourci : les deux prennent les mêmes.',
-    keywords: 'sélection, envoyer, coller, fuite',
+    tag: t('Partage IA'),
+    title: t('Le lot part tel quel'),
+    body: t('« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Et sans aucune vue cochée, le raccourci clavier du lot prend tout le bac.'),
+    actionLabel: t('Le bon réflexe'),
+    action: t('Cochez seulement les vues relues, puis copiez avec « Copier le lot » ou son raccourci : les deux prennent les mêmes.'),
+    keywords: t('sélection, envoyer, coller, fuite'),
   },
   {
     id: 'plain-files',
-    tag: 'Stockage',
-    title: 'Vos captures sont de simples fichiers',
-    body: 'Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.',
-    actionLabel: 'Attention',
-    action: '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.',
-    keywords: 'supprimer, effacer, dossier, cloud, sauvegarde',
+    tag: t('Stockage'),
+    title: t('Vos captures sont de simples fichiers'),
+    body: t('Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.'),
+    actionLabel: t('Attention'),
+    action: t('« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.'),
+    keywords: t('supprimer, effacer, dossier, cloud, sauvegarde'),
   },
   {
     id: 'clipboard-history',
-    tag: 'Presse-papiers',
-    title: 'L’image non masquée est déjà copiée',
-    body: 'Chaque capture part dans le presse-papiers dès la prise : tant que vous n’avez pas enregistré vos masques, Ctrl+V colle l’image en clair. L’historique de Windows (Windows + V), s’il est activé, peut la garder et la synchroniser sur vos autres appareils.',
-    actionLabel: 'Où régler l’historique',
-    action: 'Paramètres de Windows → Système → Presse-papiers.',
-    keywords: 'copier, coller, win + v, clipboard',
+    tag: t('Presse-papiers'),
+    title: t('L’image non masquée est déjà copiée'),
+    body: t('Chaque capture part dans le presse-papiers dès la prise : tant que vous n’avez pas enregistré vos masques, Ctrl+V colle l’image en clair. L’historique de Windows (Windows + V), s’il est activé, peut la garder et la synchroniser sur vos autres appareils.'),
+    actionLabel: t('Où régler l’historique'),
+    action: t('Paramètres de Windows → Système → Presse-papiers.'),
+    keywords: t('copier, coller, win + v, clipboard'),
   },
 ];
 
@@ -227,5 +230,6 @@ export function matchingSharingTips(query: string): readonly SharingTip[] {
  * with an ordinary space still matches.
  */
 export function typeset(text: string): string {
+  if (language() === 'en') return text;
   return text.replace(/« /g, '«\u00A0').replace(/ ([»:;?!])/g, '\u00A0$1');
 }

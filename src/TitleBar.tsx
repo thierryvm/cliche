@@ -64,6 +64,7 @@ import { maximiseControl } from './window-controls';
 
 import './design/components.css';
 import './studio/studio.css';
+import { t } from './i18n/translate';
 
 /**
  * Runs something on the window this document is drawn in.
@@ -124,9 +125,9 @@ function ThemeIcon({ theme }: { readonly theme: ThemeMode }) {
 }
 
 function themeLabel(theme: ThemeMode): string {
-  if (theme === 'dark') return 'Thème sombre (cliquer pour basculer)';
-  if (theme === 'light') return 'Thème clair (cliquer pour basculer)';
-  return 'Thème système (cliquer pour basculer)';
+  if (theme === 'dark') return t('Thème sombre (cliquer pour basculer)');
+  if (theme === 'light') return t('Thème clair (cliquer pour basculer)');
+  return t('Thème système (cliquer pour basculer)');
 }
 
 /**
@@ -250,7 +251,9 @@ export default function TitleBar({
           <button
             type="button"
             className="s-titlebar__update-pill"
-            title={`Cliché Studio v${availableUpdateVersion} disponible — cliquer pour mettre à jour`}
+            title={t('Cliché Studio v{version} disponible — cliquer pour mettre à jour', {
+              version: availableUpdateVersion,
+            })}
             onClick={onOpenUpdate}
           >
             <Download size={13} strokeWidth={2.2} aria-hidden="true" />
@@ -266,11 +269,11 @@ export default function TitleBar({
                 : 'c-btn c-btn--ghost c-btn--icon c-winbtn'
             }
             disabled={selfCaptureState === 'busy'}
-            aria-label="Photographier cette fenêtre Cliché"
+            aria-label={t('Photographier cette fenêtre Cliché')}
             title={
               selfCaptureState === 'done'
-                ? `Fenêtre Cliché ${UI_STRINGS.copied} et ajoutée au bac`
-                : 'Photographier cette fenêtre Cliché (presse-papiers + bac)'
+                ? t('Fenêtre Cliché copiée et ajoutée au bac')
+                : t('Photographier cette fenêtre Cliché (presse-papiers + bac)')
             }
             onClick={onCaptureSelf}
           >

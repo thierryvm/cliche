@@ -1,6 +1,6 @@
 [package]
 name = "cliche"
-version = "0.7.1"
+version = "0.8.0"
 description = "Cross-platform local screenshot studio for Windows, macOS, and Linux"
 license = "GPL-3.0-only"
 edition = "2021"
@@ -89,6 +89,9 @@ xcap = "0.9.8"
 # PNG only: the default feature set pulls jpeg, gif, webp and tiff decoders that
 # a screenshot tool never reads.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+# The language of the system, on the first start only. It reads the setting and nothing
+# else: no network, no file.
+sys-locale = "0.3.2"
 
 # No telemetry, no analytics, no logging backend. The sole optional outbound
 # HTTPS channel is `tauri-plugin-updater` (`reqwest` + `minisign-verify`),

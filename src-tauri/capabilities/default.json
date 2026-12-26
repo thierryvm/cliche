@@ -40,6 +40,7 @@
     "allow-list-capture-monitors",
     "allow-get-studio-prefs",
     "allow-set-studio-theme",
+    "allow-set-language",
     "allow-set-open-editor-after-capture",
     "allow-set-auto-check-updates",
     "allow-mark-release-seen",

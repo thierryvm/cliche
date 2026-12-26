@@ -1,0 +1,251 @@
+{
+  "0.8.0": {
+    "title": "GIF of a region",
+    "changes": [
+      "“GIF of a region” records only the part of the screen you draw with the mouse. The GIF is lighter, easier to read, and does not show the rest.",
+      "The last recorded region is offered again, drawn on the screen: press Enter to record it again, or draw another one.",
+      "While recording, a small window next to the region shows the time and lets you stop. It then tells you the GIF is ready.",
+      "GIFs arrive in the session tray, animated: open them with a double-click, copy them, pin them or delete them like a capture.",
+      "Cliché also speaks English: Settings, “Language”. The change applies right away.",
+      "Your GIFs can have their own folder: Settings, “Save folder”. “Clear all” does not delete them.",
+      "“Scrolling capture (Auto)” moves in larger steps: it is faster, and a page can be twice as long.",
+      "“Scrolling capture (Auto)” no longer stops halfway on a table with full-width lines, under a header that stays in place.",
+      "On Windows, reading the text of an image no longer goes through PowerShell: Cliché asks the Windows reader directly."
+    ]
+  },
+  "0.7.1": {
+    "title": "Long keys masked better",
+    "changes": [
+      "“Auto-secrets” is much better at masking long keys written in a file, such as “github_pat_”. Windows sometimes skipped the whole line or the start of the key. A long word that Windows cannot read is now masked too. Always read the image again: it can still miss some.",
+      "“Auto-secrets” no longer masks a file tab for nothing when its name is in capitals, such as “SECRETS EN CLAIR”.",
+      "On Windows, “Capture a window” with the delay keeps the whole of a menu that sticks out of the window. Before, it was cut at the edge. What is around it is replaced with white.",
+      "When Cliché stays open, it really looks for an update every 30 minutes. Before, the first wait lasted an hour."
+    ]
+  },
+  "0.7.0": {
+    "title": "Your captures better protected",
+    "changes": [
+      "When masking, the starting style is now “Solid black”, by hand as well as with “Auto-secrets”. It is the only one that leaves nothing to recover.",
+      "“Auto-secrets” knows many more shapes: passwords after their label, private keys, phone numbers, bank cards… It can still miss some: always read the image again.",
+      "“Clear all” asks for confirmation and only deletes Cliché’s captures. Before, every PNG image in the folder went with them.",
+      "The update button, at the top next to “Settings”, now goes straight to the install button. Before, it opened the top of the page and seemed to do nothing.",
+      "When “Auto-secrets” recognizes a key written over several lines, it masks all of it, even the lines Windows could not read.",
+      "“Auto-secrets” also looks at the image enlarged, for small text such as tab titles, and recognizes a key even when it is cut short by an ellipsis. On the line of a key it found, it also masks what looks like another key, even misread.",
+      "“Read text” no longer copies the words under your masks, and “Pin” no longer shows a capture without its masks.",
+      "The batch no longer takes a capture whose masks are not saved yet.",
+      "Leaving the editor with unsaved masks asks you what to do, instead of losing them without a word.",
+      "In the editor, Ctrl+C saves and copies the masked image, and no longer the original capture.",
+      "Drawing a second mask no longer moves the first one.",
+      "Past 60 captures, the oldest leave the tray but stay in the folder. Before, they were deleted.",
+      "The batch keyboard shortcut copies the ticked captures, like the “Copy batch” button.",
+      "A capture is no longer lost when the clipboard is busy with another program.",
+      "A GIF that reaches 15 seconds shows up by itself and no longer blocks the next recording.",
+      "Two region captures in a row no longer freeze the screen.",
+      "If the selection screen stops responding, it closes by itself instead of staying black.",
+      "Choosing a shortcut already taken by another program no longer blocks Cliché.",
+      "A power cut while saving no longer damages the capture.",
+      "The notice about a new version can finally be seen: it was hidden behind the top bar.",
+      "An update no longer restarts Cliché while a drawing is not saved, and an older version is no longer accepted as new.",
+      "An update no longer hangs forever when the Internet drops, and the Linux .deb version can finally be installed from the application.",
+      "“Manual scrolling” no longer captures Cliché’s own window, which made every step refused, and keeps its place when you change tabs.",
+      "Scrolling capture joins code and tables correctly. When it is not sure of what comes next, it says so instead of joining anywhere.",
+      "On Mac and Linux, “Scrolling capture (Auto)” says it cannot scroll, instead of giving a single screen and calling it a success.",
+      "Dropping an image into the window really adds it to the tray.",
+      "With nothing ticked, the batch and the contact sheet follow the order the captures were taken in, no longer the reverse. Ticked captures stay ticked when you change tabs.",
+      "“Open the editor after each capture” also works for a region started from the application.",
+      "A shortcut with a letter follows what is written on the key: on an AZERTY keyboard, A became Q.",
+      "Trying a shortcut Cliché already uses shows a message, instead of starting the action.",
+      "A captures folder that is missing or cannot be written to is reported right away.",
+      "The “Close” button stays visible in a narrow window, the list of windows can be used with the keyboard, and the browser’s own menu no longer appears on right-click.",
+      "The editor’s “Blur” button is now called “Mask”, since it starts with a black box. Mosaic and Soft blur are still there.",
+      "A guide in Help → System & Privacy: which tool to choose, and what to check before sharing a capture.",
+      "After an update, a small “What’s new” window shows the changes, once.",
+      "The full history of versions can be read at any time in Help → What’s new."
+    ]
+  },
+  "0.6.7": {
+    "title": "Select in one click",
+    "changes": [
+      "One click on a thumbnail of the session tray adds it to the batch or removes it. A double-click, or the “Annotate” button, opens the editor.",
+      "A green “Copied” badge marks the captures you have just copied from the tray or the editor.",
+      "The “Select” box is easy to see and numbers the chosen captures. The others fade.",
+      "An “Untick all” button appears as soon as a capture is selected."
+    ]
+  },
+  "0.6.6": {
+    "title": "Signed updates",
+    "changes": [
+      "Each update is checked with a cryptographic signature before it is installed. If the signature does not match, the installation is refused.",
+      "The application reminds you that “Auto-secrets” can miss a secret: always check the image before sharing it.",
+      "The tools are sorted into four families. The tool that drew a frame is now called “Rectangle”, and the presentation mode is now called “Frame”.",
+      "“Copy batch” becomes a large button, always visible in the session tray.",
+      "The “Frame” settings open in a floating menu, without moving the image.",
+      "On Windows, the next updates install without going through the wizard.",
+      "Update error messages are simpler, without technical details."
+    ]
+  },
+  "0.6.5": {
+    "title": "Cliché captures itself in one click",
+    "changes": [
+      "A button in the top bar captures Cliché’s window, even while you are annotating.",
+      "Cliché becomes free software, under the GPL-3.0 license.",
+      "A link to the GitHub project is available in Help → System & Privacy."
+    ]
+  },
+  "0.6.4": {
+    "title": "A steadier editor",
+    "changes": [
+      "The image no longer changes size when you go from one tool to another in the editor."
+    ]
+  },
+  "0.6.3": {
+    "title": "More precise secret detection",
+    "changes": [
+      "“Auto-secrets” no longer masks everyday words by mistake, such as “créer” or “copier”, nor most file names.",
+      "Two clearer names in the editor: “Blur” to hide an area by hand, “Auto-secrets” for automatic detection."
+    ]
+  },
+  "0.6.2": {
+    "title": "Help reorganized",
+    "changes": [
+      "The help center is sorted into three tabs, with instant search.",
+      "A “Cancel” button appears while you change a shortcut, and each tool of the editor can get its original key back.",
+      "New versions are announced sooner when Cliché stays open."
+    ]
+  },
+  "0.6.1": {
+    "title": "Fixes for 0.6.0",
+    "changes": [
+      "Reading the text of a capture (OCR) and masking secrets automatically failed on Windows. This is fixed.",
+      "Scrolling capture lines up better when the page has fixed sidebars, and no longer adds duplicate blocks.",
+      "A red banner with a timer shows while a GIF is being recorded, with a button to stop it.",
+      "The keys of the editor’s 16 tools can be changed in Settings."
+    ]
+  },
+  "0.6.0": {
+    "title": "OCR, secrets, scrolling capture and GIF",
+    "changes": [
+      "The text of a capture can be read and copied (OCR), without leaving your computer. On macOS and Linux, an extra tool has to be installed.",
+      "A button in the editor helps you spot and mask API keys, emails, IP addresses and IBANs written without spaces. It can miss some: always check the image before sharing it.",
+      "Scrolling capture joins a long page into a single image: automatic on Windows, step by step on every system.",
+      "The screen can be recorded as an animated GIF, 15 seconds at most.",
+      "Closing the window no longer quits Cliché: it stays active near the clock. You can change this in Settings.",
+      "Cliché can start with the computer.",
+      "A ruler measures distances in pixels in the editor (D key).",
+      "Captures can be exported as PNG, WebP or JPEG.",
+      "An update without a SHA-256 checksum is refused."
+    ]
+  },
+  "0.5.7": {
+    "title": "Administrator windows",
+    "changes": [
+      "On Windows, capturing a window opened as administrator no longer gives a black image."
+    ]
+  },
+  "0.5.6": {
+    "title": "Open menus in windows",
+    "changes": [
+      "On Windows, drop-down menus and tooltips stay visible in a window capture taken with the timer."
+    ]
+  },
+  "0.5.5": {
+    "title": "Drop-down menus and clipboard",
+    "changes": [
+      "A “Clipboard” button imports an image copied elsewhere, for example with Win + Shift + S.",
+      "On Windows, open menus and tooltips appear in region and full-screen captures, with the timer or a keyboard shortcut.",
+      "Cliché stays on screen when you capture a region or a full screen on another monitor than its own.",
+      "On Windows, a capture of Cliché’s window no longer keeps a thin border."
+    ]
+  },
+  "0.5.3": {
+    "title": "Cliché in its own list",
+    "changes": [
+      "Cliché can capture its own window from “Capture a window”, on Windows too."
+    ]
+  },
+  "0.5.2": {
+    "title": "Eraser and precise deletion",
+    "changes": [
+      "The eraser (E key) removes one annotation at a time.",
+      "A “Delete” button removes the selected annotation.",
+      "The “Fit” mode shows the whole image, even when it is very tall."
+    ]
+  },
+  "0.5.1": {
+    "title": "Color picker and new backgrounds",
+    "changes": [
+      "The color picker (I key) copies the color code of a pixel. The “Use” button then makes it the drawing color.",
+      "Six gradient backgrounds join the Frame tool, twelve in all.",
+      "In the editor, click the title of the capture to rename it.",
+      "A selected annotation can be moved with the mouse without changing tools, except with the pen, the highlighter, the color picker or the crop tool.",
+      "As long as Cliché is open, it looks for a new version every 30 minutes.",
+      "Windows’ handwriting area and touch keyboard no longer appear in the list of windows to capture."
+    ]
+  },
+  "0.5.0": {
+    "title": "Pro editor and Frame",
+    "changes": [
+      "The editor grows to 13 tools, including the straight line, the spotlight and the magnifier.",
+      "Shapes, arrows, masks and magnifiers can be resized with handles. Color and text can be changed afterwards.",
+      "The Frame tool adds a gradient background, padding, rounded corners and a shadow.",
+      "An outside image can be imported into the tray with Ctrl + V or the “Import” button.",
+      "Two new ways to cover an area, besides the mosaic: “Soft blur” and “Solid black”. For a secret, always use “Solid black”: a blur can let the text be guessed.",
+      "The Shift key draws a perfect square or circle, and locks arrows and lines every 45°."
+    ]
+  },
+  "0.4.0": {
+    "title": "macOS and Linux",
+    "changes": [
+      "Cliché can also be installed on macOS (Apple chips) and on Linux.",
+      "Pasting several images at once works there too. On Linux, wl-clipboard or xclip has to be installed."
+    ]
+  },
+  "0.3.3": {
+    "title": "Shortcuts better explained",
+    "changes": [
+      "When the region shortcut cannot be changed, the explanation stays on screen instead of disappearing after 3 seconds.",
+      "If the list of shortcuts does not load, a button lets you try again without restarting the application.",
+      "Help leads straight to Settings to change a shortcut."
+    ]
+  },
+  "0.3.2": {
+    "title": "Update notice",
+    "changes": [
+      "At startup, Cliché tells you about a new version. One click downloads it and starts its installer.",
+      "This check can be turned off in Settings."
+    ]
+  },
+  "0.3.1": {
+    "title": "More precise zoom",
+    "changes": [
+      "The editor’s zoom (Ctrl + wheel) follows the pointer and goes up to 600%.",
+      "A zoomed image can be moved by holding Space and dragging it, or with the wheel button."
+    ]
+  },
+  "0.3.0": {
+    "title": "Cliché becomes Cliché Studio",
+    "changes": [
+      "The session tray keeps your last 60 captures. The “Copy batch” button pastes them all, as files, with a single Ctrl + V.",
+      "An editor lets you annotate captures and blur an area.",
+      "The full screen or a single window can be captured, with a choice of monitor and a timer of 3 or 5 seconds.",
+      "Several captures can be put together on a numbered contact sheet.",
+      "A capture can stay pinned above the other windows.",
+      "Two new shortcuts, full screen and batch copy, can be changed in Settings. The save folder is chosen there too.",
+      "The light theme, the dark one or the one of the system can be chosen in the application.",
+      "Updates can be started from Settings.",
+      "Closing the window really stops Cliché, which can no longer run twice.",
+      "Cliché no longer appears half faded in captures started from its window.",
+      "An empty frame and a banner no longer clutter the bottom of the screen during a capture.",
+      "At startup, a failure message no longer shows when the shortcut works."
+    ]
+  },
+  "0.1.0": {
+    "title": "First version",
+    "changes": [
+      "Ctrl + Shift + 2 captures a region of the main screen. The image is copied, ready to paste into another application.",
+      "The capture shortcut can be changed.",
+      "The application goes light or dark with the Windows theme.",
+      "A help page lists the shortcuts and the screens detected."
+    ]
+  }
+}

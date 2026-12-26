@@ -159,7 +159,12 @@ pub fn artifact_name_from_url(url: &str) -> Option<String> {
 fn decode_base64_utf8(encoded: &str) -> Result<String, String> {
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(encoded.trim())
-        .map_err(|e| format!("encodage base64 invalide : {e}"))?;
+        .map_err(|e| {
+            tr!(
+                "encodage base64 invalide : {e}",
+                "invalid base64 encoding: {e}"
+            )
+        })?;
     String::from_utf8(bytes).map_err(|e| format!("contenu UTF-8 invalide : {e}"))
 }
 
@@ -170,19 +175,38 @@ pub fn verify_minisign_bytes(
     signature_b64: &str,
     pubkey_b64: &str,
 ) -> Result<(), String> {
-    let pubkey_text = decode_base64_utf8(pubkey_b64)
-        .map_err(|e| format!("clé publique minisign invalide : {e}"))?;
-    let public_key = PublicKey::decode(&pubkey_text)
-        .map_err(|e| format!("clé publique minisign illisible : {e}"))?;
+    let pubkey_text = decode_base64_utf8(pubkey_b64).map_err(|e| {
+        tr!(
+            "clé publique minisign invalide : {e}",
+            "invalid minisign public key: {e}"
+        )
+    })?;
+    let public_key = PublicKey::decode(&pubkey_text).map_err(|e| {
+        tr!(
+            "clé publique minisign illisible : {e}",
+            "unreadable minisign public key: {e}"
+        )
+    })?;
 
-    let sig_text = decode_base64_utf8(signature_b64)
-        .map_err(|e| format!("signature minisign absente ou mal formée : {e}"))?;
-    let signature =
-        Signature::decode(&sig_text).map_err(|e| format!("signature minisign invalide : {e}"))?;
+    let sig_text = decode_base64_utf8(signature_b64).map_err(|e| {
+        tr!(
+            "signature minisign absente ou mal formée : {e}",
+            "missing or malformed minisign signature: {e}"
+        )
+    })?;
+    let signature = Signature::decode(&sig_text).map_err(|e| {
+        tr!(
+            "signature minisign invalide : {e}",
+            "invalid minisign signature: {e}"
+        )
+    })?;
 
-    public_key
-        .verify(data, &signature, true)
-        .map_err(|e| format!("vérification de la signature minisign échouée : {e}"))
+    public_key.verify(data, &signature, true).map_err(|e| {
+        tr!(
+            "vérification de la signature minisign échouée : {e}",
+            "the minisign signature check failed: {e}"
+        )
+    })
 }
 
 /// Refuses an older package announced as a newer one. Its signature is genuine, and
@@ -200,8 +224,7 @@ fn signs_version(signature_b64: &str, version: &str) -> Result<(), String> {
         .find_map(|part| part.strip_prefix("file:"))
         .is_some_and(|file| file.contains(&announced));
     signed.then_some(()).ok_or_else(|| {
-        "Le fichier signé n'est pas celui de la version annoncée : mise à jour bloquée par sécurité."
-            .to_owned()
+        tr!("Le fichier signé n'est pas celui de la version annoncée : mise à jour bloquée par sécurité.", "The signed file is not the one of the announced version: update blocked for security.")
     })
 }
 
@@ -209,13 +232,23 @@ fn signs_version(signature_b64: &str, version: &str) -> Result<(), String> {
 /// before proposing an update in the UI.
 fn validate_signature_format(signature_b64: &str) -> Result<(), String> {
     if signature_b64.trim().is_empty() {
-        return Err("signature minisign absente du manifeste de mise à jour".to_owned());
+        return Err(tr!(
+            "signature minisign absente du manifeste de mise à jour",
+            "no minisign signature in the update manifest"
+        ));
     }
-    let sig_text = decode_base64_utf8(signature_b64)
-        .map_err(|e| format!("signature minisign mal formée : {e}"))?;
-    Signature::decode(&sig_text)
-        .map(|_| ())
-        .map_err(|e| format!("signature minisign illisible : {e}"))
+    let sig_text = decode_base64_utf8(signature_b64).map_err(|e| {
+        tr!(
+            "signature minisign mal formée : {e}",
+            "malformed minisign signature: {e}"
+        )
+    })?;
+    Signature::decode(&sig_text).map(|_| ()).map_err(|e| {
+        tr!(
+            "signature minisign illisible : {e}",
+            "unreadable minisign signature: {e}"
+        )
+    })
 }
 
 fn summarize_release_notes(body: &str) -> String {
@@ -334,22 +367,32 @@ fn is_network_error(raw: &str) -> bool {
 
 fn classify_updater_error(raw: &str, context: UpdaterErrorContext) -> String {
     if context == UpdaterErrorContext::Verify || is_minisign_security_error(raw) {
-        return "Signature minisign invalide — mise à jour bloquée par sécurité.".to_owned();
+        return tr!(
+            "Signature minisign invalide — mise à jour bloquée par sécurité.",
+            "Invalid minisign signature: update blocked for security."
+        );
     }
     match context {
         _ if is_network_error(raw) => {
-            "GitHub ne répond pas. Vérifiez votre connexion à Internet, puis réessayez.".to_owned()
+            tr!(
+                "GitHub ne répond pas. Vérifiez votre connexion à Internet, puis réessayez.",
+                "GitHub does not answer. Check your Internet connection, then try again."
+            )
         }
         UpdaterErrorContext::Check => {
-            "Impossible de vérifier les mises à jour pour le moment. Réessayez plus tard."
-                .to_owned()
+            tr!(
+                "Impossible de vérifier les mises à jour pour le moment. Réessayez plus tard.",
+                "Could not check for updates right now. Try again later."
+            )
         }
         UpdaterErrorContext::Download | UpdaterErrorContext::Install => {
-            "Impossible de télécharger ou d'installer la mise à jour pour le moment. Réessayez plus tard."
-                .to_owned()
+            tr!("Impossible de télécharger ou d'installer la mise à jour pour le moment. Réessayez plus tard.", "Could not download or install the update right now. Try again later.")
         }
         UpdaterErrorContext::Verify => {
-            "Signature minisign invalide — mise à jour bloquée par sécurité.".to_owned()
+            tr!(
+                "Signature minisign invalide — mise à jour bloquée par sécurité.",
+                "Invalid minisign signature: update blocked for security."
+            )
         }
     }
 }
@@ -366,7 +409,10 @@ fn format_updater_error(err: tauri_plugin_updater::Error, context: UpdaterErrorC
 /// second Cliché next to the Store's.
 pub(crate) fn refuse_in_store_edition() -> Result<(), String> {
     if packaged::is_packaged() {
-        return Err("Les mises à jour de cette version passent par le Microsoft Store.".to_owned());
+        return Err(tr!(
+            "Les mises à jour de cette version passent par le Microsoft Store.",
+            "Updates for this edition come through the Microsoft Store."
+        ));
     }
     Ok(())
 }
@@ -413,7 +459,10 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 impl Running {
     fn start() -> Result<Self, String> {
         if RUNNING.swap(true, Ordering::AcqRel) {
-            return Err("La mise à jour est déjà en cours de téléchargement.".to_owned());
+            return Err(tr!(
+                "La mise à jour est déjà en cours de téléchargement.",
+                "The update is already being downloaded."
+            ));
         }
         Ok(Self)
     }
@@ -454,10 +503,10 @@ pub async fn check_for_update(
     let download_url = update.download_url.to_string();
     if !is_allowed_download_url(&download_url) {
         *guard = None;
-        return Err(
-            "URL de téléchargement refusée (domaine GitHub HTTPS de thierryvm/cliche requis)"
-                .to_owned(),
-        );
+        return Err(tr!(
+            "URL de téléchargement refusée (domaine GitHub HTTPS de thierryvm/cliche requis)",
+            "Download address refused (it must be the HTTPS GitHub address of thierryvm/cliche)"
+        ));
     }
 
     validate_signature_format(&update.signature)?;
@@ -513,16 +562,21 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
                 .check()
                 .await
                 .map_err(|e| format_updater_error(e, UpdaterErrorContext::Check))?
-                .ok_or_else(|| "Aucune mise à jour disponible à installer.".to_owned())?
+                .ok_or_else(|| {
+                    tr!(
+                        "Aucune mise à jour disponible à installer.",
+                        "No update to install."
+                    )
+                })?
         }
     };
 
     let download_url = update.download_url.to_string();
     if !is_allowed_download_url(&download_url) {
-        return Err(
-            "URL de téléchargement refusée (domaine GitHub HTTPS de thierryvm/cliche requis)"
-                .to_owned(),
-        );
+        return Err(tr!(
+            "URL de téléchargement refusée (domaine GitHub HTTPS de thierryvm/cliche requis)",
+            "Download address refused (it must be the HTTPS GitHub address of thierryvm/cliche)"
+        ));
     }
 
     validate_signature_format(&update.signature)?;
@@ -590,10 +644,10 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         .try_state::<Tray>()
         .is_some_and(|tray| tray.has_unsaved_drawing())
     {
-        return Err(
-            "Une annotation n'est pas enregistrée. Enregistrez-la, puis relancez la mise à jour."
-                .to_owned(),
-        );
+        return Err(tr!(
+            "Une annotation n'est pas enregistrée. Enregistrez-la, puis relancez la mise à jour.",
+            "An annotation is not saved. Save it, then start the update again."
+        ));
     }
 
     let _ = app.emit(

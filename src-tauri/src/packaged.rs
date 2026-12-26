@@ -105,11 +105,10 @@ fn outcome(wanted: bool, state: i32) -> Result<(), String> {
         return Ok(());
     }
     Err(match state {
-        state::DISABLED_BY_USER => "Windows garde le démarrage automatique désactivé, car il a été coupé dans le Gestionnaire des tâches. Réactivez Cliché dans Paramètres Windows > Applications > Démarrage.",
-        state::DISABLED_BY_POLICY | state::ENABLED_BY_POLICY => "Le démarrage automatique est géré par l'administrateur de cet ordinateur.",
-        _ => "Windows n'a pas appliqué le changement du démarrage automatique.",
-    }
-    .to_owned())
+        state::DISABLED_BY_USER => tr!("Windows garde le démarrage automatique désactivé, car il a été coupé dans le Gestionnaire des tâches. Réactivez Cliché dans Paramètres Windows > Applications > Démarrage.", "Windows keeps automatic start off, because it was turned off in Task Manager. Turn Cliché back on in Windows Settings > Apps > Startup."),
+        state::DISABLED_BY_POLICY | state::ENABLED_BY_POLICY => tr!("Le démarrage automatique est géré par l'administrateur de cet ordinateur.", "Automatic start is managed by the administrator of this computer."),
+        _ => tr!("Windows n'a pas appliqué le changement du démarrage automatique.", "Windows did not apply the change to automatic start."),
+    })
 }
 
 #[cfg(windows)]
@@ -171,8 +170,18 @@ mod imp {
     ) -> Result<i32, String> {
         std::thread::spawn(work)
             .join()
-            .map_err(|_| "appel Windows interrompu".to_owned())?
-            .map_err(|error| format!("démarrage automatique indisponible : {error}"))
+            .map_err(|_| {
+                tr!(
+                    "appel Windows interrompu",
+                    "the call to Windows was interrupted"
+                )
+            })?
+            .map_err(|error| {
+                tr!(
+                    "démarrage automatique indisponible : {error}",
+                    "automatic start is unavailable: {error}"
+                )
+            })
     }
 }
 

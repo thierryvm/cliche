@@ -1,9 +1,9 @@
 /**
  * Every label the interface shows, in ONE place.
  *
- * Keys are English, values are French. The product speaks French; the code that
- * moves it around does not, and a key named `captureRegion` stays readable to a
- * reader who cannot read the sentence it points at.
+ * Keys are English, values are French, and `src/i18n/strings.en.ts` holds the
+ * English of each one. A key named `captureRegion` stays readable to a reader who
+ * cannot read the sentence it points at.
  *
  * # The wording is not decided here
  *
@@ -42,7 +42,10 @@
  * site has to apologise for.
  */
 
-export const UI_STRINGS = {
+import { language } from './i18n/language';
+import { ENGLISH_STRINGS } from './i18n/strings.en';
+
+const FRENCH = {
   /* The launcher: the home screen's three capture actions. */
   capture: 'Capturer',
   captureActions: 'Actions de capture',
@@ -230,6 +233,18 @@ export const UI_STRINGS = {
 } as const;
 
 /**
+ * The catalogue in the language of the interface. Read live rather than copied: the
+ * veil stays open, hidden, when the language changes.
+ */
+export const UI_STRINGS: Readonly<Record<StringKey, string>> = new Proxy<Record<StringKey, string>>(
+  FRENCH,
+  {
+    get: (french, key: string) =>
+      Reflect.get(language() === 'en' ? ENGLISH_STRINGS : french, key) as string,
+  },
+);
+
+/**
  * Every key of the catalogue.
  *
  * `ShortcutEntry.descriptionKey` in `src/shortcuts.ts` is NOT typed with this,
@@ -239,4 +254,4 @@ export const UI_STRINGS = {
  * `every_description_key_exists_in_the_string_catalogue`, in
  * `src-tauri/src/shortcuts.rs`.
  */
-export type StringKey = keyof typeof UI_STRINGS;
+export type StringKey = keyof typeof FRENCH;

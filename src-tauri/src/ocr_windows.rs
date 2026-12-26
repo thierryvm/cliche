@@ -13,22 +13,32 @@ use windows::Storage::{FileAccessMode, StorageFile};
 
 use crate::ocr::OcrWord;
 
-const NO_LANGUAGE: &str =
-    "Aucun pack de langue OCR Windows installé (Paramètres Windows -> Heure et langue -> Langue).";
-
 /// The whole text, its words with their place in the image, and the engine name.
 /// Waits for Windows: call it from a worker thread, never from the main one.
 pub fn read(image: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     // Windows refuses a relative path and one with forward slashes.
-    let path = std::path::absolute(image)
-        .map_err(|error| format!("chemin d'image illisible : {error}"))?;
-    let engine = engine().ok_or_else(|| NO_LANGUAGE.to_owned())?;
-    let bitmap = decode(&HSTRING::from(path.as_os_str()))
-        .map_err(|error| format!("OCR Windows : image illisible : {error}"))?;
+    let path = std::path::absolute(image).map_err(|error| {
+        tr!(
+            "chemin d'image illisible : {error}",
+            "unreadable image path: {error}"
+        )
+    })?;
+    let engine = engine().ok_or_else(|| tr!("Aucun pack de langue OCR Windows installé (Paramètres Windows -> Heure et langue -> Langue).", "No Windows OCR language pack is installed (Windows Settings -> Time & language -> Language)."))?;
+    let bitmap = decode(&HSTRING::from(path.as_os_str())).map_err(|error| {
+        tr!(
+            "OCR Windows : image illisible : {error}",
+            "Windows OCR: unreadable image: {error}"
+        )
+    })?;
     let result = recognize(&engine, &bitmap);
     // Tens of megabytes: given back now rather than whenever Windows sees fit.
     let _ = bitmap.Close();
-    result.map_err(|error| format!("OCR Windows échoué : {error}"))
+    result.map_err(|error| {
+        tr!(
+            "OCR Windows échoué : {error}",
+            "Windows OCR failed: {error}"
+        )
+    })
 }
 
 /// The languages of the user first, then whichever one is installed.

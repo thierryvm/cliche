@@ -9,7 +9,7 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
-## À venir
+## 0.8.0 · 2026-12-26
 
 **GIF d'une zone**
 
@@ -17,9 +17,11 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Nouveau** · La dernière zone filmée est reproposée, dessinée à l'écran : Entrée pour la refilmer, ou tracez-en une autre.
 - **Nouveau** · Pendant le film, une petite fenêtre à côté de la zone montre le temps et permet d'arrêter. Elle annonce ensuite que le GIF est prêt.
 - **Nouveau** · Les GIF arrivent dans le bac de session, animés : ouvrez-les d'un double-clic, copiez-les, épinglez-les ou supprimez-les comme une capture.
+- **Nouveau** · Cliché parle aussi anglais : Réglages, « Langue de l'interface ». Le changement est immédiat.
 - **Nouveau** · Vos GIF peuvent avoir leur propre dossier : Réglages, « Dossier d'enregistrement ». « Tout vider » ne les efface pas.
 - **Amélioré** · « Page défilante (Auto) » avance à plus grands pas : c'est plus rapide, et une page peut être deux fois plus longue.
 - **Corrigé** · « Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place.
+- **Amélioré** · Sous Windows, la lecture du texte dans une image ne passe plus par PowerShell : Cliché interroge directement le lecteur de Windows.
 
 ## 0.7.1 · 2026-12-25
 

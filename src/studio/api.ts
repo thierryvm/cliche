@@ -8,6 +8,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 
+import { language } from '../i18n/language';
+import type { LanguagePreference } from '../i18n/language';
+
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ExportFormat = 'png' | 'webp' | 'jpeg';
 
@@ -70,6 +73,7 @@ export interface ExtraShortcutState {
 
 export interface StudioPrefsSnapshot {
   readonly theme: ThemeMode;
+  readonly language: LanguagePreference;
   readonly customSaveDir: string | null;
   /** The GIFs' own folder, or null when they go with the captures. */
   readonly gifSaveDir: string | null;
@@ -259,6 +263,11 @@ export function getStudioPrefs(): Promise<StudioPrefsSnapshot> {
 
 export function setStudioTheme(theme: ThemeMode): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_studio_theme', { theme });
+}
+
+/** The interface has to be loaded again afterwards: see `src/main.tsx`. */
+export function saveLanguage(next: LanguagePreference): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_language', { language: next });
 }
 
 export function setOpenEditorAfterCapture(enabled: boolean): Promise<StudioPrefsSnapshot> {
@@ -529,12 +538,14 @@ export function onBatchLeftOut(callback: () => void): Promise<UnlistenFn> {
 
 /** Human-readable file size in French (octets / Ko / Mo). */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} o`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`;
+  const english = language() === 'en';
+  if (bytes < 1024) return english ? `${bytes} B` : `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ${english ? 'KB' : 'Ko'}`;
+  const megabytes = (bytes / (1024 * 1024)).toFixed(1);
+  return english ? `${megabytes} MB` : `${megabytes.replace('.', ',')} Mo`;
 }
 
-/** Short French timestamp (HH:MM:SS) for a tray item. */
+/** Short timestamp (HH:MM:SS) for a tray item. */
 export function formatTime(ms: number): string {
   const date = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');

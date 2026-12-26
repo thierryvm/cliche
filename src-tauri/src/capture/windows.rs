@@ -78,7 +78,10 @@ pub fn clamp_window_rect_to_frame(
     frame_h: u32,
 ) -> Result<PhysicalRect, String> {
     if win_w == 0 || win_h == 0 || frame_w == 0 || frame_h == 0 {
-        return Err("la fenêtre Cliché n'a pas de dimensions visibles à capturer".to_owned());
+        return Err(tr!(
+            "la fenêtre Cliché n'a pas de dimensions visibles à capturer",
+            "the Cliché window has no visible size to capture"
+        ));
     }
 
     let scale_x = if mon_w > 0 {
@@ -106,9 +109,10 @@ pub fn clamp_window_rect_to_frame(
     let bottom = rel_bottom.round().clamp(0.0, max_y) as u32;
 
     if right <= left || bottom <= top {
-        return Err(
-            "la fenêtre Cliché est en dehors de la zone visible de l'écran actif".to_owned(),
-        );
+        return Err(tr!(
+            "la fenêtre Cliché est en dehors de la zone visible de l'écran actif",
+            "the Cliché window is outside the visible area of the active screen"
+        ));
     }
 
     PhysicalRect::new(left, top, right - left, bottom - top)
@@ -127,10 +131,14 @@ pub fn capture_desktop_rect(
     win_h: u32,
     tauri_mon: Option<(i32, i32, u32, u32)>,
 ) -> Result<Frame, String> {
-    let monitors =
-        Monitor::all().map_err(|error| format!("impossible de lister les écrans : {error}"))?;
+    let monitors = Monitor::all().map_err(|error| {
+        tr!(
+            "impossible de lister les écrans : {error}",
+            "could not list the screens: {error}"
+        )
+    })?;
     if monitors.is_empty() {
-        return Err("aucun écran détecté".to_owned());
+        return Err(tr!("aucun écran détecté", "no screen detected"));
     }
 
     let cx = i64::from(win_x) + i64::from(win_w / 2);
@@ -153,7 +161,7 @@ pub fn capture_desktop_rect(
         })
         .or_else(|| monitors.iter().find(|m| m.is_primary().unwrap_or(false)))
         .or_else(|| monitors.first())
-        .ok_or_else(|| "aucun écran détecté".to_owned())?;
+        .ok_or_else(|| tr!("aucun écran détecté", "no screen detected"))?;
 
     let chosen_x = chosen.x().unwrap_or(0);
     let chosen_y = chosen.y().unwrap_or(0);
@@ -166,17 +174,23 @@ pub fn capture_desktop_rect(
     {
         gdi_frame
     } else {
-        let image = chosen
-            .capture_image()
-            .map_err(|error| format!("capture de l'écran cible impossible : {error}"))?;
+        let image = chosen.capture_image().map_err(|error| {
+            tr!(
+                "capture de l'écran cible impossible : {error}",
+                "could not capture the target screen: {error}"
+            )
+        })?;
         Frame::from_rgba_image(image)?
     };
 
     #[cfg(not(windows))]
     let frame = {
-        let image = chosen
-            .capture_image()
-            .map_err(|error| format!("capture de l'écran cible impossible : {error}"))?;
+        let image = chosen.capture_image().map_err(|error| {
+            tr!(
+                "capture de l'écran cible impossible : {error}",
+                "could not capture the target screen: {error}"
+            )
+        })?;
         Frame::from_rgba_image(image)?
     };
 
@@ -264,8 +278,12 @@ fn clean_app_name(raw: &str) -> String {
 /// capture veil, Cliché's own windows (appended under [`SELF_WINDOW_ID`] by
 /// `launch::list_capture_windows`), tiny helper windows, and GPU/OS overlays.
 pub fn list_capturable_windows() -> Result<Vec<WindowCandidate>, String> {
-    let windows = XcapWindow::all()
-        .map_err(|error| format!("impossible de lister les fenêtres ouvertes : {error}"))?;
+    let windows = XcapWindow::all().map_err(|error| {
+        tr!(
+            "impossible de lister les fenêtres ouvertes : {error}",
+            "could not list the open windows: {error}"
+        )
+    })?;
 
     let mut out = Vec::new();
     for window in windows {
@@ -319,8 +337,12 @@ pub(crate) fn is_blank_frame(frame: &Frame) -> bool {
 /// screen compositor if isolated `PrintWindow` fails or returns an all-zero
 /// frame (elevated Administrator windows under Windows UIPI or GPU surfaces).
 pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
-    let windows = XcapWindow::all()
-        .map_err(|error| format!("impossible de lister les fenêtres : {error}"))?;
+    let windows = XcapWindow::all().map_err(|error| {
+        tr!(
+            "impossible de lister les fenêtres : {error}",
+            "could not list the windows: {error}"
+        )
+    })?;
 
     for window in windows {
         if window.id().ok() == Some(window_id) {
@@ -329,11 +351,16 @@ pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
                 .ok()
                 .map(|t| decode_html_entities(t.trim()))
                 .filter(|t| !t.is_empty())
-                .unwrap_or_else(|| "Fenêtre".to_owned());
+                .unwrap_or_else(|| tr!("Fenêtre", "Window"));
 
             let isolated = window
                 .capture_image()
-                .map_err(|error| format!("capture de la fenêtre impossible : {error}"))
+                .map_err(|error| {
+                    tr!(
+                        "capture de la fenêtre impossible : {error}",
+                        "could not capture the window: {error}"
+                    )
+                })
                 .and_then(Frame::from_rgba_image);
 
             match isolated {
@@ -354,7 +381,10 @@ pub fn capture_window(window_id: u32) -> Result<(Frame, String), String> {
         }
     }
 
-    Err("la fenêtre choisie n'est plus disponible".to_owned())
+    Err(tr!(
+        "la fenêtre choisie n'est plus disponible",
+        "the chosen window is no longer available"
+    ))
 }
 
 #[cfg(windows)]
@@ -372,8 +402,12 @@ fn screen_rect(x: i32, y: i32, width: u32, height: u32) -> ScreenRect {
 /// whole even when they stick out of the window.
 /// Falls back to isolated `PrintWindow` capture if desktop cropping fails.
 pub fn capture_window_with_popups(window_id: u32) -> Result<(Frame, String), String> {
-    let windows = XcapWindow::all()
-        .map_err(|error| format!("impossible de lister les fenêtres : {error}"))?;
+    let windows = XcapWindow::all().map_err(|error| {
+        tr!(
+            "impossible de lister les fenêtres : {error}",
+            "could not list the windows: {error}"
+        )
+    })?;
 
     for window in windows {
         if window.id().ok() == Some(window_id) {
@@ -382,7 +416,7 @@ pub fn capture_window_with_popups(window_id: u32) -> Result<(Frame, String), Str
                 .ok()
                 .map(|t| decode_html_entities(t.trim()))
                 .filter(|t| !t.is_empty())
-                .unwrap_or_else(|| "Fenêtre".to_owned());
+                .unwrap_or_else(|| tr!("Fenêtre", "Window"));
 
             if let (Ok(wx), Ok(wy), Ok(ww), Ok(wh)) =
                 (window.x(), window.y(), window.width(), window.height())
@@ -399,13 +433,19 @@ pub fn capture_window_with_popups(window_id: u32) -> Result<(Frame, String), Str
                 }
             }
 
-            let image = window
-                .capture_image()
-                .map_err(|error| format!("capture de la fenêtre impossible : {error}"))?;
+            let image = window.capture_image().map_err(|error| {
+                tr!(
+                    "capture de la fenêtre impossible : {error}",
+                    "could not capture the window: {error}"
+                )
+            })?;
             let frame = Frame::from_rgba_image(image)?;
             return Ok((frame, title));
         }
     }
 
-    Err("la fenêtre choisie n'est plus disponible".to_owned())
+    Err(tr!(
+        "la fenêtre choisie n'est plus disponible",
+        "the chosen window is no longer available"
+    ))
 }

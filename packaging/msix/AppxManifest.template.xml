@@ -26,6 +26,7 @@
   </Properties>
 
   <Resources>
+    <Resource Language="en-US" />
     <Resource Language="fr-FR" />
   </Resources>
 
@@ -47,7 +48,7 @@
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="{{DISPLAY_NAME}}"
-        Description="Captures d'écran 100 % locales : annoter, masquer, tout coller d'un coup."
+        Description="100% local screenshots: annotate, mask secrets, paste them all at once."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png" />

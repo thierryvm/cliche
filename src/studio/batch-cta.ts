@@ -1,3 +1,5 @@
+
+import { t, tn } from '../i18n/translate';
 export interface BatchCtaSummary {
   readonly label: string;
   readonly sublabel: string;
@@ -17,8 +19,8 @@ export function describeBatchCta(
 ): BatchCtaSummary {
   if (totalCount === 0) {
     return {
-      label: 'Copier le lot · Ctrl+V IA',
-      sublabel: 'Prenez 1 ou plusieurs vues ci-dessus pour tout coller en un seul Ctrl+V',
+      label: t('Copier le lot · Ctrl+V IA'),
+      sublabel: t('Prenez 1 ou plusieurs vues ci-dessus pour tout coller en un seul Ctrl+V'),
       disabled: true,
       count: 0,
     };
@@ -26,19 +28,26 @@ export function describeBatchCta(
 
   if (selectedCount > 0) {
     return {
-      label: `Copier le lot (${selectedCount}) · Ctrl+V IA`,
-      sublabel: `${selectedCount} vue${selectedCount > 1 ? 's' : ''} cochée${selectedCount > 1 ? 's' : ''} sur ${totalCount} — prête${selectedCount > 1 ? 's' : ''} pour un seul Ctrl+V`,
+      label: t('Copier le lot ({n}) · Ctrl+V IA', { n: selectedCount }),
+      sublabel: tn(
+        selectedCount,
+        '{n} vue cochée sur {total} — prête pour un seul Ctrl+V',
+        '{n} vues cochées sur {total} — prêtes pour un seul Ctrl+V',
+        { total: totalCount },
+      ),
       disabled: false,
       count: selectedCount,
     };
   }
 
   return {
-    label: `Copier le lot (${totalCount}) · Ctrl+V IA`,
+    label: t('Copier le lot ({n}) · Ctrl+V IA', { n: totalCount }),
     sublabel:
       totalCount === 1
-        ? '1 vue du bac prête pour un Ctrl+V dans ton IA, PR ou chat'
-        : `Toutes les ${totalCount} vues partent par défaut — clique sur une miniature pour choisir un sous-lot`,
+        ? t('1 vue du bac prête pour un Ctrl+V dans ton IA, PR ou chat')
+        : t('Toutes les {n} vues partent par défaut — clique sur une miniature pour choisir un sous-lot', {
+            n: totalCount,
+          }),
     disabled: false,
     count: totalCount,
   };
@@ -51,7 +60,7 @@ export function describeTrayCardState(options: {
   readonly isCopied: boolean;
 }): TrayCardVisualState {
   return {
-    pillLabel: options.isSelected ? `#${options.selectionOrder}` : 'Sélectionner',
+    pillLabel: options.isSelected ? `#${options.selectionOrder}` : t('Sélectionner'),
     isDimmed: options.hasActiveSelection && !options.isSelected,
     isCopied: options.isCopied,
   };

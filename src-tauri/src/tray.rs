@@ -33,6 +33,10 @@ const BATCH_LEFT_OUT_EVENT: &str = "cliche://batch-left-out";
 /// asked to delete is not ours to delete. « Tout vider » still removes them.
 const MAX_TRAY_ITEMS: usize = 60;
 
+/// What an annotated capture is called, in both languages: a name written in one is
+/// not marked again in the other.
+const ANNOTATED: [&str; 2] = [" (annotée)", " (annotated)"];
+
 /// Metadata for a single capture stored in the local session tray.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -163,8 +167,12 @@ impl Tray {
     /// Switches the active storage folder (creating it if needed) and reloads
     /// any existing captures already indexed there.
     pub fn switch_dir(&self, app: &AppHandle, new_dir: PathBuf) -> Result<(), String> {
-        fs::create_dir_all(&new_dir)
-            .map_err(|error| format!("impossible de créer le dossier choisi : {error}"))?;
+        fs::create_dir_all(&new_dir).map_err(|error| {
+            tr!(
+                "impossible de créer le dossier choisi : {error}",
+                "could not create the chosen folder: {error}"
+            )
+        })?;
         check_writable(&new_dir)?;
         let reloaded = load_index(&new_dir);
         let max_seq = last_sequence(&reloaded);
@@ -286,7 +294,7 @@ impl Tray {
         let name =
             |part: Option<&std::ffi::OsStr>| part.and_then(|p| p.to_str()).map(str::to_owned);
         let (Some(id), Some(filename)) = (name(path.file_stem()), name(path.file_name())) else {
-            return Err("nom de GIF illisible".to_owned());
+            return Err(tr!("nom de GIF illisible", "unreadable GIF name"));
         };
         let item = TrayItem {
             id,
@@ -324,7 +332,10 @@ impl Tray {
                 return Err(format!("capture `{id}` not found in tray"));
             };
             if item.is_gif() {
-                return Err("un GIF ne s'annote pas : l'animation serait perdue".to_owned());
+                return Err(tr!(
+                    "un GIF ne s'annote pas : l'animation serait perdue",
+                    "a GIF cannot be annotated: the animation would be lost"
+                ));
             }
 
             disk::replace_file(Path::new(&item.path), png)
@@ -334,8 +345,9 @@ impl Tray {
             item.height = height;
             item.bytes = png.len();
             item.revision = item.revision.saturating_add(1);
-            if !item.label.ends_with(" (annotée)") {
-                item.label = sanitize_field(&format!("{} (annotée)", item.label));
+            if !ANNOTATED.iter().any(|mark| item.label.ends_with(mark)) {
+                let mark = tr!(" (annotée)", " (annotated)");
+                item.label = sanitize_field(&format!("{}{mark}", item.label));
             }
             let dir = self.dir();
             let cloned = item.clone();
@@ -353,12 +365,18 @@ impl Tray {
         }
         let cleaned = sanitize_field(label);
         if cleaned.is_empty() {
-            return Err("le titre ne peut pas être vide".to_owned());
+            return Err(tr!(
+                "le titre ne peut pas être vide",
+                "the title cannot be empty"
+            ));
         }
         let updated = {
             let mut guard = self.lock_items();
             let Some(item) = guard.iter_mut().find(|candidate| candidate.id == id) else {
-                return Err(format!("capture `{id}` introuvable"));
+                return Err(tr!(
+                    "capture `{id}` introuvable",
+                    "capture `{id}` not found"
+                ));
             };
             item.label = cleaned;
             let dir = self.dir();
@@ -383,7 +401,10 @@ impl Tray {
                     // stay in the tray, or it would sit on disk unseen while the
                     // screen says it is gone.
                     remove_capture_file(Path::new(&guard[index].path)).map_err(|error| {
-                        format!("la capture n'a pas pu être supprimée du disque : {error}")
+                        tr!(
+                            "la capture n'a pas pu être supprimée du disque : {error}",
+                            "the capture could not be deleted from the disk: {error}"
+                        )
                     })?;
                     guard.remove(index);
                     save_index(&self.dir(), &guard);
@@ -403,9 +424,7 @@ impl Tray {
         let (removed, kept) = self.clear_files();
         emit_updated(app);
         if kept > 0 {
-            return Err(format!(
-                "{kept} capture(s) n'ont pas pu être supprimées du disque. Un autre programme \
-                 les utilise peut-être : fermez-le, puis réessayez."
+            return Err(tr!("{kept} capture(s) n'ont pas pu être supprimées du disque. Un autre programme les utilise peut-être : fermez-le, puis réessayez.", "{kept} capture(s) could not be deleted from the disk. Another program may be using them: close it, then try again."
             ));
         }
         Ok(removed)
@@ -529,8 +548,12 @@ fn last_sequence(items: &[TrayItem]) -> u64 {
 
 /// Creates a folder if it has to, and makes sure that files can be written there.
 pub fn usable_folder(dir: &Path) -> Result<(), String> {
-    fs::create_dir_all(dir)
-        .map_err(|error| format!("impossible d'utiliser ce dossier : {error}"))?;
+    fs::create_dir_all(dir).map_err(|error| {
+        tr!(
+            "impossible d'utiliser ce dossier : {error}",
+            "could not use this folder: {error}"
+        )
+    })?;
     check_writable(dir)
 }
 
@@ -564,7 +587,10 @@ fn locate(dir: &Path, id: &str, location: &str) -> Option<PathBuf> {
 fn check_writable(dir: &Path) -> Result<(), String> {
     let probe = dir.join(format!(".cliche-{}.tmp", std::process::id()));
     fs::write(&probe, b"").map_err(|_| {
-        "Cliché n'a pas le droit d'écrire dans ce dossier : choisissez-en un autre.".to_owned()
+        tr!(
+            "Cliché n'a pas le droit d'écrire dans ce dossier : choisissez-en un autre.",
+            "Cliché is not allowed to write in this folder: choose another one."
+        )
     })?;
     let _ = fs::remove_file(&probe);
     Ok(())
@@ -598,9 +624,12 @@ fn is_capture_filename(name: &str) -> bool {
 /// Copies captures to the clipboard as files, for the batch shortcut and the
 /// system tray menu.
 pub fn copy_to_batch_clipboard(app: &AppHandle, scope: BatchScope) -> Result<usize, String> {
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     let (paths, left_out) = tray.batch_paths(scope);
     if left_out {
         if let Err(error) = app.emit(BATCH_LEFT_OUT_EVENT, ()) {
@@ -608,7 +637,10 @@ pub fn copy_to_batch_clipboard(app: &AppHandle, scope: BatchScope) -> Result<usi
         }
     }
     if paths.is_empty() {
-        return Err("le bac de session est vide".to_owned());
+        return Err(tr!(
+            "le bac de session est vide",
+            "the session tray is empty"
+        ));
     }
     write_hdrop_clipboard(&paths)?;
     Ok(paths.len())
@@ -649,10 +681,18 @@ pub fn record_then_copy(
 ) -> Result<TrayItem, String> {
     let item = app
         .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?
+        .ok_or_else(|| {
+            tr!(
+                "le bac de session n'est pas initialisé",
+                "the session tray is not ready"
+            )
+        })?
         .push_frame(app, frame, source, label)?;
     clipboard::copy_selection(app, frame).map_err(|error| {
-        format!("capture ajoutée au bac, mais pas copiée dans le presse-papiers : {error}")
+        tr!(
+            "capture ajoutée au bac, mais pas copiée dans le presse-papiers : {error}",
+            "capture added to the tray, but not copied to the clipboard: {error}"
+        )
     })?;
     Ok(item)
 }
@@ -884,14 +924,20 @@ fn http_response(status: u16, content_type: &str, body: Vec<u8>) -> tauri::http:
 ///   - final terminating `0x0000`
 pub fn build_hdrop_bytes(paths: &[PathBuf]) -> Result<Vec<u8>, String> {
     if paths.is_empty() {
-        return Err("aucune capture sélectionnée à copier".to_owned());
+        return Err(tr!(
+            "aucune capture sélectionnée à copier",
+            "no capture selected to copy"
+        ));
     }
 
     let mut wide_units: Vec<u16> = Vec::new();
     for path in paths {
         let text = path.to_string_lossy();
         if text.is_empty() {
-            return Err("un chemin de capture est vide".to_owned());
+            return Err(tr!(
+                "un chemin de capture est vide",
+                "a capture path is empty"
+            ));
         }
         wide_units.extend(text.encode_utf16());
         wide_units.push(0);
@@ -942,7 +988,10 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
         sleep(Duration::from_millis(20));
     }
     if !opened {
-        return Err("le presse-papiers Windows est occupé par une autre application".to_owned());
+        return Err(tr!(
+            "le presse-papiers Windows est occupé par une autre application",
+            "the Windows clipboard is in use by another application"
+        ));
     }
 
     struct ClipboardGuard;
@@ -955,19 +1004,31 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
     let _guard = ClipboardGuard;
 
     // SAFETY: clipboard is open and owned by this thread.
-    unsafe { EmptyClipboard() }
-        .map_err(|error| format!("impossible de vider le presse-papiers : {error}"))?;
+    unsafe { EmptyClipboard() }.map_err(|error| {
+        tr!(
+            "impossible de vider le presse-papiers : {error}",
+            "could not empty the clipboard: {error}"
+        )
+    })?;
 
     // SAFETY: allocating movable global memory for SetClipboardData.
     let hglobal: HGLOBAL = unsafe { GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, payload.len()) }
-        .map_err(|error| format!("allocation mémoire presse-papiers échouée : {error}"))?;
+        .map_err(|error| {
+            tr!(
+                "allocation mémoire presse-papiers échouée : {error}",
+                "could not reserve memory for the clipboard: {error}"
+            )
+        })?;
 
     // SAFETY: locking the freshly allocated HGLOBAL of length `payload.len()`.
     let ptr = unsafe { GlobalLock(hglobal) } as *mut u8;
     if ptr.is_null() {
         // SAFETY: transfer never happened, so we own hglobal and must free it.
         let _ = unsafe { GlobalFree(Some(hglobal)) };
-        return Err("verrouillage mémoire presse-papiers échoué".to_owned());
+        return Err(tr!(
+            "verrouillage mémoire presse-papiers échoué",
+            "could not lock the memory of the clipboard"
+        ));
     }
 
     // SAFETY: `ptr` points to `payload.len()` writable bytes, non-overlapping with `payload`.
@@ -981,7 +1042,10 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
     if let Err(error) = unsafe { SetClipboardData(CF_HDROP, Some(handle)) } {
         // SAFETY: SetClipboardData failed, so we still own `hglobal`.
         let _ = unsafe { GlobalFree(Some(hglobal)) };
-        return Err(format!("écriture CF_HDROP échouée : {error}"));
+        return Err(tr!(
+            "écriture CF_HDROP échouée : {error}",
+            "could not write CF_HDROP: {error}"
+        ));
     }
 
     Ok(())
@@ -990,7 +1054,10 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
 #[cfg(target_os = "macos")]
 pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
     if paths.is_empty() {
-        return Err("aucune capture sélectionnée pour la copie en lot".to_owned());
+        return Err(tr!(
+            "aucune capture sélectionnée pour la copie en lot",
+            "no capture selected for the batch copy"
+        ));
     }
     // Use macOS JXA (`osascript -l JavaScript`) with AppKit NSPasteboard so
     // Finder, Claude, ChatGPT, Slack and Discord receive real file URLs on Cmd+V.
@@ -1013,13 +1080,17 @@ function run(argv) {
     for path in paths {
         cmd.arg(path);
     }
-    let output = cmd
-        .output()
-        .map_err(|error| format!("impossible de lancer osascript : {error}"))?;
+    let output = cmd.output().map_err(|error| {
+        tr!(
+            "impossible de lancer osascript : {error}",
+            "could not start osascript: {error}"
+        )
+    })?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!(
+        return Err(tr!(
             "copie multi-fichiers macOS échouée : {}",
+            "copying several files on macOS failed: {}",
             stderr.trim()
         ));
     }
@@ -1032,7 +1103,10 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
     use std::process::{Command, Stdio};
 
     if paths.is_empty() {
-        return Err("aucune capture sélectionnée pour la copie en lot".to_owned());
+        return Err(tr!(
+            "aucune capture sélectionnée pour la copie en lot",
+            "no capture selected for the batch copy"
+        ));
     }
 
     // Standard freedesktop `text/uri-list` payload accepted by GTK/Qt/Chromium apps.
@@ -1088,7 +1162,10 @@ pub fn write_hdrop_clipboard(paths: &[PathBuf]) -> Result<(), String> {
 /// Combines multiple frames into a single numbered contact sheet PNG frame.
 pub fn stitch_frames(frames: &[Frame], layout: StitchLayout) -> Result<Frame, String> {
     if frames.is_empty() {
-        return Err("sélectionnez au moins une capture à assembler".to_owned());
+        return Err(tr!(
+            "sélectionnez au moins une capture à assembler",
+            "select at least one capture to join"
+        ));
     }
 
     const PAD: u32 = 24;
@@ -1180,8 +1257,9 @@ pub fn stitch_frames(frames: &[Frame], layout: StitchLayout) -> Result<Frame, St
     };
 
     if total_w > 16_000 || total_h > 32_000 {
-        return Err(format!(
-            "la planche assemblée ({total_w}×{total_h} px) dépasse la limite de sécurité mémoire"
+        return Err(tr!(
+            "la planche assemblée ({total_w}×{total_h} px) dépasse la limite de sécurité mémoire",
+            "the contact sheet ({total_w}×{total_h} px) is too large to be made safely"
         ));
     }
 
@@ -1346,9 +1424,12 @@ fn draw_text(img: &mut RgbaImage, x: u32, y: u32, text: &str, color: Rgba<u8>, s
 #[tauri::command]
 pub fn list_tray(app: AppHandle, webview: Webview) -> Result<TraySnapshot, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "list_tray")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     Ok(tray.snapshot())
 }
 
@@ -1359,32 +1440,46 @@ pub fn read_tray_png(
     id: String,
 ) -> Result<tauri::ipc::Response, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "read_tray_png")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     let item = tray
         .find(&id)
-        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
-    let bytes =
-        fs::read(&item.path).map_err(|error| format!("impossible de lire la capture : {error}"))?;
+        .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
+    let bytes = fs::read(&item.path).map_err(|error| {
+        tr!(
+            "impossible de lire la capture : {error}",
+            "could not read the capture: {error}"
+        )
+    })?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 
 #[tauri::command]
 pub fn copy_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<(), String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "copy_tray_item")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     let item = tray
         .find(&id)
-        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+        .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
     if item.is_gif() {
         // As a file: copied as an image it would arrive frozen.
         return write_hdrop_clipboard(&[PathBuf::from(&item.path)]);
     }
-    let bytes =
-        fs::read(&item.path).map_err(|error| format!("impossible de lire la capture : {error}"))?;
+    let bytes = fs::read(&item.path).map_err(|error| {
+        tr!(
+            "impossible de lire la capture : {error}",
+            "could not read the capture: {error}"
+        )
+    })?;
     let frame = capture::decode_png(&bytes)?;
     clipboard::copy_selection(&app, &frame)?;
     Ok(())
@@ -1397,9 +1492,12 @@ pub fn copy_tray_batch(
     ids: Vec<String>,
 ) -> Result<BatchCopyResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "copy_tray_batch")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
 
     let mut paths = Vec::new();
     let mut path_strings = Vec::new();
@@ -1415,7 +1513,10 @@ pub fn copy_tray_batch(
     }
 
     if paths.is_empty() {
-        return Err("aucun fichier de capture valide sélectionné".to_owned());
+        return Err(tr!(
+            "aucun fichier de capture valide sélectionné",
+            "no valid capture file selected"
+        ));
     }
 
     write_hdrop_clipboard(&paths)?;
@@ -1433,17 +1534,24 @@ pub fn stitch_tray_items(
     layout: String,
 ) -> Result<TrayItem, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "stitch_tray_items")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
 
     let mut frames = Vec::new();
     for id in &ids {
         let Some(item) = tray.find(id) else {
             continue;
         };
-        let bytes = fs::read(&item.path)
-            .map_err(|error| format!("impossible de lire une capture à assembler : {error}"))?;
+        let bytes = fs::read(&item.path).map_err(|error| {
+            tr!(
+                "impossible de lire une capture à assembler : {error}",
+                "could not read one of the captures to join: {error}"
+            )
+        })?;
         frames.push(if item.is_gif() {
             first_picture(&bytes)?
         } else {
@@ -1452,11 +1560,14 @@ pub fn stitch_tray_items(
     }
 
     if frames.is_empty() {
-        return Err("sélectionnez au moins une capture à assembler".to_owned());
+        return Err(tr!(
+            "sélectionnez au moins une capture à assembler",
+            "select at least one capture to join"
+        ));
     }
 
     let stitched = stitch_frames(&frames, StitchLayout::parse(&layout))?;
-    let label = format!("Planche ({})", frames.len());
+    let label = tr!("Planche ({})", "Sheet ({})", frames.len());
     let item = tray.push_frame(&app, &stitched, "sheet", &label)?;
     clipboard::copy_selection(&app, &stitched)?;
     Ok(item)
@@ -1465,7 +1576,7 @@ pub fn stitch_tray_items(
 /// A contact sheet does not move: a GIF is on it as its first picture.
 fn first_picture(gif: &[u8]) -> Result<Frame, String> {
     let picture = image::load_from_memory_with_format(gif, image::ImageFormat::Gif)
-        .map_err(|error| format!("GIF illisible : {error}"))?
+        .map_err(|error| tr!("GIF illisible : {error}", "unreadable GIF: {error}"))?
         .to_rgba8();
     Frame::new(picture.width(), picture.height(), picture.into_raw())
 }
@@ -1474,10 +1585,13 @@ const MAX_IMPORT_PNG_BYTES: usize = 32 * 1024 * 1024;
 
 pub(crate) fn validate_import_png(png_bytes: &[u8]) -> Result<Frame, String> {
     if png_bytes.is_empty() {
-        return Err("image vide".to_owned());
+        return Err(tr!("image vide", "empty image"));
     }
     if png_bytes.len() > MAX_IMPORT_PNG_BYTES {
-        return Err("image trop volumineuse (limite 32 Mo)".to_owned());
+        return Err(tr!(
+            "image trop volumineuse (limite 32 Mo)",
+            "image too large (32 MB at most)"
+        ));
     }
     capture::decode_png(png_bytes)
 }
@@ -1491,16 +1605,20 @@ pub fn import_tray_png(
     also_copy: bool,
 ) -> Result<TrayItem, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "import_tray_png")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
 
     let frame = validate_import_png(&png_bytes)?;
+    let unnamed = tr!("Image importée", "Imported image");
     let clean_label = label
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("Image importée");
+        .unwrap_or(&unnamed);
 
     let item = tray.push_png_bytes(
         &app,
@@ -1528,13 +1646,21 @@ pub async fn import_clipboard_image(app: AppHandle, webview: Webview) -> Result<
 
     tauri::async_runtime::spawn_blocking(move || {
         let frame = clipboard::read_image(&app)?;
-        let tray = app
-            .try_state::<Tray>()
-            .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+        let tray = app.try_state::<Tray>().ok_or_else(|| {
+            tr!(
+                "le bac de session n'est pas initialisé",
+                "the session tray is not ready"
+            )
+        })?;
         tray.push_frame(&app, &frame, "import", "Presse-papiers")
     })
     .await
-    .map_err(|error| format!("lecture du presse-papiers interrompue : {error}"))?
+    .map_err(|error| {
+        tr!(
+            "lecture du presse-papiers interrompue : {error}",
+            "reading the clipboard was interrupted: {error}"
+        )
+    })?
 }
 
 #[tauri::command]
@@ -1547,9 +1673,12 @@ pub fn save_edited_item(
     also_copy: bool,
 ) -> Result<TrayItem, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "save_edited_item")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
 
     // Validate the PNG and decode RGBA so we know exact dimensions and can copy to clipboard.
     let frame = capture::decode_png(&png_bytes)?;
@@ -1565,7 +1694,7 @@ pub fn save_edited_item(
             frame.height(),
             &png_bytes,
             "edited",
-            &format!("{base_label} (copie)"),
+            &tr!("{base_label} (copie)", "{base_label} (copy)"),
         )?
     } else {
         let saved = tray.replace_png_bytes(&app, &id, frame.width(), frame.height(), &png_bytes)?;
@@ -1588,18 +1717,24 @@ pub fn rename_tray_item(
     label: String,
 ) -> Result<TrayItem, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "rename_tray_item")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     tray.rename(&app, &id, &label)
 }
 
 #[tauri::command]
 pub fn delete_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<bool, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "delete_tray_item")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     tray.delete(&app, &id)
 }
 
@@ -1617,7 +1752,12 @@ pub fn set_batch_selection(
         "set_batch_selection",
     )?;
     app.try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?
+        .ok_or_else(|| {
+            tr!(
+                "le bac de session n'est pas initialisé",
+                "the session tray is not ready"
+            )
+        })?
         .set_selection(ids.into_iter().filter(|id| is_safe_id(id)).collect());
     Ok(())
 }
@@ -1634,9 +1774,12 @@ pub fn set_unsaved_capture(
         ipc::MAIN_WINDOW_LABEL,
         "set_unsaved_capture",
     )?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     *tray.unsaved() = id.filter(|id| is_safe_id(id));
     Ok(())
 }
@@ -1644,9 +1787,12 @@ pub fn set_unsaved_capture(
 #[tauri::command]
 pub fn clear_tray(app: AppHandle, webview: Webview) -> Result<usize, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "clear_tray")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     tray.clear(&app)
 }
 
@@ -1666,9 +1812,12 @@ pub fn encode_export_bytes(
                 &mut buf,
                 quality.clamp(60, 100),
             );
-            encoder
-                .encode_image(&rgb)
-                .map_err(|e| format!("encodage JPEG échoué : {e}"))?;
+            encoder.encode_image(&rgb).map_err(|e| {
+                tr!(
+                    "encodage JPEG échoué : {e}",
+                    "could not encode the JPEG: {e}"
+                )
+            })?;
             Ok((buf, "jpg"))
         }
         "webp" => {
@@ -1684,7 +1833,12 @@ pub fn encode_export_bytes(
                     rgba.height(),
                     image::ExtendedColorType::Rgba8,
                 )
-                .map_err(|e| format!("encodage WebP échoué : {e}"))?;
+                .map_err(|e| {
+                    tr!(
+                        "encodage WebP échoué : {e}",
+                        "could not encode the WebP: {e}"
+                    )
+                })?;
             Ok((buf, "webp"))
         }
         _ => Ok((png_bytes.to_vec(), "png")),
@@ -1700,12 +1854,15 @@ pub fn export_tray_item(
     quality: Option<u8>,
 ) -> Result<ExportResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "export_tray_item")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     let item = tray
         .find(&id)
-        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+        .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
 
     let (pref_format, pref_quality) = app
         .try_state::<crate::prefs::StudioPrefs>()
@@ -1722,11 +1879,19 @@ pub fn export_tray_item(
         .map_err(|error| format!("dossier Images introuvable : {error}"))?
         .join("Cliche");
 
-    fs::create_dir_all(&export_dir)
-        .map_err(|error| format!("impossible de créer le dossier d'export : {error}"))?;
+    fs::create_dir_all(&export_dir).map_err(|error| {
+        tr!(
+            "impossible de créer le dossier d'export : {error}",
+            "could not create the export folder: {error}"
+        )
+    })?;
 
-    let raw_png = fs::read(&item.path)
-        .map_err(|error| format!("impossible de lire la capture source : {error}"))?;
+    let raw_png = fs::read(&item.path).map_err(|error| {
+        tr!(
+            "impossible de lire la capture source : {error}",
+            "could not read the source capture: {error}"
+        )
+    })?;
     let (encoded, ext) = if item.is_gif() {
         (raw_png, "gif")
     } else {
@@ -1734,8 +1899,12 @@ pub fn export_tray_item(
     };
     let filename = format!("cliche-{}.{ext}", item.created_at_ms);
     let dest = export_dir.join(&filename);
-    disk::replace_file(&dest, &encoded)
-        .map_err(|error| format!("export {ext} échoué : {error}"))?;
+    disk::replace_file(&dest, &encoded).map_err(|error| {
+        tr!(
+            "export {ext} échoué : {error}",
+            "the {ext} export failed: {error}"
+        )
+    })?;
 
     Ok(ExportResult {
         path: dest.to_string_lossy().into_owned(),
@@ -1746,16 +1915,24 @@ pub fn export_tray_item(
 #[tauri::command]
 pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "open_tray_folder")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
 
     #[cfg(windows)]
     {
         std::process::Command::new("explorer.exe")
             .arg(tray.dir())
             .spawn()
-            .map_err(|error| format!("impossible d'ouvrir l'Explorateur Windows : {error}"))?;
+            .map_err(|error| {
+                tr!(
+                    "impossible d'ouvrir l'Explorateur Windows : {error}",
+                    "could not open File Explorer: {error}"
+                )
+            })?;
         Ok(())
     }
 
@@ -1764,7 +1941,12 @@ pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> 
         std::process::Command::new("open")
             .arg(tray.dir())
             .spawn()
-            .map_err(|error| format!("impossible d'ouvrir le Finder : {error}"))?;
+            .map_err(|error| {
+                tr!(
+                    "impossible d'ouvrir le Finder : {error}",
+                    "could not open Finder: {error}"
+                )
+            })?;
         Ok(())
     }
 
@@ -1774,7 +1956,10 @@ pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> 
             .arg(tray.dir())
             .spawn()
             .map_err(|error| {
-                format!("impossible d'ouvrir le gestionnaire de fichiers : {error}")
+                tr!(
+                    "impossible d'ouvrir le gestionnaire de fichiers : {error}",
+                    "could not open the file manager: {error}"
+                )
             })?;
         Ok(())
     }
@@ -1792,13 +1977,26 @@ pub fn open_tray_gif(
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "open_tray_gif")?;
     let gif = app
         .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?
+        .ok_or_else(|| {
+            tr!(
+                "le bac de session n'est pas initialisé",
+                "the session tray is not ready"
+            )
+        })?
         .find(&id)
         .filter(TrayItem::is_gif)
         .map(|item| PathBuf::from(item.path))
-        .ok_or_else(|| "ce GIF n'est plus dans le bac".to_owned())?;
+        .ok_or_else(|| {
+            tr!(
+                "ce GIF n'est plus dans le bac",
+                "this GIF is no longer in the tray"
+            )
+        })?;
     if !gif.is_file() {
-        return Err("ce GIF n'est plus sur le disque".to_owned());
+        return Err(tr!(
+            "ce GIF n'est plus sur le disque",
+            "this GIF is no longer on the disk"
+        ));
     }
     let target = match gif.parent() {
         Some(parent) if folder => parent,
@@ -1819,9 +2017,12 @@ pub fn open_tray_gif(
     #[cfg(all(unix, not(target_os = "macos")))]
     let spawned = std::process::Command::new("xdg-open").arg(target).spawn();
 
-    spawned
-        .map(|_| ())
-        .map_err(|error| format!("impossible d'ouvrir le GIF : {error}"))
+    spawned.map(|_| ()).map_err(|error| {
+        tr!(
+            "impossible d'ouvrir le GIF : {error}",
+            "could not open the GIF: {error}"
+        )
+    })
 }
 
 /// Opens the official Cliché Studio GitHub repository (`https://github.com/thierryvm/cliche`)
@@ -1837,7 +2038,12 @@ pub fn open_project_repo(webview: Webview) -> Result<(), String> {
         std::process::Command::new("explorer.exe")
             .arg(REPO_URL)
             .spawn()
-            .map_err(|error| format!("impossible d'ouvrir le navigateur : {error}"))?;
+            .map_err(|error| {
+                tr!(
+                    "impossible d'ouvrir le navigateur : {error}",
+                    "could not open the browser: {error}"
+                )
+            })?;
         Ok(())
     }
 
@@ -1846,7 +2052,12 @@ pub fn open_project_repo(webview: Webview) -> Result<(), String> {
         std::process::Command::new("open")
             .arg(REPO_URL)
             .spawn()
-            .map_err(|error| format!("impossible d'ouvrir le navigateur : {error}"))?;
+            .map_err(|error| {
+                tr!(
+                    "impossible d'ouvrir le navigateur : {error}",
+                    "could not open the browser: {error}"
+                )
+            })?;
         Ok(())
     }
 
@@ -1855,7 +2066,12 @@ pub fn open_project_repo(webview: Webview) -> Result<(), String> {
         std::process::Command::new("xdg-open")
             .arg(REPO_URL)
             .spawn()
-            .map_err(|error| format!("impossible d'ouvrir le navigateur : {error}"))?;
+            .map_err(|error| {
+                tr!(
+                    "impossible d'ouvrir le navigateur : {error}",
+                    "could not open the browser: {error}"
+                )
+            })?;
         Ok(())
     }
 }
