@@ -146,9 +146,10 @@ $window = Wait-For 'the main window is on screen' 60 { Get-Window $process }
 Start-Sleep -Seconds 5
 
 Write-Host '--- Settings screen: updates belong to the Store'
-Push-Button $window '^R.glages$'
+# The app follows the language of Windows: English here, French on some machines.
+Push-Button $window '^(Settings|R.glages)$'
 $storeText = Wait-For 'the settings screen speaks of the Microsoft Store' 30 {
-    Find-Element $window 'arrivent par le Microsoft Store'
+    Find-Element $window 'come through the Microsoft Store|arrivent par le Microsoft Store'
 }
 if (Find-Element $window 'GitHub Releases') { throw 'The GitHub update panel is still shown' }
 $scroll = [System.Windows.Automation.ScrollItemPattern]::Pattern
@@ -157,7 +158,7 @@ if ($storeText.TryGetCurrentPattern($scroll, [ref] $pattern)) { $pattern.ScrollI
 Start-Sleep -Seconds 2
 
 Write-Host '--- A changed setting stays inside the package'
-Push-Button $window '^Clair$'
+Push-Button $window '^(Light|Clair)$'
 Wait-For 'the setting is saved in the private folder of the package' 30 {
     Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache") -Recurse `
         -Filter studio-prefs.tsv -ErrorAction SilentlyContinue |
