@@ -126,12 +126,12 @@ footer p{font-size:16px}footer p:last-child{display:flex;flex-wrap:wrap;gap:4px 
 
 /* Effects taken from the application ---------------------------------------- */
 /* A viewfinder closes on what can be clicked; the click is the photo. */
-.btn,.nav-dl,.try-actions button,.aim{--corner:var(--accent);position:relative}
-.top,.hero{--corner:var(--on-field)}.top .nav-dl,.hero .btn,.hero .try-actions button,.aim{--corner:var(--on-field)}
-.btn::before,.nav-dl::before,.try-actions button::before,.aim::before{content:"";position:absolute;inset:-9px;pointer-events:none;
+.btn,.nav-dl,.try-actions button,#theme,.aim{--corner:var(--accent);position:relative}
+.top,.hero{--corner:var(--on-field)}.top .nav-dl,#theme,.hero .btn,.hero .try-actions button,.aim{--corner:var(--on-field)}
+.btn::before,.nav-dl::before,.try-actions button::before,#theme::before,.aim::before{content:"";position:absolute;inset:-9px;pointer-events:none;
  --h:linear-gradient(var(--corner) 0 0);background:var(--h) 0 0/14px 3px,var(--h) 0 0/3px 14px,var(--h) 100% 0/14px 3px,var(--h) 100% 0/3px 14px,var(--h) 0 100%/14px 3px,var(--h) 0 100%/3px 14px,var(--h) 100% 100%/14px 3px,var(--h) 100% 100%/3px 14px;background-repeat:no-repeat}
-.btn::before,.nav-dl::before,.try-actions button::before{opacity:0;inset:-16px;transition:inset .22s cubic-bezier(.2,.9,.25,1),opacity .12s}
-@media(hover:hover){.btn:hover::before,.nav-dl:hover::before,.try-actions button:hover::before{opacity:1;inset:-9px}}
+.btn::before,.nav-dl::before,.try-actions button::before,#theme::before{opacity:0;inset:-16px;transition:inset .22s cubic-bezier(.2,.9,.25,1),opacity .12s}
+@media(hover:hover){.btn:hover::before,.nav-dl:hover::before,.try-actions button:hover::before{opacity:1;inset:-9px}#theme:hover::before{opacity:1;inset:-3px}}
 .btn,.nav-dl,button{transition:background .15s,scale .12s}
 .btn:active,.nav-dl:active,button:active{scale:.965}
 .snap::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;pointer-events:none;animation:flash .45s ease-out}
@@ -163,7 +163,7 @@ summary:hover{color:var(--accent)}
 
 @media(prefers-reduced-motion:reduce){
  .aim::before,.aim::after,.snap::after{animation:none}
- .btn,.nav-dl,button,.btn::before,.nav-dl::before,.try-actions button::before,details::details-content{transition:none}
+ .btn,.nav-dl,button,.btn::before,.nav-dl::before,.try-actions button::before,#theme::before,details::details-content{transition:none}
  .btn:active,.nav-dl:active,button:active{scale:none}
 }
 .hero{overflow-x:clip}.try-foot{position:relative;z-index:1}.note{text-wrap:balance}
