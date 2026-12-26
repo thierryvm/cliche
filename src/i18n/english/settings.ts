@@ -108,7 +108,7 @@ export const SETTINGS = {
   'La croix de la fenêtre quittera complètement Cliché': 'Closing the window will quit Cliché',
   'Lancer Cliché au démarrage du système': 'Start Cliché with the computer',
   "Ouvre Cliché Studio avec votre session, pour être prêt dès l'ouverture. Windows peut aussi le couper dans ses propres paramètres.":
-    'Opens Cliché Studio when you log in, so that it is ready right away. Windows can also turn it off in its own settings.',
+    'Opens Cliché Studio when the computer starts, so that it is ready right away. Windows can also turn it off in its own settings.',
   'Les mises à jour arrivent par le Microsoft Store. Cliché ne se connecte pas à GitHub pour les chercher.':
     'Updates come through the Microsoft Store. Cliché does not connect to GitHub to look for them.',
   "Pour en chercher une tout de suite, ouvrez l'application Microsoft Store.":

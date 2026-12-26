@@ -36,7 +36,7 @@ Cliché Studio **n'embarque aucun modèle d'intelligence artificielle**, n'effec
 **Cliché Studio does not collect, store, or transmit any personal data.**
 - **Your screenshots never leave your machine.** Captures are stored strictly on your local disk (default app data directory or your custom save folder in *Settings*).
 - **No user account**, no cookies, no analytics, no tracking SDKs, and no automatic crash telemetry.
-- **Immediate deletion:** deleting a capture from the Session Tray or clicking **Tout vider** (clear all) immediately deletes the underlying PNG file from disk.
+- **Immediate deletion:** deleting a capture from the Session Tray or clicking **Clear all** immediately deletes the underlying PNG file from disk.
 
 ### 2. Sole Outbound Network Call (Update Checks)
 **Microsoft Store edition:** the app makes no network request. The Microsoft Store installs its updates, under Microsoft's privacy statement. The rest of this section is about the edition downloaded from GitHub.
