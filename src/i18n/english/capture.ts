@@ -197,6 +197,17 @@ export const CAPTURE = {
   'Les {n} nouvelles vues partent — cliquez sur une miniature pour choisir vous-même':
     'The {n} new captures are copied: click a thumbnail to choose yourself',
 
+  // Images an AI may refuse.
+  '{n} image de ce lot est trop grande : une IA peut la refuser. Claude s’arrête à 8 000 pixels de côté et 10 Mo. Recadrez-la, ou laissez-la hors du lot.':
+    '{n} image in this batch is too big: an AI may refuse it. Claude stops at 8,000 pixels per side and 10 MB. Crop it, or leave it out of the batch.',
+  '{n} images de ce lot sont trop grandes : une IA peut les refuser. Claude s’arrête à 8 000 pixels de côté et 10 Mo. Recadrez-les, ou laissez-les hors du lot.':
+    '{n} images in this batch are too big: an AI may refuse them. Claude stops at 8,000 pixels per side and 10 MB. Crop them, or leave them out of the batch.',
+  'Ce lot compte {n} images : Claude en prend {max} par message. Copiez-le en plusieurs fois.':
+    'This batch has {n} images: Claude takes {max} per message. Copy it in several goes.',
+  'Une IA peut refuser cette image : Claude s’arrête à 8 000 pixels de côté et 10 Mo':
+    'An AI may refuse this image: Claude stops at 8,000 pixels per side and 10 MB',
+  'Trop grande': 'Too big',
+
   // The monitor picker.
   'Moniteur principal': 'Primary monitor',
   'À gauche': 'On the left',
