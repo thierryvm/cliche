@@ -10,7 +10,7 @@ export const HELP = {
   'Système & Confidentialité': 'System & Privacy',
   'Rechercher un outil ou un raccourci (ex. OCR, GIF, flou)…':
     'Search tools and shortcuts…',
-  "Rechercher dans l'aide": 'Search the help',
+  "Rechercher dans l'aide": 'Search help',
   'Effacer la recherche': 'Clear the search',
 
   // Quick start.
@@ -18,13 +18,13 @@ export const HELP = {
   'Bien démarrer en 3 étapes': 'Get started in 3 steps',
   'Prenez une ou plusieurs vues': 'Take one or more captures',
   "Zone, moniteur complet, fenêtre (même Administrateur), page défilante ou GIF animé : chaque image s'empile proprement dans le Bac de session.":
-    'Region, full monitor, window (even Administrator ones), scrolling page or animated GIF: each image stacks up neatly in the session tray.',
+    'Region, full monitor, window (even an Administrator one), scrolling page or animated GIF: your images stack up neatly in the session tray.',
   'Annotez, mesurez ou masquez': 'Annotate, measure or mask',
   "Double-cliquez une miniature (ou « Annoter ») pour ouvrir les 16 outils Pro, lancer l'OCR local ou repérer vos secrets avec Auto-secrets, à relire avant de partager.":
     'Double-click a thumbnail (or “Annotate”) to open the 16 Pro tools, read text locally or spot your secrets with Auto-secrets. Check again before you share.',
   'Collez tout en une seule fois': 'Paste everything at once',
   'Cliquez « Copier le lot » puis faites un seul Ctrl+V dans votre IA, GitHub, Slack ou Discord : toutes vos images partent ensemble.':
-    'Click “Copy batch”, then press Ctrl+V once in your AI, GitHub, Slack or Discord: all your images go together.',
+    'Click “Copy batch”, then press Ctrl+V once in your AI, GitHub, Slack or Discord: all your images are pasted together.',
 
   // The cards.
   'Catalogue des fonctionnalités': 'Feature list',
@@ -45,18 +45,18 @@ export const HELP = {
   Planches: 'Contact sheets',
   'Planche verticale vs Planche grille': 'Vertical sheet or grid sheet',
   'Assemble plusieurs vues cochées en un seul PNG proprement bordé et numéroté (#1, #2, #3…), prêt à coller directement.':
-    'Joins several ticked captures into a single PNG, neatly framed and numbered (#1, #2, #3…), ready to paste.',
+    'Combines several selected captures into a single PNG, neatly framed and numbered (#1, #2, #3…), ready to paste.',
   Usage: 'Use',
   'Verticale : déroulé d’un bug étape par étape. Grille : comparatif Avant / Après côte à côte.':
     'Vertical: a bug, step by step. Grid: before and after, side by side.',
   '16 outils': '16 tools',
-  'Éditeur Pro & Règle pixels (D)': 'Pro editor & Pixel ruler (D)',
+  'Éditeur Pro & Règle pixels (D)': 'Pro editor & pixel ruler (D)',
   'Flèches, rectangles, cercles, stylet, surligneur, texte ré-éditable, pastilles ① ② ③, Projecteur, Loupe ×2/×3, Pipette #HEX, Règle pixels (D) et Gomme précise (E).':
     'Arrows, rectangles, circles, pen, highlighter, text you can edit again, ① ② ③ badges, Spotlight, Magnifier ×2/×3, #HEX color picker, Pixel ruler (D) and precise Eraser (E).',
   'Astuce Pro': 'Pro tip',
   'Chaque forme se déplace et se redimensionne à la souris ; maintenez Maj pour contraindre à 45° ou 1:1.':
     'Move and resize any shape with the mouse; hold Shift to constrain to 45° or 1:1.',
-  'OCR Texte, Masquage manuel (B) & Auto-secrets': 'Read text, manual Mask (B) & Auto-secrets',
+  'OCR Texte, Masquage manuel (B) & Auto-secrets': 'Copy text, manual Mask (B) & Auto-secrets',
   'Couvrez n’importe quelle zone à la souris via « Masquer » (B) : « Noir plein » pour un secret, Mosaïque ou Flou doux pour l’esthétique seulement. Extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.':
     'Cover any area with the mouse using “Mask” (B): “Solid black” for a secret, Mosaic or Soft blur for looks only. Copy the text with native OCR, 100% local, or run “Auto-secrets” to spot API keys, JWTs, .env files, emails, IPs and IBANs by their pattern. Pattern detection does not find everything: always check the image yourself before sharing.',
   Vérification: 'Check',
@@ -65,45 +65,45 @@ export const HELP = {
   'Longue page': 'Long page',
   'Page défilante (Auto & Manuelle)': 'Scrolling capture (Auto & Manual)',
   'Assemble sans couture plusieurs vues verticales en détectant automatiquement la colonne qui défile (ignore les barres latérales fixes). En Auto, Cliché s’arrête seul en bas de la page ; si elle est trop longue (40 vues au maximum), il vous prévient que la fin manque peut-être.':
-    'Joins several vertical views seamlessly by finding the column that scrolls (it ignores fixed sidebars). In Auto, Cliché stops by itself at the bottom of the page; if the page is too long (40 views at most), it warns you that the end may be missing.',
+    'Combines several vertical views seamlessly by finding the column that scrolls (it ignores fixed sidebars). In Auto, Cliché stops by itself at the bottom of the page; if the page is too long (40 views at most), it warns you that the end may be missing.',
   Modes: 'Modes',
   'Auto sous Windows (placez le curseur sur la page pendant 1,5 s) · Pas à pas sur Windows, macOS et Linux.':
     'Auto on Windows (keep the pointer over the page for 1.5 s) · Step by step on Windows, macOS and Linux.',
   Animation: 'Animation',
   'GIF animé du moniteur entier ou d’une zone': 'Animated GIF of the whole monitor or a region',
   '« Enregistrer GIF » filme le moniteur entier, « GIF d’une zone » seulement ce que vous tracez à la souris (la dernière zone est reproposée). 8 images par seconde, 15 s au maximum, avec un compteur et un bouton « Arrêter » à côté de la zone.':
-    '“Record GIF” records the whole monitor, “GIF of a region” only what you draw with the mouse (the last region is offered again). 8 frames per second, 15 s at most, with a counter and a “Stop” button next to the region.',
+    '“Record GIF” records the whole monitor, “GIF of a region” only what you draw with the mouse (your last region is suggested again). 8 frames per second, 15 s at most, with a counter and a “Stop” button next to the region.',
   Astuce: 'Tip',
   'Si Cliché est devant la zone, il se range dans la barre des tâches pendant le film : rouvrez-le pour arrêter avant les 15 s.':
-    'If Cliché is in front of the region, it goes to the taskbar while recording: open it again to stop before the 15 s.',
+    'If Cliché is in front of the region, it goes to the taskbar while recording: open it again to stop before the 15 s are up.',
   'Retrouver et ranger ses GIF': 'Find and sort your GIFs',
   'Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF » dans les Réglages, sous « Dossier d’enregistrement ».':
     'The GIF arrives in the session tray by itself. Double-click it to open it, or use “Copy GIF” to paste it elsewhere, animated. To keep them apart from your captures, fill in “GIF folder” in Settings, under “Save folder”.',
   'Bon à savoir': 'Good to know',
   '« Tout vider » retire les GIF du bac sans effacer les fichiers. La croix sur un GIF, elle, efface vraiment le fichier.':
-    '“Clear all” takes the GIFs out of the tray without deleting the files. The cross on a GIF does delete the file.',
+    '“Clear all” takes the GIFs out of the tray without deleting the files. The X on a GIF does delete the file.',
   Présentation: 'Presentation',
-  'Cadre & Import Presse-papiers': 'Frame & Clipboard import',
+  'Cadre & Import Presse-papiers': 'Frame & clipboard import',
   'Ouvrez le menu flottant « Cadre » dans l’éditeur pour ajouter un fond dégradé (12 thèmes), des marges, des coins arrondis et une ombre sans déplacer votre image. Importez toute image via Ctrl+V ou glisser-déposer.':
     'Open the floating “Frame” menu in the editor to add a gradient background (12 themes), padding, rounded corners and a shadow without moving your image. Import any image with Ctrl+V or drag and drop.',
   'Sublimez une interface en 1 clic avant de la partager dans une PR, une doc ou sur les réseaux.':
     'Make an interface look great in 1 click before sharing it in a PR, a document or on social media.',
-  'Multi-moniteurs': 'Several monitors',
-  'Multi-moniteurs, Menus & Fenêtres Admin': 'Monitors, Menus & Admin windows',
+  'Multi-moniteurs': 'Multiple monitors',
+  'Multi-moniteurs, Menus & Fenêtres Admin': 'Monitors, menus & Admin windows',
   'Choisissez le moniteur cible (ou Auto), figez vos menus déroulants avec le délai 3 s / 5 s, photographiez même un terminal Administrateur sans vue noire ou cliquez l’icône diaphragme en haut à droite pour photographier Cliché lui-même en 1 clic (même éditeur ouvert).':
-    'Choose the target monitor (or Auto), catch your open menus with the 3 s / 5 s delay, capture even an Administrator terminal without a black image, or click the shutter icon at the top right to capture Cliché itself in 1 click (even with the editor open).',
+    'Choose the target monitor (or Auto), capture open menus with the 3 s / 5 s delay, capture even an Administrator terminal without a black image, or click the shutter icon at the top right to capture Cliché itself in 1 click (even with the editor open).',
   'Délai 3 s → cliquez sur le bouton → ouvrez votre menu déroulant → prise nette au bon moment.':
     '3 s delay → click the button → open your menu → a clean capture at the right moment.',
   Référence: 'Reference',
   'Épingles flottantes au premier plan': 'Floating pins, always on top',
   'Affiche n’importe quelle vue dans une fenêtre légère toujours au-dessus de votre code. Réglez son opacité via Ctrl + Molette ; fermez par double-clic ou Échap.':
-    'Shows any capture in a light window that stays above your code. Set its opacity with Ctrl + Wheel; close it with a double-click or Esc.',
+    'Shows any capture in a lightweight window that stays above your code. Set its opacity with Ctrl + Wheel; close it with a double-click or Esc.',
   'Gardez une maquette Figma ou une trace d’erreur juste à côté de votre éditeur de code.':
     'Keep a Figma mockup or an error trace right next to your code editor.',
   Système: 'System',
-  'Barre système, Démarrage & Export multi-formats': 'System tray, Startup & Export formats',
+  'Barre système, Démarrage & Export multi-formats': 'System tray, startup & export formats',
   'Cliché reste discret près de l’horloge avec clic droit rapide et lancement auto optionnel. Choisissez PNG, WebP ou JPEG (qualité réglable) pour vos exports.':
-    'Cliché stays out of the way near the clock, with a quick right-click menu and optional start with the computer. Choose PNG, WebP or JPEG (adjustable quality) for your exports.',
+    'Cliché stays out of the way near the clock, with a quick right-click menu, and can start when the computer starts. Choose PNG, WebP or JPEG (adjustable quality) for your exports.',
   Personnalisation: 'Customization',
   'Tous ces comportements ainsi que vos 19 raccourcis clavier se règlent dans l’onglet dédié.':
     'All of this, and your 19 keyboard shortcuts, can be changed in the Settings tab.',
@@ -145,11 +145,11 @@ export const HELP = {
   '100 % local · Zéro télémétrie': '100% local · No telemetry',
   RGPD: 'GDPR',
   'Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre machine. Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub Releases (désactivable en 1 clic dans Réglages).':
-    'No image, no text read from an image and no personal data leave your computer. The only HTTPS connection, which is optional, checks for new versions on GitHub Releases (turn it off in 1 click in Settings).',
+    'No image, recognized text or personal data leaves your computer. The only HTTPS connection, which is optional, checks for new versions on GitHub Releases (turn it off in 1 click in Settings).',
   'Authenticité :': 'Authenticity:',
   'chaque mise à jour est vérifiée en Rust par signature cryptographique Ed25519 (minisign) contre la clé publique embarquée avant installation (refus strict en cas d’anomalie).':
-    'before it is installed, each update is checked in Rust against the public key built into the app, with an Ed25519 cryptographic signature (minisign). Anything wrong is refused.',
-  'Hors AI Act & Licence libre GPL-3.0': 'Outside the AI Act & Free GPL-3.0 license',
+    'before it is installed, each update is checked in Rust against the public key built into the app, with an Ed25519 cryptographic signature (minisign). If anything is wrong, the update is refused.',
+  'Hors AI Act & Licence libre GPL-3.0': 'Outside the scope of the AI Act & free GPL-3.0 license',
   "Cliché Studio n'embarque aucun modèle d'IA ni profilage (hors périmètre AI Act européen). Logiciel libre distribué sous GNU GPL v3 (GPL-3.0-only · © 2026":
     'Cliché Studio contains no AI model and does no profiling (outside the scope of the European AI Act). Free software released under the GNU GPL v3 (GPL-3.0-only · © 2026',
   'Ouvrir https://github.com/thierryvm/cliche': 'Open https://github.com/thierryvm/cliche',

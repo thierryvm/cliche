@@ -2,7 +2,7 @@
 export const CAPTURE = {
   // Where a capture comes from, on its card.
   Zone: 'Region',
-  Plein: 'Full',
+  Plein: 'Full screen',
   Fenêtre: 'Window',
   Planche: 'Sheet',
   Annotée: 'Annotated',
@@ -24,7 +24,7 @@ export const CAPTURE = {
   '{n} fichier prêt — faites Ctrl+V dans votre IA': '{n} file ready: press Ctrl+V in your AI',
   '{n} fichiers prêts — faites Ctrl+V dans votre IA': '{n} files ready: press Ctrl+V in your AI',
   'Prenez ou cochez au moins 2 vues pour créer une planche.':
-    'Take or tick at least 2 captures to make a contact sheet.',
+    'Take or select at least 2 captures to make a contact sheet.',
   '{label} créée ({size}) et copiée': '{label} created ({size}) and copied',
   'GIF copié — faites Ctrl+V où vous voulez': 'GIF copied: press Ctrl+V wherever you like',
   'Image épinglée au-dessus du bureau': 'Image pinned above the desktop',
@@ -44,7 +44,7 @@ export const CAPTURE = {
   'Vue identique ignorée ({n} étapes) — faites défiler davantage':
     'Same view, skipped ({n} steps): scroll further',
   'Étape {step}/{max} ajoutée': 'Step {step}/{max} added',
-  '{label} ({size}) assemblée et copiée': '{label} ({size}) joined and copied',
+  '{label} ({size}) assemblée et copiée': '{label} ({size}) combined and copied',
   'Enregistrement GIF en cours (8 img/s · max 15 s)': 'Recording a GIF (8 fps · 15 s max)',
   'Dossier des GIF introuvable : {dir}. Ce GIF est avec vos captures.':
     'GIF folder not found: {dir}. This GIF is with your captures.',
@@ -71,8 +71,8 @@ export const CAPTURE = {
   Retardateur: 'Timer',
   Délai: 'Delay',
   'Zone sur {name} ({size})': 'Region on {name} ({size})',
-  'Choisir le moniteur puis découper': 'Pick a monitor, then cut',
-  'Zone ajustable + ajout au bac': 'Adjustable region + added to the tray',
+  'Choisir le moniteur puis découper': 'Pick a monitor, then select',
+  'Zone ajustable + ajout au bac': 'Adjustable region, added to the tray',
   'Prise en cours…': 'Capturing…',
   'Choisir parmi vos moniteurs': 'Pick one of your monitors',
   'Moniteur actif': 'Active monitor',
@@ -80,9 +80,9 @@ export const CAPTURE = {
   'Outils avancés de prise de vue': 'Advanced capture tools',
   'Défilante · {step}/{max} vues': 'Scrolling · {step}/{max} views',
   '+ Étape': '+ Step',
-  Assembler: 'Join',
+  Assembler: 'Combine',
   'Fait défiler automatiquement la page sous le curseur (délai 1,5 s) et assemble une longue image sans couture':
-    'Scrolls the page under the pointer automatically (after 1.5 s) and joins it into one long, seamless image',
+    'Scrolls the page under the pointer automatically (after 1.5 s) and combines the views into one long, seamless image',
   'Défilement…': 'Scrolling…',
   'Page défilante (Auto)': 'Scrolling capture (Auto)',
   'Mode pas à pas compatible Windows, macOS et Linux : faites défiler manuellement entre chaque étape':
@@ -96,7 +96,7 @@ export const CAPTURE = {
     'Records the target monitor as an animated GIF, 100% local (8 fps, 15 s max), ready to paste with Ctrl+V',
   'Enregistrer GIF': 'Record GIF',
   'Tracez la zone à filmer, ou reprenez la dernière, puis Entrée. Si Cliché est devant la zone, il se range dans la barre des tâches : rouvrez-le pour arrêter':
-    'Draw the region to record, or take the last one again, then press Enter. If Cliché is in front of it, it goes to the taskbar: open it again to stop',
+    'Draw the region to record, or keep the last one, then press Enter. If Cliché covers the region, it minimizes to the taskbar: open it again to stop',
   'GIF d’une zone': 'GIF of a region',
   'ENREGISTREMENT GIF EN COURS · {seconds} s / {max} s · {frames} images':
     'RECORDING GIF · {seconds} s / {max} s · {frames} frames',
@@ -114,16 +114,16 @@ export const CAPTURE = {
 
   // The tray.
   'Bac de session': 'Session tray',
-  '{n} cochée': '{n} ticked',
-  '{n} cochées': '{n} ticked',
+  '{n} cochée': '{n} selected',
+  '{n} cochées': '{n} selected',
   "Coller l'image du presse-papiers (PrintScreen ou Ctrl+C)":
     'Paste the image from the clipboard (Print Screen or Ctrl+C)',
   'Presse-papiers': 'Clipboard',
   'Importer une image PNG/JPG (ou Ctrl+V / glisser-déposer)':
     'Import a PNG/JPG image (or Ctrl+V / drag and drop)',
   Importer: 'Import',
-  'Tout cocher': 'Tick all',
-  'Tout décocher': 'Untick all',
+  'Tout cocher': 'Select all',
+  'Tout décocher': 'Deselect all',
   'Ouvrir le dossier local de captures': 'Open the local captures folder',
   Dossier: 'Folder',
   'Supprimer toutes les vues du bac': 'Delete every capture in the tray',
@@ -139,7 +139,7 @@ export const CAPTURE = {
     'Puts every capture of the batch on the clipboard as files (Ctrl+Shift+4), for a single Ctrl+V',
   'Ctrl+Maj+4': 'Ctrl+Shift+4',
   'Fusionner en une image verticale numérotée #1, #2… (scénario étape par étape)':
-    'Merge into one vertical image, numbered #1, #2… (step-by-step story)',
+    'Merge into one vertical image, numbered #1, #2… (step-by-step sequence)',
   'Planche verticale': 'Vertical sheet',
   'Fusionner en grille 2 colonnes numérotée #1, #2… (comparaison Avant/Après)':
     'Merge into a 2-column grid, numbered #1, #2… (before/after comparison)',
@@ -165,7 +165,7 @@ export const CAPTURE = {
   'Copier le GIF': 'Copy GIF',
   Annoter: 'Annotate',
   'Copier le texte de cette image (OCR 100 % local)': 'Copy the text of this image (OCR, 100% local)',
-  'OCR Texte': 'Read text',
+  'OCR Texte': 'Copy text',
   "Copier l'image seule": 'Copy this image only',
   "Copier l'image": 'Copy image',
   'Épingler au-dessus du bureau': 'Pin above the desktop',
@@ -185,13 +185,13 @@ export const CAPTURE = {
   '{n} vue': '{n} capture',
   '{n} vues': '{n} captures',
   '{n} vue cochée sur {total} — prête pour un seul Ctrl+V':
-    '{n} of {total} ticked, ready for a single Ctrl+V',
+    '{n} of {total} selected, ready for a single Ctrl+V',
   '{n} vues cochées sur {total} — prêtes pour un seul Ctrl+V':
-    '{n} of {total} ticked, ready for a single Ctrl+V',
+    '{n} of {total} selected, ready for a single Ctrl+V',
   '1 vue du bac prête pour un Ctrl+V dans ton IA, PR ou chat':
     '1 capture ready for Ctrl+V in your AI, PR or chat',
   'Toutes les {n} vues partent par défaut — clique sur une miniature pour choisir un sous-lot':
-    'All {n} captures go by default: click a thumbnail to choose only some',
+    'All {n} captures are copied by default: click a thumbnail to choose only some',
 
   // The monitor picker.
   'Moniteur principal': 'Primary monitor',
@@ -201,7 +201,7 @@ export const CAPTURE = {
   'Choisir le moniteur cible': 'Choose the target monitor',
   'Choisir le moniteur à photographier': 'Choose the monitor to capture',
   'Choisir le moniteur où filmer une zone': 'Choose the monitor to record a region on',
-  'Choisir le moniteur pour découper la zone': 'Choose the monitor to cut the region from',
+  'Choisir le moniteur pour découper la zone': 'Choose the monitor to capture a region on',
   'Actualiser les moniteurs détectés': 'Refresh detected monitors',
   'Disposition physique détectée de gauche à droite ({n} moniteur connecté). Cliquez sur celui à utiliser :':
     'Physical layout, from left to right ({n} monitor connected). Click the one to use:',

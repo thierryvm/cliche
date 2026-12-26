@@ -273,7 +273,7 @@ pub fn stitch_scroll_frames(frames: &[Frame]) -> Result<(Frame, bool), String> {
     let first = frames.first().ok_or_else(|| {
         tr!(
             "aucune étape capturée pour l'assemblage défilant",
-            "no step was captured to join"
+            "no steps were captured, so there is nothing to combine"
         )
     })?;
     if frames.len() == 1 {
@@ -583,7 +583,7 @@ pub async fn finish_scroll_capture(
             .map_err(|e| {
                 tr!(
                     "assemblage interrompu : {e}",
-                    "joining the image was interrupted: {e}"
+                    "combining the views was interrupted: {e}"
                 )
             })??;
 
@@ -631,7 +631,7 @@ pub async fn run_auto_scroll_capture(
     // screen three times and announced a success.
     if !cfg!(windows) {
         return Err(
-            tr!("Le défilement automatique ne marche que sous Windows. Utilisez « Défilante manuelle » : vous faites défiler, Cliché assemble.", "Automatic scrolling only works on Windows. Use “Manual scrolling”: you scroll, Cliché joins the image."),
+            tr!("Le défilement automatique ne marche que sous Windows. Utilisez « Défilante manuelle » : vous faites défiler, Cliché assemble.", "Automatic scrolling only works on Windows. Use “Manual scrolling”: you scroll, Cliché combines the views."),
         );
     }
 
@@ -669,7 +669,7 @@ pub async fn run_auto_scroll_capture(
             .map_err(|e| {
                 tr!(
                     "assemblage interrompu : {e}",
-                    "joining the image was interrupted: {e}"
+                    "combining the views was interrupted: {e}"
                 )
             })??;
 
