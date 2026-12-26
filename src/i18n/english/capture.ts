@@ -53,7 +53,7 @@ export const CAPTURE = {
     'Animated GIF saved ({file}): press Ctrl+V in GitHub, Slack or Discord',
   'GIF animé enregistré ({file}) — il est dans le bac, pas dans le presse-papiers':
     'Animated GIF saved ({file}): it is in the tray, not on the clipboard',
-  'Vue supprimée définitivement du disque': 'Capture permanently deleted from the disk',
+  'Vue supprimée': 'Capture deleted',
   'Bac vidé': 'Tray emptied',
   '{n} fichier supprimé du disque': '{n} file deleted from the disk',
   '{n} fichiers supprimés du disque': '{n} files deleted from the disk',
@@ -135,9 +135,8 @@ export const CAPTURE = {
     'This is permanent: they do not go to the recycle bin. Your other images and your GIFs stay where they are.',
   'Tout supprimer': 'Delete all',
   'Actions groupées': 'Batch actions',
-  'Charge toutes vos captures du lot dans le presse-papiers fichiers (Ctrl+Maj+4) pour un seul Ctrl+V':
-    'Puts every capture of the batch on the clipboard as files (Ctrl+Shift+4), for a single Ctrl+V',
-  'Ctrl+Maj+4': 'Ctrl+Shift+4',
+  'Charge toutes vos captures du lot dans le presse-papiers fichiers pour un seul Ctrl+V':
+    'Puts every capture of the batch on the clipboard as files, for a single Ctrl+V',
   'Fusionner en une image verticale numérotée #1, #2… (scénario étape par étape)':
     'Merge into one vertical image, numbered #1, #2… (step-by-step sequence)',
   'Planche verticale': 'Vertical sheet',
@@ -172,7 +171,6 @@ export const CAPTURE = {
   Épingler: 'Pin',
   'Exporter dans Images\\Cliche': 'Export to Pictures\\Cliche',
   Exporter: 'Export',
-  'Supprimer définitivement du disque': 'Delete permanently from the disk',
   Supprimer: 'Delete',
   'Déposez vos images pour les ajouter au bac et les annoter':
     'Drop your images to add them to the tray and annotate them',
@@ -188,10 +186,16 @@ export const CAPTURE = {
     '{n} of {total} selected, ready for a single Ctrl+V',
   '{n} vues cochées sur {total} — prêtes pour un seul Ctrl+V':
     '{n} of {total} selected, ready for a single Ctrl+V',
-  '1 vue du bac prête pour un Ctrl+V dans ton IA, PR ou chat':
+  '1 vue du bac prête pour un Ctrl+V dans votre IA, PR ou chat':
     '1 capture ready for Ctrl+V in your AI, PR or chat',
-  'Toutes les {n} vues partent par défaut — clique sur une miniature pour choisir un sous-lot':
+  'Toutes les {n} vues partent par défaut — cliquez sur une miniature pour choisir un sous-lot':
     'All {n} captures are copied by default: click a thumbnail to choose only some',
+  'Aucune nouvelle vue : cliquez sur celles à copier, ou « Tout cocher »':
+    'No new capture: click the ones to copy, or “Select all”',
+  'La nouvelle vue part seule — cliquez sur une miniature pour choisir vous-même':
+    'Only the new capture is copied: click a thumbnail to choose yourself',
+  'Les {n} nouvelles vues partent — cliquez sur une miniature pour choisir vous-même':
+    'The {n} new captures are copied: click a thumbnail to choose yourself',
 
   // The monitor picker.
   'Moniteur principal': 'Primary monitor',

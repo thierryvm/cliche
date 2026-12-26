@@ -126,7 +126,7 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 | --- | --- | --- |
 | **Capturer une zone** | `Ctrl + Maj + 2` | Ouvre le voile figé sur l'écran cible (ou l'écran sous le curseur en mode `Auto`) |
 | **Capturer l'écran complet** | `Ctrl + Maj + 3` | Capture instantanée ajoutée au bac de session |
-| **Copier le lot (`CF_HDROP`)** | `Ctrl + Maj + 4` | Place les captures cochées (ou tout le bac si aucune ne l'est) dans le presse-papiers multi-fichiers du système |
+| **Copier le lot (`CF_HDROP`)** | `Ctrl + Maj + 4` | Place les captures cochées (ou les nouvelles de la session si aucune ne l'est) dans le presse-papiers multi-fichiers du système |
 
 ### Raccourcis de l'éditeur intégré *(les 16 outils sont tous modifiables dans Réglages avec protection anti-conflits multi-OS)*
 

@@ -20,12 +20,15 @@ pub mod geometry;
 pub mod ipc;
 mod launch;
 mod lifecycle;
+mod notice;
 pub mod ocr;
 #[cfg(windows)]
 mod ocr_windows;
 mod packaged;
 pub mod pin;
 pub mod prefs;
+mod private_clipboard;
+mod quit;
 pub mod recorder;
 pub mod scroll;
 pub mod secrets;
@@ -47,7 +50,7 @@ pub use shortcuts::{
 };
 
 use displays::print_displays;
-use tauri::{Manager, WindowEvent};
+use tauri::{Manager, RunEvent, WindowEvent};
 use timing::Timings;
 
 /// Builds and runs the application. Returns only when the app exits.
@@ -97,8 +100,8 @@ pub fn run() {
         // teardown to save nothing is not a trade worth making when the resource
         // at stake is the global hotkey this whole fix is about.
         //
-        // The event is not prevented and the veil is not touched: it is a window
-        // of this process, and it goes when the process goes.
+        // The event is prevented because `quit::request` may have a question to put
+        // first. The veil is not touched: it goes when the process goes.
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if lifecycle::closing_ends_the_application(window.label()) {
@@ -111,7 +114,8 @@ pub fn run() {
                         api.prevent_close();
                         let _ = window.hide();
                     } else {
-                        window.app_handle().exit(0);
+                        api.prevent_close();
+                        quit::request(window.app_handle());
                     }
                 }
             }
@@ -183,6 +187,8 @@ pub fn run() {
             tray::import_clipboard_image,
             tray::rename_tray_item,
             tray::delete_tray_item,
+            tray::restore_tray_item,
+            quit::quit_application,
             tray::clear_tray,
             tray::set_batch_selection,
             tray::set_unsaved_capture,
@@ -198,6 +204,7 @@ pub fn run() {
             prefs::set_auto_check_updates,
             prefs::mark_release_seen,
             prefs::set_minimize_to_tray,
+            prefs::set_keep_in_clipboard_history,
             prefs::set_launch_at_startup,
             prefs::set_export_format,
             prefs::set_selected_monitor,
@@ -435,13 +442,20 @@ pub fn run() {
 
             Ok(())
         })
-        .run(packaged::with_own_identifier(app_context()));
+        .build(packaged::with_own_identifier(app_context()));
 
     // No `unwrap`/`expect` on a real execution path: a failed start must say
     // what went wrong and exit non-zero, not print a backtrace.
-    if let Err(error) = result {
-        eprintln!("[cliche] fatal: could not start the application: {error}");
-        std::process::exit(1);
+    match result {
+        Ok(app) => app.run(|app, event| {
+            if let RunEvent::Exit = event {
+                tray::purge_now(app);
+            }
+        }),
+        Err(error) => {
+            eprintln!("[cliche] fatal: could not start the application: {error}");
+            std::process::exit(1);
+        }
     }
 }
 

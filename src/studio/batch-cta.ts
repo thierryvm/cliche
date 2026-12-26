@@ -13,9 +13,11 @@ export interface TrayCardVisualState {
   readonly isCopied: boolean;
 }
 
+/** `batchCount` is what leaves when nothing is ticked: the captures not copied yet. */
 export function describeBatchCta(
   totalCount: number,
   selectedCount: number,
+  batchCount: number,
 ): BatchCtaSummary {
   if (totalCount === 0) {
     return {
@@ -40,28 +42,44 @@ export function describeBatchCta(
     };
   }
 
+  if (batchCount === 0) {
+    return {
+      label: t('Copier le lot · Ctrl+V IA'),
+      sublabel: t('Aucune nouvelle vue : cliquez sur celles à copier, ou « Tout cocher »'),
+      disabled: true,
+      count: 0,
+    };
+  }
+
   return {
-    label: t('Copier le lot ({n}) · Ctrl+V IA', { n: totalCount }),
+    label: t('Copier le lot ({n}) · Ctrl+V IA', { n: batchCount }),
     sublabel:
-      totalCount === 1
-        ? t('1 vue du bac prête pour un Ctrl+V dans ton IA, PR ou chat')
-        : t('Toutes les {n} vues partent par défaut — clique sur une miniature pour choisir un sous-lot', {
-            n: totalCount,
-          }),
+      batchCount < totalCount
+        ? tn(
+            batchCount,
+            'La nouvelle vue part seule — cliquez sur une miniature pour choisir vous-même',
+            'Les {n} nouvelles vues partent — cliquez sur une miniature pour choisir vous-même',
+          )
+        : totalCount === 1
+          ? t('1 vue du bac prête pour un Ctrl+V dans votre IA, PR ou chat')
+          : t('Toutes les {n} vues partent par défaut — cliquez sur une miniature pour choisir un sous-lot', {
+              n: totalCount,
+            }),
     disabled: false,
-    count: totalCount,
+    count: batchCount,
   };
 }
 
 export function describeTrayCardState(options: {
   readonly isSelected: boolean;
   readonly selectionOrder: number;
-  readonly hasActiveSelection: boolean;
+  /** Whether the next batch copy leaves this one behind while taking others. */
+  readonly isLeftOut: boolean;
   readonly isCopied: boolean;
 }): TrayCardVisualState {
   return {
     pillLabel: options.isSelected ? `#${options.selectionOrder}` : t('Sélectionner'),
-    isDimmed: options.hasActiveSelection && !options.isSelected,
+    isDimmed: options.isLeftOut,
     isCopied: options.isCopied,
   };
 }
