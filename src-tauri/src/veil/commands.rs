@@ -258,7 +258,7 @@ pub fn veil_selected(
         bytes = cut.pixels().len(),
     );
 
-    let outcome = clipboard::copy_selection(&app, &cut);
+    let outcome = clipboard::copy_capture(&app, &cut);
 
     // Applied for BOTH outcomes before `?` so refusal keeps pointer events.
     let after = AfterSelection::of(outcome.is_ok());

@@ -86,6 +86,8 @@ use crate::capture;
 use crate::compositor;
 use crate::film_badge;
 use crate::ipc;
+use crate::notice;
+use crate::prefs::StudioPrefs;
 use crate::recorder;
 use crate::tray::{self, TrayItem};
 use crate::veil;
@@ -548,6 +550,24 @@ pub fn list_capture_monitors(webview: Webview) -> Result<Vec<capture::MonitorCan
         "list_capture_monitors",
     )?;
     capture::list_capturable_monitors()
+}
+
+/// The full-screen capture of the shortcut and of the menu near the clock, which
+/// leave the window where it is.
+pub fn capture_fullscreen_now(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let monitor_id = app
+            .try_state::<StudioPrefs>()
+            .and_then(|prefs| prefs.selected_monitor_id());
+        let captured = capture::capture_monitor(monitor_id).and_then(|(frame, monitor)| {
+            let label = tr!("Écran · {}", "Screen · {}", monitor.name);
+            tray::record_then_copy(&app, &frame, "screen", &label)
+        });
+        if let Err(error) = captured {
+            notice::failed(&app, &error);
+        }
+    });
 }
 
 /// Captures the selected display (or cursor/primary display when `None`),

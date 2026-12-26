@@ -61,14 +61,14 @@ export const SHARING = {
     'mask, hide, blur, pixel, redact, password, secret',
   Éditeur: 'Editor',
   'Un masque non enregistré est perdu': 'A mask that is not saved is lost',
-  'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » attend que l’image soit enregistrée. « OCR Texte » ne copie pas les mots placés sous vos masques, et le lot part sans la capture en cours.':
-    'A mask only becomes part of the image once it is saved, with “Save & Copy” or Ctrl+C. If you leave the editor before that, Cliché asks you what to do; if you close the application, it does not ask. “Pin” waits until the image is saved. “Copy text” leaves out the words under your masks, and the batch leaves out the capture you are editing.',
+  'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur ou l’application avant, Cliché vous demande quoi en faire. « Épingler » attend que l’image soit enregistrée. « OCR Texte » ne copie pas les mots placés sous vos masques, et le lot part sans la capture en cours.':
+    'A mask only becomes part of the image once it is saved, with “Save & Copy” or Ctrl+C. If you leave the editor or the application before that, Cliché asks you what to do. “Pin” waits until the image is saved. “Copy text” leaves out the words under your masks, and the batch leaves out the capture you are editing.',
   'De retour dans le bac, regardez la miniature : les zones doivent être masquées.':
     'Back in the tray, look at the thumbnail: make sure the areas are masked.',
   'sauvegarder, échap, annotation perdue': 'save, escape, esc, lost annotation',
   'Le lot part tel quel': 'The batch is copied as is',
-  '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Et sans aucune vue cochée, le raccourci clavier du lot prend tout le bac.':
-    '“Copy batch” masks nothing: each image is copied the way it was saved. “Duplicate” also keeps the unmasked original in the tray. And when nothing is selected, the batch keyboard shortcut copies the whole tray.',
+  '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Sans aucune vue cochée, le lot prend les nouvelles vues de cette session, pas celles d’avant.':
+    '“Copy batch” masks nothing: each image is copied the way it was saved. “Duplicate” also keeps the unmasked original in the tray. When nothing is selected, the batch takes the new captures of this session, not the older ones.',
   'Cochez seulement les vues relues, puis copiez avec « Copier le lot » ou son raccourci : les deux prennent les mêmes.':
     'Select only the captures you have checked, then copy with “Copy batch” or its shortcut: both copy the same ones.',
   'sélection, envoyer, coller, fuite': 'selection, send, paste, leak',

@@ -610,6 +610,13 @@ impl<'a> Scan<'a> {
             self.mask(index, "Mot de passe");
         } else if let Some(next) = cut_url {
             self.mask_together(&[index, next], "Mot de passe");
+        } else if let Some(pieces) = self.broken_email(index) {
+            // The name before `=` stays, as it does for an address in one piece.
+            let start = text.find('=').map_or(0, |equals| equals + 1);
+            self.mask_from(index, start, "E-mail");
+            for &piece in &pieces[1..] {
+                self.mask(piece, "E-mail");
+            }
         } else if let Some(start) = assignment_value_start(text) {
             let kind = "Variable .env";
             self.mask_from(index, start, kind);
@@ -627,6 +634,28 @@ impl<'a> Scan<'a> {
         } else {
             self.broken_token(index);
         }
+    }
+
+    /// An address the reader cut beside its `@` or one of its dots:
+    /// `camille@lune.` `example`.
+    fn broken_email(&self, index: usize) -> Option<Vec<usize>> {
+        const JOINTS: [char; 2] = ['@', '.'];
+        let mut pieces = vec![index];
+        let mut address = self.text(index).to_owned();
+        // An address in one piece needs no neighbour.
+        while !is_email(&address) && pieces.len() < 4 {
+            let last = pieces[pieces.len() - 1];
+            let next = self.next[last].filter(|_| self.gap(last) <= 1.0)?;
+            let more = self.text(next);
+            let cut_here = address.ends_with(JOINTS) || more.starts_with(JOINTS);
+            // « … à bob@lune. Merci »: a capital starts a sentence, not a domain.
+            if !cut_here || more.starts_with(char::is_uppercase) {
+                return None;
+            }
+            address.push_str(more);
+            pieces.push(next);
+        }
+        (pieces.len() > 1 && is_email(&address)).then_some(pieces)
     }
 
     /// A known key in several pieces. The first two spaces may be wide ones, where the

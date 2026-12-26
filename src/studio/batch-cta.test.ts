@@ -9,7 +9,7 @@ import {
 
 describe('describeBatchCta', () => {
   it('stays visible and explains the workflow when the tray is empty', () => {
-    const empty = describeBatchCta(0, 0);
+    const empty = describeBatchCta(0, 0, 0);
     expect(empty.disabled).toBe(true);
     expect(empty.count).toBe(0);
     expect(empty.label).toBe('Copier le lot · Ctrl+V IA');
@@ -17,20 +17,30 @@ describe('describeBatchCta', () => {
   });
 
   it('targets the entire tray when no subset is checked and explains 1-click selection', () => {
-    const all = describeBatchCta(4, 0);
+    const all = describeBatchCta(4, 0, 4);
     expect(all.disabled).toBe(false);
     expect(all.count).toBe(4);
     expect(all.label).toBe('Copier le lot (4) · Ctrl+V IA');
     expect(all.sublabel).toContain('Toutes les 4 vues');
-    expect(all.sublabel).toContain('clique sur une miniature');
+    expect(all.sublabel).toContain('cliquez sur une miniature');
 
-    const single = describeBatchCta(1, 0);
+    const single = describeBatchCta(1, 0, 1);
     expect(single.label).toBe('Copier le lot (1) · Ctrl+V IA');
     expect(single.sublabel).toContain('1 vue du bac');
   });
 
+  it('takes the new captures and leaves the ones of a former session', () => {
+    const fresh = describeBatchCta(6, 0, 2);
+    expect(fresh.label).toBe('Copier le lot (2) · Ctrl+V IA');
+    expect(fresh.sublabel).toContain('Les 2 nouvelles vues');
+
+    const nothingNew = describeBatchCta(6, 0, 0);
+    expect(nothingNew.disabled).toBe(true);
+    expect(nothingNew.sublabel).toContain('Tout cocher');
+  });
+
   it('targets only checked items when a subset is selected', () => {
-    const subset = describeBatchCta(5, 2);
+    const subset = describeBatchCta(5, 2, 5);
     expect(subset.disabled).toBe(false);
     expect(subset.count).toBe(2);
     expect(subset.label).toBe('Copier le lot (2) · Ctrl+V IA');
@@ -43,7 +53,7 @@ describe('describeTrayCardState', () => {
     const state = describeTrayCardState({
       isSelected: false,
       selectionOrder: 0,
-      hasActiveSelection: false,
+      isLeftOut: false,
       isCopied: false,
     });
     expect(state).toEqual({
@@ -57,7 +67,7 @@ describe('describeTrayCardState', () => {
     const picked = describeTrayCardState({
       isSelected: true,
       selectionOrder: 2,
-      hasActiveSelection: true,
+      isLeftOut: false,
       isCopied: true,
     });
     expect(picked).toEqual({
@@ -69,7 +79,7 @@ describe('describeTrayCardState', () => {
     const excluded = describeTrayCardState({
       isSelected: false,
       selectionOrder: 0,
-      hasActiveSelection: true,
+      isLeftOut: true,
       isCopied: false,
     });
     expect(excluded).toEqual({

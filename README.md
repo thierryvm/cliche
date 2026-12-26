@@ -126,7 +126,7 @@ Obsidian Dark & Alabaster Light (143/143 WCAG AA contrasts verified), export for
 | --- | --- | --- |
 | **Capture Region** | `Ctrl + Maj + 2` | Opens the frozen veil on the target monitor (or monitor under cursor in `Auto` mode) |
 | **Capture Full Monitor** | `Ctrl + Maj + 3` | Instant full-display snapshot stacked in the Session Tray |
-| **Copy Batch (`CF_HDROP`)** | `Ctrl + Maj + 4` | Places the ticked captures (or the whole tray when none is ticked) in the OS multi-file clipboard |
+| **Copy Batch (`CF_HDROP`)** | `Ctrl + Maj + 4` | Places the ticked captures (or the new ones of this session when none is ticked) in the OS multi-file clipboard |
 
 ### Built-In Editor Shortcuts *(all 16 tool keys customizable in Réglages with cross-OS conflict protection)*
 

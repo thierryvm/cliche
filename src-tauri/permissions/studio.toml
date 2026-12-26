@@ -69,8 +69,23 @@ commands.allow = ["rename_tray_item"]
 
 [[permission]]
 identifier = "allow-delete-tray-item"
-description = "Deletes one capture and its PNG file from the local tray."
+description = "Deletes one capture from the local tray, and its file a few seconds later."
 commands.allow = ["delete_tray_item"]
+
+[[permission]]
+identifier = "allow-restore-tray-item"
+description = "Brings back a capture deleted a few seconds ago, while its file is still on the disk."
+commands.allow = ["restore_tray_item"]
+
+[[permission]]
+identifier = "allow-quit-application"
+description = "Ends the application, once the person has answered about a drawing that is not saved."
+commands.allow = ["quit_application"]
+
+[[permission]]
+identifier = "allow-set-keep-in-clipboard-history"
+description = "Lets Windows keep fresh captures in its clipboard history, or keeps them out of it."
+commands.allow = ["set_keep_in_clipboard_history"]
 
 [[permission]]
 identifier = "allow-clear-tray"
