@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0369a1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#172d3f" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="fr_BE">
+<meta property="og:locale" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Cliché Studio">
 <meta property="og:description" content="Montrez votre écran à l’IA. Pas vos mots de passe. Logiciel libre et gratuit pour Windows, macOS et Linux.">
@@ -39,7 +39,7 @@
  "image": "https://clichestudio.dev/og.png",
  "applicationCategory": "UtilitiesApplication",
  "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
- "inLanguage": "fr",
+ "inLanguage": ["fr", "en"],
  "isAccessibleForFree": true,
  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
  "downloadUrl": "https://github.com/thierryvm/cliche/releases/latest",
@@ -159,7 +159,7 @@
   <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/editeur-dark-m.webp"><img class="shot" src="/img/editeur-dark.webp" width="1800" height="1269" loading="lazy" alt="L’éditeur de Cliché Studio : le total d’un panier est encadré en rouge, avec deux pastilles numérotées."></picture>
   <dl class="more">
     <div><dt>Page défilante</dt><dd>Une longue page réunie en une seule image. Automatique sous Windows, étape par étape ailleurs.</dd></div>
-    <div><dt>GIF</dt><dd>Jusqu’à 15 secondes de votre écran, pour montrer un geste.</dd></div>
+    <div><dt>GIF</dt><dd>Filmez tout l’écran, ou seulement la zone tracée à la souris. Jusqu’à 15 secondes, prêt à coller depuis le bac.</dd></div>
     <div><dt>Délai de 3 ou 5 secondes</dt><dd>Le temps d’ouvrir un menu avant la photo.</dd></div>
     <div><dt>Lecture du texte</dt><dd>Copiez les mots d’une image, sans envoyer l’image nulle part.</dd></div>
     <div><dt>Épingler</dt><dd>Gardez une capture au-dessus de vos autres fenêtres.</dd></div>
@@ -218,7 +218,7 @@
 <section class="band dl" id="telecharger">
   <div class="intro">
     <h2>Télécharger Cliché Studio</h2>
-    <p>Gratuit. Vous recevez toujours la dernière version, directement depuis GitHub. L’application est en français.</p>
+    <p>Gratuit. Vous recevez toujours la dernière version, directement depuis GitHub. L’application parle français et anglais.</p>
   </div>
   <div class="os">
     <article>
@@ -253,7 +253,7 @@
     <details><summary>Et si j’ai déjà partagé un mot de passe ?</summary><p>Changez-le tout de suite auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.</p></details>
     <details><summary>Où vont mes captures ?</summary><p>Dans un dossier de votre ordinateur, que vous pouvez choisir. Attention : si ce dossier est synchronisé avec OneDrive, iCloud ou Dropbox, une copie part chez eux.</p></details>
     <details><summary>Comment vérifier le fichier téléchargé ?</summary><p>Chaque version publie les empreintes SHA‑256 de ses fichiers, dans le fichier SHA256SUMS.txt de <a href="https://github.com/thierryvm/cliche/releases/latest" target="_blank" rel="noopener">la page GitHub de la version</a>. Sous Windows, ouvrez PowerShell dans le dossier du fichier et tapez <code>Get-FileHash</code> suivi de son nom. Sur Mac, la commande est <code>shasum -a 256</code>. Sous Linux, <code>sha256sum</code>. Si les deux empreintes sont identiques, le fichier est intact.</p></details>
-    <details><summary>L’application existe-t-elle en anglais ?</summary><p>Pas encore, elle est en français pour le moment.</p></details>
+    <details><summary>L’application existe-t-elle en anglais ?</summary><p>Oui, en français et en anglais. Elle suit la langue de votre ordinateur, et vous pouvez la changer dans Réglages, « Langue de l’interface ».</p></details>
     <details><summary>J’ai trouvé un problème. Où le dire ?</summary><p>Sur <a href="https://github.com/thierryvm/cliche/issues" target="_blank" rel="noopener">la page des signalements GitHub</a>. Pensez à masquer vos secrets sur la capture.</p></details>
   </div>
 </section>
