@@ -20,6 +20,15 @@ const FORMS = 'Add-Type -AssemblyName System.Windows.Forms, System.Drawing;';
 const pointAt = (x, y) =>
   powershell(`${FORMS} [Windows.Forms.Cursor]::Position = New-Object Drawing.Point(${x}, ${y})`);
 
+/** A press of the REAL left button there, which goes through Windows and not the page. */
+const pressAt = (x, y) =>
+  powershell(
+    "Add-Type -Name M -Namespace U -MemberDefinition '[DllImport(\"user32.dll\")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);';" +
+      `${FORMS} [Windows.Forms.Cursor]::Position = New-Object Drawing.Point(${x}, ${y});` +
+      'Start-Sleep -Milliseconds 200; [U.M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero);' +
+      'Start-Sleep -Milliseconds 80; [U.M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)',
+  );
+
 /** What a person would see, whole screen. */
 const photograph = (name) =>
   powershell(
@@ -133,4 +142,4 @@ function rowNumbers(buffer) {
   return { found, damaged, width: image.width, height: image.height };
 }
 
-module.exports = { evidence, sleep, powershell, pointAt, photograph, startCliche, rowNumbers };
+module.exports = { evidence, sleep, powershell, pointAt, pressAt, photograph, startCliche, rowNumbers };

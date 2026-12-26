@@ -10,6 +10,8 @@ mod closer_look;
 mod compositor;
 mod disk;
 mod displays;
+mod film_badge;
+mod film_zone;
 pub mod geometry;
 pub mod ipc;
 mod launch;
@@ -162,6 +164,7 @@ pub fn run() {
             shortcut::set_shortcut_recording,
             launch::capture_region,
             launch::capture_region_delayed,
+            launch::choose_recording_zone,
             launch::list_capture_monitors,
             launch::capture_fullscreen,
             launch::list_capture_windows,
@@ -181,6 +184,7 @@ pub fn run() {
             tray::set_unsaved_capture,
             tray::export_tray_item,
             tray::open_tray_folder,
+            tray::open_tray_gif,
             tray::open_project_repo,
             pin::pin_tray_item,
             prefs::get_studio_prefs,
@@ -193,6 +197,8 @@ pub fn run() {
             prefs::set_export_format,
             prefs::set_selected_monitor,
             prefs::set_save_dir,
+            prefs::set_gif_dir,
+            prefs::pick_gif_folder,
             prefs::pick_save_folder,
             prefs::set_extra_shortcut,
             prefs::set_editor_shortcut,
@@ -207,6 +213,7 @@ pub fn run() {
             recorder::start_recording,
             recorder::stop_recording,
             recorder::get_recording_status,
+            film_badge::stop_film,
             updater::check_for_update,
             updater::download_and_install_update,
             veil::veil_ready,
