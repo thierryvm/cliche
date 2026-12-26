@@ -9,6 +9,15 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
+## 0.7.1 · 2026-12-25
+
+**Les longues clés mieux masquées**
+
+- **Sécurité** · « Auto-secrets » masque bien mieux les longues clés écrites dans un fichier, comme « github_pat_ ». Windows sautait parfois la ligne entière ou le début de la clé. Un long mot que Windows n'arrive pas à lire est maintenant masqué aussi. Relisez toujours l'image : il peut encore en manquer.
+- **Corrigé** · « Auto-secrets » ne masque plus pour rien l'onglet d'un fichier au nom en majuscules, comme « SECRETS EN CLAIR ».
+- **Corrigé** · Sous Windows, « Capturer une fenêtre » avec le délai garde en entier un menu qui dépasse de la fenêtre. Avant, il était coupé au bord. Ce qui se trouve autour est remplacé par du blanc.
+- **Corrigé** · Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure.
+
 ## 0.7.0 · 2026-12-25
 
 **Vos captures mieux protégées**

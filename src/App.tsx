@@ -130,6 +130,9 @@ export default function App() {
     let lastCheckedAt = 0;
     const PERIODIC_INTERVAL_MS = 30 * 60 * 1000;
     const REFOCUS_COOLDOWN_MS = PERIODIC_INTERVAL_MS;
+    // The first tick comes 1.2 s short of the interval after the startup check. Held
+    // to the full interval it was skipped, and the next look came after an hour.
+    const PERIODIC_COOLDOWN_MS = PERIODIC_INTERVAL_MS / 2;
 
     const runQuietCheck = (minCooldownMs: number) => {
       if (cancelled) return;
@@ -155,7 +158,7 @@ export default function App() {
 
     const startupTimer = window.setTimeout(() => runQuietCheck(0), 1200);
     const intervalId = window.setInterval(
-      () => runQuietCheck(PERIODIC_INTERVAL_MS),
+      () => runQuietCheck(PERIODIC_COOLDOWN_MS),
       PERIODIC_INTERVAL_MS,
     );
     const onVisibility = () => {
