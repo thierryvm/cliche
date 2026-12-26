@@ -1,0 +1,25 @@
+{
+  "description": "Show your screen without showing your secrets.\n\nCliché Studio is a free, open-source screenshot tool. Take several captures, annotate them, cover what is private, then paste them all at once into a chat, an email, a ticket or an AI assistant.\n\nFOUR CAPTURES, ONE PASTE\nExplaining a problem often takes several images. Your captures wait in the session tray: select the ones that matter, copy the batch, paste once. If the other app takes only one image at a time, a contact sheet combines your numbered captures into a single picture.\n\nCOVER WHAT IS PRIVATE\nThe Mask tool starts with solid black: once the image is saved, the text under it is gone. Auto-secrets makes a first pass on your computer and covers what it recognizes: access keys, labelled passwords, email addresses, phone numbers, bank details. It is a help, not a guarantee: it can miss some, so always read your image again before you share it.\n\nPOINT THINGS OUT\nArrows, numbered steps, shapes, text, highlighter, magnifier, ruler, color picker: everything is on one bar, and each tool has its own key.\n\nCAPTURE EVERYTHING\nA region, a window, a full screen, a long scrolling page, or a short GIF of the part of the screen you choose. A delay of 3 or 5 seconds leaves you time to open a menu.\n\nA CAPTURE YOU WILL WANT TO SHOW\nThe Frame tool sets your image on one of twelve backgrounds, with padding, rounded corners and a shadow.\n\nEVERYTHING STAYS ON YOUR COMPUTER\nNo account, no cloud, no ads, no usage statistics. Your captures are ordinary files in a folder that you choose. Text reading uses the reader built into Windows.\n\nAvailable in English and French. Free software under the GPL-3.0 license. The source code is public: https://github.com/thierryvm/cliche\n\nUninstalling the app also deletes the captures kept in its default folder. To keep them, choose your own folder in Settings.",
+  "shortDescription": "Free, open-source screenshot tool. Annotate, cover your secrets in solid black, then paste several captures at once. Everything stays on your computer.",
+  "features": [
+    "Paste several captures at once, in the right order",
+    "Mask tool in solid black, for keys, passwords and addresses",
+    "Auto-secrets: a first pass that covers the secrets it recognizes",
+    "Capture a region, a window, a full screen or a long scrolling page",
+    "Record a short GIF of the part of the screen you choose",
+    "Arrows, numbered steps, shapes, text, highlighter, magnifier and ruler",
+    "Copy the text of an image with the reader built into Windows",
+    "Twelve backgrounds to present a capture",
+    "Pin a capture above your other windows",
+    "No account, no cloud, no ads, no usage statistics"
+  ],
+  "keywords": [
+    "screenshot",
+    "screen capture",
+    "annotate",
+    "hide passwords",
+    "scrolling screenshot",
+    "GIF recorder",
+    "OCR"
+  ]
+}

@@ -21,6 +21,9 @@ pub mod ipc;
 mod launch;
 mod lifecycle;
 pub mod ocr;
+#[cfg(windows)]
+mod ocr_windows;
+mod packaged;
 pub mod pin;
 pub mod prefs;
 pub mod recorder;
@@ -432,7 +435,7 @@ pub fn run() {
 
             Ok(())
         })
-        .run(app_context());
+        .run(packaged::with_own_identifier(app_context()));
 
     // No `unwrap`/`expect` on a real execution path: a failed start must say
     // what went wrong and exit non-zero, not print a backtrace.

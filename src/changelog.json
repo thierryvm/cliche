@@ -1,8 +1,8 @@
 {
   "releases": [
     {
-      "version": "unreleased",
-      "date": null,
+      "version": "0.8.0",
+      "date": "2026-12-26",
       "title": "GIF d'une zone",
       "changes": [
         { "type": "new", "text": "« GIF d'une zone » filme seulement la partie de l'écran que vous tracez à la souris. Le GIF est plus léger, plus lisible, et ne montre pas le reste." },
@@ -12,7 +12,8 @@
         { "type": "new", "text": "Cliché parle aussi anglais : Réglages, « Langue de l'interface ». Le changement est immédiat." },
         { "type": "new", "text": "Vos GIF peuvent avoir leur propre dossier : Réglages, « Dossier d'enregistrement ». « Tout vider » ne les efface pas." },
         { "type": "improved", "text": "« Page défilante (Auto) » avance à plus grands pas : c'est plus rapide, et une page peut être deux fois plus longue." },
-        { "type": "fixed", "text": "« Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place." }
+        { "type": "fixed", "text": "« Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place." },
+        { "type": "improved", "text": "Sous Windows, la lecture du texte dans une image ne passe plus par PowerShell : Cliché interroge directement le lecteur de Windows." }
       ]
     },
     {

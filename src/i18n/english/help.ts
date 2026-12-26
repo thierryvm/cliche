@@ -144,8 +144,14 @@ export const HELP = {
   'Confidentialité (RGPD), AI Act & Licence': 'Privacy (GDPR), AI Act & License',
   '100 % local · Zéro télémétrie': '100% local · No telemetry',
   RGPD: 'GDPR',
-  'Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre machine. Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub Releases (désactivable en 1 clic dans Réglages).':
-    'No image, recognized text or personal data leaves your computer. The only HTTPS connection, which is optional, checks for new versions on GitHub Releases (turn it off in 1 click in Settings).',
+  'Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre machine.':
+    'No image, recognized text or personal data leaves your computer.',
+  'L’application ne se connecte pas à Internet : le Microsoft Store s’occupe des mises à jour.':
+    'The app does not connect to the Internet: the Microsoft Store takes care of updates.',
+  'Microsoft signe l’application et chacune de ses mises à jour.':
+    'Microsoft signs the app and each of its updates.',
+  'Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub Releases (désactivable en 1 clic dans Réglages).':
+    'The only HTTPS connection, which is optional, checks for new versions on GitHub Releases (turn it off in 1 click in Settings).',
   'Authenticité :': 'Authenticity:',
   'chaque mise à jour est vérifiée en Rust par signature cryptographique Ed25519 (minisign) contre la clé publique embarquée avant installation (refus strict en cas d’anomalie).':
     'before it is installed, each update is checked in Rust against the public key built into the app, with an Ed25519 cryptographic signature (minisign). If anything is wrong, the update is refused.',

@@ -89,6 +89,8 @@ export interface StudioPrefsSnapshot {
   readonly selectedMonitorId: number | null;
   readonly extraShortcuts: readonly ExtraShortcutState[];
   readonly editorShortcuts: Readonly<Record<string, string>>;
+  /** `true` in the Microsoft Store edition, where the Store delivers updates. */
+  readonly managedByStore: boolean;
   /** Version whose news were dismissed; `null` after an update from 0.6.7 or older. */
   readonly lastSeenVersion: string | null;
 }

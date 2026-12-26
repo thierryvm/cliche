@@ -143,8 +143,13 @@ impl Tray {
         })
     }
 
-    /// Resolves the default local tray directory under `app_local_data_dir`.
+    /// Resolves the default local tray directory under `app_local_data_dir`, or
+    /// under the package's `LocalState` in the Microsoft Store edition: the batch
+    /// copy hands these paths to other applications (see `packaged.rs`).
     pub fn default_dir(app: &AppHandle) -> Result<PathBuf, String> {
+        if let Some(local_state) = crate::packaged::local_state_dir() {
+            return Ok(local_state.join("tray"));
+        }
         let base = app
             .path()
             .app_local_data_dir()
@@ -2039,11 +2044,9 @@ pub fn open_project_repo(webview: Webview) -> Result<(), String> {
 
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        std::process::Command::new("cmd.exe")
-            .creation_flags(CREATE_NO_WINDOW)
-            .args(["/C", "start", "", REPO_URL])
+        // Explorer hands a web address to the default browser.
+        std::process::Command::new("explorer.exe")
+            .arg(REPO_URL)
             .spawn()
             .map_err(|error| {
                 tr!(
