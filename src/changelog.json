@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "unreleased",
+      "date": null,
+      "title": "Petites corrections",
+      "changes": [
+        { "type": "fixed", "text": "La phrase de l'encadré « GIF prêt » ne sort plus du cadre : elle passe à la ligne." },
+        { "type": "fixed", "text": "L'encadré « GIF prêt » disparaît quand vous supprimez ce GIF du bac, ou après « Tout vider ». Avant, il restait, et son bouton « Ouvrir le dossier » ne marchait plus." }
+      ]
+    },
+    {
       "version": "0.8.0",
       "date": "2026-12-26",
       "title": "GIF d'une zone",

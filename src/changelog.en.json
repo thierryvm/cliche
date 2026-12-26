@@ -1,4 +1,11 @@
 {
+  "unreleased": {
+    "title": "Small fixes",
+    "changes": [
+      "The sentence in the “GIF ready” box no longer runs out of its frame: it wraps to the next line.",
+      "The “GIF ready” box goes away when you delete that GIF from the tray, or after “Clear all”. Before, it stayed, and its “Open folder” button no longer worked."
+    ]
+  },
   "0.8.0": {
     "title": "GIF of a region",
     "changes": [

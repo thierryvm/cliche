@@ -161,6 +161,11 @@ function isGif(item: TrayItem): boolean {
   return item.source === 'gif';
 }
 
+/** A GIF's tray id is its file name without the extension. */
+function gifTrayId(filename: string): string {
+  return filename.replace(/\.gif$/, '');
+}
+
 /** Every capture in the order it was taken: the tray lists the newest first. */
 function idsAsTaken(items: readonly TrayItem[]): readonly string[] {
   return items.map((item) => item.id).reverse();
@@ -860,6 +865,11 @@ export default function Launcher() {
     }
   };
 
+  // The « GIF ready » box speaks of the tray: once the GIF has left it, the box goes too.
+  const lastGifInTray =
+    lastGifResult !== null &&
+    items.some((item) => item.id === gifTrayId(lastGifResult.filename));
+
   const activeMonitor = monitors.find((m) => m.id === selectedMonitorId);
 
   if (editingItem) {
@@ -1209,11 +1219,11 @@ export default function Launcher() {
           </div>
         )}
 
-        {lastGifResult && !recording?.active && (
+        {lastGifResult && lastGifInTray && !recording?.active && (
           <div className="s-batch-bar" role="status">
-            <div className="s-batch-bar__group">
+            <div className="s-batch-bar__group s-batch-bar__group--message">
               <span className="s-badge s-badge--accent">{t('GIF prêt')}</span>
-              <span className="s-card__dims">
+              <span className="s-batch-bar__message">
                 {lastGifResult.filename} (
                 {tn(lastGifResult.frames, '{n} image', '{n} images')} ·{' '}
                 {formatBytes(lastGifResult.bytes)}) —{' '}
@@ -1228,7 +1238,7 @@ export default function Launcher() {
                 className="s-btn-compact"
                 onClick={() => {
                   // The GIF's own folder: it can be another one than the captures'.
-                  void handleOpenGif(lastGifResult.filename.replace(/\.gif$/, ''), true);
+                  void handleOpenGif(gifTrayId(lastGifResult.filename), true);
                 }}
               >
                 <FolderOpen size={14} strokeWidth={2} aria-hidden="true" />

@@ -43,6 +43,8 @@ const check = (what, ok, seen = '') => {
     // this file's name in it, says that it is complete.
     const ready = cliche.main.locator('[role=status]', { hasText: 'GIF prêt' }).filter({ hasText: gifs().at(-1) });
     await waitFor(`${name}: the « GIF prêt » line names it`, async () => (await ready.count()) === 1, 20000);
+    const past = await ready.evaluate((bar) => Math.max(...[...bar.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right)) - bar.getBoundingClientRect().right);
+    check(`${name}: that line stays inside its frame`, past <= 0, `${Math.round(past)} px past the edge`);
     copyFileSync(join(folder, gifs().at(-1)), join(evidence, `${name}.gif`));
     photograph(`${name}-after.png`);
     const { items } = await cliche.invoke('list_tray');
@@ -189,6 +191,8 @@ const check = (what, ok, seen = '') => {
   photograph('gif-opened.png');
   await cliche.invoke('clear_tray');
   check('folder: « Tout vider » empties the tray', (await listed()).length === 0);
+  const box = cliche.main.locator('[role=status]', { hasText: 'GIF prêt' });
+  await waitFor('folder: the « GIF prêt » line leaves with the GIF', async () => (await box.count()) === 0, 5000);
   check('folder: and leaves every GIF on the disk', existsSync(newest.path) && gifs().length === 4);
 
   writeFileSync(join(evidence, 'gif.json'), JSON.stringify(failures));
