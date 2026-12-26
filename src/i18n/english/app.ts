@@ -2,7 +2,7 @@
 export const APP = {
   'Nouvelle version Cliché Studio v{version} disponible':
     'New version of Cliché Studio available: v{version}',
-  ' (signée minisign)': ' (minisign signed)',
+  ' (signée minisign)': ' (signed with minisign)',
   'Installer maintenant': 'Install now',
   'Voir les détails': 'See details',
   'Plus tard': 'Later',
