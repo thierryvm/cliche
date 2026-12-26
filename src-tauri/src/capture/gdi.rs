@@ -154,7 +154,7 @@ pub(super) fn capture_rect_gdi_with_popups(
         if rows == 0 {
             return Err(tr!(
                 "GetDIBits n'a retourné aucune ligne",
-                "GetDIBits returned no line"
+                "GetDIBits returned no lines"
             ));
         }
 

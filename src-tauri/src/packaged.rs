@@ -189,22 +189,27 @@ mod imp {
 mod imp {
     use std::path::PathBuf;
 
-    const ONLY_ON_WINDOWS: &str = "réservé à la version Microsoft Store";
+    fn only_in_the_store() -> String {
+        tr!(
+            "réservé à la version Microsoft Store",
+            "only in the Microsoft Store edition"
+        )
+    }
 
     pub fn is_packaged() -> bool {
         false
     }
 
     pub fn local_state_dir() -> Result<PathBuf, String> {
-        Err(ONLY_ON_WINDOWS.to_owned())
+        Err(only_in_the_store())
     }
 
     pub fn startup_task_state() -> Result<i32, String> {
-        Err(ONLY_ON_WINDOWS.to_owned())
+        Err(only_in_the_store())
     }
 
     pub fn switch_startup_task(_enabled: bool) -> Result<i32, String> {
-        Err(ONLY_ON_WINDOWS.to_owned())
+        Err(only_in_the_store())
     }
 }
 

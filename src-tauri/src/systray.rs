@@ -212,7 +212,8 @@ fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String
 
 #[cfg(target_os = "macos")]
 fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String> {
-    let home = std::env::var_os("HOME").ok_or_else(|| "dossier HOME introuvable".to_owned())?;
+    let home = std::env::var_os("HOME")
+        .ok_or_else(|| tr!("dossier HOME introuvable", "HOME folder not found"))?;
     let agents_dir = PathBuf::from(home).join("Library/LaunchAgents");
     let plist_path = agents_dir.join("dev.thierryvm.cliche.plist");
 

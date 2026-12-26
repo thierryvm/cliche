@@ -1,25 +1,25 @@
 /** « Avant de partager une capture », on the help page. */
 export const SHARING = {
-  Attention: 'Careful',
+  Attention: 'Caution',
   'Avant de partager une capture': 'Before you share a capture',
   'Auto-secrets est une aide, pas une garantie. Relisez toujours l’image avant de la coller dans une IA ou une messagerie.':
-    'Auto-secrets is a help, not a guarantee. Always read the image again before pasting it into an AI or a message.',
+    'Auto-secrets helps, but it is not a guarantee. Always check the image yourself before pasting it into an AI or a message.',
   'Secret déjà partagé ? Changez d’abord la clé ou le mot de passe auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.':
-    'Already shared a secret? First change the key or the password with the service concerned. Deleting the image is not enough: it may have been copied.',
+    'Already shared a secret? First, change the key or password on the service it belongs to. Deleting the image is not enough: it may have been copied.',
   '{label} :': '{label}:',
 
-  'Quel outil pour quoi faire ?': 'Which tool for what?',
+  'Quel outil pour quoi faire ?': 'Which tool should you use?',
   'Pour cacher': 'To hide',
   'Une seule règle à retenir : un secret se couvre avec « Noir plein », jamais avec un flou.':
     'Just one rule to remember: cover a secret with “Solid black”, never with a blur.',
   'Un mot de passe, une clé, un IBAN, une adresse': 'A password, a key, an IBAN, an address',
   'Aplat opaque : le texte n’est plus dans l’image enregistrée. Débordez un peu de chaque côté.':
     'A solid block: the text is no longer in the saved image. Go a little past it on each side.',
-  'Toute une partie de l’image': 'A whole part of the image',
+  'Toute une partie de l’image': 'An entire part of the image',
   'Ce qui est coupé n’est pas dans l’image enregistrée.': 'What you cut off is not in the saved image.',
   'Un détail sans importance, pour l’esthétique': 'An unimportant detail, for looks',
   'Les pixels sont mélangés, pas effacés : le texte peut parfois être retrouvé. Jamais pour un secret.':
-    'The pixels are mixed, not erased: the text can sometimes be recovered. Never for a secret.',
+    'The pixels are blended, not erased: the text can sometimes be recovered. Never for a secret.',
   'Des secrets à repérer vite': 'Secrets to spot quickly',
   'Une aide à la relecture, qui peut en manquer. Elle masque toujours en « Noir plein ».':
     'It helps you check, and it can miss some. It always masks with “Solid black”.',
@@ -38,50 +38,50 @@ export const SHARING = {
   'Expliquer dans l’ordre': 'Explain in order',
   'Des pastilles numérotées, avec un mot à côté si besoin.':
     'Numbered badges, with a word next to them if needed.',
-  'Donner une taille ou une couleur': 'Give a size or a color',
-  'Une mesure en pixels, ou le code de la couleur.': 'A measure in pixels, or the code of the color.',
+  'Donner une taille ou une couleur': 'Show a size or a color',
+  'Une mesure en pixels, ou le code de la couleur.': 'A measurement in pixels, or the color code.',
 
   'À savoir': 'Good to know',
   'Auto-secrets peut en manquer': 'Auto-secrets can miss some',
   'Il lit le texte de l’image, puis cherche des formes connues : clés API, mots de passe après leur libellé, e-mails, téléphones, IBAN, cartes… Si le texte est mal lu ou si la forme est inconnue, le secret reste visible. Les petits caractères sont les plus exposés.':
-    'It reads the text of the image, then looks for known shapes: API keys, passwords after their label, emails, phone numbers, IBANs, cards… If the text is misread or the shape is unknown, the secret stays visible. Small text is the most at risk.',
-  'Le bon réflexe': 'The right habit',
+    'It reads the text of the image, then looks for known patterns: API keys, passwords that follow a label, emails, phone numbers, IBANs, bank cards… If the text is misread or the pattern is unknown, the secret stays visible. Small text is the most at risk.',
+  'Le bon réflexe': 'A good habit',
   'Zoomez et relisez toute l’image, même après « Aucun secret détecté ».':
-    'Zoom in and read the whole image again, even after “No secret found”.',
+    'Zoom in and check the whole image, even after “No secret found”.',
   'mot de passe, clé api, token, secret, donnée sensible':
     'password, api key, token, secret, sensitive data',
   Masquage: 'Masking',
   'Pour un secret, gardez « Noir plein »': 'For a secret, keep “Solid black”',
   'La mosaïque et le flou sont calculés à partir des vrais pixels : un outil peut retrouver le texte, surtout sous « Flou doux ». « Noir plein » recouvre la zone d’un aplat opaque, sans rien laisser paraître.':
-    'Mosaic and blur are computed from the real pixels: a tool can recover the text, especially under “Soft blur”. “Solid black” covers the area with an opaque block, and lets nothing show.',
+    'Mosaic and blur are computed from the real pixels: a tool can recover the text, especially under “Soft blur”. “Solid black” covers the area with an opaque block, and nothing shows through.',
   'Comment faire': 'How to do it',
   'Avec « Masquer » (B), « Noir plein » est déjà choisi : tracez la zone en débordant un peu. Pour déplacer un masque, prenez « Déplacer » (V).':
-    'With “Mask” (B), “Solid black” is already selected: draw the area a little larger than the text. To move a mask, take “Move” (V).',
+    'With “Mask” (B), “Solid black” is already selected: draw the area a little larger than the text. To move a mask, use “Move” (V).',
   'masquer, flou, pixel, caviarder, mot de passe, secret':
     'mask, hide, blur, pixel, redact, password, secret',
   Éditeur: 'Editor',
   'Un masque non enregistré est perdu': 'A mask that is not saved is lost',
   'Un masque n’entre dans l’image qu’une fois enregistré, avec « Enregistrer & Copier » ou Ctrl+C. Si vous quittez l’éditeur avant, Cliché vous demande quoi en faire ; si vous fermez l’application, il ne demande rien. « Épingler » attend que l’image soit enregistrée. « OCR Texte » ne copie pas les mots placés sous vos masques, et le lot part sans la capture en cours.':
-    'A mask only becomes part of the image once it is saved, with “Save & Copy” or Ctrl+C. If you leave the editor before that, Cliché asks you what to do; if you close the application, it does not ask. “Pin” waits until the image is saved. “Read text” does not copy the words under your masks, and the batch goes without the capture you are editing.',
+    'A mask only becomes part of the image once it is saved, with “Save & Copy” or Ctrl+C. If you leave the editor before that, Cliché asks you what to do; if you close the application, it does not ask. “Pin” waits until the image is saved. “Copy text” leaves out the words under your masks, and the batch leaves out the capture you are editing.',
   'De retour dans le bac, regardez la miniature : les zones doivent être masquées.':
-    'Back in the tray, look at the thumbnail: the areas must be masked.',
+    'Back in the tray, look at the thumbnail: make sure the areas are masked.',
   'sauvegarder, échap, annotation perdue': 'save, escape, esc, lost annotation',
-  'Le lot part tel quel': 'The batch goes as it is',
+  'Le lot part tel quel': 'The batch is copied as is',
   '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Et sans aucune vue cochée, le raccourci clavier du lot prend tout le bac.':
-    '“Copy batch” masks nothing: each image is copied the way it was saved. “Duplicate” also keeps the unmasked original in the tray. And when nothing is ticked, the batch keyboard shortcut takes the whole tray.',
+    '“Copy batch” masks nothing: each image is copied the way it was saved. “Duplicate” also keeps the unmasked original in the tray. And when nothing is selected, the batch keyboard shortcut copies the whole tray.',
   'Cochez seulement les vues relues, puis copiez avec « Copier le lot » ou son raccourci : les deux prennent les mêmes.':
-    'Tick only the captures you have checked, then copy with “Copy batch” or its shortcut: both take the same ones.',
+    'Select only the captures you have checked, then copy with “Copy batch” or its shortcut: both copy the same ones.',
   'sélection, envoyer, coller, fuite': 'selection, send, paste, leak',
   Stockage: 'Storage',
   'Vos captures sont de simples fichiers': 'Your captures are plain files',
   'Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.':
-    'Each capture is a readable PNG image on your disk, and it stays in the tray after a restart. Past 60 captures, the oldest leave the tray but stay in the folder. If that folder is synced (OneDrive, iCloud, Dropbox…), a copy goes to that cloud.',
+    'Each capture is a readable PNG image on your disk, and it stays in the tray after a restart. Past 60 captures, the oldest leave the tray but stay in the folder. If that folder is synced (OneDrive, iCloud, Dropbox…), a copy also goes to that cloud service.',
   '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.':
     '“Clear all” deletes all of Cliché’s captures in the folder, without going through the recycle bin. Your other images and your GIFs stay where they are.',
   'L’image non masquée est déjà copiée': 'The unmasked image is already copied',
   'Chaque capture part dans le presse-papiers dès la prise : tant que vous n’avez pas enregistré vos masques, Ctrl+V colle l’image en clair. L’historique de Windows (Windows + V), s’il est activé, peut la garder et la synchroniser sur vos autres appareils.':
     'Each capture goes to the clipboard as soon as it is taken: until you save your masks, Ctrl+V pastes the image with nothing hidden. The Windows clipboard history (Windows + V), if it is on, can keep it and sync it to your other devices.',
-  'Où régler l’historique': 'Where to set the history',
+  'Où régler l’historique': 'Where to change this setting',
   'Paramètres de Windows → Système → Presse-papiers.': 'Windows Settings → System → Clipboard.',
   'copier, coller, win + v, clipboard': 'copy, paste, win + v, clipboard',
   'supprimer, effacer, dossier, cloud, sauvegarde': 'delete, erase, folder, cloud, backup',

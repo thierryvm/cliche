@@ -23,7 +23,7 @@ pub fn read(image: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
             "unreadable image path: {error}"
         )
     })?;
-    let engine = engine().ok_or_else(|| tr!("Aucun pack de langue OCR Windows installé (Paramètres Windows -> Heure et langue -> Langue).", "No Windows OCR language pack is installed (Windows Settings -> Time & language -> Language)."))?;
+    let engine = engine().ok_or_else(|| tr!("Aucun pack de langue OCR Windows installé (Paramètres Windows -> Heure et langue -> Langue).", "No Windows OCR language pack is installed (Windows Settings -> Time & language -> Language & region)."))?;
     let bitmap = decode(&HSTRING::from(path.as_os_str())).map_err(|error| {
         tr!(
             "OCR Windows : image illisible : {error}",
