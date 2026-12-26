@@ -6,7 +6,7 @@
  * The application imports the JSON directly (`src/changelog.ts`). The four
  * other readers go through this script, so no sentence is ever typed twice:
  *
- *   node scripts/changelog.mjs                    writes CHANGELOG.md and the website's list
+ *   node scripts/changelog.mjs                    writes CHANGELOG.md and the website's lists
  *   node scripts/changelog.mjs --check            the gate: content, version, written files
  *   node scripts/changelog.mjs --notes 0.6.7      plain text, for latest.json
  *   node scripts/changelog.mjs --section 0.6.7    Markdown, for the GitHub release
@@ -19,12 +19,13 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { renderSitePage } from './site-changelog.mjs';
+import { LABELS as SITE_LABELS, renderSitePage, translateReleases } from './site-changelog.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(root, 'src', 'changelog.json');
 const MARKDOWN = join(root, 'CHANGELOG.md');
-const SITE_PAGE = join(root, 'site', 'public', 'nouveautes.html');
+const ENGLISH = join(root, 'src', 'changelog.en.json');
+const SITE_PAGES = { fr: 'site/public/nouveautes.html', en: 'site/public/en/whats-new.html' };
 
 /** The entry that collects changes until a version number is chosen. */
 const UNRELEASED = 'unreleased';
@@ -38,13 +39,13 @@ export const HIGHLIGHT_COUNT = 4;
  */
 export const NOTES_LIMIT_BYTES = 900;
 
-const LABELS = { new: 'Nouveau', improved: 'Amélioré', fixed: 'Corrigé', security: 'Sécurité' };
+const LABELS = SITE_LABELS.fr;
 
 const INTRO = `# Changelog
 
 <!-- Generated from src/changelog.json by scripts/changelog.mjs. Edit the JSON, then run: node scripts/changelog.mjs -->
 
-*Everything that changed in Cliché Studio, version by version, in French like the application itself.*
+*Everything that changed in Cliché Studio, version by version, in French. In English: https://clichestudio.dev/en/whats-new*
 
 Tout ce qui a changé dans Cliché Studio, de la version la plus récente à la plus ancienne.
 L'application montre la même liste dans **Aide → Nouveautés**.
@@ -162,12 +163,15 @@ function runCli([command, version]) {
   if (problems.length > 0) throw new Error(problems.join('\n      '));
 
   const markdown = renderMarkdown(releases);
-  const currentPage = readFileSync(SITE_PAGE, 'utf8');
-  const sitePage = renderSitePage(currentPage, releases, LABELS);
+  const english = translateReleases(releases, JSON.parse(readFileSync(ENGLISH, 'utf8')));
+  const pages = Object.entries(SITE_PAGES).map(([language, path]) => {
+    const current = readFileSync(join(root, path), 'utf8');
+    return { path, current, written: renderSitePage(current, language === 'fr' ? releases : english, language) };
+  });
   if (command === undefined) {
     writeFileSync(MARKDOWN, markdown, 'utf8');
-    writeFileSync(SITE_PAGE, sitePage, 'utf8');
-    console.log(`CHANGELOG.md and site/public/nouveautes.html written: ${releases.length} entries.`);
+    for (const { path, written } of pages) writeFileSync(join(root, path), written, 'utf8');
+    console.log(`CHANGELOG.md and the website's two lists written: ${releases.length} entries.`);
     return;
   }
   if (command !== '--check') throw new Error(`unknown option "${command}"`);
@@ -175,9 +179,8 @@ function runCli([command, version]) {
   if (readFileSync(MARKDOWN, 'utf8') !== markdown) {
     throw new Error('CHANGELOG.md is out of date. Run: node scripts/changelog.mjs');
   }
-  if (currentPage !== sitePage) {
-    throw new Error('site/public/nouveautes.html is out of date. Run: node scripts/changelog.mjs');
-  }
+  const stale = pages.find(({ current, written }) => current !== written);
+  if (stale) throw new Error(`${stale.path} is out of date. Run: node scripts/changelog.mjs`);
   console.log(`OK: ${releases.length} changelog entries, ${current} among them, written files in step.`);
 }
 

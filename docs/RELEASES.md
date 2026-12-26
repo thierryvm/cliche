@@ -106,7 +106,7 @@ plus récente à la plus ancienne. Tout le reste en découle, sans rien retaper 
 | La fenêtre « Quoi de neuf », montrée une fois après une mise à jour | l'application lit le JSON (`src/changelog.ts`) et affiche les 4 premières lignes |
 | L'onglet **Aide → Nouveautés** | l'application lit le JSON, au complet |
 | `CHANGELOG.md` | `node scripts/changelog.mjs` |
-| La page [Nouveautés](https://clichestudio.dev/nouveautes) du site | la même commande (`site/public/nouveautes.html`, sans l'entrée `unreleased`) |
+| Les pages [Nouveautés](https://clichestudio.dev/nouveautes) et [What's new](https://clichestudio.dev/en/whats-new) du site | la même commande (`site/public/nouveautes.html` et `site/public/en/whats-new.html`, sans l'entrée `unreleased`) |
 | Les notes montrées avant d'installer une mise à jour (`latest.json`) | `release.yml`, par `--notes` |
 | Le corps de la release GitHub | `release.yml`, par `--section` |
 
@@ -118,7 +118,7 @@ ne montre jamais cette entrée.
 
 1. remplacer `"unreleased"` par le numéro, et `null` par la date du jour (`"2026-12-25"`) ;
 2. mettre les 4 changements les plus importants en premier ;
-3. lancer `node scripts/changelog.mjs`, puis committer ensemble le JSON, `CHANGELOG.md` et `site/public/nouveautes.html`.
+3. lancer `node scripts/changelog.mjs`, puis committer ensemble le JSON, `CHANGELOG.md`, `site/public/nouveautes.html` et `site/public/en/whats-new.html`.
 
 Un numéro de version sans entrée fait échouer `pnpm test`, la CI et la release.
 Dans le workflow de release, laisser le champ `notes` vide : un texte tapé là
