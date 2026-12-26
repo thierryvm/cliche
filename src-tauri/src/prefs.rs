@@ -18,6 +18,7 @@ use crate::disk;
 use crate::film_zone::FilmZone;
 use crate::ipc;
 use crate::language;
+use crate::packaged;
 use crate::shortcut;
 use crate::shortcuts::Combination;
 use crate::systray;
@@ -68,6 +69,8 @@ pub struct StudioPrefsSnapshot {
     pub selected_monitor_id: Option<u32>,
     pub extra_shortcuts: Vec<ExtraShortcutState>,
     pub editor_shortcuts: BTreeMap<String, String>,
+    /// `true` in the Microsoft Store edition, where the Store delivers updates.
+    pub managed_by_store: bool,
     /// Version whose news were dismissed. `None` after an update from a version
     /// that did not keep track (0.6.7 or older).
     pub last_seen_version: Option<String>,
@@ -142,6 +145,29 @@ pub fn default_editor_shortcuts() -> BTreeMap<String, String> {
         .iter()
         .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
         .collect()
+}
+
+/// The tool as the editor's buttons call it: a message must not show the identifier.
+fn editor_tool_name(id: &str) -> String {
+    match id {
+        "select" => tr!("Déplacer", "Move"),
+        "arrow" => tr!("Flèche", "Arrow"),
+        "line" => tr!("Ligne", "Line"),
+        "rect" => tr!("Rectangle", "Rectangle"),
+        "ellipse" => tr!("Cercle", "Circle"),
+        "pen" => tr!("Stylet", "Pen"),
+        "highlighter" => tr!("Surligner", "Highlight"),
+        "text" => tr!("Texte", "Text"),
+        "step" => tr!("Étape", "Step"),
+        "blur" => tr!("Masquer", "Mask"),
+        "spotlight" => tr!("Projecteur", "Spotlight"),
+        "magnifier" => tr!("Loupe", "Magnifier"),
+        "eyedropper" => tr!("Pipette", "Color picker"),
+        "ruler" => tr!("Règle", "Ruler"),
+        "eraser" => tr!("Gomme", "Eraser"),
+        "crop" => tr!("Recadrer", "Crop"),
+        other => other.to_owned(),
+    }
 }
 
 pub fn validate_editor_key(raw: &str) -> Result<String, String> {
@@ -607,6 +633,8 @@ impl StudioPrefs {
     }
 
     pub fn snapshot(&self) -> StudioPrefsSnapshot {
+        // Asked before the lock: in the Store edition Windows takes its time.
+        let startup_task = packaged::startup_task_enabled();
         let guard = self.lock();
         let effective = guard
             .persisted
@@ -633,7 +661,7 @@ impl StudioPrefs {
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
             minimize_to_tray: guard.persisted.minimize_to_tray,
-            launch_at_startup: guard.persisted.launch_at_startup,
+            launch_at_startup: startup_task.unwrap_or(guard.persisted.launch_at_startup),
             export_format: guard.persisted.export_format.clone(),
             export_quality: guard.persisted.export_quality,
             selected_monitor_id: guard.persisted.selected_monitor_id,
@@ -650,7 +678,7 @@ impl StudioPrefs {
                     id: EXTRA_BATCH_COPY_ID.to_owned(),
                     label: tr!(
                         "Copier le lot : vues cochées, sinon tout le bac",
-                        "Copy the batch: ticked captures, or the whole tray"
+                        "Copy batch: selected captures, or the whole tray"
                     ),
                     accelerator: guard.persisted.batch_accel.clone(),
                     keys: batch_keys,
@@ -659,6 +687,7 @@ impl StudioPrefs {
                 },
             ],
             editor_shortcuts: guard.persisted.editor_shortcuts.clone(),
+            managed_by_store: packaged::is_packaged(),
             last_seen_version: guard.persisted.last_seen_version.clone(),
         }
     }
@@ -1283,7 +1312,7 @@ pub async fn pick_save_folder(
 
     let title = tr!(
         "Choisir le dossier des captures Cliché",
-        "Choose the folder for Cliché's captures"
+        "Choose the folder for Cliché’s captures"
     );
     let chosen = tauri::async_runtime::spawn_blocking(move || {
         open_windows_folder_dialog(&title, initial.as_deref())
@@ -1437,8 +1466,8 @@ pub fn set_editor_shortcut(
             .iter()
             .find(|(t, k)| t.as_str() != tool.as_str() && k.as_str() == validated.as_str())
         {
-            return Err(tr!("La touche « {validated} » est déjà attribuée à l'outil « {conflict_tool} ». Choisissez une autre touche pour éviter tout conflit.", "The “{validated}” key is already used by the “{conflict_tool}” tool. Choose another key to avoid a conflict."
-            ));
+            let conflict_tool = editor_tool_name(conflict_tool);
+            return Err(tr!("La touche « {validated} » est déjà attribuée à l'outil « {conflict_tool} ». Choisissez une autre touche pour éviter tout conflit.", "The “{validated}” key is already used by the “{conflict_tool}” tool. Choose another key to avoid a conflict."));
         }
         guard.persisted.editor_shortcuts.insert(tool, validated);
         prefs.save_locked(&guard.persisted)?;
@@ -1517,6 +1546,13 @@ mod tests {
             .recv_timeout(std::time::Duration::from_secs(5))
             .expect("the settings must answer");
         assert_eq!(errors, (Some("pris".to_owned()), Some("pris".to_owned())));
+    }
+
+    #[test]
+    fn every_editor_tool_has_a_name_to_show() {
+        for (id, _) in DEFAULT_EDITOR_SHORTCUTS {
+            assert_ne!(editor_tool_name(id), *id);
+        }
     }
 
     #[test]

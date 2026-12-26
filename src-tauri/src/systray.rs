@@ -145,6 +145,9 @@ const WIN_RUN_VALUE: &str = "ClicheStudio";
 
 /// Registers or unregisters Cliché Studio to start automatically with the user's OS session.
 pub fn set_os_autostart(enabled: bool) -> Result<(), String> {
+    if crate::packaged::is_packaged() {
+        return crate::packaged::set_startup_task(enabled);
+    }
     let exe = std::env::current_exe().map_err(|e| {
         tr!(
             "impossible de localiser l'exécutable : {e}",
@@ -209,7 +212,8 @@ fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String
 
 #[cfg(target_os = "macos")]
 fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String> {
-    let home = std::env::var_os("HOME").ok_or_else(|| "dossier HOME introuvable".to_owned())?;
+    let home = std::env::var_os("HOME")
+        .ok_or_else(|| tr!("dossier HOME introuvable", "HOME folder not found"))?;
     let agents_dir = PathBuf::from(home).join("Library/LaunchAgents");
     let plist_path = agents_dir.join("dev.thierryvm.cliche.plist");
 

@@ -28,8 +28,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use tauri_plugin_updater::{Update, Updater, UpdaterExt};
 
-use crate::ipc;
 use crate::tray::Tray;
+use crate::{ipc, packaged};
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const GITHUB_RELEASES_PAGE: &str = "https://github.com/thierryvm/cliche/releases";
@@ -224,7 +224,7 @@ fn signs_version(signature_b64: &str, version: &str) -> Result<(), String> {
         .find_map(|part| part.strip_prefix("file:"))
         .is_some_and(|file| file.contains(&announced));
     signed.then_some(()).ok_or_else(|| {
-        tr!("Le fichier signé n'est pas celui de la version annoncée : mise à jour bloquée par sécurité.", "The signed file is not the one of the announced version: update blocked for security.")
+        tr!("Le fichier signé n'est pas celui de la version annoncée : mise à jour bloquée par sécurité.", "The signed file does not match the announced version: update blocked for security reasons.")
     })
 }
 
@@ -369,14 +369,14 @@ fn classify_updater_error(raw: &str, context: UpdaterErrorContext) -> String {
     if context == UpdaterErrorContext::Verify || is_minisign_security_error(raw) {
         return tr!(
             "Signature minisign invalide — mise à jour bloquée par sécurité.",
-            "Invalid minisign signature: update blocked for security."
+            "Invalid minisign signature: update blocked for security reasons."
         );
     }
     match context {
         _ if is_network_error(raw) => {
             tr!(
                 "GitHub ne répond pas. Vérifiez votre connexion à Internet, puis réessayez.",
-                "GitHub does not answer. Check your Internet connection, then try again."
+                "GitHub is not responding. Check your Internet connection, then try again."
             )
         }
         UpdaterErrorContext::Check => {
@@ -391,7 +391,7 @@ fn classify_updater_error(raw: &str, context: UpdaterErrorContext) -> String {
         UpdaterErrorContext::Verify => {
             tr!(
                 "Signature minisign invalide — mise à jour bloquée par sécurité.",
-                "Invalid minisign signature: update blocked for security."
+                "Invalid minisign signature: update blocked for security reasons."
             )
         }
     }
@@ -402,6 +402,35 @@ fn format_updater_error(err: tauri_plugin_updater::Error, context: UpdaterErrorC
     let sanitized = sanitize_error_for_log(&raw);
     eprintln!("[cliche] updater ({}): {sanitized}", context.tag());
     classify_updater_error(&raw, context)
+}
+
+/// The Store delivers the updates of its own edition. Both commands ask here
+/// first: no request leaves for GitHub, and the GitHub installer never adds a
+/// second Cliché next to the Store's.
+pub(crate) fn refuse_in_store_edition() -> Result<(), String> {
+    if packaged::is_packaged() {
+        return Err(tr!(
+            "Les mises à jour de cette version passent par le Microsoft Store.",
+            "Updates for this edition come through the Microsoft Store."
+        ));
+    }
+    Ok(())
+}
+
+/// The answer when there is nothing to install.
+fn up_to_date() -> UpdateCheckResult {
+    UpdateCheckResult {
+        current_version: CURRENT_VERSION.to_owned(),
+        latest_version: CURRENT_VERSION.to_owned(),
+        update_available: false,
+        release_title: format!("Cliché Studio v{CURRENT_VERSION}"),
+        release_notes: String::new(),
+        release_url: GITHUB_RELEASES_PAGE.to_owned(),
+        published_at: None,
+        installer_name: None,
+        download_url: None,
+        signed: false,
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -452,6 +481,10 @@ pub async fn check_for_update(
 ) -> Result<UpdateCheckResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "check_for_update")?;
 
+    if refuse_in_store_edition().is_err() {
+        return Ok(up_to_date());
+    }
+
     let updater = build_updater(&app)?;
 
     let maybe_update = updater
@@ -464,18 +497,7 @@ pub async fn check_for_update(
 
     let Some(update) = maybe_update else {
         *guard = None;
-        return Ok(UpdateCheckResult {
-            current_version: CURRENT_VERSION.to_owned(),
-            latest_version: CURRENT_VERSION.to_owned(),
-            update_available: false,
-            release_title: format!("Cliché Studio v{CURRENT_VERSION}"),
-            release_notes: String::new(),
-            release_url: GITHUB_RELEASES_PAGE.to_owned(),
-            published_at: None,
-            installer_name: None,
-            download_url: None,
-            signed: false,
-        });
+        return Ok(up_to_date());
     };
 
     let download_url = update.download_url.to_string();
@@ -523,6 +545,8 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         "download_and_install_update",
     )?;
     let _running = Running::start()?;
+
+    refuse_in_store_edition()?;
 
     let update = {
         let pending_state = app.state::<PendingUpdate>();

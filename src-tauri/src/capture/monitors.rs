@@ -105,11 +105,11 @@ pub fn list_capturable_monitors() -> Result<Vec<MonitorCandidate>, String> {
 fn clean_monitor_name(raw: &str, ordinal: usize) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return format!("Écran {ordinal}");
+        return tr!("Écran {ordinal}", "Screen {ordinal}");
     }
     if let Some(rest) = trimmed.strip_prefix("\\\\.\\DISPLAY") {
         if !rest.is_empty() {
-            return format!("Écran {rest}");
+            return tr!("Écran {rest}", "Screen {rest}");
         }
     }
     trimmed.to_owned()
@@ -209,7 +209,7 @@ pub fn capture_monitor(monitor_id: Option<u32>) -> Result<(Frame, MonitorCandida
     let image = monitor.capture_image().map_err(|error| {
         tr!(
             "capture de l'écran {} impossible : {error}",
-            "could not capture the screen {}: {error}",
+            "could not capture screen {}: {error}",
             info.name
         )
     })?;

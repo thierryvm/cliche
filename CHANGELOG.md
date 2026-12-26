@@ -9,7 +9,7 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
-## À venir
+## 0.8.0 · 2026-12-26
 
 **GIF d'une zone**
 
@@ -21,6 +21,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Nouveau** · Vos GIF peuvent avoir leur propre dossier : Réglages, « Dossier d'enregistrement ». « Tout vider » ne les efface pas.
 - **Amélioré** · « Page défilante (Auto) » avance à plus grands pas : c'est plus rapide, et une page peut être deux fois plus longue.
 - **Corrigé** · « Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place.
+- **Amélioré** · Sous Windows, la lecture du texte dans une image ne passe plus par PowerShell : Cliché interroge directement le lecteur de Windows.
 
 ## 0.7.1 · 2026-12-25
 
