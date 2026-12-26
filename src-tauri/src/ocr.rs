@@ -14,6 +14,7 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use crate::closer_look;
 use crate::ipc;
+use crate::language;
 use crate::tray::Tray;
 
 /// One recognized OCR word with its pixel bounding box inside the image.
@@ -240,11 +241,20 @@ try {
             script,
         ])
         .output()
-        .map_err(|e| format!("impossible de lancer l'OCR natif Windows : {e}"))?;
+        .map_err(|e| {
+            tr!(
+                "impossible de lancer l'OCR natif Windows : {e}",
+                "could not start the Windows OCR: {e}"
+            )
+        })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("OCR Windows échoué : {}", stderr.trim()));
+        return Err(tr!(
+            "OCR Windows échoué : {}",
+            "Windows OCR failed: {}",
+            stderr.trim()
+        ));
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -253,8 +263,12 @@ try {
         return Ok((String::new(), Vec::new(), "Windows OCR".to_owned()));
     }
 
-    let parsed: RawOcrPayload = serde_json::from_str(trimmed)
-        .map_err(|e| format!("réponse OCR Windows illisible : {e}"))?;
+    let parsed: RawOcrPayload = serde_json::from_str(trimmed).map_err(|e| {
+        tr!(
+            "réponse OCR Windows illisible : {e}",
+            "unreadable answer from the Windows OCR: {e}"
+        )
+    })?;
     Ok((parsed.full_text, parsed.words, parsed.engine))
 }
 
@@ -330,16 +344,29 @@ if let data = try? JSONSerialization.data(withJSONObject: payload, options: []),
     let output = Command::new("swift")
         .args(["-e", script, "--", path_str])
         .output()
-        .map_err(|e| format!("impossible de lancer macOS Vision OCR : {e}"))?;
+        .map_err(|e| {
+            tr!(
+                "impossible de lancer macOS Vision OCR : {e}",
+                "could not start the macOS Vision OCR: {e}"
+            )
+        })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("macOS Vision OCR échoué : {}", stderr.trim()));
+        return Err(tr!(
+            "macOS Vision OCR échoué : {}",
+            "macOS Vision OCR failed: {}",
+            stderr.trim()
+        ));
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let parsed: RawOcrPayload = serde_json::from_str(stdout.trim())
-        .map_err(|e| format!("réponse Vision OCR illisible : {e}"))?;
+    let parsed: RawOcrPayload = serde_json::from_str(stdout.trim()).map_err(|e| {
+        tr!(
+            "réponse Vision OCR illisible : {e}",
+            "unreadable answer from the Vision OCR: {e}"
+        )
+    })?;
     Ok((parsed.full_text, parsed.words, parsed.engine))
 }
 
@@ -357,12 +384,16 @@ pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, 
         .args([path_str, "stdout", "tsv"])
         .output()
         .map_err(|_| {
-            "Installez tesseract-ocr (ex. sudo apt install tesseract-ocr tesseract-ocr-fra) pour activer l'OCR local sous Linux.".to_owned()
+            tr!("Installez tesseract-ocr (ex. sudo apt install tesseract-ocr tesseract-ocr-fra) pour activer l'OCR local sous Linux.", "Install tesseract-ocr (e.g. sudo apt install tesseract-ocr) to read text locally on Linux.")
         })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("tesseract OCR échoué : {}", stderr.trim()));
+        return Err(tr!(
+            "tesseract OCR échoué : {}",
+            "tesseract OCR failed: {}",
+            stderr.trim()
+        ));
     }
 
     let tsv = String::from_utf8_lossy(&output.stdout);
@@ -458,12 +489,15 @@ pub async fn ocr_tray_item(
     hidden: Vec<HiddenArea>,
 ) -> Result<OcrResult, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "ocr_tray_item")?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     let item = tray
         .find(&id)
-        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+        .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
     let path = std::path::PathBuf::from(item.path);
 
     let (full_text, words, engine) =
@@ -504,21 +538,43 @@ pub async fn detect_tray_secrets(
         ipc::MAIN_WINDOW_LABEL,
         "detect_tray_secrets",
     )?;
-    let tray = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     let item = tray
         .find(&id)
-        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+        .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
     let path = std::path::PathBuf::from(item.path);
-    let scratch = app
-        .path()
-        .app_cache_dir()
-        .map_err(|e| format!("dossier de travail introuvable : {e}"))?;
+    let scratch = app.path().app_cache_dir().map_err(|e| {
+        tr!(
+            "dossier de travail introuvable : {e}",
+            "working folder not found: {e}"
+        )
+    })?;
 
-    tauri::async_runtime::spawn_blocking(move || closer_look::find_secrets(&path, &scratch))
-        .await
-        .map_err(|e| format!("analyse de secrets interrompue : {e}"))?
+    let found =
+        tauri::async_runtime::spawn_blocking(move || closer_look::find_secrets(&path, &scratch))
+            .await
+            .map_err(|e| {
+                tr!(
+                    "analyse de secrets interrompue : {e}",
+                    "the search for secrets was interrupted: {e}"
+                )
+            })??;
+    Ok(SecretScanResult {
+        boxes: found
+            .boxes
+            .into_iter()
+            .map(|one| SecretBox {
+                kind: language::secret_kind(&one.kind),
+                ..one
+            })
+            .collect(),
+        ..found
+    })
 }
 
 #[cfg(test)]

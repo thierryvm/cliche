@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, Pencil, Pin, Redo2, Trash2, Undo2 } from 'lucide-react';
+import { t } from '../../i18n/translate';
 
 interface EditorTopBarProps {
   readonly itemLabel: string;
@@ -54,7 +55,7 @@ export default function EditorTopBar({
       <div className="s-editor__top-group">
         <button type="button" className="s-btn-compact" onClick={onClose}>
           <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
-          <span>Retour au bac</span>
+          <span>{t('Retour au bac')}</span>
         </button>
         {editingTitle ? (
           <input
@@ -62,7 +63,7 @@ export default function EditorTopBar({
             className="s-editor__title-input"
             value={titleDraft}
             autoFocus
-            aria-label="Renommer cette capture"
+            aria-label={t('Renommer cette capture')}
             onChange={(event) => onChangeTitleDraft(event.target.value)}
             onBlur={onCommitTitleRename}
             onKeyDown={(event) => {
@@ -79,7 +80,7 @@ export default function EditorTopBar({
           <button
             type="button"
             className="s-editor__title-btn"
-            title={`${itemLabel} — Cliquer pour renommer`}
+            title={t('{label} — Cliquer pour renommer', { label: itemLabel })}
             onClick={onStartEditTitle}
           >
             <span className="s-editor__title-text">{itemLabel}</span>
@@ -93,8 +94,8 @@ export default function EditorTopBar({
         <button
           type="button"
           className="s-btn-compact s-btn-compact--icon"
-          title="Annuler (Ctrl+Z)"
-          aria-label="Annuler"
+          title={t('Annuler (Ctrl+Z)')}
+          aria-label={t('Annuler|undo')}
           disabled={!canUndo}
           onClick={onUndo}
         >
@@ -103,8 +104,8 @@ export default function EditorTopBar({
         <button
           type="button"
           className="s-btn-compact s-btn-compact--icon"
-          title="Rétablir (Ctrl+Y)"
-          aria-label="Rétablir"
+          title={t('Rétablir (Ctrl+Y)')}
+          aria-label={t('Rétablir')}
           disabled={!canRedo}
           onClick={onRedo}
         >
@@ -113,13 +114,13 @@ export default function EditorTopBar({
         <button
           type="button"
           className="s-btn-compact s-btn-compact--danger"
-          title="Supprimer l'élément sélectionné (Suppr)"
-          aria-label="Supprimer l'élément sélectionné"
+          title={t("Supprimer l'élément sélectionné (Suppr)")}
+          aria-label={t("Supprimer l'élément sélectionné")}
           disabled={!canDeleteSelected}
           onClick={onDeleteSelected}
         >
           <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-          <span>Supprimer</span>
+          <span>{t('Supprimer')}</span>
         </button>
         <button
           type="button"
@@ -127,16 +128,16 @@ export default function EditorTopBar({
           disabled={!canClearAll}
           onClick={onClearAll}
         >
-          Effacer tout
+          {t('Effacer tout')}
         </button>
         <button
           type="button"
           className="s-btn-compact"
-          title="Épingler cette image au-dessus du bureau"
+          title={t('Épingler cette image au-dessus du bureau')}
           onClick={onPin}
         >
           <Pin size={15} strokeWidth={2} aria-hidden="true" />
-          <span>Épingler</span>
+          <span>{t('Épingler')}</span>
         </button>
         <button
           type="button"
@@ -144,7 +145,7 @@ export default function EditorTopBar({
           disabled={!canSave}
           onClick={onDuplicate}
         >
-          Dupliquer
+          {t('Dupliquer')}
         </button>
         <button
           type="button"
@@ -153,7 +154,7 @@ export default function EditorTopBar({
           onClick={onSaveAndCopy}
         >
           <Check size={15} strokeWidth={2.2} aria-hidden="true" />
-          <span>{saving ? 'Enregistrement…' : 'Enregistrer & Copier'}</span>
+          <span>{saving ? t('Enregistrement…') : t('Enregistrer & Copier')}</span>
         </button>
       </div>
     </div>

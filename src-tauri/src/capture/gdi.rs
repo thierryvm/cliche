@@ -25,14 +25,27 @@ pub(super) fn capture_rect_gdi_with_popups(
     };
 
     if width == 0 || height == 0 {
-        return Err("dimensions de capture invalides".to_owned());
+        return Err(tr!(
+            "dimensions de capture invalides",
+            "invalid capture size"
+        ));
     }
-    let w_i32 = i32::try_from(width).map_err(|_| "largeur de capture hors limites".to_owned())?;
-    let h_i32 = i32::try_from(height).map_err(|_| "hauteur de capture hors limites".to_owned())?;
+    let w_i32 = i32::try_from(width).map_err(|_| {
+        tr!(
+            "largeur de capture hors limites",
+            "capture width out of range"
+        )
+    })?;
+    let h_i32 = i32::try_from(height).map_err(|_| {
+        tr!(
+            "hauteur de capture hors limites",
+            "capture height out of range"
+        )
+    })?;
     let byte_len = (width as usize)
         .checked_mul(height as usize)
         .and_then(|px| px.checked_mul(BYTES_PER_PIXEL))
-        .ok_or_else(|| "capture trop volumineuse".to_owned())?;
+        .ok_or_else(|| tr!("capture trop volumineuse", "capture too large"))?;
 
     struct ScreenDcGuard(HDC);
     impl Drop for ScreenDcGuard {
@@ -66,19 +79,25 @@ pub(super) fn capture_rect_gdi_with_popups(
     unsafe {
         let hdc_screen = GetDC(None);
         if hdc_screen.is_invalid() {
-            return Err("GetDC(None) a échoué".to_owned());
+            return Err(tr!("GetDC(None) a échoué", "GetDC(None) failed"));
         }
         let _screen_guard = ScreenDcGuard(hdc_screen);
 
         let hdc_mem = CreateCompatibleDC(Some(hdc_screen));
         if hdc_mem.is_invalid() {
-            return Err("CreateCompatibleDC a échoué".to_owned());
+            return Err(tr!(
+                "CreateCompatibleDC a échoué",
+                "CreateCompatibleDC failed"
+            ));
         }
         let _mem_guard = MemDcGuard(hdc_mem);
 
         let hbitmap = CreateCompatibleBitmap(hdc_screen, w_i32, h_i32);
         if hbitmap.is_invalid() {
-            return Err("CreateCompatibleBitmap a échoué".to_owned());
+            return Err(tr!(
+                "CreateCompatibleBitmap a échoué",
+                "CreateCompatibleBitmap failed"
+            ));
         }
         let _bmp_guard = BitmapGuard(hbitmap);
 
@@ -127,10 +146,16 @@ pub(super) fn capture_rect_gdi_with_popups(
         let _ = SelectObject(hdc_mem, prev);
 
         if let Err(error) = blt {
-            return Err(format!("BitBlt CAPTUREBLT a échoué : {error}"));
+            return Err(tr!(
+                "BitBlt CAPTUREBLT a échoué : {error}",
+                "BitBlt CAPTUREBLT failed: {error}"
+            ));
         }
         if rows == 0 {
-            return Err("GetDIBits n'a retourné aucune ligne".to_owned());
+            return Err(tr!(
+                "GetDIBits n'a retourné aucune ligne",
+                "GetDIBits returned no line"
+            ));
         }
 
         // Convert BGRA (Win32 32bpp DIB) to opaque RGBA8 in place.

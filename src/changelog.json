@@ -9,6 +9,7 @@
         { "type": "new", "text": "La dernière zone filmée est reproposée, dessinée à l'écran : Entrée pour la refilmer, ou tracez-en une autre." },
         { "type": "new", "text": "Pendant le film, une petite fenêtre à côté de la zone montre le temps et permet d'arrêter. Elle annonce ensuite que le GIF est prêt." },
         { "type": "new", "text": "Les GIF arrivent dans le bac de session, animés : ouvrez-les d'un double-clic, copiez-les, épinglez-les ou supprimez-les comme une capture." },
+        { "type": "new", "text": "Cliché parle aussi anglais : Réglages, « Langue de l'interface ». Le changement est immédiat." },
         { "type": "new", "text": "Vos GIF peuvent avoir leur propre dossier : Réglages, « Dossier d'enregistrement ». « Tout vider » ne les efface pas." },
         { "type": "improved", "text": "« Page défilante (Auto) » avance à plus grands pas : c'est plus rapide, et une page peut être deux fois plus longue." },
         { "type": "fixed", "text": "« Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place." }

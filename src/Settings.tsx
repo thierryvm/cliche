@@ -67,7 +67,9 @@ import type {
 
 import './design/components.css';
 import GifFolder from './studio/GifFolder';
+import LanguageChoice from './studio/LanguageChoice';
 import './studio/studio.css';
+import { t } from './i18n/translate';
 
 interface SettingsProps {
   readonly theme: ThemeMode;
@@ -130,22 +132,22 @@ const EDITOR_TOOL_META: readonly {
   readonly label: string;
   readonly defaultKey: string;
 }[] = [
-  { id: 'select', label: 'Déplacer / Redimensionner', defaultKey: 'V' },
-  { id: 'arrow', label: 'Flèche', defaultKey: 'A' },
-  { id: 'line', label: 'Ligne droite', defaultKey: 'L' },
-  { id: 'rect', label: 'Rectangle', defaultKey: 'R' },
-  { id: 'ellipse', label: 'Cercle (ellipse)', defaultKey: 'O' },
-  { id: 'pen', label: 'Stylet libre', defaultKey: 'P' },
-  { id: 'highlighter', label: 'Surligneur', defaultKey: 'H' },
-  { id: 'text', label: 'Texte', defaultKey: 'T' },
-  { id: 'step', label: 'Pastille numérotée ①', defaultKey: 'N' },
-  { id: 'blur', label: 'Masquer une zone', defaultKey: 'B' },
-  { id: 'spotlight', label: 'Projecteur (Spotlight)', defaultKey: 'S' },
-  { id: 'magnifier', label: 'Loupe ×2 / ×3', defaultKey: 'M' },
-  { id: 'eyedropper', label: 'Pipette couleur #HEX', defaultKey: 'I' },
-  { id: 'ruler', label: 'Règle pixels', defaultKey: 'D' },
-  { id: 'eraser', label: 'Gomme précise', defaultKey: 'E' },
-  { id: 'crop', label: 'Recadrer', defaultKey: 'C' },
+  { id: 'select', label: t('Déplacer / Redimensionner'), defaultKey: 'V' },
+  { id: 'arrow', label: t('Flèche'), defaultKey: 'A' },
+  { id: 'line', label: t('Ligne droite'), defaultKey: 'L' },
+  { id: 'rect', label: t('Rectangle'), defaultKey: 'R' },
+  { id: 'ellipse', label: t('Cercle (ellipse)'), defaultKey: 'O' },
+  { id: 'pen', label: t('Stylet libre'), defaultKey: 'P' },
+  { id: 'highlighter', label: t('Surligneur'), defaultKey: 'H' },
+  { id: 'text', label: t('Texte'), defaultKey: 'T' },
+  { id: 'step', label: t('Pastille numérotée ①'), defaultKey: 'N' },
+  { id: 'blur', label: t('Masquer une zone'), defaultKey: 'B' },
+  { id: 'spotlight', label: t('Projecteur (Spotlight)'), defaultKey: 'S' },
+  { id: 'magnifier', label: t('Loupe ×2 / ×3'), defaultKey: 'M' },
+  { id: 'eyedropper', label: t('Pipette couleur #HEX'), defaultKey: 'I' },
+  { id: 'ruler', label: t('Règle pixels'), defaultKey: 'D' },
+  { id: 'eraser', label: t('Gomme précise'), defaultKey: 'E' },
+  { id: 'crop', label: t('Recadrer'), defaultKey: 'C' },
 ];
 
 export default function Settings({
@@ -182,7 +184,7 @@ export default function Settings({
     | { readonly kind: 'error'; readonly message: string }
   >(() =>
     initialUpdate
-      ? { kind: 'checked', info: initialUpdate, checkedAt: 'démarrage' }
+      ? { kind: 'checked', info: initialUpdate, checkedAt: t('démarrage') }
       : { kind: 'idle' },
   );
   const [feedback, setFeedback] = useState<{
@@ -282,7 +284,7 @@ export default function Settings({
               : current,
           );
           if (outcome.note.state === 'settled') {
-            notify('success', 'Raccourci de zone mis à jour');
+            notify('success', t('Raccourci de zone mis à jour'));
           }
         },
         (error: unknown) => {
@@ -371,7 +373,7 @@ export default function Settings({
           if (item?.error) {
             notify('danger', item.error);
           } else {
-            notify('success', 'Raccourci global mis à jour');
+            notify('success', t('Raccourci global mis à jour'));
           }
         },
         (error: unknown) => {
@@ -397,18 +399,18 @@ export default function Settings({
       }
       if (event.ctrlKey || event.metaKey || event.altKey) {
         setEditorKeyError(
-          'Utilisez une lettre (A–Z) ou un chiffre (1–9) sans Ctrl/Alt/Cmd pour éviter tout conflit système (Windows, macOS, Linux).',
+          t('Utilisez une lettre (A–Z) ou un chiffre (1–9) sans Ctrl/Alt/Cmd pour éviter tout conflit système (Windows, macOS, Linux).'),
         );
         return;
       }
       const key = event.key.toUpperCase();
       if (key === '0') {
-        setEditorKeyError('La touche « 0 » est réservée au zoom (Ajuster à la fenêtre).');
+        setEditorKeyError(t('La touche « 0 » est réservée au zoom (Ajuster à la fenêtre).'));
         return;
       }
       if (!/^[A-Z1-9]$/.test(key)) {
         setEditorKeyError(
-          'Seules les lettres A–Z et les chiffres 1–9 sont autorisés pour les outils de l’éditeur.',
+          t('Seules les lettres A–Z et les chiffres 1–9 sont autorisés pour les outils de l’éditeur.'),
         );
         return;
       }
@@ -420,7 +422,7 @@ export default function Settings({
       setEditorShortcut(targetTool, key).then(
         (updated) => {
           setPrefs(updated);
-          notify('success', `Raccourci éditeur mis à jour (${key})`);
+          notify('success', t('Raccourci éditeur mis à jour ({key})', { key }));
         },
         (error: unknown) => {
           const msg = error instanceof Error ? error.message : String(error);
@@ -440,7 +442,7 @@ export default function Settings({
       setPrefs(updated);
       setListeningEditorTool(null);
       setEditorKeyError(null);
-      notify('success', 'Tous les raccourcis de l’éditeur ont été rétablis par défaut');
+      notify('success', t('Tous les raccourcis de l’éditeur ont été rétablis par défaut'));
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
     }
@@ -452,7 +454,7 @@ export default function Settings({
       setPrefs(updated);
       setListeningEditorTool(null);
       setEditorKeyError(null);
-      notify('success', `Raccourci rétabli sur ${defaultKey}`);
+      notify('success', t('Raccourci rétabli sur {key}', { key: defaultKey }));
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
       setEditorKeyError(msg);
@@ -476,7 +478,7 @@ export default function Settings({
           }
         }
       }
-      notify('success', 'Tous les raccourcis globaux ont été rétablis par défaut');
+      notify('success', t('Tous les raccourcis globaux ont été rétablis par défaut'));
     }
   };
 
@@ -486,7 +488,7 @@ export default function Settings({
         const outcome = outcomeOf(change);
         setField({ phase: 'idle', active: outcome.active, note: outcome.note });
         if (outcome.note.state === 'settled') {
-          notify('success', 'Raccourci de zone réinitialisé (Ctrl + Maj + 2)');
+          notify('success', t('Raccourci de zone réinitialisé (Ctrl + Maj + 2)'));
         }
       },
       (error: unknown) => {
@@ -511,7 +513,7 @@ export default function Settings({
     setExtraShortcut(shortcut.id, fallback).then(
       (updated) => {
         setPrefs(updated);
-        notify('success', 'Raccourci réinitialisé par défaut');
+        notify('success', t('Raccourci réinitialisé par défaut'));
       },
       (error: unknown) => {
         notify('danger', error instanceof Error ? error.message : String(error));
@@ -525,7 +527,7 @@ export default function Settings({
       if (updated) {
         setPrefs(updated);
         setSaveDirDraft(updated.effectiveSaveDir);
-        notify('success', 'Dossier de sauvegarde mis à jour');
+        notify('success', t('Dossier de sauvegarde mis à jour'));
       }
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
@@ -543,8 +545,8 @@ export default function Settings({
       notify(
         'success',
         updated.customSaveDir
-          ? 'Dossier de sauvegarde mis à jour'
-          : 'Dossier par défaut rétabli',
+          ? t('Dossier de sauvegarde mis à jour')
+          : t('Dossier par défaut rétabli'),
       );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
@@ -558,7 +560,7 @@ export default function Settings({
       const updated = await setSaveDir(null);
       setPrefs(updated);
       setSaveDirDraft(updated.effectiveSaveDir);
-      notify('success', 'Dossier par défaut rétabli');
+      notify('success', t('Dossier par défaut rétabli'));
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
     }
@@ -582,8 +584,8 @@ export default function Settings({
       notify(
         'success',
         updated.minimizeToTray
-          ? 'Cliché restera actif dans la barre système à la fermeture'
-          : 'La croix de la fenêtre quittera complètement Cliché',
+          ? t('Cliché restera actif dans la barre système à la fermeture')
+          : t('La croix de la fenêtre quittera complètement Cliché'),
       );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
@@ -598,8 +600,8 @@ export default function Settings({
       notify(
         'success',
         updated.launchAtStartup
-          ? 'Cliché se lancera automatiquement au démarrage du système'
-          : 'Lancement automatique au démarrage désactivé',
+          ? t('Cliché se lancera automatiquement au démarrage du système')
+          : t('Lancement automatique au démarrage désactivé'),
       );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
@@ -612,7 +614,12 @@ export default function Settings({
       setPrefs(updated);
       notify(
         'success',
-        `Format d'export réglé sur ${format.toUpperCase()}${format === 'jpeg' ? ` (${updated.exportQuality} %)` : ''}`,
+        t("Format d'export réglé sur {format}", {
+          format:
+            format === 'jpeg'
+              ? `JPEG (${t('{n} %', { n: updated.exportQuality })})`
+              : format.toUpperCase(),
+        }),
       );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
@@ -628,8 +635,8 @@ export default function Settings({
       notify(
         'success',
         updated.autoCheckUpdates
-          ? 'Notifications automatiques activées (au démarrage et toutes les 30 min)'
-          : 'Vérification automatique désactivée (mode manuel uniquement)',
+          ? t('Notifications automatiques activées (au démarrage et toutes les 30 min)')
+          : t('Vérification automatique désactivée (mode manuel uniquement)'),
       );
       if (updated.autoCheckUpdates) {
         void handleCheckUpdate();
@@ -686,7 +693,7 @@ export default function Settings({
     if (!info.downloadUrl || !info.signed) {
       setUpdateState({
         kind: 'error',
-        message: 'Aucun installeur signé minisign trouvé dans cette release.',
+        message: t('Aucun installeur signé minisign trouvé dans cette release.'),
       });
       return;
     }
@@ -703,7 +710,7 @@ export default function Settings({
 
   useEffect(() => {
     if (initialUpdate && updateState.kind === 'idle') {
-      setUpdateState({ kind: 'checked', info: initialUpdate, checkedAt: 'démarrage' });
+      setUpdateState({ kind: 'checked', info: initialUpdate, checkedAt: t('démarrage') });
     }
   }, [initialUpdate, updateState.kind]);
 
@@ -740,38 +747,36 @@ export default function Settings({
           <div>
             <h1 className="c-screen__name">{UI_STRINGS.settingsTitle}</h1>
             <p className="s-page__lede">
-              Personnalisez tous vos raccourcis clavier globaux, votre dossier de sauvegarde local
-              et le thème visuel de Cliché Studio.
+              {t('Personnalisez tous vos raccourcis clavier globaux, votre dossier de sauvegarde local et le thème visuel de Cliché Studio.')}
             </p>
           </div>
         </div>
       </header>
 
       {/* SECTION 1: ALL GLOBAL SHORTCUTS */}
-      <section className="s-panel" aria-label="Raccourcis clavier globaux">
+      <section className="s-panel" aria-label={t('Raccourcis clavier globaux')}>
         <div className="s-panel__header">
           <div className="s-panel__title-row">
             <Keyboard size={18} strokeWidth={2} aria-hidden="true" />
-            <h2 className="s-heading">Raccourcis clavier globaux</h2>
+            <h2 className="s-heading">{t('Raccourcis clavier globaux')}</h2>
           </div>
           <div className="s-setting-row__actions">
-            <span className="s-badge">PrintScreen et F1–F12 acceptés</span>
+            <span className="s-badge">{t('PrintScreen et F1–F12 acceptés')}</span>
             <button
               type="button"
               className="s-btn-compact"
-              title="Rétablir les 3 raccourcis globaux par défaut (Ctrl+Maj+2/3/4)"
+              title={t('Rétablir les 3 raccourcis globaux par défaut (Ctrl+Maj+2/3/4)')}
               onClick={() => {
                 void handleResetAllGlobalShortcuts();
               }}
             >
               <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Rétablir par défaut</span>
+              <span>{t('Rétablir par défaut')}</span>
             </button>
           </div>
         </div>
         <p className="s-panel__sub">
-          Cliquez sur un raccourci puis appuyez sur la combinaison voulue (Échap annule). Les
-          modifications prennent effet immédiatement, même en arrière-plan.
+          {t('Cliquez sur un raccourci puis appuyez sur la combinaison voulue (Échap annule). Les modifications prennent effet immédiatement, même en arrière-plan.')}
         </p>
 
         {/* Primary shortcut: Region */}
@@ -779,7 +784,7 @@ export default function Settings({
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">{UI_STRINGS.captureRegion}</span>
             <span className="s-setting-row__desc">
-              Ouvre le voile gelé pour découper une zone précise et l&apos;ajouter au bac.
+              {t("Ouvre le voile gelé pour découper une zone précise et l'ajouter au bac.")}
             </span>
           </div>
           <div className="s-setting-row__actions">
@@ -826,14 +831,14 @@ export default function Settings({
                   )
                 }
               >
-                Annuler
+                {t('Annuler')}
               </button>
             ) : (
               <button
                 type="button"
                 className="s-btn-compact s-btn-compact--icon"
-                title="Réinitialiser (Ctrl + Maj + 2)"
-                aria-label="Réinitialiser le raccourci de zone"
+                title={t('Réinitialiser (Ctrl + Maj + 2)')}
+                aria-label={t('Réinitialiser le raccourci de zone')}
                 disabled={field.phase === 'reading' || field.phase === 'unreadable'}
                 onClick={handleResetPrimary}
               >
@@ -916,9 +921,9 @@ export default function Settings({
                   {shortcut.error ? (
                     <span style={{ color: 'var(--danger)' }}>{shortcut.error}</span>
                   ) : shortcut.id === 'capture-fullscreen' ? (
-                    'Photographie instantanément le moniteur choisi et l’empile dans le bac.'
+                    t('Photographie instantanément le moniteur choisi et l’empile dans le bac.')
                   ) : (
-                    'Place toutes les vues du bac dans le presse-papiers Windows (CF_HDROP).'
+                    t('Place toutes les vues du bac dans le presse-papiers Windows (CF_HDROP).')
                   )}
                 </span>
               </div>
@@ -955,14 +960,14 @@ export default function Settings({
                       setExtraRefusal(null);
                     }}
                   >
-                    Annuler
+                    {t('Annuler')}
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="s-btn-compact s-btn-compact--icon"
-                    title="Réinitialiser par défaut"
-                    aria-label="Réinitialiser ce raccourci"
+                    title={t('Réinitialiser par défaut')}
+                    aria-label={t('Réinitialiser ce raccourci')}
                     onClick={() => handleResetExtra(shortcut)}
                   >
                     <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
@@ -982,11 +987,11 @@ export default function Settings({
       </section>
 
       {/* SECTION 1B: CUSTOMIZABLE EDITOR SHORTCUTS (16 TOOLS · ANTI-CONFLICT) */}
-      <section className="s-panel" aria-label="Raccourcis de l'éditeur d'annotations">
+      <section className="s-panel" aria-label={t("Raccourcis de l'éditeur d'annotations")}>
         <div className="s-panel__header">
           <div className="s-panel__title-row">
             <Keyboard size={18} strokeWidth={2} aria-hidden="true" />
-            <h2 className="s-heading">Raccourcis de l&apos;éditeur (16 outils)</h2>
+            <h2 className="s-heading">{t("Raccourcis de l'éditeur (16 outils)")}</h2>
           </div>
           <button
             type="button"
@@ -996,14 +1001,11 @@ export default function Settings({
             }}
           >
             <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
-            <span>Rétablir par défaut</span>
+            <span>{t('Rétablir par défaut')}</span>
           </button>
         </div>
         <p className="s-panel__sub">
-          Cliquez sur une touche puis appuyez sur une lettre (A–Z) ou un chiffre (1–9) pour
-          l&apos;adapter à votre clavier (cliquez Annuler ou appuyez sur Échap pour abandonner).
-          Les doublons et touches réservées système sont automatiquement bloqués sur Windows,
-          macOS et Linux.
+          {t("Cliquez sur une touche puis appuyez sur une lettre (A–Z) ou un chiffre (1–9) pour l'adapter à votre clavier (cliquez Annuler ou appuyez sur Échap pour abandonner). Les doublons et touches réservées système sont automatiquement bloqués sur Windows, macOS et Linux.")}
         </p>
 
         <div className="s-shortcut-grid">
@@ -1019,14 +1021,14 @@ export default function Settings({
                     type="button"
                     className="s-shortcut-edit-btn"
                     aria-pressed={isListening}
-                    title={`Cliquer pour modifier le raccourci de ${tool.label}`}
+                    title={t('Cliquer pour modifier le raccourci de {tool}', { tool: tool.label })}
                     onClick={() => {
                       setListeningExtraId(null);
                       setEditorKeyError(null);
                       setListeningEditorTool(isListening ? null : tool.id);
                     }}
                   >
-                    {isListening ? 'Touche…' : currentKey}
+                    {isListening ? t('Touche…') : currentKey}
                   </button>
                   {isListening && (
                     <button
@@ -1037,15 +1039,15 @@ export default function Settings({
                         setEditorKeyError(null);
                       }}
                     >
-                      Annuler
+                      {t('Annuler')}
                     </button>
                   )}
                   {!isListening && isCustom && (
                     <button
                       type="button"
                       className="s-btn-compact s-btn-compact--icon"
-                      title={`Rétablir par défaut (${tool.defaultKey})`}
-                      aria-label={`Rétablir ${tool.label} sur ${tool.defaultKey}`}
+                      title={t('Rétablir par défaut ({key})', { key: tool.defaultKey })}
+                      aria-label={t('Rétablir {tool} sur {key}', { tool: tool.label, key: tool.defaultKey })}
                       onClick={() => {
                         void handleResetOneEditorShortcut(tool.id, tool.defaultKey);
                       }}
@@ -1068,18 +1070,16 @@ export default function Settings({
       </section>
 
       {/* SECTION 2: CUSTOM SAVE DIRECTORY */}
-      <section className="s-panel" aria-label="Dossier d'enregistrement">
+      <section className="s-panel" aria-label={t("Dossier d'enregistrement")}>
         <div className="s-panel__header">
           <div className="s-panel__title-row">
             <FolderOpen size={18} strokeWidth={2} aria-hidden="true" />
-            <h2 className="s-heading">Dossier d&apos;enregistrement</h2>
+            <h2 className="s-heading">{t("Dossier d'enregistrement")}</h2>
           </div>
-          {prefs?.customSaveDir && <span className="s-badge s-badge--accent">Personnalisé</span>}
+          {prefs?.customSaveDir && <span className="s-badge s-badge--accent">{t('Personnalisé')}</span>}
         </div>
         <p className="s-panel__sub">
-          Toutes vos nouvelles images (zone, fenêtre, moniteur complet, planche ou GIF) sont stockées
-          localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec
-          Appliquer (ou Entrée), ou parcourez vos dossiers.
+          {t('Toutes vos nouvelles images (zone, fenêtre, moniteur complet, planche ou GIF) sont stockées localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec Appliquer (ou Entrée), ou parcourez vos dossiers.')}
         </p>
 
         <form
@@ -1093,8 +1093,8 @@ export default function Settings({
             className="s-path-input"
             value={saveDirDraft}
             onChange={(event) => setSaveDirDraft(event.target.value)}
-            placeholder="Ex. C:\Users\...\Images\Cliche"
-            aria-label="Chemin du dossier d'enregistrement"
+            placeholder={t('Ex. C:\\Users\\...\\Images\\Cliche')}
+            aria-label={t("Chemin du dossier d'enregistrement")}
             spellCheck={false}
           />
           <button
@@ -1107,7 +1107,7 @@ export default function Settings({
             }
           >
             <Check size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Appliquer</span>
+            <span>{t('Appliquer')}</span>
           </button>
         </form>
 
@@ -1115,8 +1115,10 @@ export default function Settings({
           <div className="c-note c-note--danger" role="alert">
             <Glyph d={ICON.alert} />
             <span>
-              Le dossier « {prefs.missingSaveDir} » est introuvable. En attendant, vos captures
-              vont dans « {prefs.effectiveSaveDir} ».
+              {t('Le dossier « {missing} » est introuvable. En attendant, vos captures vont dans « {used} ».', {
+                missing: prefs.missingSaveDir,
+                used: prefs.effectiveSaveDir,
+              })}
             </span>
           </div>
         )}
@@ -1130,7 +1132,7 @@ export default function Settings({
             }}
           >
             <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Choisir un dossier…</span>
+            <span>{t('Choisir un dossier…')}</span>
           </button>
 
           <button
@@ -1142,7 +1144,7 @@ export default function Settings({
               });
             }}
           >
-            <span>Ouvrir dans l&apos;Explorateur</span>
+            <span>{t("Ouvrir dans l'Explorateur")}</span>
           </button>
 
           {prefs?.customSaveDir && (
@@ -1154,7 +1156,7 @@ export default function Settings({
               }}
             >
               <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Dossier par défaut</span>
+              <span>{t('Dossier par défaut')}</span>
             </button>
           )}
         </div>
@@ -1163,22 +1165,22 @@ export default function Settings({
       </section>
 
       {/* SECTION 3: APPEARANCE & WORKFLOW */}
-      <section className="s-panel" aria-label="Apparence et flux de travail">
+      <section className="s-panel" aria-label={t('Apparence et flux de travail')}>
         <div className="s-panel__header">
           <div className="s-panel__title-row">
             <Palette size={18} strokeWidth={2} aria-hidden="true" />
-            <h2 className="s-heading">Apparence et flux de travail</h2>
+            <h2 className="s-heading">{t('Apparence et flux de travail')}</h2>
           </div>
         </div>
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">
-            <span className="s-setting-row__label">Thème de l&apos;interface</span>
+            <span className="s-setting-row__label">{t("Thème de l'interface")}</span>
             <span className="s-setting-row__desc">
-              Basculez entre le mode sombre Obsidian Studio, le mode clair ou le réglage Windows.
+              {t('Basculez entre le mode sombre Obsidian Studio, le mode clair ou le réglage Windows.')}
             </span>
           </div>
-          <div className="s-segmented" role="group" aria-label="Choix du thème">
+          <div className="s-segmented" role="group" aria-label={t('Choix du thème')}>
             <button
               type="button"
               className="s-segmented__btn"
@@ -1186,7 +1188,7 @@ export default function Settings({
               onClick={() => onThemeChange('system')}
             >
               <Monitor size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Système</span>
+              <span>{t('Système')}</span>
             </button>
             <button
               type="button"
@@ -1195,7 +1197,7 @@ export default function Settings({
               onClick={() => onThemeChange('dark')}
             >
               <Moon size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Sombre</span>
+              <span>{t('Sombre')}</span>
             </button>
             <button
               type="button"
@@ -1204,19 +1206,20 @@ export default function Settings({
               onClick={() => onThemeChange('light')}
             >
               <Sun size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Clair</span>
+              <span>{t('Clair')}</span>
             </button>
           </div>
         </div>
 
+        <LanguageChoice prefs={prefs} notify={notify} />
+
         <div className="s-setting-row">
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">
-              Ouvrir l&apos;éditeur automatiquement après une prise
+              {t("Ouvrir l'éditeur automatiquement après une prise")}
             </span>
             <span className="s-setting-row__desc">
-              Pratique si vous annotez ou floutez systématiquement chaque image prise depuis
-              l&apos;application.
+              {t("Pratique si vous annotez ou floutez systématiquement chaque image prise depuis l'application.")}
             </span>
           </div>
           <button
@@ -1231,18 +1234,17 @@ export default function Settings({
               void handleToggleAutoEditor();
             }}
           >
-            {prefs?.openEditorAfterCapture ? 'Activé' : 'Désactivé'}
+            {prefs?.openEditorAfterCapture ? t('Activé') : t('Désactivé')}
           </button>
         </div>
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">
-              {UI_STRINGS.windowMinimize} dans la barre système à la fermeture
+              {t('Réduire dans la barre système à la fermeture')}
             </span>
             <span className="s-setting-row__desc">
-              Garde Cliché actif près de l&apos;horloge (raccourcis globaux toujours prêts). Utilisez
-              le clic droit sur l&apos;icône pour quitter complètement.
+              {t("Garde Cliché actif près de l'horloge (raccourcis globaux toujours prêts). Utilisez le clic droit sur l'icône pour quitter complètement.")}
             </span>
           </div>
           <button
@@ -1257,18 +1259,17 @@ export default function Settings({
               void handleToggleMinimizeToTray();
             }}
           >
-            {prefs?.minimizeToTray === false ? 'Désactivé' : 'Activé'}
+            {prefs?.minimizeToTray === false ? t('Désactivé') : t('Activé')}
           </button>
         </div>
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">
-              Lancer Cliché au démarrage du système
+              {t('Lancer Cliché au démarrage du système')}
             </span>
             <span className="s-setting-row__desc">
-              Inscrit Cliché Studio dans votre session (Registre Windows, LaunchAgent macOS ou
-              Autostart Linux) pour être prêt dès l&apos;ouverture.
+              {t("Inscrit Cliché Studio dans votre session (Registre Windows, LaunchAgent macOS ou Autostart Linux) pour être prêt dès l'ouverture.")}
             </span>
           </div>
           <button
@@ -1283,20 +1284,19 @@ export default function Settings({
               void handleToggleLaunchAtStartup();
             }}
           >
-            {prefs?.launchAtStartup ? 'Activé' : 'Désactivé'}
+            {prefs?.launchAtStartup ? t('Activé') : t('Désactivé')}
           </button>
         </div>
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">
-            <span className="s-setting-row__label">Format d&apos;export par défaut</span>
+            <span className="s-setting-row__label">{t("Format d'export par défaut")}</span>
             <span className="s-setting-row__desc">
-              Format utilisé par le bouton Exporter dans Images\Cliche : PNG sans perte, WebP
-              compact sans perte ou JPEG léger (qualité réglable).
+              {t('Format utilisé par le bouton Exporter dans Images\\Cliche : PNG sans perte, WebP compact sans perte ou JPEG léger (qualité réglable).')}
             </span>
           </div>
           <div className="s-setting-row__actions">
-            <div className="s-segmented" role="group" aria-label="Format d'export">
+            <div className="s-segmented" role="group" aria-label={t("Format d'export")}>
               {(['png', 'webp', 'jpeg'] as const).map((fmt) => (
                 <button
                   key={fmt}
@@ -1312,7 +1312,7 @@ export default function Settings({
               ))}
             </div>
             {prefs?.exportFormat === 'jpeg' && (
-              <div className="s-segmented" role="group" aria-label="Qualité JPEG">
+              <div className="s-segmented" role="group" aria-label={t('Qualité JPEG')}>
                 {[80, 90, 95].map((q) => (
                   <button
                     key={q}
@@ -1337,32 +1337,30 @@ export default function Settings({
         ref={updatesSection}
         className="s-panel s-updates"
         tabIndex={-1}
-        aria-label="Mises à jour de Cliché Studio"
+        aria-label={t('Mises à jour de Cliché Studio')}
       >
         <div className="s-panel__header">
           <div className="s-panel__title-row">
             <Download size={18} strokeWidth={2} aria-hidden="true" />
-            <h2 className="s-heading">Mises à jour</h2>
+            <h2 className="s-heading">{t('Mises à jour')}</h2>
           </div>
           <span className="s-badge">
             <ShieldCheck size={13} strokeWidth={2} aria-hidden="true" />
-            <span>À la demande · HTTPS + minisign</span>
+            <span>{t('À la demande · HTTPS + minisign')}</span>
           </span>
         </div>
 
         <p className="s-panel__sub">
-          Vérifiez sur GitHub Releases si une version plus récente est disponible et
-          installez-la en un clic avec signature cryptographique Ed25519 (minisign).
+          {t('Vérifiez sur GitHub Releases si une version plus récente est disponible et installez-la en un clic avec signature cryptographique Ed25519 (minisign).')}
         </p>
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">
-              Notifier les nouvelles versions au démarrage
+              {t('Notifier les nouvelles versions au démarrage')}
             </span>
             <span className="s-setting-row__desc">
-              Affiche une alerte discrète dès qu&apos;une mise à jour est publiée sur GitHub
-              (sans bloquer le lancement ; désactivable pour un mode 100 % manuel).
+              {t("Affiche une alerte discrète dès qu'une mise à jour est publiée sur GitHub (sans bloquer le lancement ; désactivable pour un mode 100 % manuel).")}
             </span>
           </div>
           <button
@@ -1377,30 +1375,37 @@ export default function Settings({
               void handleToggleAutoCheckUpdates();
             }}
           >
-            {prefs?.autoCheckUpdates === false ? 'Désactivé' : 'Activé'}
+            {prefs?.autoCheckUpdates === false ? t('Désactivé') : t('Activé')}
           </button>
         </div>
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">
-            <span className="s-setting-row__label">Version installée : v{appVersion}</span>
+            <span className="s-setting-row__label">{t('Version installée : v{version}', { version: appVersion })}</span>
             <span className="s-setting-row__desc">
               {updateState.kind === 'idle' &&
-                'Prêt à vérifier les nouvelles versions sur thierryvm/cliche.'}
+                t('Prêt à vérifier les nouvelles versions sur thierryvm/cliche.')}
               {updateState.kind === 'checking' &&
-                'Interrogation de GitHub Releases en cours…'}
+                t('Interrogation de GitHub Releases en cours…')}
               {updateState.kind === 'checked' &&
                 !updateState.info.updateAvailable &&
-                `Cliché Studio v${updateState.info.currentVersion} est déjà à jour (vérifié à ${updateState.checkedAt}).`}
+                t('Cliché Studio v{version} est déjà à jour (vérifié : {time}).', {
+                  version: updateState.info.currentVersion,
+                  time: updateState.checkedAt,
+                })}
               {updateState.kind === 'checked' &&
                 updateState.info.updateAvailable &&
-                `Nouvelle version v${updateState.info.latestVersion} prête à installer (signature minisign).`}
+                t('Nouvelle version v{version} prête à installer (signature minisign).', {
+                  version: updateState.info.latestVersion,
+                })}
               {updateState.kind === 'downloading' &&
                 (updateState.progress?.stage === 'verifying'
-                  ? 'Vérification de la signature cryptographique minisign…'
+                  ? t('Vérification de la signature cryptographique minisign…')
                   : updateState.progress?.stage === 'launching'
-                    ? 'Lancement de l’installeur Cliché Studio…'
-                    : `Téléchargement de ${updateState.info.installerName ?? 'la mise à jour'}…`)}
+                    ? t('Lancement de l’installeur Cliché Studio…')
+                    : updateState.info.installerName
+                      ? t('Téléchargement de {file}…', { file: updateState.info.installerName })
+                      : t('Téléchargement de la mise à jour…'))}
               {updateState.kind === 'error' && updateState.message}
             </span>
           </div>
@@ -1422,8 +1427,8 @@ export default function Settings({
               />
               <span>
                 {updateState.kind === 'checking'
-                  ? 'Vérification…'
-                  : 'Vérifier les mises à jour'}
+                  ? t('Vérification…')
+                  : t('Vérifier les mises à jour')}
               </span>
             </button>
 
@@ -1436,7 +1441,7 @@ export default function Settings({
                 }}
               >
                 <Download size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Télécharger et installer v{updateState.info.latestVersion}</span>
+                <span>{t('Télécharger et installer v{version}', { version: updateState.info.latestVersion })}</span>
               </button>
             )}
           </div>
@@ -1446,7 +1451,9 @@ export default function Settings({
           <div className="s-update-banner s-update-banner--ok" role="status">
             <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
             <span>
-              Vous utilisez la dernière version publiée (v{updateState.info.latestVersion}).
+              {t('Vous utilisez la dernière version publiée (v{version}).', {
+                version: updateState.info.latestVersion,
+              })}
             </span>
           </div>
         )}
@@ -1456,7 +1463,7 @@ export default function Settings({
             <div className="s-update-card__head">
               <strong>{updateState.info.releaseTitle}</strong>
               {updateState.info.signed && (
-                <span className="s-badge s-badge--accent">Minisign Ed25519</span>
+                <span className="s-badge s-badge--accent">{t('Minisign Ed25519')}</span>
               )}
             </div>
             {updateState.info.releaseNotes && (
@@ -1475,8 +1482,8 @@ export default function Settings({
             </div>
             <span className="s-update-progress__meta">
               {updateState.progress?.percent != null
-                ? `${updateState.progress.percent} %`
-                : 'En cours…'}
+                ? t('{n} %', { n: updateState.progress.percent })
+                : t('En cours…')}
               {updateState.progress
                 ? ` · ${formatBytes(updateState.progress.downloaded)}${updateState.progress.total ? ` / ${formatBytes(updateState.progress.total)}` : ''}`
                 : ''}

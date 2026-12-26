@@ -6,6 +6,7 @@ use tauri::{
 };
 
 use super::VEIL_WINDOW_LABEL;
+use crate::language;
 
 /// Takes the veil down, handing the pointer back on the way.
 ///
@@ -87,24 +88,24 @@ pub(super) fn apply_monitor_bounds(
 /// Called from `setup()`. Returns the line to print on failure rather than
 /// printing it: the caller decides whether a veil-less application keeps going.
 pub fn create(app: &AppHandle) -> Result<(), String> {
-    let window =
-        WebviewWindowBuilder::new(app, VEIL_WINDOW_LABEL, WebviewUrl::App("veil.html".into()))
-            .title("Cliche veil")
-            // Not a window in the usual sense: no chrome, no taskbar entry, no
-            // shadow, nothing the user can grab. It is a sheet of glass over the
-            // screen.
-            .decorations(false)
-            .resizable(false)
-            .skip_taskbar(true)
-            .shadow(false)
-            .always_on_top(true)
-            // Transparent so after a successful copy the veil stops showing the
-            // frozen screen and reveals the live desktop behind the toast.
-            .transparent(true)
-            // Constructed at startup and stays invisible until a capture shows it.
-            .visible(false)
-            .build()
-            .map_err(|error| format!("[cliche] veil: could not create the veil window: {error}"))?;
+    let page = format!("veil.html?lang={}", language::current().code());
+    let window = WebviewWindowBuilder::new(app, VEIL_WINDOW_LABEL, WebviewUrl::App(page.into()))
+        .title("Cliche veil")
+        // Not a window in the usual sense: no chrome, no taskbar entry, no
+        // shadow, nothing the user can grab. It is a sheet of glass over the
+        // screen.
+        .decorations(false)
+        .resizable(false)
+        .skip_taskbar(true)
+        .shadow(false)
+        .always_on_top(true)
+        // Transparent so after a successful copy the veil stops showing the
+        // frozen screen and reveals the live desktop behind the toast.
+        .transparent(true)
+        // Constructed at startup and stays invisible until a capture shows it.
+        .visible(false)
+        .build()
+        .map_err(|error| format!("[cliche] veil: could not create the veil window: {error}"))?;
 
     // Sized here, once, in physical pixels so scaling stays exact above 100 %.
     match app.primary_monitor() {

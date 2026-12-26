@@ -14,7 +14,9 @@
  * what version 0.4.0 did.
  */
 
+import english from './changelog.en.json';
 import source from './changelog.json';
+import { language } from './i18n/language';
 import type { StringKey } from './strings';
 
 /** What kind of change a line is, in the order the reader cares about. */
@@ -52,6 +54,11 @@ export const CHANGE_LABELS: Readonly<Record<ChangeType, StringKey>> = {
   security: 'changeSecurity',
 };
 
+/** The same versions in English: titles and sentences only, in the same order. */
+const ENGLISH: Readonly<
+  Record<string, { readonly title: string; readonly changes: readonly string[] }>
+> = english;
+
 function isChangeType(value: string): value is ChangeType {
   return value in CHANGE_LABELS;
 }
@@ -64,13 +71,14 @@ function isChangeType(value: string): value is ChangeType {
  */
 export const RELEASES: readonly Release[] = source.releases.flatMap((entry) => {
   if (entry.date === null) return [];
+  const spoken = language() === 'en' ? ENGLISH[entry.version] : undefined;
   return [
     {
       version: entry.version,
       date: entry.date,
-      title: entry.title,
-      changes: entry.changes.flatMap(({ type, text }) =>
-        isChangeType(type) ? [{ type, text }] : [],
+      title: spoken?.title ?? entry.title,
+      changes: entry.changes.flatMap(({ type, text }, index) =>
+        isChangeType(type) ? [{ type, text: spoken?.changes[index] ?? text }] : [],
       ),
     },
   ];
@@ -124,7 +132,7 @@ export function releasesToAnnounce(
   );
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+const DATE_FORMAT = new Intl.DateTimeFormat(language() === 'en' ? 'en-US' : 'fr-FR', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',

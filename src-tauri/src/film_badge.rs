@@ -14,7 +14,7 @@ use tauri::{
 };
 
 use crate::film_zone::FilmZone;
-use crate::{ipc, recorder};
+use crate::{ipc, language, recorder};
 
 pub const FILM_WINDOW_LABEL: &str = "film";
 
@@ -166,7 +166,8 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
     if let Some(existing) = app.get_webview_window(FILM_WINDOW_LABEL) {
         return Ok(existing);
     }
-    WebviewWindowBuilder::new(app, FILM_WINDOW_LABEL, WebviewUrl::App("film.html".into()))
+    let page = format!("film.html?lang={}", language::current().code());
+    WebviewWindowBuilder::new(app, FILM_WINDOW_LABEL, WebviewUrl::App(page.into()))
         .title("Cliché · GIF")
         .inner_size(WIDTH, HEIGHT)
         .decorations(false)

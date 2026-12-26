@@ -17,8 +17,10 @@ use crate::clipboard;
 use crate::disk;
 use crate::film_zone::FilmZone;
 use crate::ipc;
+use crate::language;
 use crate::shortcut;
 use crate::shortcuts::Combination;
+use crate::systray;
 use crate::tray::{self, Tray};
 use crate::updater;
 
@@ -47,6 +49,10 @@ pub struct ExtraShortcutState {
 #[serde(rename_all = "camelCase")]
 pub struct StudioPrefsSnapshot {
     pub theme: String,
+    /// `system`, `fr` or `en`.
+    pub language: String,
+    /// What it comes to: `fr` or `en`.
+    pub interface_language: String,
     pub custom_save_dir: Option<String>,
     pub effective_save_dir: String,
     /// The chosen folder, when it could not be opened at this start.
@@ -70,6 +76,7 @@ pub struct StudioPrefsSnapshot {
 #[derive(Debug, Clone)]
 struct PersistedPrefs {
     theme: String,
+    language: String,
     custom_save_dir: Option<String>,
     open_editor_after_capture: bool,
     auto_check_updates: bool,
@@ -91,6 +98,8 @@ impl Default for PersistedPrefs {
     fn default() -> Self {
         Self {
             theme: "system".to_owned(),
+            // Cliche spoke French only: an installation that never chose stays in French.
+            language: "fr".to_owned(),
             custom_save_dir: None,
             open_editor_after_capture: false,
             auto_check_updates: true,
@@ -139,22 +148,32 @@ pub fn validate_editor_key(raw: &str) -> Result<String, String> {
     let trimmed = raw.trim().to_ascii_uppercase();
     let mut chars = trimmed.chars();
     let Some(ch) = chars.next() else {
-        return Err("Touche vide.".to_owned());
+        return Err(tr!("Touche vide.", "Empty key."));
     };
     if chars.next().is_some() {
         return Err(
-            "Utilisez une seule lettre (A–Z) ou un chiffre (1–9) sans modificateur pour éviter tout conflit système (Windows/macOS/Linux).".to_owned(),
+            tr!("Utilisez une seule lettre (A–Z) ou un chiffre (1–9) sans modificateur pour éviter tout conflit système (Windows/macOS/Linux).", "Use a single letter (A–Z) or digit (1–9) without a modifier, to avoid any conflict with the system (Windows/macOS/Linux)."),
         );
     }
     if ch == '0' {
-        return Err("La touche « 0 » est réservée au zoom (Ajuster à la fenêtre).".to_owned());
+        return Err(tr!(
+            "La touche « 0 » est réservée au zoom (Ajuster à la fenêtre).",
+            "The “0” key is reserved for zoom (Fit to window)."
+        ));
     }
     if !ch.is_ascii_uppercase() && !matches!(ch, '1'..='9') {
-        return Err(
-            "Seules les lettres A–Z et les chiffres 1–9 sont autorisés dans l'éditeur.".to_owned(),
-        );
+        return Err(tr!(
+            "Seules les lettres A–Z et les chiffres 1–9 sont autorisés dans l'éditeur.",
+            "Only the letters A–Z and the digits 1–9 can be used in the editor."
+        ));
     }
     Ok(ch.to_string())
+}
+
+/// A combination as it is written in a message.
+fn spoken_keys(keys: &[String]) -> String {
+    let caps: Vec<&str> = keys.iter().map(|key| language::key_cap(key)).collect();
+    caps.join(" + ")
 }
 
 /// Managed runtime state for Studio preferences and extra global shortcuts.
@@ -217,26 +236,34 @@ fn is_standalone_allowed(code: Code) -> bool {
 /// Unlike the strict single-key guard on letters/digits, dedicated keys
 /// (`PrintScreen` and `F1`–`F24`) are also allowed standalone.
 pub fn accept_flexible(input: &str) -> Result<Combination, String> {
-    let shortcut = Shortcut::from_str(input)
-        .map_err(|error| format!("`{input}` n'est pas une combinaison valide : {error}"))?;
+    let shortcut = Shortcut::from_str(input).map_err(|error| {
+        tr!(
+            "`{input}` n'est pas une combinaison valide : {error}",
+            "`{input}` is not a valid combination: {error}"
+        )
+    })?;
 
     if shortcut.mods.is_empty() && !is_standalone_allowed(shortcut.key) {
-        return Err(
-            "Ajoutez un modificateur (Ctrl, Maj, Alt, Windows), ou utilisez Imp. écran / F1–F12."
-                .to_owned(),
-        );
+        return Err(tr!(
+            "Ajoutez un modificateur (Ctrl, Maj, Alt, Windows), ou utilisez Imp. écran / F1–F12.",
+            "Add a modifier (Ctrl, Shift, Alt, Windows), or use Print Screen / F1–F12."
+        ));
     }
 
     let known = MODS_TABLE
         .iter()
         .fold(Modifiers::empty(), |all, (m, _, _)| all | *m);
     if !shortcut.mods.difference(known).is_empty() {
-        return Err("Modificateur non pris en charge.".to_owned());
+        return Err(tr!(
+            "Modificateur non pris en charge.",
+            "This modifier is not supported."
+        ));
     }
 
     let Some(cap) = key_cap_flexible(shortcut.key) else {
-        return Err(format!(
+        return Err(tr!(
             "La touche `{}` ne peut pas servir de raccourci.",
+            "The `{}` key cannot be used as a shortcut.",
             shortcut.key
         ));
     };
@@ -266,6 +293,9 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
         match key.trim() {
             "theme" if matches!(value, "system" | "dark" | "light") => {
                 prefs.theme = value.to_owned();
+            }
+            "language" if matches!(value, "system" | "fr" | "en") => {
+                prefs.language = value.to_owned();
             }
             "custom_save_dir" if !value.is_empty() => {
                 prefs.custom_save_dir = Some(value.to_owned());
@@ -325,6 +355,7 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
 fn render_prefs(prefs: &PersistedPrefs) -> String {
     let mut lines = vec![
         format!("theme\t{}", prefs.theme),
+        format!("language\t{}", prefs.language),
         format!(
             "open_editor_after_capture\t{}",
             if prefs.open_editor_after_capture {
@@ -407,7 +438,9 @@ impl StudioPrefs {
         if first_start {
             // Nothing is new to somebody who has just installed Cliche.
             persisted.last_seen_version = Some(updater::CURRENT_VERSION.to_owned());
+            persisted.language = "system".to_owned();
         }
+        language::apply(&persisted.language);
 
         let prefs = Self {
             config_path,
@@ -440,11 +473,19 @@ impl StudioPrefs {
 
     fn save_locked(&self, persisted: &PersistedPrefs) -> Result<(), String> {
         if let Some(parent) = self.config_path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| format!("impossible de créer le dossier de config : {error}"))?;
+            fs::create_dir_all(parent).map_err(|error| {
+                tr!(
+                    "impossible de créer le dossier de config : {error}",
+                    "could not create the configuration folder: {error}"
+                )
+            })?;
         }
-        disk::replace_file(&self.config_path, render_prefs(persisted).as_bytes())
-            .map_err(|error| format!("impossible d'enregistrer les préférences : {error}"))
+        disk::replace_file(&self.config_path, render_prefs(persisted).as_bytes()).map_err(|error| {
+            tr!(
+                "impossible d'enregistrer les préférences : {error}",
+                "could not save the preferences: {error}"
+            )
+        })
     }
 
     /// Returns the active save directory (custom if set and valid, else default).
@@ -583,6 +624,8 @@ impl StudioPrefs {
 
         StudioPrefsSnapshot {
             theme: guard.persisted.theme.clone(),
+            language: guard.persisted.language.clone(),
+            interface_language: language::current().code().to_owned(),
             custom_save_dir: guard.persisted.custom_save_dir.clone(),
             effective_save_dir: effective,
             missing_save_dir: guard.missing_save_dir.clone(),
@@ -597,7 +640,7 @@ impl StudioPrefs {
             extra_shortcuts: vec![
                 ExtraShortcutState {
                     id: EXTRA_FULLSCREEN_ID.to_owned(),
-                    label: "Capturer tout l'écran".to_owned(),
+                    label: tr!("Capturer tout l'écran", "Capture the full screen"),
                     accelerator: guard.persisted.fullscreen_accel.clone(),
                     keys: fs_keys,
                     registered: guard.fullscreen_registered,
@@ -605,7 +648,10 @@ impl StudioPrefs {
                 },
                 ExtraShortcutState {
                     id: EXTRA_BATCH_COPY_ID.to_owned(),
-                    label: "Copier le lot : vues cochées, sinon tout le bac".to_owned(),
+                    label: tr!(
+                        "Copier le lot : vues cochées, sinon tout le bac",
+                        "Copy the batch: ticked captures, or the whole tray"
+                    ),
                     accelerator: guard.persisted.batch_accel.clone(),
                     keys: batch_keys,
                     registered: guard.batch_registered,
@@ -634,7 +680,7 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
                     match capture::capture_monitor(monitor_id) {
                         Ok((frame, monitor)) => {
                             let _ = clipboard::copy_selection(&handle, &frame);
-                            let label = format!("Écran · {}", monitor.name);
+                            let label = tr!("Écran · {}", "Screen · {}", monitor.name);
                             let _ = tray::record_capture(&handle, &frame, "screen", &label);
                         }
                         Err(error) => {
@@ -687,14 +733,27 @@ fn open_windows_folder_dialog(
         let _guard = ComGuard(should_uninit);
 
         let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
-            .map_err(|e| format!("impossible d'ouvrir le sélecteur de dossier : {e}"))?;
+            .map_err(|e| {
+                tr!(
+                    "impossible d'ouvrir le sélecteur de dossier : {e}",
+                    "could not open the folder picker: {e}"
+                )
+            })?;
 
-        let opts = dialog
-            .GetOptions()
-            .map_err(|e| format!("options dialogue illisibles : {e}"))?;
+        let opts = dialog.GetOptions().map_err(|e| {
+            tr!(
+                "options dialogue illisibles : {e}",
+                "could not read the options of the folder picker: {e}"
+            )
+        })?;
         dialog
             .SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)
-            .map_err(|e| format!("configuration dialogue échouée : {e}"))?;
+            .map_err(|e| {
+                tr!(
+                    "configuration dialogue échouée : {e}",
+                    "could not set up the folder picker: {e}"
+                )
+            })?;
 
         let title = HSTRING::from(title);
         let _ = dialog.SetTitle(&title);
@@ -710,12 +769,18 @@ fn open_windows_folder_dialog(
 
         match dialog.Show(None) {
             Ok(()) => {
-                let item = dialog
-                    .GetResult()
-                    .map_err(|e| format!("lecture du dossier choisi échouée : {e}"))?;
-                let raw: PWSTR = item
-                    .GetDisplayName(SIGDN_FILESYSPATH)
-                    .map_err(|e| format!("chemin du dossier illisible : {e}"))?;
+                let item = dialog.GetResult().map_err(|e| {
+                    tr!(
+                        "lecture du dossier choisi échouée : {e}",
+                        "could not read the chosen folder: {e}"
+                    )
+                })?;
+                let raw: PWSTR = item.GetDisplayName(SIGDN_FILESYSPATH).map_err(|e| {
+                    tr!(
+                        "chemin du dossier illisible : {e}",
+                        "unreadable folder path: {e}"
+                    )
+                })?;
                 let chosen = raw.to_string().unwrap_or_default();
                 CoTaskMemFree(Some(raw.0 as *const _));
                 if chosen.is_empty() {
@@ -749,7 +814,12 @@ fn open_windows_folder_dialog(
     let output = std::process::Command::new("osascript")
         .args(["-e", &script])
         .output()
-        .map_err(|error| format!("impossible d'ouvrir le sélecteur macOS : {error}"))?;
+        .map_err(|error| {
+            tr!(
+                "impossible d'ouvrir le sélecteur macOS : {error}",
+                "could not open the macOS folder picker: {error}"
+            )
+        })?;
 
     if !output.status.success() {
         return Ok(None); // User cancelled
@@ -796,10 +866,10 @@ fn open_windows_folder_dialog(
         return Ok(None);
     }
 
-    Err(
-        "installez `zenity` ou `kdialog`, ou collez le chemin directement dans le champ texte"
-            .to_owned(),
-    )
+    Err(tr!(
+        "installez `zenity` ou `kdialog`, ou collez le chemin directement dans le champ texte",
+        "install `zenity` or `kdialog`, or paste the path directly into the text field"
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -809,9 +879,12 @@ fn open_windows_folder_dialog(
 #[tauri::command]
 pub fn get_studio_prefs(app: AppHandle, webview: Webview) -> Result<StudioPrefsSnapshot, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "get_studio_prefs")?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     Ok(prefs.snapshot())
 }
 
@@ -823,16 +896,54 @@ pub fn set_studio_theme(
 ) -> Result<StudioPrefsSnapshot, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_studio_theme")?;
     if !matches!(theme.as_str(), "system" | "dark" | "light") {
-        return Err("thème inconnu (attendu : system, dark ou light)".to_owned());
+        return Err(tr!(
+            "thème inconnu (attendu : system, dark ou light)",
+            "unknown theme (expected: system, dark or light)"
+        ));
     }
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.theme = theme;
         prefs.save_locked(&guard.persisted)?;
     }
+    Ok(prefs.snapshot())
+}
+
+/// Changes the language of the menu, the messages and the windows Rust keeps. The main
+/// window reloads itself.
+#[tauri::command]
+pub fn set_language(
+    app: AppHandle,
+    webview: Webview,
+    language: String,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_language")?;
+    if !matches!(language.as_str(), "system" | "fr" | "en") {
+        return Err(tr!(
+            "langue inconnue (attendu : system, fr ou en)",
+            "unknown language (expected: system, fr or en)"
+        ));
+    }
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.language = language;
+        prefs.save_locked(&guard.persisted)?;
+        language::apply(&guard.persisted.language);
+    }
+    systray::speak(&app);
+    language::tell_the_veil(&app);
     Ok(prefs.snapshot())
 }
 
@@ -847,9 +958,12 @@ pub fn set_open_editor_after_capture(
         ipc::MAIN_WINDOW_LABEL,
         "set_open_editor_after_capture",
     )?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.open_editor_after_capture = enabled;
@@ -869,9 +983,12 @@ pub fn set_auto_check_updates(
         ipc::MAIN_WINDOW_LABEL,
         "set_auto_check_updates",
     )?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.auto_check_updates = enabled;
@@ -885,9 +1002,12 @@ pub fn set_auto_check_updates(
 #[tauri::command]
 pub fn mark_release_seen(app: AppHandle, webview: Webview) -> Result<StudioPrefsSnapshot, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "mark_release_seen")?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.last_seen_version = Some(updater::CURRENT_VERSION.to_owned());
@@ -907,9 +1027,12 @@ pub fn set_minimize_to_tray(
         ipc::MAIN_WINDOW_LABEL,
         "set_minimize_to_tray",
     )?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.minimize_to_tray = enabled;
@@ -930,9 +1053,12 @@ pub fn set_launch_at_startup(
         "set_launch_at_startup",
     )?;
     crate::systray::set_os_autostart(enabled)?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.launch_at_startup = enabled;
@@ -951,11 +1077,17 @@ pub fn set_export_format(
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_export_format")?;
     let norm = format.trim().to_ascii_lowercase();
     if !matches!(norm.as_str(), "png" | "webp" | "jpeg") {
-        return Err(format!("format d'export `{format}` non pris en charge"));
+        return Err(tr!(
+            "format d'export `{format}` non pris en charge",
+            "export format `{format}` is not supported"
+        ));
     }
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.export_format = norm;
@@ -978,9 +1110,12 @@ pub fn set_selected_monitor(
         ipc::MAIN_WINDOW_LABEL,
         "set_selected_monitor",
     )?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.selected_monitor_id = monitor_id;
@@ -1015,7 +1150,10 @@ fn typed_folder(raw: &str) -> Result<Option<PathBuf>, String> {
 
     let pb = PathBuf::from(trimmed);
     if !pb.is_absolute() {
-        return Err("indiquez un chemin complet (ex. C:\\Users\\...\\Captures)".to_owned());
+        return Err(tr!(
+            "indiquez un chemin complet (ex. C:\\Users\\...\\Captures)",
+            "give a full path (e.g. C:\\Users\\...\\Captures)"
+        ));
     }
     Ok(Some(pb))
 }
@@ -1031,9 +1169,12 @@ pub fn set_save_dir(
     dir: Option<String>,
 ) -> Result<StudioPrefsSnapshot, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_save_dir")?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
 
     let normalized = match dir {
         Some(raw) => normalize_save_dir(&raw, &prefs.default_tray_dir)?,
@@ -1042,8 +1183,12 @@ pub fn set_save_dir(
 
     let (target_dir, stored) = match normalized {
         Some(pb) => {
-            fs::create_dir_all(&pb)
-                .map_err(|error| format!("impossible d'utiliser ce dossier : {error}"))?;
+            fs::create_dir_all(&pb).map_err(|error| {
+                tr!(
+                    "impossible d'utiliser ce dossier : {error}",
+                    "could not use this folder: {error}"
+                )
+            })?;
             let display = pb.to_string_lossy().into_owned();
             (pb, Some(display))
         }
@@ -1066,9 +1211,12 @@ pub fn set_save_dir(
 
 /// Gives the GIFs a folder of their own, or puts them back with the captures.
 fn change_gif_dir(app: &AppHandle, dir: Option<&str>) -> Result<StudioPrefsSnapshot, String> {
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     // Kept even when it is the folder of the captures: a path that vanishes from the
     // field once applied looks refused.
     let chosen = match dir {
@@ -1107,11 +1255,17 @@ pub async fn pick_gif_folder(
             .gif_save_dir()
             .unwrap_or_else(|| prefs.effective_save_dir())
     });
+    let gif_title = tr!("Choisir le dossier des GIF", "Choose the GIF folder");
     let chosen = tauri::async_runtime::spawn_blocking(move || {
-        open_windows_folder_dialog("Choisir le dossier des GIF", initial.as_deref())
+        open_windows_folder_dialog(&gif_title, initial.as_deref())
     })
     .await
-    .map_err(|error| format!("dialogue interrompu : {error}"))??;
+    .map_err(|error| {
+        tr!(
+            "dialogue interrompu : {error}",
+            "the folder picker was interrupted: {error}"
+        )
+    })??;
     chosen
         .map(|folder| change_gif_dir(&app, Some(&folder)))
         .transpose()
@@ -1127,24 +1281,40 @@ pub async fn pick_save_folder(
         .try_state::<StudioPrefs>()
         .map(|prefs| prefs.effective_save_dir());
 
+    let title = tr!(
+        "Choisir le dossier des captures Cliché",
+        "Choose the folder for Cliché's captures"
+    );
     let chosen = tauri::async_runtime::spawn_blocking(move || {
-        open_windows_folder_dialog("Choisir le dossier des captures Cliché", initial.as_deref())
+        open_windows_folder_dialog(&title, initial.as_deref())
     })
     .await
-    .map_err(|error| format!("dialogue interrompu : {error}"))??;
+    .map_err(|error| {
+        tr!(
+            "dialogue interrompu : {error}",
+            "the folder picker was interrupted: {error}"
+        )
+    })??;
 
     let Some(folder) = chosen else {
         return Ok(None);
     };
 
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     let normalized = normalize_save_dir(&folder, &prefs.default_tray_dir)?;
     let (target_dir, stored) = match normalized {
         Some(pb) => {
-            fs::create_dir_all(&pb)
-                .map_err(|error| format!("impossible d'accéder au dossier choisi : {error}"))?;
+            fs::create_dir_all(&pb).map_err(|error| {
+                tr!(
+                    "impossible d'accéder au dossier choisi : {error}",
+                    "could not open the chosen folder: {error}"
+                )
+            })?;
             let display = pb.to_string_lossy().into_owned();
             (pb, Some(display))
         }
@@ -1178,13 +1348,16 @@ pub fn set_extra_shortcut(
         "set_extra_shortcut",
     )?;
     if id != EXTRA_FULLSCREEN_ID && id != EXTRA_BATCH_COPY_ID {
-        return Err(format!("raccourci `{id}` inconnu"));
+        return Err(tr!("raccourci `{id}` inconnu", "unknown shortcut `{id}`"));
     }
 
     let wanted = accept_flexible(&accelerator)?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
 
     let (previous, active) = {
         let guard = prefs.lock();
@@ -1205,9 +1378,10 @@ pub fn set_extra_shortcut(
         if let Err(_err) = register_extra_handler(&app, &id, &wanted.accelerator) {
             // Rollback to previous shortcut cleanly!
             let rollback_ok = register_extra_handler(&app, &id, &previous).is_ok();
-            let refusal = format!(
+            let refusal = tr!(
                 "{} est déjà utilisé par une autre application.",
-                wanted.keys.join(" + ")
+                "{} is already used by another application.",
+                spoken_keys(&wanted.keys)
             );
             return Ok(prefs.refuse_extra_shortcut(&id, rollback_ok, refusal));
         }
@@ -1243,12 +1417,18 @@ pub fn set_editor_shortcut(
         "set_editor_shortcut",
     )?;
     if !DEFAULT_EDITOR_SHORTCUTS.iter().any(|(t, _)| *t == tool) {
-        return Err(format!("outil éditeur `{tool}` inconnu"));
+        return Err(tr!(
+            "outil éditeur `{tool}` inconnu",
+            "unknown editor tool `{tool}`"
+        ));
     }
     let validated = validate_editor_key(&key)?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         if let Some((conflict_tool, _)) = guard
@@ -1257,8 +1437,7 @@ pub fn set_editor_shortcut(
             .iter()
             .find(|(t, k)| t.as_str() != tool.as_str() && k.as_str() == validated.as_str())
         {
-            return Err(format!(
-                "La touche « {validated} » est déjà attribuée à l'outil « {conflict_tool} ». Choisissez une autre touche pour éviter tout conflit."
+            return Err(tr!("La touche « {validated} » est déjà attribuée à l'outil « {conflict_tool} ». Choisissez une autre touche pour éviter tout conflit.", "The “{validated}” key is already used by the “{conflict_tool}” tool. Choose another key to avoid a conflict."
             ));
         }
         guard.persisted.editor_shortcuts.insert(tool, validated);
@@ -1277,9 +1456,12 @@ pub fn reset_editor_shortcuts(
         ipc::MAIN_WINDOW_LABEL,
         "reset_editor_shortcuts",
     )?;
-    let prefs = app
-        .try_state::<StudioPrefs>()
-        .ok_or_else(|| "préférences Studio non initialisées".to_owned())?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
     {
         let mut guard = prefs.lock();
         guard.persisted.editor_shortcuts = default_editor_shortcuts();
@@ -1341,6 +1523,7 @@ mod tests {
     fn prefs_tsv_round_trip() {
         let initial = PersistedPrefs {
             theme: "dark".to_owned(),
+            language: "en".to_owned(),
             custom_save_dir: Some("D:\\Captures\\Dev".to_owned()),
             open_editor_after_capture: true,
             auto_check_updates: false,
@@ -1359,6 +1542,7 @@ mod tests {
         let rendered = render_prefs(&initial);
         let parsed = parse_prefs(&rendered);
         assert_eq!(parsed.theme, "dark");
+        assert_eq!(parsed.language, "en");
         assert_eq!(parsed.custom_save_dir.as_deref(), Some("D:\\Captures\\Dev"));
         assert!(parsed.open_editor_after_capture);
         assert!(!parsed.auto_check_updates);
@@ -1373,6 +1557,14 @@ mod tests {
         assert_eq!(parsed.gif_save_dir.as_deref(), Some("E:\\GIF"));
         assert!(parsed.film_zone.is_some());
         assert_eq!(parsed.film_zone, initial.film_zone);
+    }
+
+    #[test]
+    fn preferences_older_than_the_english_version_stay_in_french() {
+        // An update must not change the language under somebody's hands.
+        assert_eq!(parse_prefs("theme\tdark\n").language, "fr");
+        assert_eq!(parse_prefs("language\tde\n").language, "fr");
+        assert_eq!(parse_prefs("language\tsystem\n").language, "system");
     }
 
     #[test]

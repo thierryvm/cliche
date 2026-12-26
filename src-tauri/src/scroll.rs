@@ -270,9 +270,12 @@ fn fixed_foot(prev: &Frame, next: &Frame) -> usize {
 /// Stitches a sequence of vertically-scrolled frames into one tall RGBA image, and
 /// says whether every frame is in it.
 pub fn stitch_scroll_frames(frames: &[Frame]) -> Result<(Frame, bool), String> {
-    let first = frames
-        .first()
-        .ok_or_else(|| "aucune étape capturée pour l'assemblage défilant".to_owned())?;
+    let first = frames.first().ok_or_else(|| {
+        tr!(
+            "aucune étape capturée pour l'assemblage défilant",
+            "no step was captured to join"
+        )
+    })?;
     if frames.len() == 1 {
         let only = Frame::new(first.width(), first.height(), first.pixels().to_vec())?;
         return Ok((only, true));
@@ -406,7 +409,12 @@ fn photograph(
     launch::without_main_window(app, monitor_id, || capture::capture_monitor(monitor_id))
 }
 
-const CUT_SHORT: &str = "Il manque peut-être le bas de la page : vérifiez la fin de l'image.";
+fn cut_short() -> String {
+    tr!(
+        "Il manque peut-être le bas de la page : vérifiez la fin de l'image.",
+        "The bottom of the page may be missing: check the end of the image."
+    )
+}
 
 #[tauri::command]
 pub async fn start_scroll_capture(
@@ -429,11 +437,19 @@ pub async fn start_scroll_capture(
     let (frame, monitor) =
         tauri::async_runtime::spawn_blocking(move || photograph(&handle, effective_monitor))
             .await
-            .map_err(|e| format!("capture défilante interrompue : {e}"))??;
+            .map_err(|e| {
+                tr!(
+                    "capture défilante interrompue : {e}",
+                    "the scrolling capture was interrupted: {e}"
+                )
+            })??;
 
-    let session = app
-        .try_state::<ScrollSession>()
-        .ok_or_else(|| "session de capture défilante non initialisée".to_owned())?;
+    let session = app.try_state::<ScrollSession>().ok_or_else(|| {
+        tr!(
+            "session de capture défilante non initialisée",
+            "the scrolling capture is not ready"
+        )
+    })?;
     let mut guard = session.inner.lock().unwrap_or_else(|p| p.into_inner());
     let monitor_name = monitor.name.clone();
     *guard = Some(ActiveScroll {
@@ -464,13 +480,19 @@ pub async fn capture_scroll_step(
     )?;
 
     let monitor_id = {
-        let session = app
-            .try_state::<ScrollSession>()
-            .ok_or_else(|| "session de capture défilante non initialisée".to_owned())?;
+        let session = app.try_state::<ScrollSession>().ok_or_else(|| {
+            tr!(
+                "session de capture défilante non initialisée",
+                "the scrolling capture is not ready"
+            )
+        })?;
         let guard = session.inner.lock().unwrap_or_else(|p| p.into_inner());
-        let active = guard
-            .as_ref()
-            .ok_or_else(|| "aucune capture défilante en cours".to_owned())?;
+        let active = guard.as_ref().ok_or_else(|| {
+            tr!(
+                "aucune capture défilante en cours",
+                "no scrolling capture in progress"
+            )
+        })?;
         if active.frames.len() >= MAX_SCROLL_FRAMES {
             return Ok(ScrollSessionStatus {
                 active: true,
@@ -487,15 +509,26 @@ pub async fn capture_scroll_step(
     let handle = app.clone();
     let (frame, _) = tauri::async_runtime::spawn_blocking(move || photograph(&handle, monitor_id))
         .await
-        .map_err(|e| format!("étape défilante interrompue : {e}"))??;
+        .map_err(|e| {
+            tr!(
+                "étape défilante interrompue : {e}",
+                "the scrolling step was interrupted: {e}"
+            )
+        })??;
 
-    let session = app
-        .try_state::<ScrollSession>()
-        .ok_or_else(|| "session de capture défilante non initialisée".to_owned())?;
+    let session = app.try_state::<ScrollSession>().ok_or_else(|| {
+        tr!(
+            "session de capture défilante non initialisée",
+            "the scrolling capture is not ready"
+        )
+    })?;
     let mut guard = session.inner.lock().unwrap_or_else(|p| p.into_inner());
-    let active = guard
-        .as_mut()
-        .ok_or_else(|| "aucune capture défilante en cours".to_owned())?;
+    let active = guard.as_mut().ok_or_else(|| {
+        tr!(
+            "aucune capture défilante en cours",
+            "no scrolling capture in progress"
+        )
+    })?;
 
     let shift = active
         .frames
@@ -527,13 +560,19 @@ pub async fn finish_scroll_capture(
     )?;
 
     let taken = {
-        let session = app
-            .try_state::<ScrollSession>()
-            .ok_or_else(|| "session de capture défilante non initialisée".to_owned())?;
+        let session = app.try_state::<ScrollSession>().ok_or_else(|| {
+            tr!(
+                "session de capture défilante non initialisée",
+                "the scrolling capture is not ready"
+            )
+        })?;
         let mut guard = session.inner.lock().unwrap_or_else(|p| p.into_inner());
-        guard
-            .take()
-            .ok_or_else(|| "aucune capture défilante en cours".to_owned())?
+        guard.take().ok_or_else(|| {
+            tr!(
+                "aucune capture défilante en cours",
+                "no scrolling capture in progress"
+            )
+        })?
     };
 
     let step_count = taken.frames.len();
@@ -541,12 +580,20 @@ pub async fn finish_scroll_capture(
     let (stitched, complete) =
         tauri::async_runtime::spawn_blocking(move || stitch_scroll_frames(&taken.frames))
             .await
-            .map_err(|e| format!("assemblage interrompu : {e}"))??;
+            .map_err(|e| {
+                tr!(
+                    "assemblage interrompu : {e}",
+                    "joining the image was interrupted: {e}"
+                )
+            })??;
 
-    let label = format!("Défilante ({step_count} vues) · {monitor_name}");
+    let label = tr!(
+        "Défilante ({step_count} vues) · {monitor_name}",
+        "Scrolling ({step_count} views) · {monitor_name}"
+    );
     Ok(ScrollResult {
         item: tray::record_then_copy(&app, &stitched, "scroll", &label)?,
-        warning: (!complete).then(|| CUT_SHORT.to_owned()),
+        warning: (!complete).then(cut_short),
     })
 }
 
@@ -584,9 +631,7 @@ pub async fn run_auto_scroll_capture(
     // screen three times and announced a success.
     if !cfg!(windows) {
         return Err(
-            "Le défilement automatique ne marche que sous Windows. Utilisez « Défilante \
-             manuelle » : vous faites défiler, Cliché assemble."
-                .to_owned(),
+            tr!("Le défilement automatique ne marche que sous Windows. Utilisez « Défilante manuelle » : vous faites défiler, Cliché assemble.", "Automatic scrolling only works on Windows. Use “Manual scrolling”: you scroll, Cliché joins the image."),
         );
     }
 
@@ -605,25 +650,36 @@ pub async fn run_auto_scroll_capture(
         })
     })
     .await
-    .map_err(|e| format!("capture défilante auto interrompue : {e}"))??;
+    .map_err(|e| {
+        tr!(
+            "capture défilante auto interrompue : {e}",
+            "the automatic scrolling capture was interrupted: {e}"
+        )
+    })??;
 
     let count = frames.len();
     if count == 1 {
         return Err(
-            "La page n'a pas défilé. Recommencez en laissant la souris posée au milieu de la \
-             page, ou utilisez « Défilante manuelle »."
-                .to_owned(),
+            tr!("La page n'a pas défilé. Recommencez en laissant la souris posée au milieu de la page, ou utilisez « Défilante manuelle ».", "The page did not scroll. Try again with the mouse resting in the middle of the page, or use “Manual scrolling”."),
         );
     }
     let (stitched, complete) =
         tauri::async_runtime::spawn_blocking(move || stitch_scroll_frames(&frames))
             .await
-            .map_err(|e| format!("assemblage interrompu : {e}"))??;
+            .map_err(|e| {
+                tr!(
+                    "assemblage interrompu : {e}",
+                    "joining the image was interrupted: {e}"
+                )
+            })??;
 
-    let label = format!("Défilante auto ({count} vues) · {monitor_name}");
+    let label = tr!(
+        "Défilante auto ({count} vues) · {monitor_name}",
+        "Auto scrolling ({count} views) · {monitor_name}"
+    );
     Ok(ScrollResult {
         item: tray::record_then_copy(&app, &stitched, "scroll", &label)?,
-        warning: (!complete || !reached_end).then(|| CUT_SHORT.to_owned()),
+        warning: (!complete || !reached_end).then(cut_short),
     })
 }
 

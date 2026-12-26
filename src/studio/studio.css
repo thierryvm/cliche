@@ -1779,6 +1779,11 @@
   box-shadow: var(--elev-3);
 }
 
+/* « Padding » and « Corners » are longer than « Marge » and « Coins »: one row still. */
+:lang(en) .s-editor__frame-popover {
+  width: min(28.5rem, calc(100vw - 2rem));
+}
+
 .s-editor__frame-popover-head {
   display: flex;
   align-items: center;

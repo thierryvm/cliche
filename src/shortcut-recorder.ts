@@ -27,6 +27,7 @@
  */
 
 import type { ShortcutChange } from './shortcuts';
+import { keyCap } from './i18n/keycaps';
 import type { StringKey } from './strings';
 
 /**
@@ -266,5 +267,5 @@ export function outcomeOf(change: ShortcutChange): RecorderOutcome {
  * import to save nothing.
  */
 export function drawn(keys: readonly string[]): string {
-  return keys.join(' + ');
+  return keys.map(keyCap).join(' + ');
 }
