@@ -3,6 +3,10 @@
 //! The application logic lives in this library rather than in `main.rs` so it
 //! can be exercised by `cargo test` without starting an event loop.
 
+// First: the macro it brings is used by the modules below.
+#[macro_use]
+mod language;
+
 pub mod authenticode;
 pub mod capture;
 pub mod clipboard;
@@ -186,6 +190,7 @@ pub fn run() {
             pin::pin_tray_item,
             prefs::get_studio_prefs,
             prefs::set_studio_theme,
+            prefs::set_language,
             prefs::set_open_editor_after_capture,
             prefs::set_auto_check_updates,
             prefs::mark_release_seen,

@@ -26,6 +26,7 @@ import type {
   TextStyleMode,
   ToolKind,
 } from '../annotations';
+import { t } from '../../i18n/translate';
 
 /** Circled "1" badge icon matching the numbered step markers drawn on canvas. */
 export function StepBadgeIcon({
@@ -67,22 +68,22 @@ export interface ToolMeta {
 }
 
 export const TOOLS: readonly ToolMeta[] = [
-  { kind: 'select', label: 'Déplacer', keyHint: 'V', group: 'select', Icon: MousePointer2 },
-  { kind: 'arrow', label: 'Flèche', keyHint: 'A', group: 'draw', Icon: ArrowUpRight },
-  { kind: 'line', label: 'Ligne', keyHint: 'L', group: 'draw', Icon: Minus },
-  { kind: 'rect', label: 'Rectangle', keyHint: 'R', group: 'draw', Icon: Square },
-  { kind: 'ellipse', label: 'Cercle', keyHint: 'O', group: 'draw', Icon: Circle },
-  { kind: 'pen', label: 'Stylet', keyHint: 'P', group: 'draw', Icon: Pen },
-  { kind: 'highlighter', label: 'Surligner', keyHint: 'H', group: 'draw', Icon: Highlighter },
-  { kind: 'text', label: 'Texte', keyHint: 'T', group: 'draw', Icon: Type },
-  { kind: 'step', label: 'Étape', keyHint: 'N', group: 'draw', Icon: StepBadgeIcon },
-  { kind: 'blur', label: 'Masquer', keyHint: 'B', group: 'privacy', Icon: ShieldOff },
-  { kind: 'spotlight', label: 'Projecteur', keyHint: 'S', group: 'privacy', Icon: SunMedium },
-  { kind: 'magnifier', label: 'Loupe', keyHint: 'M', group: 'privacy', Icon: Search },
-  { kind: 'eyedropper', label: 'Pipette', keyHint: 'I', group: 'measure', Icon: Pipette },
-  { kind: 'ruler', label: 'Règle', keyHint: 'D', group: 'measure', Icon: Ruler },
-  { kind: 'eraser', label: 'Gomme', keyHint: 'E', group: 'measure', Icon: Eraser },
-  { kind: 'crop', label: 'Recadrer', keyHint: 'C', group: 'measure', Icon: Crop },
+  { kind: 'select', label: t('Déplacer'), keyHint: 'V', group: 'select', Icon: MousePointer2 },
+  { kind: 'arrow', label: t('Flèche'), keyHint: 'A', group: 'draw', Icon: ArrowUpRight },
+  { kind: 'line', label: t('Ligne'), keyHint: 'L', group: 'draw', Icon: Minus },
+  { kind: 'rect', label: t('Rectangle'), keyHint: 'R', group: 'draw', Icon: Square },
+  { kind: 'ellipse', label: t('Cercle'), keyHint: 'O', group: 'draw', Icon: Circle },
+  { kind: 'pen', label: t('Stylet'), keyHint: 'P', group: 'draw', Icon: Pen },
+  { kind: 'highlighter', label: t('Surligner'), keyHint: 'H', group: 'draw', Icon: Highlighter },
+  { kind: 'text', label: t('Texte'), keyHint: 'T', group: 'draw', Icon: Type },
+  { kind: 'step', label: t('Étape'), keyHint: 'N', group: 'draw', Icon: StepBadgeIcon },
+  { kind: 'blur', label: t('Masquer'), keyHint: 'B', group: 'privacy', Icon: ShieldOff },
+  { kind: 'spotlight', label: t('Projecteur'), keyHint: 'S', group: 'privacy', Icon: SunMedium },
+  { kind: 'magnifier', label: t('Loupe'), keyHint: 'M', group: 'privacy', Icon: Search },
+  { kind: 'eyedropper', label: t('Pipette'), keyHint: 'I', group: 'measure', Icon: Pipette },
+  { kind: 'ruler', label: t('Règle'), keyHint: 'D', group: 'measure', Icon: Ruler },
+  { kind: 'eraser', label: t('Gomme'), keyHint: 'E', group: 'measure', Icon: Eraser },
+  { kind: 'crop', label: t('Recadrer'), keyHint: 'C', group: 'measure', Icon: Crop },
 ];
 
 /** `hint` is the tooltip: the choice is made here, so the warning belongs here. */
@@ -93,29 +94,29 @@ export const BLUR_MODES: readonly {
 }[] = [
   {
     id: 'mosaic',
-    label: 'Mosaïque',
-    hint: 'Pour l’esthétique seulement : le texte dessous peut parfois être retrouvé',
+    label: t('Mosaïque'),
+    hint: t('Pour l’esthétique seulement : le texte dessous peut parfois être retrouvé'),
   },
   {
     id: 'soft',
-    label: 'Flou doux',
-    hint: 'Pour l’esthétique seulement : le texte dessous peut être retrouvé',
+    label: t('Flou doux'),
+    hint: t('Pour l’esthétique seulement : le texte dessous peut être retrouvé'),
   },
   {
     id: 'solid',
-    label: 'Noir plein',
-    hint: 'Pour un secret : rien ne reste sous le masque',
+    label: t('Noir plein'),
+    hint: t('Pour un secret : rien ne reste sous le masque'),
   },
 ];
 
 export const FILL_MODES: readonly { readonly id: ShapeFillMode; readonly label: string }[] = [
-  { id: 'outline', label: 'Contour' },
-  { id: 'tinted', label: 'Teinté' },
+  { id: 'outline', label: t('Contour') },
+  { id: 'tinted', label: t('Teinté') },
 ];
 
 export const TEXT_STYLES: readonly { readonly id: TextStyleMode; readonly label: string }[] = [
-  { id: 'pill', label: 'Pilule' },
-  { id: 'plain', label: 'Sans fond' },
+  { id: 'pill', label: t('Pilule') },
+  { id: 'plain', label: t('Sans fond') },
 ];
 
 export const BEAUTIFY_PADDINGS: readonly { readonly value: 32 | 56 | 84; readonly label: string }[] =

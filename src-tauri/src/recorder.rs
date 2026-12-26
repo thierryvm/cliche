@@ -101,26 +101,43 @@ pub fn encode_animated_gif(
     dest: &Path,
 ) -> Result<usize, String> {
     if frames.is_empty() {
-        return Err("aucune image enregistrée pour créer le GIF".to_owned());
+        return Err(tr!(
+            "aucune image enregistrée pour créer le GIF",
+            "no image was recorded to make the GIF"
+        ));
     }
-    let file =
-        File::create(dest).map_err(|e| format!("impossible de créer le fichier GIF : {e}"))?;
+    let file = File::create(dest).map_err(|e| {
+        tr!(
+            "impossible de créer le fichier GIF : {e}",
+            "could not create the GIF file: {e}"
+        )
+    })?;
     let mut encoder = GifEncoder::new_with_speed(file, 15);
-    encoder
-        .set_repeat(Repeat::Infinite)
-        .map_err(|e| format!("configuration GIF échouée : {e}"))?;
+    encoder.set_repeat(Repeat::Infinite).map_err(|e| {
+        tr!(
+            "configuration GIF échouée : {e}",
+            "could not set up the GIF: {e}"
+        )
+    })?;
 
     let delay = Delay::from_numer_denom_ms(frame_delay_ms.max(40), 1);
     for img in frames {
         let gif_frame = GifFrame::from_parts(img.clone(), 0, 0, delay);
-        encoder
-            .encode_frame(gif_frame)
-            .map_err(|e| format!("encodage d'une image GIF échoué : {e}"))?;
+        encoder.encode_frame(gif_frame).map_err(|e| {
+            tr!(
+                "encodage d'une image GIF échoué : {e}",
+                "could not encode a GIF frame: {e}"
+            )
+        })?;
     }
     drop(encoder);
 
-    let meta = std::fs::metadata(dest)
-        .map_err(|e| format!("impossible de lire la taille du GIF : {e}"))?;
+    let meta = std::fs::metadata(dest).map_err(|e| {
+        tr!(
+            "impossible de lire la taille du GIF : {e}",
+            "could not read the size of the GIF: {e}"
+        )
+    })?;
     Ok(meta.len() as usize)
 }
 
@@ -133,7 +150,7 @@ pub fn get_recording_status(app: AppHandle, webview: Webview) -> Result<Recordin
     )?;
     let recorder = app
         .try_state::<Recorder>()
-        .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
+        .ok_or_else(|| tr!("enregistreur non initialisé", "the recorder is not ready"))?;
     let guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
     match guard.as_ref() {
         Some(active) => Ok(RecordingStatus {
@@ -216,7 +233,7 @@ pub fn ensure_idle(app: &AppHandle) -> Result<(), String> {
             .is_some_and(|active| !active.worker.is_finished())
     });
     if running {
-        return Err(ALREADY_RECORDING.to_owned());
+        return Err(already_recording());
     }
     Ok(())
 }
@@ -231,7 +248,12 @@ pub fn ask_to_stop(app: &AppHandle) {
     }
 }
 
-const ALREADY_RECORDING: &str = "un enregistrement est déjà en cours";
+fn already_recording() -> String {
+    tr!(
+        "un enregistrement est déjà en cours",
+        "a recording is already in progress"
+    )
+}
 
 /// One picture of what is being filmed.
 fn picture(target: &Target) -> Result<RgbaImage, String> {
@@ -251,7 +273,7 @@ fn begin(
 ) -> Result<RecordingStatus, String> {
     let recorder = app
         .try_state::<Recorder>()
-        .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
+        .ok_or_else(|| tr!("enregistreur non initialisé", "the recorder is not ready"))?;
 
     let mut guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
     // A recording that reached its time limit ends by itself. If nobody collected
@@ -263,7 +285,7 @@ fn begin(
         *guard = None;
     }
     if guard.is_some() {
-        return Err(ALREADY_RECORDING.to_owned());
+        return Err(already_recording());
     }
 
     let fps_val = fps.clamp(MIN_FPS, MAX_FPS);
@@ -394,8 +416,12 @@ fn save(app: &AppHandle, frames: &[RgbaImage], total_ms: u64) -> Result<Recordin
         None => (None, None),
     };
     let save_dir = apart.unwrap_or(with_captures);
-    std::fs::create_dir_all(&save_dir)
-        .map_err(|e| format!("impossible de créer le dossier d'enregistrement : {e}"))?;
+    std::fs::create_dir_all(&save_dir).map_err(|e| {
+        tr!(
+            "impossible de créer le dossier d'enregistrement : {e}",
+            "could not create the save folder: {e}"
+        )
+    })?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis())
@@ -415,7 +441,11 @@ fn save(app: &AppHandle, frames: &[RgbaImage], total_ms: u64) -> Result<Recordin
         .unwrap_or((0, 0));
 
     if let Some(tray) = tray {
-        let label = format!("GIF animé ({} s)", (total_ms + 500) / 1000);
+        let label = tr!(
+            "GIF animé ({} s)",
+            "Animated GIF ({} s)",
+            (total_ms + 500) / 1000
+        );
         tray.push_gif(app, &dest, width, height, bytes, &label)?;
     }
     let copied = tray::write_hdrop_clipboard(std::slice::from_ref(&dest)).is_ok();
@@ -440,23 +470,30 @@ pub async fn stop_recording(app: AppHandle, webview: Webview) -> Result<Recordin
     let active = {
         let recorder = app
             .try_state::<Recorder>()
-            .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
+            .ok_or_else(|| tr!("enregistreur non initialisé", "the recorder is not ready"))?;
         let mut guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
         guard
             .take()
-            .ok_or_else(|| "aucun enregistrement en cours".to_owned())?
+            .ok_or_else(|| tr!("aucun enregistrement en cours", "no recording in progress"))?
     };
 
     active.stop_flag.store(true, Ordering::Relaxed);
 
     tauri::async_runtime::spawn_blocking(move || {
-        active
-            .worker
-            .join()
-            .map_err(|_| "le thread d'enregistrement s'est interrompu".to_owned())?
+        active.worker.join().map_err(|_| {
+            tr!(
+                "le thread d'enregistrement s'est interrompu",
+                "the recording stopped unexpectedly"
+            )
+        })?
     })
     .await
-    .map_err(|e| format!("arrêt de l'enregistrement interrompu : {e}"))?
+    .map_err(|e| {
+        tr!(
+            "arrêt de l'enregistrement interrompu : {e}",
+            "could not stop the recording properly: {e}"
+        )
+    })?
 }
 
 #[cfg(test)]

@@ -68,8 +68,12 @@ pub fn capture_and_encode(timings: &Timings) -> Result<Shot, String> {
 
 /// Lists all detected displays in a clean, deterministic order (primary first).
 pub fn list_capturable_monitors() -> Result<Vec<MonitorCandidate>, String> {
-    let monitors =
-        Monitor::all().map_err(|error| format!("impossible de lister les écrans : {error}"))?;
+    let monitors = Monitor::all().map_err(|error| {
+        tr!(
+            "impossible de lister les écrans : {error}",
+            "could not list the screens: {error}"
+        )
+    })?;
 
     let mut out = Vec::new();
     for (index, monitor) in monitors.into_iter().enumerate() {
@@ -133,10 +137,14 @@ fn cursor_position() -> Option<(i32, i32)> {
 /// Resolves a target monitor: explicit `monitor_id` first, else the monitor
 /// currently under the cursor, else the primary monitor.
 pub fn resolve_monitor(monitor_id: Option<u32>) -> Result<(Monitor, MonitorCandidate), String> {
-    let monitors =
-        Monitor::all().map_err(|error| format!("impossible de lister les écrans : {error}"))?;
+    let monitors = Monitor::all().map_err(|error| {
+        tr!(
+            "impossible de lister les écrans : {error}",
+            "could not list the screens: {error}"
+        )
+    })?;
     if monitors.is_empty() {
-        return Err("aucun écran détecté".to_owned());
+        return Err(tr!("aucun écran détecté", "no screen detected"));
     }
 
     let make_candidate = |m: &Monitor, idx: usize| MonitorCandidate {
@@ -182,7 +190,7 @@ pub fn resolve_monitor(monitor_id: Option<u32>) -> Result<(Monitor, MonitorCandi
     let first = monitors
         .into_iter()
         .next()
-        .ok_or_else(|| "aucun écran détecté".to_owned())?;
+        .ok_or_else(|| tr!("aucun écran détecté", "no screen detected"))?;
     let info = make_candidate(&first, 0);
     Ok((first, info))
 }
@@ -198,9 +206,13 @@ pub fn capture_monitor(monitor_id: Option<u32>) -> Result<(Frame, MonitorCandida
         return Ok((frame, info));
     }
 
-    let image = monitor
-        .capture_image()
-        .map_err(|error| format!("capture de l'écran {} impossible : {error}", info.name))?;
+    let image = monitor.capture_image().map_err(|error| {
+        tr!(
+            "capture de l'écran {} impossible : {error}",
+            "could not capture the screen {}: {error}",
+            info.name
+        )
+    })?;
     let frame = Frame::from_rgba_image(image)?;
     Ok((frame, info))
 }

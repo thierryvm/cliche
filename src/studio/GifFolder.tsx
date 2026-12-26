@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Check, FolderOpen, RotateCcw } from 'lucide-react';
 
 import { pickGifFolder, setGifDir, type StudioPrefsSnapshot } from './api';
+import { t } from '../i18n/translate';
 
 interface GifFolderProps {
   readonly prefs: StudioPrefsSnapshot | null;
@@ -27,10 +28,10 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
       notify(
         'success',
         !updated.gifSaveDir
-          ? 'Vos GIF iront avec vos captures'
+          ? t('Vos GIF iront avec vos captures')
           : updated.gifSaveDir === updated.effectiveSaveDir
-            ? 'Vos GIF iront dans ce dossier, le même que vos captures'
-            : 'Vos GIF iront dans ce dossier',
+            ? t('Vos GIF iront dans ce dossier, le même que vos captures')
+            : t('Vos GIF iront dans ce dossier'),
       );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
@@ -48,9 +49,9 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
   return (
     <>
       <div className="s-setting-row__info">
-        <span className="s-setting-row__label">Dossier des GIF</span>
+        <span className="s-setting-row__label">{t('Dossier des GIF')}</span>
         <span className="s-setting-row__desc">
-          Laissez vide pour les garder avec vos captures. Les GIF déjà faits ne sont pas déplacés.
+          {t('Laissez vide pour les garder avec vos captures. Les GIF déjà faits ne sont pas déplacés.')}
         </span>
       </div>
       <form className="s-path-form" onSubmit={apply}>
@@ -59,8 +60,8 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
           className="s-path-input"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Avec vos captures"
-          aria-label="Chemin du dossier des GIF"
+          placeholder={t('Avec vos captures')}
+          aria-label={t('Chemin du dossier des GIF')}
           spellCheck={false}
         />
         <button
@@ -69,7 +70,7 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
           disabled={saving || !prefs || draft.trim() === saved}
         >
           <Check size={15} strokeWidth={2} aria-hidden="true" />
-          <span>Appliquer</span>
+          <span>{t('Appliquer')}</span>
         </button>
       </form>
       <div className="s-setting-row__actions">
@@ -80,7 +81,7 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
           onClick={() => void change(pickGifFolder)}
         >
           <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
-          <span>Choisir un dossier pour les GIF…</span>
+          <span>{t('Choisir un dossier pour les GIF…')}</span>
         </button>
         {saved !== '' && (
           <button
@@ -90,7 +91,7 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
             onClick={() => void change(() => setGifDir(null))}
           >
             <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Avec mes captures</span>
+            <span>{t('Avec mes captures')}</span>
           </button>
         )}
       </div>

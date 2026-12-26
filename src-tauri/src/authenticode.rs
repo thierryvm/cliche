@@ -168,14 +168,17 @@ pub fn enforce_policy(outcome: &AuthenticodeOutcome, require_strict: bool) -> Re
         AuthenticodeOutcome::ValidExpectedPublisher { .. } | AuthenticodeOutcome::NotApplicable => {
             Ok(())
         }
-        AuthenticodeOutcome::ValidUnexpectedPublisher { publisher, .. } => Err(format!(
-            "Signature Authenticode refusée : éditeur inattendu (« {publisher} »)."
+        AuthenticodeOutcome::ValidUnexpectedPublisher { publisher, .. } => Err(tr!(
+            "Signature Authenticode refusée : éditeur inattendu (« {publisher} »).",
+            "Authenticode signature refused: unexpected publisher (“{publisher}”)."
         )),
-        AuthenticodeOutcome::Unsigned => {
-            Err("Signature Authenticode absente — installation refusée par sécurité.".to_owned())
-        }
-        AuthenticodeOutcome::InvalidSignature { code } => Err(format!(
+        AuthenticodeOutcome::Unsigned => Err(tr!(
+            "Signature Authenticode absente — installation refusée par sécurité.",
+            "No Authenticode signature: installation refused for security."
+        )),
+        AuthenticodeOutcome::InvalidSignature { code } => Err(tr!(
             "Signature Authenticode invalide (0x{:08X}) — installation refusée par sécurité.",
+            "Invalid Authenticode signature (0x{:08X}): installation refused for security.",
             *code as u32
         )),
     }
@@ -208,8 +211,9 @@ pub fn verify_file_with_publishers(
     expected_cns: &[&str],
 ) -> Result<AuthenticodeOutcome, String> {
     if !path.is_file() {
-        return Err(format!(
+        return Err(tr!(
             "fichier introuvable pour la vérification Authenticode : {}",
+            "file not found for the Authenticode check: {}",
             path.display()
         ));
     }
@@ -245,7 +249,10 @@ fn verify_bytes_via_temp_file(
     let pid = std::process::id();
     let temp_path = std::env::temp_dir().join(format!("cliche-authenticode-{pid}-{id}.exe"));
     fs::write(&temp_path, bytes).map_err(|e| {
-        format!("impossible d'écrire le fichier temporaire de vérification Authenticode : {e}")
+        tr!(
+            "impossible d'écrire le fichier temporaire de vérification Authenticode : {e}",
+            "could not write the temporary file of the Authenticode check: {e}"
+        )
     })?;
     let guard = TempFileGuard(temp_path);
 

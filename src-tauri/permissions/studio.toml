@@ -128,6 +128,11 @@ description = "Persists the preferred UI theme (system, dark, or light)."
 commands.allow = ["set_studio_theme"]
 
 [[permission]]
+identifier = "allow-set-language"
+description = "Persists the language of the interface (system, French or English)."
+commands.allow = ["set_language"]
+
+[[permission]]
 identifier = "allow-set-open-editor-after-capture"
 description = "Toggles whether new captures open immediately in the annotation editor."
 commands.allow = ["set_open_editor_after_capture"]

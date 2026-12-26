@@ -78,6 +78,9 @@ jobs:
       - name: One place for every label
         run: node scripts/check-strings.mjs
 
+      - name: English version (nothing left in French, no unused sentence)
+        run: node scripts/check-translations.mjs
+
       # Fourth of the family, and IT WAS MISSING FROM THIS FILE until 7
       # September 2026 - added to `pnpm test` when it was written and never
       # here, which is precisely the failure the comment under the Vitest step

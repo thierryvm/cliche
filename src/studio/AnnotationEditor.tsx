@@ -55,6 +55,7 @@ import { useEditorOcr } from './editor/useEditorOcr';
 import { useEditorPointer } from './editor/useEditorPointer';
 
 import './studio.css';
+import { t } from '../i18n/translate';
 
 /** In a plain browser tab, nothing answers on the other side. */
 const ignore = () => {};
@@ -462,7 +463,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     : `${item.width}×${item.height}`;
 
   return (
-    <section className="s-editor" aria-label="Éditeur d'annotations">
+    <section className="s-editor" aria-label={t("Éditeur d'annotations")}>
       <EditorTopBar
         itemLabel={itemLabel}
         editingTitle={editingTitle}
@@ -619,7 +620,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
         onPointerCancel={pointer.handleStagePointerUp}
       >
         {!bitmap && loadError === null && (
-          <p className="c-hint">Chargement de la capture haute définition…</p>
+          <p className="c-hint">{t('Chargement de la capture haute définition…')}</p>
         )}
 
         <canvas

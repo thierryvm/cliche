@@ -7,6 +7,7 @@
 use tauri::{AppHandle, Manager, Webview, WebviewUrl, WebviewWindowBuilder};
 
 use crate::ipc;
+use crate::language;
 use crate::tray::{self, Tray};
 
 const MAX_PIN_WIDTH: f64 = 720.0;
@@ -31,15 +32,21 @@ pub async fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Resu
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pin_tray_item")?;
 
     if !tray::is_safe_id(&id) {
-        return Err("identifiant de capture invalide".to_owned());
+        return Err(tr!(
+            "identifiant de capture invalide",
+            "invalid capture identifier"
+        ));
     }
 
-    let tray_state = app
-        .try_state::<Tray>()
-        .ok_or_else(|| "le bac de session n'est pas initialisé".to_owned())?;
+    let tray_state = app.try_state::<Tray>().ok_or_else(|| {
+        tr!(
+            "le bac de session n'est pas initialisé",
+            "the session tray is not ready"
+        )
+    })?;
     let item = tray_state
         .find(&id)
-        .ok_or_else(|| format!("capture `{id}` introuvable"))?;
+        .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
 
     let label = format!("pin-{id}");
     if let Some(existing) = app.get_webview_window(&label) {
@@ -49,7 +56,12 @@ pub async fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Resu
     }
 
     let (win_w, win_h) = initial_pin_size(item.width, item.height);
-    let url = format!("pin.html?id={}&v={}", item.id, item.revision);
+    let url = format!(
+        "pin.html?id={}&v={}&lang={}",
+        item.id,
+        item.revision,
+        language::current().code()
+    );
 
     WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
         .title(format!("Cliché · {}", item.label))
@@ -60,7 +72,12 @@ pub async fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Resu
         .resizable(true)
         .shadow(true)
         .build()
-        .map_err(|error| format!("impossible d'ouvrir la fenêtre épinglée : {error}"))?;
+        .map_err(|error| {
+            tr!(
+                "impossible d'ouvrir la fenêtre épinglée : {error}",
+                "could not open the pinned window: {error}"
+            )
+        })?;
 
     Ok(label)
 }

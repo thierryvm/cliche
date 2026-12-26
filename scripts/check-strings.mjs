@@ -13,6 +13,11 @@
 //      showcase is exempt by construction: it is deliberately autonomous, opens
 //      in a plain browser tab, and imports nothing from the application.
 //
+// SINCE THE ENGLISH VERSION, a sentence given to `t()` or `tn()` may hold a
+// catalogued word (« copié », « Réglages »): the whole French sentence is the key of
+// its translation, and cannot be cut around one word. A `t('Réglages')` that is a
+// catalogued label and nothing more is still a second copy, and still fails.
+//
 // WHY THIS IS A SCRIPT AND NOT A VITEST TEST. Both checks read the file tree,
 // which needs `node:fs`, which needs `@types/node` - a dependency this project
 // does not have and would not buy for one test. The two checks already wired
@@ -67,6 +72,8 @@ const EXEMPT = [
   join(root, 'src', 'design'),
   // The catalogue itself, obviously.
   CATALOGUE,
+  // The English version: its keys are the French sentences of the screens.
+  join(root, 'src', 'i18n'),
 ];
 
 /** A letter, a digit or an underscore - what a word may be made of. */
@@ -208,6 +215,23 @@ function withoutComments(source) {
   return out;
 }
 
+const LITERAL = `(?:'(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*")`;
+const TRANSLATED = new RegExp(`\\bt\\(\\s*${LITERAL}|\\btn\\([^,()]+,\\s*${LITERAL},\\s*${LITERAL}`, 'g');
+
+/**
+ * Blanks out the sentences given to `t()` and `tn()`, except one that is a
+ * catalogued label and nothing more. Newlines are kept, for the line numbers.
+ */
+function withoutSentences(source, labels) {
+  return source.replace(TRANSLATED, (call) =>
+    call.replace(new RegExp(LITERAL, 'g'), (literal) =>
+      labels.has(literal.slice(1, -1).replaceAll("\\'", "'"))
+        ? literal
+        : literal.replace(/[^\n]/g, '_'),
+    ),
+  );
+}
+
 /**
  * Every offset at which `phrase` occurs as a whole phrase.
  *
@@ -287,6 +311,14 @@ function selfCheck() {
     throw new Error('the entity decoder failed its own sample');
   }
 
+  const translated = withoutSentences(
+    "t('Fermer'); t('Fermer la porte'); tn(n, '{n} Fermer', 'Fermer'); <b>Fermer</b>",
+    new Set(['Fermer']),
+  );
+  if (occurrences(translated, 'Fermer').length !== 3) {
+    throw new Error(`the sentences were not told apart from the labels: ${translated}`);
+  }
+
   // --- the layout collapser, in the four ways it could be wrong ---------------
   const wrapped = collapseLayout('<span>\n            Cliché tourne\n            sans son raccourci.\n          </span>');
   if (occurrences(wrapped.text, 'Cliché tourne sans son raccourci.').length !== 1) {
@@ -341,12 +373,13 @@ for (const [key, value] of catalogue) {
 
 // --- 2. Nobody re-types a label the catalogue already holds. -----------------
 const files = scannedFiles(join(root, 'src'));
+const labels = new Set(catalogue.values());
 
 for (const path of files) {
   // Collapsed like the showcase above, so that a label re-typed across two
   // lines - the shape this check would otherwise be blind to - is still found.
   // `offsets` is what keeps the reported line number the one somebody can open.
-  const source = withoutComments(asRendered(readFileSync(path, 'utf8')));
+  const source = withoutSentences(withoutComments(asRendered(readFileSync(path, 'utf8'))), labels);
   const { text, offsets } = collapseLayout(source);
 
   for (const [key, value] of catalogue) {
