@@ -172,7 +172,7 @@ function Await-WinRT($WinRtTask, $ResultType) {
 
 $imgPath = $env:CLICHE_OCR_IMAGE
 if ([string]::IsNullOrWhiteSpace($imgPath) -or -not (Test-Path -LiteralPath $imgPath)) {
-  throw 'Fichier image introuvable pour analyse OCR.'
+  throw $env:CLICHE_OCR_NO_IMAGE
 }
 # WinRT refuses a path with forward slashes, that everything else accepts.
 $imgPath = [System.IO.Path]::GetFullPath($imgPath)
@@ -185,7 +185,7 @@ if (-not $engine) {
   }
 }
 if (-not $engine) {
-  throw 'Aucun pack de langue OCR Windows installé (Paramètres Windows -> Heure et langue -> Langue).'
+  throw $env:CLICHE_OCR_NO_LANGUAGE
 }
 
 $stream = $null
@@ -225,13 +225,24 @@ try {
 }
 "#;
 
-    let path_str = image_path
-        .to_str()
-        .ok_or_else(|| "chemin d'image non UTF-8".to_owned())?;
+    let path_str = image_path.to_str().ok_or_else(|| {
+        tr!(
+            "chemin d'image non UTF-8",
+            "the path of the image is not valid UTF-8"
+        )
+    })?;
 
     let output = Command::new("powershell.exe")
         .creation_flags(CREATE_NO_WINDOW)
         .env("CLICHE_OCR_IMAGE", path_str)
+        .env(
+            "CLICHE_OCR_NO_IMAGE",
+            tr!("Fichier image introuvable pour analyse OCR.", "The image to read was not found."),
+        )
+        .env(
+            "CLICHE_OCR_NO_LANGUAGE",
+            tr!("Aucun pack de langue OCR Windows installé (Paramètres Windows -> Heure et langue -> Langue).", "No Windows OCR language pack is installed (Windows Settings -> Time & language -> Language & region)."),
+        )
         .args([
             "-NoProfile",
             "-NonInteractive",
@@ -266,7 +277,7 @@ try {
     let parsed: RawOcrPayload = serde_json::from_str(trimmed).map_err(|e| {
         tr!(
             "réponse OCR Windows illisible : {e}",
-            "unreadable answer from the Windows OCR: {e}"
+            "unreadable response from Windows OCR: {e}"
         )
     })?;
     Ok((parsed.full_text, parsed.words, parsed.engine))
@@ -281,11 +292,11 @@ import Foundation
 import Vision
 import AppKit
 
-guard CommandLine.arguments.count > 1 else { exit(1) }
+guard CommandLine.arguments.count > 2 else { exit(1) }
 let path = CommandLine.arguments[1]
 guard let nsImage = NSImage(contentsOfFile: path),
       let cgImage = nsImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-    fputs("Image illisible\n", stderr)
+    fputs(CommandLine.arguments[2] + "\n", stderr)
     exit(1)
 }
 let width = Double(cgImage.width)
@@ -337,12 +348,16 @@ if let data = try? JSONSerialization.data(withJSONObject: payload, options: []),
 }
 "#;
 
-    let path_str = image_path
-        .to_str()
-        .ok_or_else(|| "chemin d'image non UTF-8".to_owned())?;
+    let path_str = image_path.to_str().ok_or_else(|| {
+        tr!(
+            "chemin d'image non UTF-8",
+            "the path of the image is not valid UTF-8"
+        )
+    })?;
 
     let output = Command::new("swift")
         .args(["-e", script, "--", path_str])
+        .arg(tr!("Image illisible", "Unreadable image"))
         .output()
         .map_err(|e| {
             tr!(
@@ -364,7 +379,7 @@ if let data = try? JSONSerialization.data(withJSONObject: payload, options: []),
     let parsed: RawOcrPayload = serde_json::from_str(stdout.trim()).map_err(|e| {
         tr!(
             "réponse Vision OCR illisible : {e}",
-            "unreadable answer from the Vision OCR: {e}"
+            "unreadable response from Vision OCR: {e}"
         )
     })?;
     Ok((parsed.full_text, parsed.words, parsed.engine))
@@ -374,9 +389,12 @@ if let data = try? JSONSerialization.data(withJSONObject: payload, options: []),
 pub(crate) fn run_local_ocr(image_path: &Path) -> Result<(String, Vec<OcrWord>, String), String> {
     use std::process::Command;
 
-    let path_str = image_path
-        .to_str()
-        .ok_or_else(|| "chemin d'image non UTF-8".to_owned())?;
+    let path_str = image_path.to_str().ok_or_else(|| {
+        tr!(
+            "chemin d'image non UTF-8",
+            "the path of the image is not valid UTF-8"
+        )
+    })?;
 
     let output = Command::new("tesseract")
         // Two readings at once fight over the cores and take a hundred times longer.
@@ -503,7 +521,12 @@ pub async fn ocr_tray_item(
     let (full_text, words, engine) =
         tauri::async_runtime::spawn_blocking(move || run_local_ocr(&path))
             .await
-            .map_err(|e| format!("tâche OCR interrompue : {e}"))??;
+            .map_err(|e| {
+                tr!(
+                    "tâche OCR interrompue : {e}",
+                    "the text reading was interrupted: {e}"
+                )
+            })??;
 
     let read = words.len();
     let (full_text, words) = if hidden.is_empty() {

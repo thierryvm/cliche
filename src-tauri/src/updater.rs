@@ -224,7 +224,7 @@ fn signs_version(signature_b64: &str, version: &str) -> Result<(), String> {
         .find_map(|part| part.strip_prefix("file:"))
         .is_some_and(|file| file.contains(&announced));
     signed.then_some(()).ok_or_else(|| {
-        tr!("Le fichier signé n'est pas celui de la version annoncée : mise à jour bloquée par sécurité.", "The signed file is not the one of the announced version: update blocked for security.")
+        tr!("Le fichier signé n'est pas celui de la version annoncée : mise à jour bloquée par sécurité.", "The signed file does not match the announced version: update blocked for security reasons.")
     })
 }
 
@@ -369,14 +369,14 @@ fn classify_updater_error(raw: &str, context: UpdaterErrorContext) -> String {
     if context == UpdaterErrorContext::Verify || is_minisign_security_error(raw) {
         return tr!(
             "Signature minisign invalide — mise à jour bloquée par sécurité.",
-            "Invalid minisign signature: update blocked for security."
+            "Invalid minisign signature: update blocked for security reasons."
         );
     }
     match context {
         _ if is_network_error(raw) => {
             tr!(
                 "GitHub ne répond pas. Vérifiez votre connexion à Internet, puis réessayez.",
-                "GitHub does not answer. Check your Internet connection, then try again."
+                "GitHub is not responding. Check your Internet connection, then try again."
             )
         }
         UpdaterErrorContext::Check => {
@@ -391,7 +391,7 @@ fn classify_updater_error(raw: &str, context: UpdaterErrorContext) -> String {
         UpdaterErrorContext::Verify => {
             tr!(
                 "Signature minisign invalide — mise à jour bloquée par sécurité.",
-                "Invalid minisign signature: update blocked for security."
+                "Invalid minisign signature: update blocked for security reasons."
             )
         }
     }
