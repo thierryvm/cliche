@@ -10,7 +10,7 @@ import {
   renderMarkdown,
   renderNotes,
 } from './changelog.mjs';
-import { renderSitePage } from './site-changelog.mjs';
+import { renderSitePage, translateReleases } from './site-changelog.mjs';
 
 const change = { type: 'new', text: 'Un changement.' };
 const entry = (version, date, changes = [change]) => ({ version, date, title: 'Titre', changes });
@@ -79,19 +79,29 @@ describe('what is generated', () => {
 });
 
 describe('the list on the website', () => {
-  const labels = { new: 'Nouveau' };
   const page = '<main><!-- versions:start, written by scripts/changelog.mjs -->old<!-- versions:end --></main>';
 
   it('replaces the list, leaves out what is not published, and escapes the text', () => {
     const risky = entry('0.9.0', '2026-12-01', [{ type: 'new', text: 'Un <script> « ici » & là' }]);
-    const html = renderSitePage(page, [entry('unreleased', null), risky], labels);
+    const html = renderSitePage(page, [entry('unreleased', null), risky], 'fr');
     expect(html).toContain('Un &lt;script&gt; «\u00a0ici\u00a0» &amp; là');
     expect(html).toContain('<time datetime="2026-12-01">1er décembre 2026</time>');
     expect(html).not.toMatch(/unreleased|<script>|old/);
-    expect(renderSitePage(html, [entry('unreleased', null), risky], labels)).toBe(html);
+    expect(renderSitePage(html, [entry('unreleased', null), risky], 'fr')).toBe(html);
+  });
+
+  it('writes the English list from the translated texts, with the French dates and types', () => {
+    const english = translateReleases([entry('0.9.0', '2026-12-01')], { '0.9.0': { title: 'Title', changes: ['A change.'] } });
+    const html = renderSitePage(page, english, 'en');
+    expect(html).toContain('<span>Title</span> <time datetime="2026-12-01">1 December 2026</time>');
+    expect(html).toContain('<b class="kind new">New</b><span>A change.</span>');
+  });
+
+  it('refuses a version that is not translated', () => {
+    expect(() => translateReleases([entry('0.9.0', '2026-12-01')], {})).toThrow('0.9.0');
   });
 
   it('refuses a page that lost its markers', () => {
-    expect(() => renderSitePage('<main></main>', [], labels)).toThrow('markers');
+    expect(() => renderSitePage('<main></main>', [], 'fr')).toThrow('markers');
   });
 });

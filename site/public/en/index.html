@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#172d3f" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
-<meta property="og:locale:alternate" content="fr_BE">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="Cliché Studio">
 <meta property="og:description" content="Show your screen to the AI. Not your passwords. Free, open-source software for Windows, macOS and Linux.">
 <meta property="og:url" content="https://clichestudio.dev/en/">
@@ -35,11 +35,11 @@
  "@type": "SoftwareApplication",
  "name": "Cliché Studio",
  "url": "https://clichestudio.dev/en/",
- "description": "Free, open-source screenshot software for Windows, macOS and Linux. Cover what is private, then paste several captures at once into your AI. Everything stays on your computer. The interface is in French for now.",
+ "description": "Free, open-source screenshot software for Windows, macOS and Linux. Cover what is private, then paste several captures at once into your AI. Everything stays on your computer.",
  "image": "https://clichestudio.dev/en/og.png",
  "applicationCategory": "UtilitiesApplication",
  "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
- "inLanguage": "fr",
+ "inLanguage": ["fr", "en"],
  "isAccessibleForFree": true,
  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
  "downloadUrl": "https://github.com/thierryvm/cliche/releases/latest",
@@ -74,7 +74,7 @@
       <a class="btn" id="main-dl" href="#telecharger">Download for free</a>
       <a class="link" href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">See the source code</a>
     </p>
-    <p class="fine">Open source. No account. Windows, macOS and Linux.<br>The app itself is in French for now.</p>
+    <p class="fine">Open source. No account. Windows, macOS and Linux.<br>In English and in French.</p>
   </div>
 
   <div class="try" id="try">
@@ -107,15 +107,15 @@
     <h2>Four captures, one paste</h2>
     <p>Explaining a problem often takes several images. Instead of pasting them one by one, you stack them in the tray, tick the ones that matter, and they all go together.</p>
   </div>
-  <picture class="only-light"><source media="(max-width:600px)" srcset="/img/bac-m.webp"><img class="shot" src="/img/bac.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio tray, in French: four captures ticked, and the button that copies them all, ready for a single Ctrl+V."></picture>
-  <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/bac-dark-m.webp"><img class="shot" src="/img/bac-dark.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio tray, in French: four captures ticked, and the button that copies them all, ready for a single Ctrl+V."></picture>
+  <picture class="only-light"><source media="(max-width:600px)" srcset="/img/en/bac-m.webp"><img class="shot" src="/img/en/bac.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio tray: four captures ticked, and the button that copies them all, ready for a single Ctrl+V."></picture>
+  <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/en/bac-dark-m.webp"><img class="shot" src="/img/en/bac-dark.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio tray: four captures ticked, and the button that copies them all, ready for a single Ctrl+V."></picture>
   <div class="chat">
     <p class="chat-top"><b>Your message to the AI</b><span>4 images</span></p>
     <div class="thumbs">
-      <img src="/img/vue-panier.webp" width="900" height="562" alt="Capture of a shopping cart whose total reads NaN €" loading="lazy">
-      <img src="/img/vue-console.webp" width="900" height="562" alt="Capture of an error message" loading="lazy">
-      <img src="/img/vue-journal.webp" width="900" height="562" alt="Capture of a delivery table with one failed row" loading="lazy">
-      <img src="/img/vue-config.webp" width="900" height="562" alt="Capture of a configuration file, secrets covered in black" loading="lazy">
+      <img src="/img/en/vue-panier.webp" width="900" height="562" alt="Capture of a shopping cart whose total reads NaN €" loading="lazy">
+      <img src="/img/en/vue-console.webp" width="900" height="562" alt="Capture of an error message" loading="lazy">
+      <img src="/img/en/vue-journal.webp" width="900" height="562" alt="Capture of a delivery table with one failed row" loading="lazy">
+      <img src="/img/en/vue-config.webp" width="900" height="562" alt="Capture of a configuration file, secrets covered in black" loading="lazy">
     </div>
     <p class="msg"><span>Why is my cart total wrong?</span><span class="keys"><span class="once">All pasted at once with</span><kbd>Ctrl</kbd><kbd>V</kbd></span></p>
   </div>
@@ -128,17 +128,17 @@
     <p>Blurred or pixelated text can sometimes be recovered. That is why the Mask tool starts with solid black: once the image is saved, the text is no longer in it.</p>
   </div>
   <ul class="styles">
-    <li><span class="chip"><img src="/img/style-mosaique.webp" width="700" height="38" alt="A key under a pixel mosaic"></span><p><b>Mosaic</b> For looks, never for a secret.</p></li>
-    <li><span class="chip"><img src="/img/style-flou.webp" width="700" height="38" alt="A blurred key whose words can still be guessed"></span><p><b>Soft blur</b> The shape of the words still shows.</p></li>
-    <li class="good"><span class="chip"><img src="/img/style-noir.webp" width="700" height="38" alt="A key covered by a black box"></span><p><b>Solid black</b> The right choice for a key, a bank account or an address.</p></li>
+    <li><span class="chip"><img src="/img/en/style-mosaique.webp" width="700" height="38" alt="A key under a pixel mosaic"></span><p><b>Mosaic</b> For looks, never for a secret.</p></li>
+    <li><span class="chip"><img src="/img/en/style-flou.webp" width="700" height="38" alt="A blurred key whose words can still be guessed"></span><p><b>Soft blur</b> The shape of the words still shows.</p></li>
+    <li class="good"><span class="chip"><img src="/img/en/style-noir.webp" width="700" height="38" alt="A key covered by a black box"></span><p><b>Solid black</b> The right choice for a key, a bank account or an address.</p></li>
   </ul>
   <div class="auto">
     <div class="compare" id="compare">
-      <picture class="only-light"><source media="(max-width:600px)" srcset="/img/masquer-m.webp"><img class="shot" src="/img/masquer.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: three secrets covered in black in a configuration file."></picture>
-      <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/masquer-dark-m.webp"><img class="shot" src="/img/masquer-dark.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: three secrets covered in black in a configuration file."></picture>
+      <picture class="only-light"><source media="(max-width:600px)" srcset="/img/en/masquer-m.webp"><img class="shot" src="/img/en/masquer.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: three secrets covered in black in a configuration file."></picture>
+      <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/en/masquer-dark-m.webp"><img class="shot" src="/img/en/masquer-dark.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: three secrets covered in black in a configuration file."></picture>
       <div class="before" hidden>
-        <picture class="only-light"><source media="(max-width:600px)" srcset="/img/avant-m.webp"><img class="shot" src="/img/avant.webp" width="1800" height="1269" loading="lazy" alt=""></picture>
-        <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/avant-dark-m.webp"><img class="shot" src="/img/avant-dark.webp" width="1800" height="1269" loading="lazy" alt=""></picture>
+        <picture class="only-light"><source media="(max-width:600px)" srcset="/img/en/avant-m.webp"><img class="shot" src="/img/en/avant.webp" width="1800" height="1269" loading="lazy" alt=""></picture>
+        <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/en/avant-dark-m.webp"><img class="shot" src="/img/en/avant-dark.webp" width="1800" height="1269" loading="lazy" alt=""></picture>
       </div>
       <input type="range" id="cut" min="0" max="100" value="40" aria-label="Compare after and before masking" hidden>
     </div>
@@ -155,8 +155,8 @@
     <h2>Point things out without opening another program</h2>
     <p>Circle, number, highlight. Sixteen tools on one bar, each with its own key.</p>
   </div>
-  <picture class="only-light"><source media="(max-width:600px)" srcset="/img/editeur-m.webp"><img class="shot" src="/img/editeur.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: a cart total boxed in red, with two numbered badges."></picture>
-  <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/editeur-dark-m.webp"><img class="shot" src="/img/editeur-dark.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: a cart total boxed in red, with two numbered badges."></picture>
+  <picture class="only-light"><source media="(max-width:600px)" srcset="/img/en/editeur-m.webp"><img class="shot" src="/img/en/editeur.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: a cart total boxed in red, with two numbered badges."></picture>
+  <picture class="only-dark"><source media="(max-width:600px)" srcset="/img/en/editeur-dark-m.webp"><img class="shot" src="/img/en/editeur-dark.webp" width="1800" height="1269" loading="lazy" alt="The Cliché Studio editor: a cart total boxed in red, with two numbered badges."></picture>
   <dl class="more">
     <div><dt>Scrolling capture</dt><dd>A long page joined into a single image. Automatic on Windows, step by step elsewhere.</dd></div>
     <div><dt>GIF</dt><dd>Film the whole screen, or only the area you draw with the mouse. Up to 15 seconds, ready to paste from the tray.</dd></div>
@@ -173,7 +173,7 @@
     <p>For an article, a presentation or a social network, the Frame tool sets your image on a beautiful background, with padding, rounded corners and a shadow. Try it: these are the app’s twelve backgrounds.</p>
   </div>
   <div class="frame">
-    <div class="stage"><div class="framed"><img src="/img/cadre.webp" width="1800" height="1125" loading="lazy" alt="Capture of a shop, set on a gradient background."></div></div>
+    <div class="stage"><div class="framed"><img src="/img/en/cadre.webp" width="1800" height="1125" loading="lazy" alt="Capture of a shop, set on a gradient background."></div></div>
     <div class="options">
       <fieldset class="swatches"><legend>Background</legend>
         <div>
@@ -218,7 +218,7 @@
 <section class="band dl" id="telecharger">
   <div class="intro">
     <h2>Download Cliché Studio</h2>
-    <p>Free. You always get the latest version, straight from GitHub. The interface is in French for now.</p>
+    <p>Free. You always get the latest version, straight from GitHub. The app speaks English and French.</p>
   </div>
   <div class="os">
     <article>
@@ -240,14 +240,14 @@
       <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Get the AppImage instead</a>.</b> To copy several images at once, install <code>wl&#8209;copy</code> or <code>xclip</code>. To read text and for Auto-secrets, <code>tesseract-ocr</code>: without it, these two tools do not work.</p>
     </article>
   </div>
-  <p class="note">Every update is signed, and the app checks that signature before installing it. <a href="/nouveautes" hreflang="fr">All versions and what changed (in French)</a></p>
+  <p class="note">Every update is signed, and the app checks that signature before installing it. <a href="/en/whats-new">All versions and what changed</a></p>
 </section>
 
 <section class="band faq" id="questions">
   <h2>Frequently asked questions</h2>
   <div>
-    <details><summary>Is the app available in English?</summary><p>Not yet: its interface is in French for now. The buttons this page mentions are called « Masquer » (Mask), « Noir plein » (Solid black), « Cadre » (Frame) and « Copier le lot » (Copy batch).</p></details>
-    <details><summary>How do I paste several screenshots at once into ChatGPT or Claude?</summary><p>Take your captures, tick the ones that matter in the tray, click « Copier le lot » (Copy batch), then press Ctrl+V in the conversation. If your AI accepts only one image at a time, choose a contact sheet: it puts everything into a single numbered image.</p></details>
+    <details><summary>Is the app available in English?</summary><p>Yes, in English and in French. It follows the language of your computer, and you can change it in Settings, “Language”.</p></details>
+    <details><summary>How do I paste several screenshots at once into ChatGPT or Claude?</summary><p>Take your captures, tick the ones that matter in the tray, click “Copy batch”, then press Ctrl+V in the conversation. If your AI accepts only one image at a time, choose a contact sheet: it puts everything into a single numbered image.</p></details>
     <details><summary>How do I hide a password in a screenshot?</summary><p>Cover it with a solid box, not a blur: blurred text can sometimes be recovered. In Cliché Studio, that is the Mask tool set to solid black. Always read the image again before you send it.</p></details>
     <details><summary>Is it really free?</summary><p>Yes. Cliché Studio is free, open-source software, with no paid version and no ads.</p></details>
     <details><summary>Does Cliché use an AI?</summary><p>No. It prepares your captures, and you paste them into the AI of your choice. It contains none and calls none.</p></details>
@@ -262,7 +262,7 @@
 <footer>
   <a class="brand" href="/en/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a>
   <p>Free software published by <a href="https://github.com/thierryvm" target="_blank" rel="noopener">thierryvm</a>. The captures on this page show an invented shop.</p>
-  <p><a href="/en/privacy">Privacy and legal notice</a> <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">Source code</a></p>
+  <p><a href="/en/whats-new">What’s new</a> <a href="/en/privacy">Privacy and legal notice</a> <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">Source code</a></p>
 </footer>
 </body>
 </html>
