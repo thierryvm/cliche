@@ -483,6 +483,25 @@
   gap: var(--space-2);
 }
 
+/* A whole sentence next to a badge: it wraps instead of running out of the bar. */
+.s-batch-bar__group--message {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.s-batch-bar__group--message .s-badge {
+  flex: none;
+}
+
+.s-batch-bar__message {
+  min-width: 0;
+  font-family: var(--font-numeric);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
 .s-batch-bar__spacer {
   flex: 1 1 auto;
 }
@@ -2114,6 +2133,8 @@
   color: var(--text);
   font-size: 0.88rem;
   font-weight: var(--weight-semibold);
+  /* A folder path has no space to break at. */
+  overflow-wrap: anywhere;
 }
 
 .s-toast--success {

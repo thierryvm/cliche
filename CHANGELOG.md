@@ -9,6 +9,13 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
+## À venir
+
+**Petites corrections**
+
+- **Corrigé** · La phrase de l'encadré « GIF prêt » ne sort plus du cadre : elle passe à la ligne.
+- **Corrigé** · L'encadré « GIF prêt » disparaît quand vous supprimez ce GIF du bac, ou après « Tout vider ». Avant, il restait, et son bouton « Ouvrir le dossier » ne marchait plus.
+
 ## 0.8.0 · 2026-12-26
 
 **GIF d'une zone**
