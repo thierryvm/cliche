@@ -2,7 +2,7 @@
 
 <!-- Generated from src/changelog.json by scripts/changelog.mjs. Edit the JSON, then run: node scripts/changelog.mjs -->
 
-*Everything that changed in Cliché Studio, version by version, in French like the application itself.*
+*Everything that changed in Cliché Studio, version by version, in French. In English: https://clichestudio.dev/en/whats-new*
 
 Tout ce qui a changé dans Cliché Studio, de la version la plus récente à la plus ancienne.
 L'application montre la même liste dans **Aide → Nouveautés**.
