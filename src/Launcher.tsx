@@ -36,13 +36,13 @@ import {
   X,
 } from 'lucide-react';
 
-import Keys from './Keys';
 import { hintFor } from './shortcut-hint';
 import type { RegistryRead } from './shortcut-hint';
 import { readRegistry, waiting } from './shortcut-probe';
 import { describeShortcuts, describeShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import AnnotationEditor from './studio/AnnotationEditor';
+import { describeAiRisk, isTooBigForAi } from './studio/ai-limits';
 import {
   describeBatchCta,
   describeTrayCardState,
@@ -103,7 +103,11 @@ import type { Toast } from './studio/toast';
 import { drawn } from './shortcut-recorder';
 import { t, tn } from './i18n/translate';
 
-const RESERVED_CAP = ' ';
+/** « Ctrl+Maj+2 », as printed on the buttons. */
+function compactKeys(keys: readonly string[]): string {
+  return drawn(keys).replaceAll(' + ', '+');
+}
+
 const DELAY_OPTIONS = [0, 3000, 5000] as const;
 
 function sourceBadgeLabel(source: string): string {
@@ -379,7 +383,7 @@ export default function Launcher() {
         setSelectedMonitorId(prefs.selectedMonitorId);
         setOpenEditorAfter(prefs.openEditorAfterCapture);
         const batchShortcut = prefs.extraShortcuts.find((extra) => extra.id === 'copy-batch');
-        setBatchKeys(batchShortcut?.registered ? drawn(batchShortcut.keys).replaceAll(' + ', '+') : null);
+        setBatchKeys(batchShortcut?.registered ? compactKeys(batchShortcut.keys) : null);
         if (prefs.missingSaveDir && !missingDirTold) {
           missingDirTold = true;
           showToast(
@@ -452,6 +456,7 @@ export default function Launcher() {
 
   const activeBatchIds = selectedIds.length > 0 ? selectedIds : batchIds;
   const batchCta = describeBatchCta(items.length, selectedIds.length, batchIds.length);
+  const aiRisk = describeAiRisk(items.filter((item) => activeBatchIds.includes(item.id)));
 
   const refreshMonitors = useCallback(async () => {
     try {
@@ -1003,6 +1008,9 @@ export default function Launcher() {
           <button
             type="button"
             className="s-capture-card s-capture-card--primary"
+            title={
+              hint.state === 'ready' ? `${compactKeys(hint.keys)} ${UI_STRINGS.shortcutHint}` : undefined
+            }
             disabled={busy !== null}
             onClick={() => {
               void handleCaptureRegion();
@@ -1012,7 +1020,14 @@ export default function Launcher() {
               <Crop size={20} strokeWidth={2} aria-hidden="true" />
             </span>
             <span className="s-capture-card__body">
-              <span className="s-capture-card__title">{UI_STRINGS.captureRegion}</span>
+              <span className="s-capture-card__title s-capture-card__title--keys">
+                <span>{UI_STRINGS.captureRegion}</span>
+                {hint.state === 'ready' && (
+                  <span className="s-capture-card__kbd" aria-hidden="true">
+                    {compactKeys(hint.keys)}
+                  </span>
+                )}
+              </span>
               <span className="s-capture-card__sub">
                 {activeMonitor
                   ? t('Zone sur {name} ({size})', { name: activeMonitor.name, size: `${activeMonitor.width}×${activeMonitor.height}` })
@@ -1270,59 +1285,45 @@ export default function Launcher() {
           </div>
         )}
 
-        <div className="s-hero__footer">
-          {hint.state === 'loading' && (
-            <p className="c-hint" aria-busy="true">
-              <kbd className="c-kbd c-skeleton" aria-hidden="true">
-                {RESERVED_CAP}
-              </kbd>
-              <span>{UI_STRINGS.shortcutLoading}</span>
-            </p>
-          )}
+        {hint.state !== 'loading' && hint.state !== 'ready' && (
+          <div className="s-hero__footer">
+            {hint.state === 'refused' && (
+              <div className="c-note c-note--danger" role="alert">
+                <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+                <span>
+                  <strong>{UI_STRINGS.shortcutRefused}</strong> —{' '}
+                  <span className="c-num">{drawn(hint.keys)}</span>{' '}
+                  {UI_STRINGS.shortcutHeldByAnother} {UI_STRINGS.shortcutMouseStillWorks}
+                </span>
+              </div>
+            )}
 
-          {hint.state === 'ready' && (
-            <p className="c-hint">
-              <Keys keys={hint.keys} />
-              <span>{UI_STRINGS.shortcutHint}</span>
-            </p>
-          )}
+            {hint.state === 'unavailable' && (
+              <div className="c-note c-note--danger" role="alert">
+                <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+                <span>
+                  <strong>{UI_STRINGS.shortcutRefused}</strong> —{' '}
+                  {UI_STRINGS.shortcutMouseStillWorks}
+                </span>
+              </div>
+            )}
 
-          {hint.state === 'refused' && (
-            <div className="c-note c-note--danger" role="alert">
-              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
-              <span>
-                <strong>{UI_STRINGS.shortcutRefused}</strong> —{' '}
-                <span className="c-num">{drawn(hint.keys)}</span>{' '}
-                {UI_STRINGS.shortcutHeldByAnother} {UI_STRINGS.shortcutMouseStillWorks}
-              </span>
-            </div>
-          )}
-
-          {hint.state === 'unavailable' && (
-            <div className="c-note c-note--danger" role="alert">
-              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
-              <span>
-                <strong>{UI_STRINGS.shortcutRefused}</strong> —{' '}
-                {UI_STRINGS.shortcutMouseStillWorks}
-              </span>
-            </div>
-          )}
-
-          {hint.state === 'unreadable' && (
-            <div className="c-note c-note--danger" role="alert">
-              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
-              <span>
-                <strong>{UI_STRINGS.failure}</strong> — {UI_STRINGS[hint.sentenceKey]}
-                {hint.quotation !== '' && (
-                  <>
-                    {' '}
-                    <span className="c-num">{hint.quotation}</span>
-                  </>
-                )}
-              </span>
-            </div>
-          )}
-        </div>
+            {hint.state === 'unreadable' && (
+              <div className="c-note c-note--danger" role="alert">
+                <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+                <span>
+                  <strong>{UI_STRINGS.failure}</strong> — {UI_STRINGS[hint.sentenceKey]}
+                  {hint.quotation !== '' && (
+                    <>
+                      {' '}
+                      <span className="c-num">{hint.quotation}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* SESSION STAGING TRAY */}
@@ -1502,6 +1503,13 @@ export default function Launcher() {
           </div>
         </div>
 
+        {aiRisk !== null && (
+          <div className="c-note c-note--warning s-batch-risk" role="status">
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{aiRisk}</span>
+          </div>
+        )}
+
         {items.length === 0 ? (
           <div className="s-empty">
             <span className="s-empty__icon">
@@ -1599,6 +1607,14 @@ export default function Launcher() {
                       <span className="s-card__copied-badge">
                         <Check size={12} strokeWidth={2.6} aria-hidden="true" />
                         <span>{t('Copiée')}</span>
+                      </span>
+                    )}
+                    {isTooBigForAi(item) && (
+                      <span
+                        className="s-card__source s-card__source--warning"
+                        title={t('Une IA peut refuser cette image : Claude s’arrête à 8 000 pixels de côté et 10 Mo')}
+                      >
+                        {t('Trop grande')}
                       </span>
                     )}
                   </button>
