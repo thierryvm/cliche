@@ -2,7 +2,7 @@
  * Pure annotation model, undo/redo history, hit-testing, resize handles,
  * Shift geometric constraints, high-DPI Canvas 2D renderer with masks flattened
  * into the pixels (only `solid` hides a secret, see `BlurMode`), Spotlight,
- * Magnifier loupe, and Beautify (Mode Vitrine) framing.
+ * Magnifier loupe, and Beautify (« Cadre ») framing.
  */
 
 export type ToolKind =
@@ -1341,7 +1341,7 @@ export function renderAnnotations(
   }
 }
 
-/** Computes output dimensions after applying Mode Vitrine / Beautify padding. */
+/** Computes output dimensions after applying « Cadre » (Beautify) padding. */
 export function computeBeautifiedDimensions(
   width: number,
   height: number,

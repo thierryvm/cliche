@@ -177,7 +177,7 @@ describe('resize handles and post-draw live editing', () => {
   });
 });
 
-describe('Beautify (Mode Vitrine) framing math', () => {
+describe('Beautify (« Cadre ») framing math', () => {
   it('leaves dimensions untouched when disabled and adds symmetric padding when enabled', () => {
     expect(computeBeautifiedDimensions(800, 600, DEFAULT_BEAUTIFY)).toEqual({
       width: 800,

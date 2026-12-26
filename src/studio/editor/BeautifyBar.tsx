@@ -38,7 +38,7 @@ export default function BeautifyBar({
       ref={popoverRef}
       className="s-editor__frame-popover"
       role="dialog"
-      aria-label="Options du cadre (Mode Vitrine)"
+      aria-label="Options du cadre"
     >
       <div className="s-editor__frame-popover-head">
         <div className="s-editor__frame-popover-title">
