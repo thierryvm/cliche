@@ -92,7 +92,10 @@ button:hover,.nav-dl:hover{background:color-mix(in srgb,currentColor 14%,transpa
 .btn.alt{background:none;color:var(--accent);border:2px solid}.btn.alt:hover{background:var(--surface-selected)}
 .os .how{margin-top:20px;font-size:16px}
 code{font:.92em ui-monospace,Consolas,monospace;background:var(--surface-inert);padding:.1em .35em;border-radius:5px}
-.dl .note{text-align:left;margin:44px 0 0;max-width:none}
+.why{margin-top:clamp(44px,5vw,64px);padding:clamp(22px,3vw,36px);background:var(--soft);border-radius:18px;scroll-margin-top:24px}
+.why h3{font-size:24px}.why div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px clamp(24px,3.4vw,52px);margin-top:16px;font-size:16px}
+.why b{display:block;font-size:18px;margin-bottom:6px}
+.dl .note{text-align:left;margin:32px 0 0;max-width:none}
 
 .faq{background:var(--soft);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:36px clamp(28px,5vw,90px)}
 details{border-top:2px solid var(--line)}details:last-child{border-bottom:2px solid var(--line)}
@@ -111,7 +114,7 @@ footer p{font-size:16px}footer p:last-child{display:flex;flex-wrap:wrap;gap:4px 
 @media(max-width:960px){
  .hero,.intro,.auto,.faq{grid-template-columns:minmax(0,1fr)}
  .facts,.more{grid-template-columns:repeat(2,minmax(0,1fr))}.os{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:52px}.os article{display:block}
- .os .btn{width:auto;min-width:min(100%,320px)}
+ .os .btn{width:auto;min-width:min(100%,320px)}.why div{grid-template-columns:minmax(0,1fr)}
  .sheet{font-size:clamp(13px,3.5vw,22px)}
 }
 @media(max-width:600px){
