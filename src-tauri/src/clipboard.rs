@@ -374,12 +374,14 @@ pub fn copy_selection<R: Runtime>(app: &AppHandle<R>, cut: &Frame) -> Result<Cop
 /// thread, so Linux clipboard reads cannot deadlock the UI event loop.
 pub fn read_image<R: Runtime>(app: &AppHandle<R>) -> Result<Frame, String> {
     let Some(clipboard) = app.try_state::<Clipboard<R>>() else {
-        return Err("le gestionnaire de presse-papiers n'est pas initialisé".to_owned());
+        return Err(tr!(
+            "le gestionnaire de presse-papiers n'est pas initialisé",
+            "the clipboard is not ready"
+        ));
     };
 
     let image = clipboard.read_image().map_err(|_| {
-        "aucune image détectée dans le presse-papiers (utilisez Impr. écran ou Ctrl+C sur une image)"
-            .to_owned()
+        tr!("aucune image détectée dans le presse-papiers (utilisez Impr. écran ou Ctrl+C sur une image)", "no image found on the clipboard (use Print Screen, or Ctrl+C on an image)")
     })?;
 
     Frame::new(image.width(), image.height(), image.rgba().to_vec())

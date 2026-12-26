@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import english from './changelog.en.json';
+import french from './changelog.json';
 import { compareVersions, formatReleaseDate, releasesToAnnounce } from './changelog';
 import type { Release } from './changelog';
 
@@ -12,6 +14,21 @@ const HISTORY = ['0.10.0', '0.9.0', '0.8.1', '0.8.0'].map(release);
 function announced(current: string, lastSeen: string | null): readonly string[] {
   return releasesToAnnounce(HISTORY, current, lastSeen).map(({ version }) => version);
 }
+
+describe('the English history', () => {
+  // The unreleased entry counts too: it is what the next version announces.
+  it('has the versions of the French one, with as many lines in each', () => {
+    const shape = Object.entries(english).map(([version, entry]) => [version, entry.changes.length]);
+    expect(shape).toEqual(french.releases.map((entry) => [entry.version, entry.changes.length]));
+  });
+
+  it('says something else than the French one', () => {
+    const texts = new Set(french.releases.flatMap((entry) => entry.changes.map(({ text }) => text)));
+    for (const entry of Object.values(english)) {
+      for (const text of entry.changes) expect(texts.has(text), text).toBe(false);
+    }
+  });
+});
 
 describe('compareVersions', () => {
   it('compares numbers, not text', () => {

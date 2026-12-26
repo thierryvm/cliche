@@ -39,7 +39,7 @@ const list = annotations.slice(annotations.indexOf('export const BEAUTIFY_BACKGR
 const frames = [
   ...list
     .slice(0, list.indexOf('\n];'))
-    .matchAll(/id: '(\w+)',\s*label: '[^']+',\s*stops: \['(#\w{6})', '(#\w{6})', '(#\w{6})'\]/g),
+    .matchAll(/id: '(\w+)',\s*label: t\('[^']+'\),\s*stops: \['(#\w{6})', '(#\w{6})', '(#\w{6})'\]/g),
 ].map(
   ([, id, a, b, c]) =>
     `[data-bg='${id}'], .frame:has([value='${id}']:checked) { --g1: ${a}; --g2: ${b}; --g3: ${c}; }`,

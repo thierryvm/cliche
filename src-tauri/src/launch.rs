@@ -456,7 +456,10 @@ impl<'a> CaptureGuard<'a> {
             .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
             .is_err()
         {
-            return Err("une autre capture est déjà en cours".to_owned());
+            return Err(tr!(
+                "une autre capture est déjà en cours",
+                "another capture is already in progress"
+            ));
         }
         Ok(Self(flag))
     }
@@ -580,7 +583,7 @@ pub async fn capture_fullscreen(
 
         let result = (|| -> Result<TrayItem, String> {
             let (frame, monitor) = capture::capture_monitor(monitor_id)?;
-            let label = format!("Écran · {}", monitor.name);
+            let label = tr!("Écran · {}", "Screen · {}", monitor.name);
             tray::record_then_copy(&app, &frame, "screen", &label)
         })();
 
@@ -588,7 +591,12 @@ pub async fn capture_fullscreen(
         result
     })
     .await
-    .map_err(|error| format!("la capture plein écran a été interrompue : {error}"))?
+    .map_err(|error| {
+        tr!(
+            "la capture plein écran a été interrompue : {error}",
+            "the full-screen capture was interrupted: {error}"
+        )
+    })?
 }
 
 /// Runs a capture of one screen with Cliché's own window out of the way.
@@ -682,22 +690,38 @@ pub async fn capture_window(
             let (frame, title) = if capturing_self {
                 let main_win = app
                     .get_webview_window(ipc::MAIN_WINDOW_LABEL)
-                    .ok_or_else(|| "la fenêtre Cliché n'est plus disponible".to_owned())?;
+                    .ok_or_else(|| {
+                        tr!(
+                            "la fenêtre Cliché n'est plus disponible",
+                            "the Cliché window is no longer available"
+                        )
+                    })?;
                 if !main_win.is_visible().unwrap_or(false)
                     || main_win.is_minimized().unwrap_or(false)
                 {
-                    return Err(
-                        "la fenêtre Cliché a été masquée avant la fin de l'auto-capture".to_owned(),
-                    );
+                    return Err(tr!(
+                        "la fenêtre Cliché a été masquée avant la fin de l'auto-capture",
+                        "the Cliché window was hidden before its capture was over"
+                    ));
                 }
                 let pos = main_win
                     .inner_position()
                     .or_else(|_| main_win.outer_position())
-                    .map_err(|error| format!("position de Cliché illisible : {error}"))?;
+                    .map_err(|error| {
+                        tr!(
+                            "position de Cliché illisible : {error}",
+                            "could not read the position of Cliché: {error}"
+                        )
+                    })?;
                 let size = main_win
                     .inner_size()
                     .or_else(|_| main_win.outer_size())
-                    .map_err(|error| format!("taille de Cliché illisible : {error}"))?;
+                    .map_err(|error| {
+                        tr!(
+                            "taille de Cliché illisible : {error}",
+                            "could not read the size of Cliché: {error}"
+                        )
+                    })?;
                 let tauri_mon = main_win.current_monitor().ok().flatten().map(|m| {
                     let mp = m.position();
                     let ms = m.size();
@@ -728,7 +752,12 @@ pub async fn capture_window(
         result
     })
     .await
-    .map_err(|error| format!("la capture de fenêtre a été interrompue : {error}"))?
+    .map_err(|error| {
+        tr!(
+            "la capture de fenêtre a été interrompue : {error}",
+            "the window capture was interrupted: {error}"
+        )
+    })?
 }
 
 #[cfg(test)]

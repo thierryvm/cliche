@@ -54,6 +54,25 @@ const commandLines = () =>
     `Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 2 -ExpandProperty CommandLine`,
   );
 
+/**
+ * A first start follows the language of Windows, English on a runner. The scripts look
+ * for the French buttons, so they choose French the way the settings do. What this proves
+ * on the way: the first start really was in English, and the choice is obeyed.
+ */
+async function speakFrench(main) {
+  const language = () => main.evaluate(() => document.documentElement.lang);
+  const prefs = await main.evaluate(() => window.__TAURI_INTERNALS__.invoke('get_studio_prefs'));
+  if ((await language()) !== prefs.interfaceLanguage) {
+    throw new Error(`Rust speaks ${prefs.interfaceLanguage} and the window ${await language()}`);
+  }
+  if (prefs.interfaceLanguage === 'fr') return;
+
+  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke('set_language', { language: 'fr' }));
+  await main.reload();
+  await main.waitForSelector('.s-capture-grid', { timeout: 30000 });
+  if ((await language()) !== 'fr') throw new Error('French was chosen, and the window did not follow');
+}
+
 async function startCliche(exe) {
   openPort();
   const child = spawn(exe, [], {
@@ -78,6 +97,7 @@ async function startCliche(exe) {
   const veil = pages().find((page) => page.url().includes('veil.html'));
   const main = pages().find((page) => !page.url().includes('veil.html'));
   await main.waitForSelector('.s-capture-grid', { timeout: 30000 });
+  await speakFrench(main);
   await sleep(1500);
   const close = main.locator('.s-modal__footer .s-btn-compact--primary');
   if (await close.count()) await close.click();

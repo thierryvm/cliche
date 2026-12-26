@@ -16,6 +16,8 @@
 
 import { Fragment } from 'react';
 
+import { keyCap } from './i18n/keycaps';
+
 import './design/components.css';
 
 /** One chip per key, in a row that wraps. */
@@ -25,7 +27,7 @@ export default function Keys({ keys }: { readonly keys: readonly string[] }) {
       {keys.map((key, index) => (
         <Fragment key={`${key}-${String(index)}`}>
           {index > 0 && <span aria-hidden="true">+</span>}
-          <span className="c-kbd">{key}</span>
+          <span className="c-kbd">{keyCap(key)}</span>
         </Fragment>
       ))}
     </span>

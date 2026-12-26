@@ -1,5 +1,7 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
+import { language } from '../i18n/language';
+
 const params = new URLSearchParams(window.location.search);
 const id = params.get('id') ?? '';
 const v = params.get('v') ?? '1';
@@ -8,6 +10,13 @@ const img = document.getElementById('pin-img') as HTMLImageElement | null;
 const stage = document.getElementById('pin-stage');
 const closeBtn = document.getElementById('pin-close');
 const opacityEl = document.getElementById('pin-opacity');
+
+// `pin.html` is written in French.
+if (language() === 'en') {
+  document.title = 'Cliché · Pinned';
+  if (img) img.alt = 'Pinned capture';
+  closeBtn?.setAttribute('aria-label', 'Close');
+}
 
 const CLICHE_ORIGIN =
   typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent)

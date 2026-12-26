@@ -5,9 +5,9 @@
 #[cfg(not(windows))]
 use std::path::PathBuf;
 
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::{capture, clipboard, lifecycle, prefs, tray, veil};
 
@@ -18,37 +18,62 @@ const MENU_FULLSCREEN: &str = "tray-fullscreen";
 const MENU_BATCH_COPY: &str = "tray-batch-copy";
 const MENU_QUIT: &str = "tray-quit";
 
-/// Installs the persistent system tray icon with French quick actions.
-pub fn install(app: &AppHandle) -> Result<(), String> {
-    let open_item = MenuItemBuilder::with_id(MENU_OPEN, "Ouvrir Cliché Studio")
-        .build(app)
-        .map_err(|e| e.to_string())?;
-    let region_item = MenuItemBuilder::with_id(MENU_REGION, "Capturer une zone")
-        .build(app)
-        .map_err(|e| e.to_string())?;
-    let fullscreen_item = MenuItemBuilder::with_id(MENU_FULLSCREEN, "Capturer tout l'écran")
-        .build(app)
-        .map_err(|e| e.to_string())?;
-    let batch_item = MenuItemBuilder::with_id(MENU_BATCH_COPY, "Copier tout le bac (lot IA)")
-        .build(app)
-        .map_err(|e| e.to_string())?;
-    let quit_item = MenuItemBuilder::with_id(MENU_QUIT, "Quitter Cliché")
-        .build(app)
-        .map_err(|e| e.to_string())?;
+/// The quick actions, in the current language.
+fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let item = |id: &str, text: String| MenuItemBuilder::with_id(id, text).build(app);
 
-    let menu = MenuBuilder::new(app)
-        .item(&open_item)
+    MenuBuilder::new(app)
+        .item(&item(
+            MENU_OPEN,
+            tr!("Ouvrir Cliché Studio", "Open Cliché Studio"),
+        )?)
         .separator()
-        .item(&region_item)
-        .item(&fullscreen_item)
-        .item(&batch_item)
+        .item(&item(
+            MENU_REGION,
+            tr!("Capturer une zone", "Capture a region"),
+        )?)
+        .item(&item(
+            MENU_FULLSCREEN,
+            tr!("Capturer tout l'écran", "Capture the full screen"),
+        )?)
+        .item(&item(
+            MENU_BATCH_COPY,
+            tr!(
+                "Copier tout le bac (lot IA)",
+                "Copy the whole tray (AI batch)"
+            ),
+        )?)
         .separator()
-        .item(&quit_item)
+        .item(&item(MENU_QUIT, tr!("Quitter Cliché", "Quit Cliché"))?)
         .build()
-        .map_err(|e| e.to_string())?;
+}
+
+fn tooltip() -> String {
+    tr!(
+        "Cliché Studio — Captures 100 % locales",
+        "Cliché Studio: 100% local captures"
+    )
+}
+
+/// Says the menu and the tooltip again, after a change of language.
+pub fn speak(app: &AppHandle) {
+    let Some(icon) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    let changed = menu(app)
+        .and_then(|menu| icon.set_menu(Some(menu)))
+        .and_then(|()| icon.set_tooltip(Some(tooltip())));
+    if let Err(error) = changed {
+        eprintln!("[cliche] systray: could not change its language: {error}");
+    }
+}
+
+/// Installs the persistent system tray icon with its quick actions.
+pub fn install(app: &AppHandle) -> Result<(), String> {
+    let menu = menu(app).map_err(|e| e.to_string())?;
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Cliché Studio — Captures 100 % locales")
+        .tooltip(tooltip())
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -73,7 +98,7 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
                     match capture::capture_monitor(monitor_id) {
                         Ok((frame, monitor)) => {
                             let _ = clipboard::copy_selection(&handle, &frame);
-                            let label = format!("Écran · {}", monitor.name);
+                            let label = tr!("Écran · {}", "Screen · {}", monitor.name);
                             let _ = tray::record_capture(&handle, &frame, "screen", &label);
                         }
                         Err(err) => eprintln!("[cliche] systray fullscreen failed: {err}"),
@@ -120,8 +145,12 @@ const WIN_RUN_VALUE: &str = "ClicheStudio";
 
 /// Registers or unregisters Cliché Studio to start automatically with the user's OS session.
 pub fn set_os_autostart(enabled: bool) -> Result<(), String> {
-    let exe = std::env::current_exe()
-        .map_err(|e| format!("impossible de localiser l'exécutable : {e}"))?;
+    let exe = std::env::current_exe().map_err(|e| {
+        tr!(
+            "impossible de localiser l'exécutable : {e}",
+            "could not find the program file: {e}"
+        )
+    })?;
     apply_os_autostart(&exe, enabled)
 }
 
@@ -147,8 +176,9 @@ fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String
         )
     };
     if open_res.is_err() {
-        return Err(format!(
+        return Err(tr!(
             "impossible d'ouvrir la clé de démarrage Windows : {:?}",
+            "could not open the Windows startup key: {:?}",
             open_res
         ));
     }
@@ -160,8 +190,9 @@ fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String
             unsafe { std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2) };
         let set_res = unsafe { RegSetValueExW(hkey, &value_name, Some(0), REG_SZ, Some(bytes)) };
         if set_res.is_err() {
-            Err(format!(
+            Err(tr!(
                 "impossible d'inscrire Cliché au démarrage Windows : {:?}",
+                "could not add Cliché to the Windows startup: {:?}",
                 set_res
             ))
         } else {
@@ -183,8 +214,12 @@ fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String
     let plist_path = agents_dir.join("dev.thierryvm.cliche.plist");
 
     if enabled {
-        std::fs::create_dir_all(&agents_dir)
-            .map_err(|e| format!("impossible de créer LaunchAgents : {e}"))?;
+        std::fs::create_dir_all(&agents_dir).map_err(|e| {
+            tr!(
+                "impossible de créer LaunchAgents : {e}",
+                "could not create LaunchAgents: {e}"
+            )
+        })?;
         let escaped = xml_escape(&exe.to_string_lossy());
         let content = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
@@ -195,8 +230,12 @@ fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String
              <key>RunAtLoad</key><true/>\n\
              </dict></plist>\n"
         );
-        std::fs::write(&plist_path, content)
-            .map_err(|e| format!("impossible d'écrire LaunchAgent : {e}"))?;
+        std::fs::write(&plist_path, content).map_err(|e| {
+            tr!(
+                "impossible d'écrire LaunchAgent : {e}",
+                "could not write the LaunchAgent: {e}"
+            )
+        })?;
     } else if plist_path.exists() {
         let _ = std::fs::remove_file(&plist_path);
     }
@@ -208,16 +247,29 @@ fn apply_os_autostart(exe: &std::path::Path, enabled: bool) -> Result<(), String
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .ok_or_else(|| "dossier de configuration XDG introuvable".to_owned())?;
+        .ok_or_else(|| {
+            tr!(
+                "dossier de configuration XDG introuvable",
+                "XDG configuration folder not found"
+            )
+        })?;
     let autostart_dir = base.join("autostart");
     let desktop_path = autostart_dir.join("cliche-studio.desktop");
 
     if enabled {
-        std::fs::create_dir_all(&autostart_dir)
-            .map_err(|e| format!("impossible de créer autostart : {e}"))?;
+        std::fs::create_dir_all(&autostart_dir).map_err(|e| {
+            tr!(
+                "impossible de créer autostart : {e}",
+                "could not create autostart: {e}"
+            )
+        })?;
         let content = render_linux_autostart_desktop(&exe.to_string_lossy());
-        std::fs::write(&desktop_path, content)
-            .map_err(|e| format!("impossible d'écrire cliche-studio.desktop : {e}"))?;
+        std::fs::write(&desktop_path, content).map_err(|e| {
+            tr!(
+                "impossible d'écrire cliche-studio.desktop : {e}",
+                "could not write cliche-studio.desktop: {e}"
+            )
+        })?;
     } else if desktop_path.exists() {
         let _ = std::fs::remove_file(&desktop_path);
     }
@@ -237,11 +289,15 @@ pub fn xml_escape(input: &str) -> String {
 #[allow(dead_code)]
 pub fn render_linux_autostart_desktop(exe_path: &str) -> String {
     let escaped = exe_path.replace('"', "\\\"");
+    let comment = tr!(
+        "Studio de capture d'écran 100 % local",
+        "100% local screenshot studio"
+    );
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=Cliché Studio\n\
-         Comment=Studio de capture d'écran 100 % local\n\
+         Comment={comment}\n\
          Exec=\"{escaped}\"\n\
          Terminal=false\n\
          X-GNOME-Autostart-enabled=true\n"

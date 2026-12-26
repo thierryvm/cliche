@@ -177,6 +177,8 @@ import type { ToastPlan, ToastTiming } from './confirmation';
 // The wording, from the ONE catalogue. `scripts/check-strings.mjs` fails the
 // suite the day a label below is re-typed here instead of imported, and the day
 // the catalogue stops agreeing with `src/design/Showcase.tsx`.
+import { setLanguage } from '../i18n/language';
+import type { Language } from '../i18n/language';
 import { UI_STRINGS } from '../strings';
 
 // ---------------------------------------------------------------------------
@@ -242,6 +244,8 @@ interface FilmRequest {
 
 declare global {
   interface Window {
+    /** Called from Rust when the settings change the language. */
+    __clicheLanguage?: (next: Language) => void;
     /**
      * Called from Rust by `eval`, once the payload is ready, ON A WINDOW THAT
      * IS STILL HIDDEN. It is this function's `veil_decoded` call that makes the
@@ -591,6 +595,17 @@ const showToast = (plan: ToastPlan): void => {
 // The button's label, written once during the preheat. It is `aria-label` and
 // not text because the control is an icon: `.c-btn--icon` is 44 px of glyph,
 // and PRD A2 gives it the same focus ring as every other control.
+const nameDismiss = (): void => {
+  toastDismiss.setAttribute('aria-label', UI_STRINGS.dismissMessage);
+};
+nameDismiss();
+
+// This window outlives a change of language: Rust tells it. The hint is written again
+// at each capture.
+window.__clicheLanguage = (next) => {
+  setLanguage(next);
+  nameDismiss();
+};
 toastDismiss.setAttribute('aria-label', UI_STRINGS.dismissMessage);
 
 // The keyboard line, written the same way and at the same moment, and for the

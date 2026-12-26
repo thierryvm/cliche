@@ -29,6 +29,7 @@ import {
   typeset,
 } from './sharing-guide';
 import type { SharingTipId } from './sharing-guide';
+import { t } from './i18n/translate';
 
 const TIP_ICONS: Readonly<Record<SharingTipId, LucideIcon>> = {
   'auto-secrets-limits': ScanText,
@@ -105,7 +106,7 @@ export default function SharingGuide({ query }: SharingGuideProps) {
               </div>
               <p className="s-guide-card__body">{typeset(tip.body)}</p>
               <p className="s-guide-card__example">
-                <strong>{typeset(`${tip.actionLabel} :`)}</strong> {typeset(tip.action)}
+                <strong>{typeset(t('{label} :', { label: tip.actionLabel }))}</strong> {typeset(tip.action)}
               </p>
             </article>
           );

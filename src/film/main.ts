@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
-import { filmWords, type FilmState } from './words';
+import { filmWords, stopLabel, type FilmState } from './words';
 
 declare global {
   interface Window {
@@ -22,7 +22,7 @@ const show = (state: FilmState, seconds?: number, max?: number) => {
 };
 
 if (stop) {
-  stop.textContent = 'Arrêter';
+  stop.textContent = stopLabel();
   const ask = () => {
     invoke('stop_film').catch((error: unknown) => {
       console.error('[cliche] film: could not stop the recording', error);

@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import App from './App';
+import { settleLanguage } from './i18n/startup';
 import './styles.css';
 
 const container = document.getElementById('root');
@@ -19,8 +19,18 @@ window.addEventListener('contextmenu', (event) => {
   if (!field) event.preventDefault();
 });
 
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The language first, the interface after: many labels are read once, when their module
+// is loaded.
+const root = createRoot(container);
+void settleLanguage()
+  .then(() => import('./App'))
+  .then(({ default: App }) => {
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  })
+  .catch((error: unknown) => {
+    console.error('[cliche] could not start the interface', error);
+  });

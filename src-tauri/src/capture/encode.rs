@@ -139,7 +139,12 @@ pub fn crop(frame: &Frame, rect: PhysicalRect) -> Result<Frame, String> {
 
 /// Decodes PNG bytes in memory into a validated RGBA8 [`Frame`].
 pub fn decode_png(bytes: &[u8]) -> Result<Frame, String> {
-    let dynamic = image::load_from_memory_with_format(bytes, ImageFormat::Png)
-        .map_err(|error| format!("impossible de décoder le PNG : {error}"))?;
+    let dynamic =
+        image::load_from_memory_with_format(bytes, ImageFormat::Png).map_err(|error| {
+            tr!(
+                "impossible de décoder le PNG : {error}",
+                "could not decode the PNG: {error}"
+            )
+        })?;
     Frame::from_rgba_image(dynamic.to_rgba8())
 }
