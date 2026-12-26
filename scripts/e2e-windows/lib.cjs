@@ -93,8 +93,10 @@ async function startCliche(exe) {
     });
   }
   const pages = () => browser.contexts().flatMap((context) => context.pages());
-  while (pages().length < 2) await sleep(300);
-  const veil = pages().find((page) => page.url().includes('veil.html'));
+  // Two pages may be listed before the veil has loaded its address.
+  const findVeil = () => pages().find((page) => page.url().includes('veil.html'));
+  while (pages().length < 2 || !findVeil()) await sleep(300);
+  const veil = findVeil();
   const main = pages().find((page) => !page.url().includes('veil.html'));
   await main.waitForSelector('.s-capture-grid', { timeout: 30000 });
   await speakFrench(main);
