@@ -7,9 +7,11 @@ use tauri::{AppHandle, Manager, Webview};
 
 use crate::capture;
 use crate::clipboard;
+use crate::film_zone::FilmZone;
 use crate::geometry::{self, CssRect};
 use crate::ipc;
 use crate::timing::Timings;
+use crate::{prefs, recorder};
 
 use super::state::{AfterSelection, CopiedSize, Veil};
 use super::window::{apply_monitor_bounds, hide_veil};
@@ -223,6 +225,25 @@ pub fn veil_selected(
         capture::crop(frame, rectangle)?
     };
 
+    if let Some((monitor, screen)) = veil.films(run) {
+        let zone = FilmZone::new(screen, rectangle)
+            .ok_or_else(|| "la zone dépasse de l'écran".to_owned())?;
+        recorder::ensure_idle(&app)?;
+        veil.release(run);
+        // The veil goes first, and with no confirmation: it would be in the GIF.
+        hide_veil(&window, "a zone to film");
+        recorder::start_zone(&app, monitor, zone)?;
+        if let Some(prefs) = app.try_state::<prefs::StudioPrefs>() {
+            prefs.remember_film_zone(zone);
+        }
+        println!("[cliche] veil: run {run} films its zone");
+        return Ok(CopiedSize {
+            width: cut.width(),
+            height: cut.height(),
+            filming: true,
+        });
+    }
+
     println!(
         "[cliche] veil: run {run} selection {width}x{height} physical px at ({x}, {y}) - \
          {bytes} byte(s), from a CSS rectangle at scale {scale:.2}",
@@ -275,6 +296,7 @@ pub fn veil_selected(
     Ok(CopiedSize {
         width: cut.width(),
         height: cut.height(),
+        filming: false,
     })
 }
 

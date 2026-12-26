@@ -6,6 +6,8 @@ use tauri::{AppHandle, Manager};
 
 use crate::capture::{self, MARK_CAPTURE};
 use crate::compositor;
+use crate::film_zone::Screen;
+use crate::geometry::PhysicalRect;
 use crate::timing::Timings;
 
 use super::state::{Transport, Veil};
@@ -55,6 +57,16 @@ pub fn perform_capture(app: &AppHandle) {
 /// / primary monitor when `None`), repositioning the preheated veil cleanly to
 /// that monitor's physical bounds.
 pub fn perform_capture_on(app: &AppHandle, monitor_id: Option<u32>) {
+    run_veil(app, monitor_id, false);
+}
+
+/// The same veil, to choose the zone a GIF will film. The last one is drawn on it when
+/// the screen has not changed.
+pub fn choose_film_zone_on(app: &AppHandle, monitor_id: Option<u32>) {
+    run_veil(app, monitor_id, true);
+}
+
+fn run_veil(app: &AppHandle, monitor_id: Option<u32>, film: bool) {
     // `try_state`, never `state`: `state` panics when the type was never
     // managed, and a panic on the hotkey thread ends the application.
     let Some(timings) = app.try_state::<Timings>() else {
@@ -95,6 +107,23 @@ pub fn perform_capture_on(app: &AppHandle, monitor_id: Option<u32>) {
     timings.mark(MARK_CAPTURE);
 
     let run = veil.next_run();
+    // Written on every run: an ordinary capture must never start a recording.
+    let screen = Screen {
+        x: monitor.x,
+        y: monitor.y,
+        width: frame.width(),
+        height: frame.height(),
+    };
+    veil.set_film(film.then_some((run, monitor.id, screen)));
+    let film = if film {
+        film_argument(
+            app.try_state::<crate::prefs::StudioPrefs>()
+                .and_then(|prefs| prefs.film_zone())
+                .and_then(|zone| zone.proposed_on(screen)),
+        )
+    } else {
+        "null".to_owned()
+    };
 
     let source = match veil.transport() {
         Transport::CustomProtocolBmp => match capture::encode_bmp(&frame) {
@@ -133,7 +162,7 @@ pub fn perform_capture_on(app: &AppHandle, monitor_id: Option<u32>) {
     // shows it once `HTMLImageElement.decode()` resolves, preventing stale
     // previous-capture flashes. `arm_show_fallback` rescues the window after
     // `SHOW_FALLBACK` if a hidden WebView2 ever stalls decode.
-    if let Err(error) = window.eval(format!("window.__clicheShow(\"{source}\",{run})")) {
+    if let Err(error) = window.eval(format!("window.__clicheShow(\"{source}\",{run},{film})")) {
         eprintln!("[cliche] veil: could not hand the frame to the page: {error}");
         timings.abandon_run();
         hide_veil(&window, "a frame the page was never handed");
@@ -147,6 +176,21 @@ pub fn perform_capture_on(app: &AppHandle, monitor_id: Option<u32>) {
     // Kept AFTER `eval` so moving/dropping any previous frame stays off the
     // stretch between the shortcut and the image reaching the page.
     *veil.frame() = Some((run, frame));
+}
+
+/// What tells the page that this run chooses a zone to film: numbers and nothing else,
+/// so there is nothing to escape in the script it goes into.
+pub(super) fn film_argument(zone: Option<PhysicalRect>) -> String {
+    match zone {
+        Some(zone) => format!(
+            "{{zone:[{},{},{},{}]}}",
+            zone.x(),
+            zone.y(),
+            zone.width(),
+            zone.height()
+        ),
+        None => "{zone:null}".to_owned(),
+    }
 }
 
 /// Shows the veil [`SHOW_FALLBACK`] from now, unless the page got there first.

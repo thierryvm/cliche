@@ -9,7 +9,7 @@ import type { MonitorCandidate } from './api';
 import './studio.css';
 
 interface MonitorPickerProps {
-  readonly mode: 'region' | 'screen';
+  readonly mode: 'region' | 'screen' | 'gif';
   readonly initialMonitors: readonly MonitorCandidate[];
   readonly onSelect: (monitorId: number, rememberAsDefault: boolean) => void;
   readonly onMonitorsUpdated: (monitors: readonly MonitorCandidate[]) => void;
@@ -87,7 +87,9 @@ export default function MonitorPicker({
             <h2 className="s-heading">
               {mode === 'screen'
                 ? 'Choisir le moniteur à photographier'
-                : 'Choisir le moniteur pour découper la zone'}
+                : mode === 'gif'
+                  ? 'Choisir le moniteur où filmer une zone'
+                  : 'Choisir le moniteur pour découper la zone'}
             </h2>
           </div>
           <div className="s-editor__top-group">

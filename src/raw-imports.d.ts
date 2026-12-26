@@ -33,3 +33,8 @@ declare module '*.tsx?raw' {
    default), so a declaration for it would type something no test can use.
    Measured again on 7 September 2026 - 0 characters for components.css against
    31 333 for veil.html. `scripts/check-hidden.mjs` exists for that reason. */
+
+declare module '*.rs?raw' {
+  const source: string;
+  export default source;
+}

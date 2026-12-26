@@ -157,6 +157,7 @@ import { invoke } from '@tauri-apps/api/core';
 // puts `hitTest` and the anchor rule under test with no simulated DOM. Read the
 // header there before moving anything back.
 import {
+  cornersOf,
   cursorForZone,
   grabFor,
   hitTest,
@@ -234,6 +235,11 @@ let phaseShowEnteredReported = false;
 // measured pipeline nothing.
 reportPhase('loaded');
 
+/** Sent when the zone is to be FILMED, with the last one filmed on this screen. */
+interface FilmRequest {
+  readonly zone: readonly [number, number, number, number] | null;
+}
+
 declare global {
   interface Window {
     /**
@@ -249,7 +255,7 @@ declare global {
      *   an image that finished decoding after the next capture started - can be
      *   told apart from a real one.
      */
-    __clicheShow: (source: string, run: number) => void;
+    __clicheShow: (source: string, run: number, film?: FilmRequest | null) => void;
   }
 }
 
@@ -653,7 +659,25 @@ const reset = (): void => {
   // instead, before the next capture is drawn.
 };
 
-window.__clicheShow = (source: string, run: number): void => {
+/** The zone proposed from last time, until the hand touches it. */
+let proposed: FilmRequest['zone'] = null;
+
+/**
+ * Draws the zone proposed from last time. Only once the window is on its monitor: a
+ * hidden one may still have the pixel ratio of another screen.
+ */
+const drawProposed = (): void => {
+  if (proposed === null || currentRun === 0) {
+    return;
+  }
+  corners = cornersOf(proposed, window.devicePixelRatio);
+  drawSelection(corners);
+  hint.hidden = false;
+};
+
+window.addEventListener('resize', drawProposed);
+
+window.__clicheShow = (source, run, film = null): void => {
   // PHASE TWO, on the FIRST line and before `frame` is touched, because what it
   // has to establish is that this function was ENTERED at all - not that it got
   // anywhere. `loaded` present and this one missing on run 1 is hypothesis (b):
@@ -699,6 +723,8 @@ window.__clicheShow = (source: string, run: number): void => {
   root.classList.remove('is-confirmed');
 
   currentRun = run;
+  proposed = film?.zone ?? null;
+  hint.textContent = film === null ? UI_STRINGS.veilHint : UI_STRINGS.veilHintFilm;
 
   // Hidden first, and this line now carries far more weight than it did.
   //
@@ -750,6 +776,7 @@ window.__clicheShow = (source: string, run: number): void => {
         if (run !== currentRun) {
           return;
         }
+        drawProposed();
         // No `await`: the acknowledgement's own trip is already counted in the
         // figure, and waiting for its reply would add a second one.
         void invoke('veil_painted', { run }).catch((error: unknown) => {
@@ -769,6 +796,10 @@ window.__clicheShow = (source: string, run: number): void => {
       console.error(`[cliche] veil: could not decode run ${run}`, error);
     });
 };
+
+/** Whether Rust answered that it films the zone instead of copying it. */
+const isFilming = (reply: unknown): boolean =>
+  typeof reply === 'object' && reply !== null && 'filming' in reply && reply.filming === true;
 
 /**
  * Sends the rectangle to Rust to be cut and copied.
@@ -801,6 +832,12 @@ const commit = (): void => {
       // as the decode acknowledgement above: a reply belonging to run 3 must
       // not tear down run 4.
       if (currentRun !== run) {
+        return;
+      }
+      // The recording has started and Rust took the veil down: saying so here would
+      // put the message in the GIF.
+      if (isFilming(reply)) {
+        reset();
         return;
       }
       // `reply` is `unknown` on purpose, and `sizeLabel` validates it rather
@@ -936,6 +973,7 @@ window.addEventListener('pointerdown', (event: PointerEvent) => {
     corners === null ? 'outside' : hitTest(rectOf(corners), point, gripOutset());
 
   before = corners;
+  proposed = null;
 
   if (corners !== null && zone === 'inside') {
     const rect = rectOf(corners);

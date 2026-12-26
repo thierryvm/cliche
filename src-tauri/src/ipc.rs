@@ -127,6 +127,7 @@ pub fn ensure_from(actual: &str, expected: &str, command: &str) -> Result<(), St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::film_badge::FILM_WINDOW_LABEL;
     use crate::veil::VEIL_WINDOW_LABEL;
     use std::fs;
     use std::path::Path;
@@ -499,8 +500,8 @@ mod tests {
         //
         // WHAT THIS NET DOES NOT CATCH, so that nobody trusts it past its
         // reach: a new WINDOW. It asks whether each command is granted to
-        // `main` or to `veil`, the only two labels this application creates. A
-        // third `WebviewWindowBuilder` would see every one of its `invoke`
+        // `main`, to `veil` or to `film`. Another
+        // `WebviewWindowBuilder` would see every one of its `invoke`
         // calls refused, and this test would stay green throughout.
         let commands = commands_registered_in_lib();
 
@@ -526,7 +527,8 @@ mod tests {
         for command in &commands {
             assert!(
                 granted(&mut context, command, MAIN_WINDOW_LABEL)
-                    || granted(&mut context, command, VEIL_WINDOW_LABEL),
+                    || granted(&mut context, command, VEIL_WINDOW_LABEL)
+                    || granted(&mut context, command, FILM_WINDOW_LABEL),
                 "`{command}` is registered in `generate_handler!` and no capability grants it, \
                  to `{MAIN_WINDOW_LABEL}` or to `{VEIL_WINDOW_LABEL}`. Every call to it would be \
                  REFUSED at runtime. Add a permission `allow-{}` under src-tauri/permissions/ \
@@ -534,6 +536,20 @@ mod tests {
                 command.replace('_', "-")
             );
         }
+    }
+
+    #[test]
+    fn the_window_beside_a_filmed_zone_can_only_stop_the_recording() {
+        let mut context = crate::app_context();
+        for command in commands_registered_in_lib() {
+            assert_eq!(
+                granted(&mut context, &command, FILM_WINDOW_LABEL),
+                command == "stop_film",
+                "`{command}` from `{FILM_WINDOW_LABEL}`"
+            );
+        }
+        assert!(!granted(&mut context, "stop_film", MAIN_WINDOW_LABEL));
+        assert!(!granted(&mut context, "stop_film", VEIL_WINDOW_LABEL));
     }
 
     #[test]

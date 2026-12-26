@@ -66,6 +66,7 @@ import type {
 } from './studio/api';
 
 import './design/components.css';
+import GifFolder from './studio/GifFolder';
 import './studio/studio.css';
 
 interface SettingsProps {
@@ -1076,7 +1077,7 @@ export default function Settings({
           {prefs?.customSaveDir && <span className="s-badge s-badge--accent">Personnalisé</span>}
         </div>
         <p className="s-panel__sub">
-          Toutes vos nouvelles images (zone, fenêtre, moniteur complet ou planche) sont stockées
+          Toutes vos nouvelles images (zone, fenêtre, moniteur complet, planche ou GIF) sont stockées
           localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec
           Appliquer (ou Entrée), ou parcourez vos dossiers.
         </p>
@@ -1157,6 +1158,8 @@ export default function Settings({
             </button>
           )}
         </div>
+
+        <GifFolder prefs={prefs} onChanged={setPrefs} notify={notify} />
       </section>
 
       {/* SECTION 3: APPEARANCE & WORKFLOW */}

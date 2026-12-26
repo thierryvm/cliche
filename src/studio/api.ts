@@ -71,6 +71,8 @@ export interface ExtraShortcutState {
 export interface StudioPrefsSnapshot {
   readonly theme: ThemeMode;
   readonly customSaveDir: string | null;
+  /** The GIFs' own folder, or null when they go with the captures. */
+  readonly gifSaveDir: string | null;
   readonly effectiveSaveDir: string;
   /** The chosen folder, when it could not be opened at this start. */
   readonly missingSaveDir: string | null;
@@ -200,6 +202,11 @@ export function exportTrayItem(
 
 export function openTrayFolder(): Promise<void> {
   return invoke<void>('open_tray_folder');
+}
+
+/** Plays a GIF of the tray in the system's own viewer, or shows its folder. */
+export function openTrayGif(id: string, folder = false): Promise<void> {
+  return invoke<void>('open_tray_gif', { id, folder });
 }
 
 export function openProjectRepo(): Promise<void> {
@@ -367,7 +374,7 @@ export function cancelScrollCapture(): Promise<void> {
 
 export function runAutoScrollCapture(
   monitorId: number | null,
-  maxSteps = 25,
+  maxSteps = 40,
 ): Promise<ScrollResult> {
   return invoke<ScrollResult>('run_auto_scroll_capture', { monitorId, maxSteps });
 }
@@ -389,6 +396,8 @@ export interface RecordingResult {
   readonly durationMs: number;
   readonly bytes: number;
   readonly copiedToClipboard: boolean;
+  /** The GIFs' folder, when it could not be used. */
+  readonly missingFolder: string | null;
 }
 
 export function startRecording(
@@ -397,6 +406,11 @@ export function startRecording(
   maxSeconds = 15,
 ): Promise<RecordingStatus> {
   return invoke<RecordingStatus>('start_recording', { monitorId, fps, maxSeconds });
+}
+
+/** Opens the veil to choose a zone; confirming it there starts the recording. */
+export function chooseRecordingZone(monitorId: number | null): Promise<void> {
+  return invoke<void>('choose_recording_zone', { monitorId });
 }
 
 export function stopRecording(): Promise<RecordingResult> {
@@ -421,6 +435,14 @@ export function setSelectedMonitor(monitorId: number | null): Promise<StudioPref
 
 export function setSaveDir(dir: string | null): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_save_dir', { dir });
+}
+
+export function setGifDir(dir: string | null): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_gif_dir', { dir });
+}
+
+export function pickGifFolder(): Promise<StudioPrefsSnapshot | null> {
+  return invoke<StudioPrefsSnapshot | null>('pick_gif_folder');
 }
 
 export function pickSaveFolder(): Promise<StudioPrefsSnapshot | null> {
