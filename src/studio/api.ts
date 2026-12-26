@@ -29,6 +29,8 @@ export interface TrayItem {
 
 export interface TraySnapshot {
   readonly items: readonly TrayItem[];
+  /** What a batch copy takes when nothing is ticked, in the order it was taken. */
+  readonly batch: readonly string[];
   readonly trayDir: string;
 }
 
@@ -83,6 +85,8 @@ export interface StudioPrefsSnapshot {
   readonly openEditorAfterCapture: boolean;
   readonly autoCheckUpdates: boolean;
   readonly minimizeToTray: boolean;
+  /** Whether Windows may keep fresh captures in its clipboard history (Win+V). */
+  readonly keepInClipboardHistory: boolean;
   readonly launchAtStartup: boolean;
   readonly exportFormat: ExportFormat;
   readonly exportQuality: number;
@@ -107,11 +111,11 @@ export function applyDocumentTheme(theme: ThemeMode): void {
   }
 }
 
+export const ON_WINDOWS =
+  typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
+
 /** Custom URI origin used by Tauri (`http://cliche.localhost` on Windows, `cliche://localhost` on macOS/Linux). */
-export const CLICHE_ASSET_ORIGIN =
-  typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent)
-    ? 'http://cliche.localhost'
-    : 'cliche://localhost';
+export const CLICHE_ASSET_ORIGIN = ON_WINDOWS ? 'http://cliche.localhost' : 'cliche://localhost';
 
 /** URL serving a tray thumbnail straight from Rust over the local `cliche:` scheme. */
 export function trayImageUrl(item: Pick<TrayItem, 'id' | 'revision'>): string {
@@ -178,6 +182,11 @@ export function renameTrayItem(id: string, label: string): Promise<TrayItem> {
 
 export function deleteTrayItem(id: string): Promise<boolean> {
   return invoke<boolean>('delete_tray_item', { id });
+}
+
+/** Undoes a deletion, for the few seconds the file is still there. */
+export function restoreTrayItem(id: string): Promise<TrayItem> {
+  return invoke<TrayItem>('restore_tray_item', { id });
 }
 
 /** Keeps the batch shortcut on the captures ticked in the tray. */
@@ -285,6 +294,10 @@ export function markReleaseSeen(): Promise<StudioPrefsSnapshot> {
 
 export function setMinimizeToTray(enabled: boolean): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_minimize_to_tray', { enabled });
+}
+
+export function setKeepInClipboardHistory(enabled: boolean): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_keep_in_clipboard_history', { enabled });
 }
 
 export function setLaunchAtStartup(enabled: boolean): Promise<StudioPrefsSnapshot> {
@@ -526,6 +539,24 @@ export function setShortcutRecording(recording: boolean): Promise<void> {
 export function onShortcutAlreadyUsed(callback: () => void): Promise<UnlistenFn> {
   return listen('cliche://shortcut-already-used', () => {
     callback();
+  });
+}
+
+/** Closing or « Quitter » was asked while a drawing is not saved. */
+export function onQuitRequested(callback: () => void): Promise<UnlistenFn> {
+  return listen('cliche://quit-requested', () => {
+    callback();
+  });
+}
+
+export function quitApplication(): Promise<void> {
+  return invoke<void>('quit_application');
+}
+
+/** Something failed outside the window, and says so in one sentence. */
+export function onNotice(callback: (text: string) => void): Promise<UnlistenFn> {
+  return listen<string>('cliche://notice', (event) => {
+    callback(event.payload);
   });
 }
 

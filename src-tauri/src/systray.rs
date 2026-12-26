@@ -9,7 +9,7 @@ use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::{capture, clipboard, lifecycle, prefs, tray, veil};
+use crate::{launch, lifecycle, notice, prefs, quit, tray, veil};
 
 const TRAY_ID: &str = "cliche-main-tray";
 const MENU_OPEN: &str = "tray-open";
@@ -90,28 +90,15 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
                 });
             }
             MENU_FULLSCREEN => {
-                let handle = app.clone();
-                std::thread::spawn(move || {
-                    let monitor_id = handle
-                        .try_state::<prefs::StudioPrefs>()
-                        .and_then(|p| p.selected_monitor_id());
-                    match capture::capture_monitor(monitor_id) {
-                        Ok((frame, monitor)) => {
-                            let _ = clipboard::copy_selection(&handle, &frame);
-                            let label = tr!("Écran · {}", "Screen · {}", monitor.name);
-                            let _ = tray::record_capture(&handle, &frame, "screen", &label);
-                        }
-                        Err(err) => eprintln!("[cliche] systray fullscreen failed: {err}"),
-                    }
-                });
+                launch::capture_fullscreen_now(app);
             }
             MENU_BATCH_COPY => {
                 if let Err(err) = tray::copy_to_batch_clipboard(app, tray::BatchScope::Everything) {
-                    eprintln!("[cliche] systray batch copy failed: {err}");
+                    notice::failed(app, &err);
                 }
             }
             MENU_QUIT => {
-                app.exit(0);
+                quit::request(app);
             }
             _ => {}
         })

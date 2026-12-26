@@ -64,6 +64,7 @@ import {
   copyTrayBatch,
   copyTrayItem,
   deleteTrayItem,
+  restoreTrayItem,
   exportTrayItem,
   finishScrollCapture,
   formatBytes,
@@ -97,6 +98,8 @@ import type {
 
 import './design/components.css';
 import './studio/studio.css';
+import { toastDuration } from './studio/toast';
+import type { Toast } from './studio/toast';
 import { drawn } from './shortcut-recorder';
 import { t, tn } from './i18n/translate';
 
@@ -179,6 +182,9 @@ export default function Launcher() {
   const [openEditorAfter, setOpenEditorAfter] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<readonly string[]>(keptSelection);
+  const [batchIds, setBatchIds] = useState<readonly string[]>([]);
+  /** The keys of the batch shortcut, or null when the system refused them. */
+  const [batchKeys, setBatchKeys] = useState<string | null>(null);
   const [copiedIds, setCopiedIds] = useState<readonly string[]>([]);
   const [delayMs, setDelayMs] = useState<number>(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -200,10 +206,7 @@ export default function Launcher() {
   /** A recording whose GIF has not been collected yet. */
   const uncollectedRef = useRef(false);
   const collectRecordingRef = useRef<() => Promise<void>>(async () => {});
-  const [toast, setToast] = useState<{
-    readonly tone: 'success' | 'danger';
-    readonly text: string;
-  } | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
 
   /**
    * Opens a capture that has just been made, unless one is already being
@@ -336,7 +339,7 @@ export default function Launcher() {
 
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 3200);
+    const id = window.setTimeout(() => setToast(null), toastDuration(toast));
     return () => window.clearTimeout(id);
   }, [toast]);
 
@@ -344,6 +347,7 @@ export default function Launcher() {
     listTray().then(
       (snapshot) => {
         setItems(snapshot.items);
+        setBatchIds(snapshot.batch);
         // A zone is drawn in another window: its capture comes back through the tray.
         const newest = snapshot.items[0];
         if (newest && zoneAskedRef.current !== null && newest.createdAtMs > zoneAskedRef.current) {
@@ -374,6 +378,8 @@ export default function Launcher() {
       (prefs) => {
         setSelectedMonitorId(prefs.selectedMonitorId);
         setOpenEditorAfter(prefs.openEditorAfterCapture);
+        const batchShortcut = prefs.extraShortcuts.find((extra) => extra.id === 'copy-batch');
+        setBatchKeys(batchShortcut?.registered ? drawn(batchShortcut.keys).replaceAll(' + ', '+') : null);
         if (prefs.missingSaveDir && !missingDirTold) {
           missingDirTold = true;
           showToast(
@@ -444,9 +450,8 @@ export default function Launcher() {
 
   const hint = hintFor(read);
 
-  const activeBatchIds =
-    selectedIds.length > 0 ? selectedIds : idsAsTaken(items);
-  const batchCta = describeBatchCta(items.length, selectedIds.length);
+  const activeBatchIds = selectedIds.length > 0 ? selectedIds : batchIds;
+  const batchCta = describeBatchCta(items.length, selectedIds.length, batchIds.length);
 
   const refreshMonitors = useCallback(async () => {
     try {
@@ -840,7 +845,16 @@ export default function Launcher() {
       await deleteTrayItem(item.id);
       setSelectedIds((prev) => prev.filter((id) => id !== item.id));
       setCopiedIds((prev) => prev.filter((id) => id !== item.id));
-      showToast('success', t('Vue supprimée définitivement du disque'));
+      setToast({
+        tone: 'success',
+        text: t('Vue supprimée'),
+        undo: () => {
+          setToast(null);
+          restoreTrayItem(item.id).catch((error: unknown) => {
+            showToast('danger', error instanceof Error ? error.message : String(error));
+          });
+        },
+      });
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
     }
@@ -1443,16 +1457,18 @@ export default function Launcher() {
               type="button"
               className="s-batch-cta"
               disabled={batchCta.disabled}
-              title={t('Charge toutes vos captures du lot dans le presse-papiers fichiers (Ctrl+Maj+4) pour un seul Ctrl+V')}
+              title={t('Charge toutes vos captures du lot dans le presse-papiers fichiers pour un seul Ctrl+V')}
               onClick={() => {
                 void handleBatchCopy();
               }}
             >
               <Layers size={18} strokeWidth={2.2} aria-hidden="true" />
               <span className="s-batch-cta__label">{batchCta.label}</span>
-              <span className="s-batch-cta__kbd" aria-hidden="true">
-                {t('Ctrl+Maj+4')}
-              </span>
+              {batchKeys !== null && (
+                <span className="s-batch-cta__kbd" aria-hidden="true">
+                  {batchKeys}
+                </span>
+              )}
             </button>
             <span className="s-batch-hero__sub">{batchCta.sublabel}</span>
           </div>
@@ -1504,7 +1520,7 @@ export default function Launcher() {
               const cardState = describeTrayCardState({
                 isSelected,
                 selectionOrder: selIndex + 1,
-                hasActiveSelection: selectedIds.length > 0,
+                isLeftOut: activeBatchIds.length > 0 && !activeBatchIds.includes(item.id),
                 isCopied: copiedIds.includes(item.id),
               });
               const cardClass = isSelected
@@ -1676,7 +1692,7 @@ export default function Launcher() {
                       <button
                         type="button"
                         className="s-card__action s-card__action--danger"
-                        title={t('Supprimer définitivement du disque')}
+                        title={t('Supprimer cette vue')}
                         aria-label={t('Supprimer')}
                         onClick={() => {
                           void handleDeleteOne(item);
@@ -1732,6 +1748,11 @@ export default function Launcher() {
             <Check size={16} strokeWidth={2} aria-hidden="true" />
           )}
           <span>{toast.text}</span>
+          {toast.undo && (
+            <button type="button" className="s-btn-compact" onClick={toast.undo}>
+              {t('Annuler|undo')}
+            </button>
+          )}
         </div>
       )}
     </div>

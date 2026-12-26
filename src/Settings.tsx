@@ -51,6 +51,8 @@ import {
   setExportFormat,
   setExtraShortcut,
   setLaunchAtStartup,
+  ON_WINDOWS,
+  setKeepInClipboardHistory,
   setMinimizeToTray,
   setOpenEditorAfterCapture,
   setSaveDir,
@@ -589,6 +591,15 @@ export default function Settings({
           ? t('Cliché restera actif dans la barre système à la fermeture')
           : t('La croix de la fenêtre quittera complètement Cliché'),
       );
+    } catch (error: unknown) {
+      notify('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleToggleClipboardHistory = async () => {
+    if (!prefs) return;
+    try {
+      setPrefs(await setKeepInClipboardHistory(!prefs.keepInClipboardHistory));
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
     }
@@ -1243,6 +1254,33 @@ export default function Settings({
             {prefs?.openEditorAfterCapture ? t('Activé') : t('Désactivé')}
           </button>
         </div>
+
+        {ON_WINDOWS && (
+          <div className="s-setting-row">
+            <div className="s-setting-row__info">
+              <span className="s-setting-row__label">
+                {t("Garder les captures dans l'historique de Windows (Win+V)")}
+              </span>
+              <span className="s-setting-row__desc">
+                {t("Désactivé, une capture à peine prise n'entre ni dans l'historique du presse-papiers, ni dans sa synchronisation avec votre compte Microsoft. Ctrl+V marche comme avant.")}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={
+                prefs?.keepInClipboardHistory
+                  ? 's-btn-compact s-btn-compact--primary'
+                  : 's-btn-compact'
+              }
+              aria-pressed={prefs?.keepInClipboardHistory ?? false}
+              onClick={() => {
+                void handleToggleClipboardHistory();
+              }}
+            >
+              {prefs?.keepInClipboardHistory ? t('Activé') : t('Désactivé')}
+            </button>
+          </div>
+        )}
 
         <div className="s-setting-row">
           <div className="s-setting-row__info">

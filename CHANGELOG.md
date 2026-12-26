@@ -11,8 +11,15 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 ## À venir
 
-**Petites corrections**
+**Plus de confiance**
 
+- **Sécurité** · Quitter Cliché avec des masques non enregistrés pose la question, au lieu de les perdre. Avant, la capture restait dans le bac sans ses masques.
+- **Sécurité** · Sans capture cochée, le lot prend seulement les nouvelles captures de la session, pas celles d'avant ni les planches. Une fois copiées, elles laissent la place à la prochaine. « Tout cocher » prend toujours tout.
+- **Sécurité** · Sous Windows, une capture à peine prise n'entre plus dans l'historique du presse-papiers (Win+V), ni dans sa synchronisation. Réglages permet de revenir en arrière.
+- **Sécurité** · « Auto-secrets » masque aussi une adresse e-mail que le lecteur a coupée en deux. Relisez toujours l'image : il peut en manquer.
+- **Nouveau** · Une capture supprimée par erreur se récupère : « Annuler » reste affiché quelques secondes.
+- **Corrigé** · Le bouton du lot montre votre raccourci, même quand vous l'avez changé.
+- **Corrigé** · Quand un raccourci ou le menu près de l'horloge échoue, Cliché le dit au lieu de se taire. Les messages d'erreur restent affichés plus longtemps.
 - **Corrigé** · La phrase de l'encadré « GIF prêt » ne sort plus du cadre : elle passe à la ligne.
 - **Corrigé** · L'encadré « GIF prêt » disparaît quand vous supprimez ce GIF du bac, ou après « Tout vider ». Avant, il restait, et son bouton « Ouvrir le dossier » ne marchait plus.
 

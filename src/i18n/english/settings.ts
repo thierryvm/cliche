@@ -100,6 +100,10 @@ export const SETTINGS = {
   "Ouvrir l'éditeur automatiquement après une prise": 'Open the editor after each capture',
   "Pratique si vous annotez ou floutez systématiquement chaque image prise depuis l'application.":
     'Handy if you annotate or mask every image you take from the application.',
+  "Garder les captures dans l'historique de Windows (Win+V)":
+    'Keep captures in the Windows history (Win+V)',
+  "Désactivé, une capture à peine prise n'entre ni dans l'historique du presse-papiers, ni dans sa synchronisation avec votre compte Microsoft. Ctrl+V marche comme avant.":
+    'When off, a capture you have just taken goes neither into the clipboard history nor into its sync with your Microsoft account. Ctrl+V works as before.',
   'Réduire dans la barre système à la fermeture': 'Minimize to the system tray when closing',
   "Garde Cliché actif près de l'horloge (raccourcis globaux toujours prêts). Utilisez le clic droit sur l'icône pour quitter complètement.":
     'Keeps Cliché running near the clock (global shortcuts always ready). Right-click the icon to quit completely.',

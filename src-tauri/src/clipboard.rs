@@ -140,6 +140,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_clipboard_manager::Clipboard;
 
 use crate::capture::Frame;
+use crate::prefs::StudioPrefs;
 use crate::timing::Timings;
 
 /// Timing label for the clipboard write.
@@ -321,6 +322,49 @@ pub fn success_line(run: u64, width: u32, height: u32, bytes: usize, elapsed: Du
     )
 }
 
+/// Copies a capture nobody has had the chance to mask yet: on Windows it stays out
+/// of the clipboard history and of the cloud, unless the settings say otherwise.
+pub fn copy_capture<R: Runtime>(app: &AppHandle<R>, cut: &Frame) -> Result<Copied, String> {
+    let keep = app
+        .try_state::<StudioPrefs>()
+        .is_some_and(|prefs| prefs.keep_in_clipboard_history());
+    copy(app, cut, !keep)
+}
+
+/// Copies what the person asked to copy.
+pub fn copy_selection<R: Runtime>(app: &AppHandle<R>, cut: &Frame) -> Result<Copied, String> {
+    copy(app, cut, false)
+}
+
+/// Writes the image on the clipboard, with nothing kept by Windows when `private`.
+#[cfg(windows)]
+fn write<R: Runtime>(
+    clipboard: &Clipboard<R>,
+    cut: &Frame,
+    image: &Image<'_>,
+    private: bool,
+) -> Result<(), String> {
+    if private {
+        return crate::private_clipboard::write_image(cut);
+    }
+    clipboard
+        .write_image(image)
+        .map_err(|error| error.to_string())
+}
+
+/// Only Windows keeps a history of its own.
+#[cfg(not(windows))]
+fn write<R: Runtime>(
+    clipboard: &Clipboard<R>,
+    _cut: &Frame,
+    image: &Image<'_>,
+    _private: bool,
+) -> Result<(), String> {
+    clipboard
+        .write_image(image)
+        .map_err(|error| error.to_string())
+}
+
 /// Puts a cut region on the system clipboard.
 ///
 /// Order of the three refusals, and it matters: the size is judged FIRST, so a
@@ -329,7 +373,7 @@ pub fn success_line(run: u64, width: u32, height: u32, bytes: usize, elapsed: Du
 /// case 6 is about what the clipboard still holds afterwards.
 ///
 /// Returns `Result` so a refusal reaches the page's `catch` instead of vanishing.
-pub fn copy_selection<R: Runtime>(app: &AppHandle<R>, cut: &Frame) -> Result<Copied, String> {
+fn copy<R: Runtime>(app: &AppHandle<R>, cut: &Frame, private: bool) -> Result<Copied, String> {
     if !is_worth_copying(cut.width(), cut.height()) {
         return Err(too_small_line(cut.width(), cut.height()));
     }
@@ -352,7 +396,7 @@ pub fn copy_selection<R: Runtime>(app: &AppHandle<R>, cut: &Frame) -> Result<Cop
     // number the success line shows for THIS copy. Two clock reads, tens of
     // nanoseconds, against a write measured in milliseconds.
     let started = Instant::now();
-    let written = clipboard.write_image(&image);
+    let written = write(&clipboard, cut, &image, private);
     let elapsed = started.elapsed();
 
     if let Err(error) = written {

@@ -524,3 +524,38 @@ fn a_key_whose_beginning_was_read_is_masked_whatever_the_rest_became() {
         "{boxes:?}"
     );
 }
+
+#[test]
+fn an_address_cut_by_the_reader_is_masked_whole() {
+    let line = |texts: &[&str]| -> Vec<OcrWord> {
+        let mut x = 10.0;
+        texts
+            .iter()
+            .map(|text| {
+                let w = text.len() as f64 * 10.0;
+                let placed = word(text, x, 20.0, w, 18.0);
+                x += w + 10.0;
+                placed
+            })
+            .collect()
+    };
+    for cut in [
+        &["EMAIL=camille@lune.", "example"][..],
+        &["camille@lune.", "example"],
+        &["camille", "@lune.example"],
+        &["camille@", "lune", ".example"],
+    ] {
+        let words = line(cut);
+        let found = detect_secret_boxes(&words, None);
+        assert_eq!(found.len(), cut.len(), "{cut:?}: {found:?}");
+        assert!(found.iter().all(|mask| mask.kind == "E-mail"));
+    }
+    for prose in [
+        &["voir", "bob@lune.", "Merci"][..],
+        &["fin", "de", "phrase.", "ensuite"],
+        &["@media", "print"],
+    ] {
+        let words = line(prose);
+        assert!(detect_secret_boxes(&words, None).is_empty(), "{prose:?}");
+    }
+}

@@ -12,12 +12,12 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, Webview};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-use crate::capture;
-use crate::clipboard;
 use crate::disk;
 use crate::film_zone::FilmZone;
 use crate::ipc;
 use crate::language;
+use crate::launch;
+use crate::notice;
 use crate::packaged;
 use crate::shortcut;
 use crate::shortcuts::Combination;
@@ -63,6 +63,8 @@ pub struct StudioPrefsSnapshot {
     pub open_editor_after_capture: bool,
     pub auto_check_updates: bool,
     pub minimize_to_tray: bool,
+    /// Whether Windows may keep fresh captures in its clipboard history (Win+V).
+    pub keep_in_clipboard_history: bool,
     pub launch_at_startup: bool,
     pub export_format: String,
     pub export_quality: u8,
@@ -84,6 +86,7 @@ struct PersistedPrefs {
     open_editor_after_capture: bool,
     auto_check_updates: bool,
     minimize_to_tray: bool,
+    keep_in_clipboard_history: bool,
     launch_at_startup: bool,
     export_format: String,
     export_quality: u8,
@@ -107,6 +110,7 @@ impl Default for PersistedPrefs {
             open_editor_after_capture: false,
             auto_check_updates: true,
             minimize_to_tray: true,
+            keep_in_clipboard_history: false,
             launch_at_startup: false,
             export_format: "png".to_owned(),
             export_quality: 90,
@@ -335,6 +339,9 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "minimize_to_tray" => {
                 prefs.minimize_to_tray = value != "false";
             }
+            "keep_in_clipboard_history" => {
+                prefs.keep_in_clipboard_history = value == "true";
+            }
             "launch_at_startup" => {
                 prefs.launch_at_startup = value == "true";
             }
@@ -405,6 +412,10 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
             } else {
                 "false"
             }
+        ),
+        format!(
+            "keep_in_clipboard_history\t{}",
+            prefs.keep_in_clipboard_history
         ),
         format!(
             "launch_at_startup\t{}",
@@ -560,6 +571,10 @@ impl StudioPrefs {
         }
     }
 
+    pub fn keep_in_clipboard_history(&self) -> bool {
+        self.lock().persisted.keep_in_clipboard_history
+    }
+
     pub fn minimize_to_tray(&self) -> bool {
         self.lock().persisted.minimize_to_tray
     }
@@ -661,6 +676,7 @@ impl StudioPrefs {
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
             minimize_to_tray: guard.persisted.minimize_to_tray,
+            keep_in_clipboard_history: guard.persisted.keep_in_clipboard_history,
             launch_at_startup: startup_task.unwrap_or(guard.persisted.launch_at_startup),
             export_format: guard.persisted.export_format.clone(),
             export_quality: guard.persisted.export_quality,
@@ -677,8 +693,8 @@ impl StudioPrefs {
                 ExtraShortcutState {
                     id: EXTRA_BATCH_COPY_ID.to_owned(),
                     label: tr!(
-                        "Copier le lot : vues cochées, sinon tout le bac",
-                        "Copy batch: selected captures, or the whole tray"
+                        "Copier le lot : vues cochées, sinon les nouvelles",
+                        "Copy batch: selected captures, or the new ones"
                     ),
                     accelerator: guard.persisted.batch_accel.clone(),
                     keys: batch_keys,
@@ -701,27 +717,12 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
                 return;
             }
             if kind == EXTRA_FULLSCREEN_ID {
-                let handle = handle.clone();
-                std::thread::spawn(move || {
-                    let monitor_id = handle
-                        .try_state::<StudioPrefs>()
-                        .and_then(|prefs| prefs.selected_monitor_id());
-                    match capture::capture_monitor(monitor_id) {
-                        Ok((frame, monitor)) => {
-                            let _ = clipboard::copy_selection(&handle, &frame);
-                            let label = tr!("Écran · {}", "Screen · {}", monitor.name);
-                            let _ = tray::record_capture(&handle, &frame, "screen", &label);
-                        }
-                        Err(error) => {
-                            eprintln!("[cliche] shortcut fullscreen capture failed: {error}");
-                        }
-                    }
-                });
+                launch::capture_fullscreen_now(handle);
             } else if kind == EXTRA_BATCH_COPY_ID {
                 if let Err(error) =
                     tray::copy_to_batch_clipboard(handle, tray::BatchScope::Selection)
                 {
-                    eprintln!("[cliche] shortcut batch copy failed: {error}");
+                    notice::failed(handle, &error);
                 }
             }
         })
@@ -1065,6 +1066,31 @@ pub fn set_minimize_to_tray(
     {
         let mut guard = prefs.lock();
         guard.persisted.minimize_to_tray = enabled;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub fn set_keep_in_clipboard_history(
+    app: AppHandle,
+    webview: Webview,
+    enabled: bool,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(
+        webview.label(),
+        ipc::MAIN_WINDOW_LABEL,
+        "set_keep_in_clipboard_history",
+    )?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.keep_in_clipboard_history = enabled;
         prefs.save_locked(&guard.persisted)?;
     }
     Ok(prefs.snapshot())
@@ -1564,6 +1590,7 @@ mod tests {
             open_editor_after_capture: true,
             auto_check_updates: false,
             minimize_to_tray: false,
+            keep_in_clipboard_history: true,
             launch_at_startup: true,
             export_format: "webp".to_owned(),
             export_quality: 85,
@@ -1583,6 +1610,7 @@ mod tests {
         assert!(parsed.open_editor_after_capture);
         assert!(!parsed.auto_check_updates);
         assert!(!parsed.minimize_to_tray);
+        assert!(parsed.keep_in_clipboard_history);
         assert!(parsed.launch_at_startup);
         assert_eq!(parsed.export_format, "webp");
         assert_eq!(parsed.export_quality, 85);

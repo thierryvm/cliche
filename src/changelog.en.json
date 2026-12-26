@@ -1,7 +1,14 @@
 {
   "unreleased": {
-    "title": "Small fixes",
+    "title": "More trust",
     "changes": [
+      "Quitting Cliché with unsaved masks now asks first, instead of losing them. Before, the capture stayed in the tray without its masks.",
+      "With nothing selected, the batch only takes the new captures of the session, not the older ones or the contact sheets. Once copied, they make room for the next one. “Select all” still takes everything.",
+      "On Windows, a capture you have just taken no longer goes into the clipboard history (Win+V) or its sync. You can turn this back on in Settings.",
+      "“Auto-secrets” also masks an email address that the reader cut in two. Always check the image yourself: it can miss some.",
+      "A capture deleted by mistake can be brought back: “Undo” stays on screen for a few seconds.",
+      "The batch button shows your shortcut, even after you changed it.",
+      "When a shortcut or the menu near the clock fails, Cliché says so instead of staying silent. Error messages stay on screen longer.",
       "The sentence in the “GIF ready” box no longer runs out of its frame: it wraps to the next line.",
       "The “GIF ready” box goes away when you delete that GIF from the tray, or after “Clear all”. Before, it stayed, and its “Open folder” button no longer worked."
     ]

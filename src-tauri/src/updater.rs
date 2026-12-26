@@ -660,6 +660,9 @@ pub async fn download_and_install_update(app: AppHandle, webview: Webview) -> Re
         },
     );
 
+    // The installer stops this process without going through its usual end.
+    crate::tray::purge_now(&app);
+
     update
         .install(&bytes)
         .map_err(|e| format_updater_error(e, UpdaterErrorContext::Install))?;

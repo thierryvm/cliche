@@ -29,10 +29,13 @@ import {
   checkForUpdate,
   getStudioPrefs,
   markReleaseSeen,
+  onQuitRequested,
+  quitApplication,
   setStudioTheme,
 } from './studio/api';
 import type { ThemeMode, UpdateCheckResult } from './studio/api';
 import { leaveThrough } from './studio/leave-guard';
+import Notice from './studio/Notice';
 
 import './design/components.css';
 import './studio/theme.css';
@@ -70,6 +73,11 @@ function goTo(hash: string): void {
   });
 }
 
+/** Rust only asks when a drawing would be lost: the editor puts its question first. */
+function quitWhenReady(): void {
+  leaveThrough(() => void quitApplication());
+}
+
 export default function App() {
   const route = useHashRoute();
   const [theme, setTheme] = useState<ThemeMode>('system');
@@ -97,6 +105,18 @@ export default function App() {
     );
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const listening = onQuitRequested(quitWhenReady);
+    return () => {
+      listening.then(
+        (stop) => stop(),
+        () => {
+          /* Plain browser tab outside Tauri. */
+        },
+      );
     };
   }, []);
 
@@ -300,6 +320,7 @@ export default function App() {
           <Launcher />
         )}
       </div>
+      <Notice />
       {latestNews && (
         <WhatsNew
           releases={[latestNews, ...earlierNews]}
