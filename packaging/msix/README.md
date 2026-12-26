@@ -58,6 +58,11 @@ app itself keeps showing its real version.
   `--identity-name`, `--publisher` and `--publisher-display-name`, all three
   together. The default test identity carries a marker the Store refuses.
 - Build it from the latest published release.
+- Run the workflow from `main` with `hand-over` ticked. Once the package has
+  passed its test, the `store-package` branch holds it, alone with its SHA-256,
+  where the Partner Center page can fetch it (raw.githubusercontent.com allows
+  it, a workflow artifact needs a sign-in). Each run replaces the previous one.
+  Compare the SHA-256 of what was fetched before uploading it.
 - Leave payments and any legal statement to the owner.
 
 ## Icons

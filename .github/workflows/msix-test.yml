@@ -1,14 +1,20 @@
 # Cliche - Microsoft Store (MSIX) package, TEST ONLY
 #
 # Builds the package, installs it on the runner, launches it and checks the
-# batch copy from outside the package. It signs nothing, submits nothing and
-# publishes nothing: the packages stay workflow artifacts. The one it installs has
-# an identity the Store refuses; its twin for Partner Center is uploaded by hand. `packaging/msix/README.md` has the rest.
+# batch copy from outside the package. It signs nothing and submits nothing: the
+# packages stay workflow artifacts. The one it installs has an identity the Store
+# refuses. Its twin for Partner Center goes to the `store-package` branch, only
+# when someone asks for it from main. `packaging/msix/README.md` has the rest.
 
 name: MSIX test package
 
 on:
   workflow_dispatch:
+    inputs:
+      hand-over:
+        description: "Put the Partner Center package on the store-package branch"
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     paths:
@@ -81,7 +87,7 @@ jobs:
         run: node scripts/build-msix.mjs --out dist-packages/msix
 
       # Same program, with the identity Partner Center gave to the reserved name.
-      # Uploading it there stays a manual step: no workflow can reach the Store.
+      # Submitting it stays a manual step: no workflow can reach the Store.
       - name: Build the package for Partner Center
         run: >-
           node scripts/build-msix.mjs --out dist-packages/store
@@ -128,3 +134,34 @@ jobs:
           path: dist-packages/store/*.msix
           if-no-files-found: error
           retention-days: 14
+
+  # Partner Center can read a public branch, not an artifact behind a sign-in.
+  # The write access lives here only: nothing from the build runs in this job.
+  hand-over:
+    name: Hand the package over to Partner Center
+    if: github.event_name == 'workflow_dispatch' && inputs.hand-over && github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: cliche-msix-store
+          path: store
+
+      # One commit, replaced every time, so old packages do not pile up.
+      - name: Replace the store-package branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: store
+        run: |
+          sha256sum -- *.msix | tee SHA256SUMS.txt
+          git init --quiet --initial-branch=store-package
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- *.msix SHA256SUMS.txt
+          git commit --quiet -m "chore(store): package built from $GITHUB_SHA"
+          gh auth setup-git
+          git push --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" store-package
