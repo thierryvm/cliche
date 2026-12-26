@@ -98,6 +98,11 @@ description = "Opens the local tray folder in Windows Explorer."
 commands.allow = ["open_tray_folder"]
 
 [[permission]]
+identifier = "allow-open-tray-gif"
+description = "Opens a GIF of the session tray, or its folder, with the system."
+commands.allow = ["open_tray_gif"]
+
+[[permission]]
 identifier = "allow-open-project-repo"
 description = "Opens the official Cliché Studio GitHub repository in the default browser."
 commands.allow = ["open_project_repo"]
@@ -146,6 +151,16 @@ commands.allow = ["set_selected_monitor"]
 identifier = "allow-set-save-dir"
 description = "Sets or resets the custom local save directory for all captures."
 commands.allow = ["set_save_dir"]
+
+[[permission]]
+identifier = "allow-set-gif-dir"
+description = "Sets a separate folder for the animated GIFs, or puts them back with the captures."
+commands.allow = ["set_gif_dir"]
+
+[[permission]]
+identifier = "allow-pick-gif-folder"
+description = "Opens the native folder picker dialog to choose the folder of the GIFs."
+commands.allow = ["pick_gif_folder"]
 
 [[permission]]
 identifier = "allow-pick-save-folder"
@@ -218,6 +233,11 @@ description = "Performs an automated scrolling capture and stitches the resultin
 commands.allow = ["run_auto_scroll_capture"]
 
 [[permission]]
+identifier = "allow-choose-recording-zone"
+description = "Opens the veil to choose the part of the screen a GIF will film."
+commands.allow = ["choose_recording_zone"]
+
+[[permission]]
 identifier = "allow-start-recording"
 description = "Starts recording the target display into an animated GIF in pure Rust."
 commands.allow = ["start_recording"]
@@ -226,6 +246,11 @@ commands.allow = ["start_recording"]
 identifier = "allow-stop-recording"
 description = "Stops recording, encodes the animated GIF locally, and places it in the file clipboard."
 commands.allow = ["stop_recording"]
+
+[[permission]]
+identifier = "allow-stop-film"
+description = "Ends the recording of a zone from the small window beside it."
+commands.allow = ["stop_film"]
 
 [[permission]]
 identifier = "allow-get-recording-status"

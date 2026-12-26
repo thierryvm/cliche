@@ -36,7 +36,6 @@ import { leaveThrough } from './studio/leave-guard';
 
 import './design/components.css';
 import './studio/theme.css';
-import { t } from './i18n/translate';
 
 /** The design system page. Draws every state; calls nothing. */
 const SHOWCASE_ROUTE = '#/systeme';
@@ -131,6 +130,9 @@ export default function App() {
     let lastCheckedAt = 0;
     const PERIODIC_INTERVAL_MS = 30 * 60 * 1000;
     const REFOCUS_COOLDOWN_MS = PERIODIC_INTERVAL_MS;
+    // The first tick comes 1.2 s short of the interval after the startup check. Held
+    // to the full interval it was skipped, and the next look came after an hour.
+    const PERIODIC_COOLDOWN_MS = PERIODIC_INTERVAL_MS / 2;
 
     const runQuietCheck = (minCooldownMs: number) => {
       if (cancelled) return;
@@ -156,7 +158,7 @@ export default function App() {
 
     const startupTimer = window.setTimeout(() => runQuietCheck(0), 1200);
     const intervalId = window.setInterval(
-      () => runQuietCheck(PERIODIC_INTERVAL_MS),
+      () => runQuietCheck(PERIODIC_COOLDOWN_MS),
       PERIODIC_INTERVAL_MS,
     );
     const onVisibility = () => {
@@ -242,8 +244,8 @@ export default function App() {
           <div className="s-update-notice__left">
             <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
             <span>
-              <strong>{t('Nouvelle version Cliché Studio v')}{availableUpdate.latestVersion}</strong>{' '}
-              {t('disponible')}{availableUpdate.signed ? t(' (signée minisign)') : ''}.
+              <strong>Nouvelle version Cliché Studio v{availableUpdate.latestVersion}</strong>{' '}
+              disponible{availableUpdate.signed ? ' (signée minisign)' : ''}.
             </span>
           </div>
           <div className="s-update-notice__actions">
@@ -253,20 +255,20 @@ export default function App() {
               onClick={() => openUpdates(true)}
             >
               <Download size={14} strokeWidth={2} aria-hidden="true" />
-              <span>{t('Installer maintenant')}</span>
+              <span>Installer maintenant</span>
             </button>
             <button
               type="button"
               className="s-btn-compact"
               onClick={() => openUpdates(false)}
             >
-              <span>{t('Voir les détails')}</span>
+              <span>Voir les détails</span>
             </button>
             <button
               type="button"
               className="s-btn-compact s-btn-compact--icon"
-              aria-label={t('Plus tard')}
-              title={t('Plus tard')}
+              aria-label="Plus tard"
+              title="Plus tard"
               onClick={() => setUpdateBannerDismissed(true)}
             >
               <X size={14} strokeWidth={2} aria-hidden="true" />

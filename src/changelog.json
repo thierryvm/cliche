@@ -1,6 +1,31 @@
 {
   "releases": [
     {
+      "version": "unreleased",
+      "date": null,
+      "title": "GIF d'une zone",
+      "changes": [
+        { "type": "new", "text": "« GIF d'une zone » filme seulement la partie de l'écran que vous tracez à la souris. Le GIF est plus léger, plus lisible, et ne montre pas le reste." },
+        { "type": "new", "text": "La dernière zone filmée est reproposée, dessinée à l'écran : Entrée pour la refilmer, ou tracez-en une autre." },
+        { "type": "new", "text": "Pendant le film, une petite fenêtre à côté de la zone montre le temps et permet d'arrêter. Elle annonce ensuite que le GIF est prêt." },
+        { "type": "new", "text": "Les GIF arrivent dans le bac de session, animés : ouvrez-les d'un double-clic, copiez-les, épinglez-les ou supprimez-les comme une capture." },
+        { "type": "new", "text": "Vos GIF peuvent avoir leur propre dossier : Réglages, « Dossier d'enregistrement ». « Tout vider » ne les efface pas." },
+        { "type": "improved", "text": "« Page défilante (Auto) » avance à plus grands pas : c'est plus rapide, et une page peut être deux fois plus longue." },
+        { "type": "fixed", "text": "« Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place." }
+      ]
+    },
+    {
+      "version": "0.7.1",
+      "date": "2026-12-25",
+      "title": "Les longues clés mieux masquées",
+      "changes": [
+        { "type": "security", "text": "« Auto-secrets » masque bien mieux les longues clés écrites dans un fichier, comme « github_pat_ ». Windows sautait parfois la ligne entière ou le début de la clé. Un long mot que Windows n'arrive pas à lire est maintenant masqué aussi. Relisez toujours l'image : il peut encore en manquer." },
+        { "type": "fixed", "text": "« Auto-secrets » ne masque plus pour rien l'onglet d'un fichier au nom en majuscules, comme « SECRETS EN CLAIR »." },
+        { "type": "fixed", "text": "Sous Windows, « Capturer une fenêtre » avec le délai garde en entier un menu qui dépasse de la fenêtre. Avant, il était coupé au bord. Ce qui se trouve autour est remplacé par du blanc." },
+        { "type": "fixed", "text": "Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure." }
+      ]
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-25",
       "title": "Vos captures mieux protégées",

@@ -17,7 +17,9 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Webview};
 
 use crate::capture::{self, Frame};
-use crate::{ipc, prefs, tray};
+use crate::film_badge::{Badge, Say};
+use crate::film_zone::{self, FilmZone};
+use crate::{compositor, ipc, launch, prefs, tray};
 
 pub const RECORDING_TICK_EVENT: &str = "cliche://recording-tick";
 
@@ -47,6 +49,9 @@ pub struct RecordingResult {
     pub duration_ms: u64,
     pub bytes: usize,
     pub copied_to_clipboard: bool,
+    /// The folder chosen for the GIFs, when it could not be used: this one is with the
+    /// captures.
+    pub missing_folder: Option<String>,
 }
 
 struct ActiveRecording {
@@ -157,7 +162,93 @@ pub fn start_recording(
     max_seconds: Option<u8>,
 ) -> Result<RecordingStatus, String> {
     ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "start_recording")?;
+    let target = Target {
+        monitor_id: monitor_id.or_else(|| {
+            app.try_state::<prefs::StudioPrefs>()
+                .and_then(|p| p.selected_monitor_id())
+        }),
+        zone: None,
+        stepped_aside: false,
+    };
+    begin(&app, target, fps.unwrap_or(8), max_seconds.unwrap_or(15))
+}
 
+/// What a recording films.
+struct Target {
+    monitor_id: Option<u32>,
+    /// `None` films the whole screen.
+    zone: Option<FilmZone>,
+    /// Cliché went to the taskbar to leave the zone free: back on screen, it ends the
+    /// recording.
+    stepped_aside: bool,
+}
+
+/// Films one zone of a screen. Called when it has just been confirmed on the veil, which
+/// must already be down.
+pub fn start_zone(app: &AppHandle, monitor_id: u32, zone: FilmZone) -> Result<(), String> {
+    let stepped_aside = film_zone::step_aside(app, &zone, monitor_id);
+    let target = Target {
+        monitor_id: Some(monitor_id),
+        zone: Some(zone),
+        stepped_aside,
+    };
+    match begin(app, target, 8, 15) {
+        // The main window did not ask for this one: it learns here that it started.
+        Ok(status) => {
+            let _ = app.emit(RECORDING_TICK_EVENT, status);
+            Ok(())
+        }
+        Err(error) => {
+            if stepped_aside {
+                film_zone::come_back(app);
+            }
+            Err(error)
+        }
+    }
+}
+
+/// Refuses while a recording is running.
+pub fn ensure_idle(app: &AppHandle) -> Result<(), String> {
+    let running = app.try_state::<Recorder>().is_some_and(|recorder| {
+        let guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+        guard
+            .as_ref()
+            .is_some_and(|active| !active.worker.is_finished())
+    });
+    if running {
+        return Err(ALREADY_RECORDING.to_owned());
+    }
+    Ok(())
+}
+
+/// Ends the running recording, if there is one. The main window collects it as usual.
+pub fn ask_to_stop(app: &AppHandle) {
+    if let Some(recorder) = app.try_state::<Recorder>() {
+        let guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(active) = guard.as_ref() {
+            active.stop_flag.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+const ALREADY_RECORDING: &str = "un enregistrement est déjà en cours";
+
+/// One picture of what is being filmed.
+fn picture(target: &Target) -> Result<RgbaImage, String> {
+    let (screen, _) = capture::capture_monitor(target.monitor_id)?;
+    let frame = match target.zone {
+        Some(zone) => capture::crop(&screen, zone.rect())?,
+        None => screen,
+    };
+    Ok(scale_frame_for_gif(&frame, MAX_RECORD_WIDTH))
+}
+
+fn begin(
+    app: &AppHandle,
+    target: Target,
+    fps: u8,
+    max_seconds: u8,
+) -> Result<RecordingStatus, String> {
     let recorder = app
         .try_state::<Recorder>()
         .ok_or_else(|| "enregistreur non initialisé".to_owned())?;
@@ -172,21 +263,11 @@ pub fn start_recording(
         *guard = None;
     }
     if guard.is_some() {
-        return Err("un enregistrement est déjà en cours".to_owned());
+        return Err(ALREADY_RECORDING.to_owned());
     }
 
-    let fps_val = fps.unwrap_or(8).clamp(MIN_FPS, MAX_FPS);
-    let max_sec = max_seconds.unwrap_or(15).clamp(3, MAX_SECONDS_LIMIT);
-    let effective_monitor = monitor_id.or_else(|| {
-        app.try_state::<prefs::StudioPrefs>()
-            .and_then(|p| p.selected_monitor_id())
-    });
-
-    let save_dir: PathBuf = app
-        .try_state::<tray::Tray>()
-        .map(|t| t.dir())
-        .unwrap_or_else(|| std::env::temp_dir().join("cliche-recordings"));
-
+    let fps_val = fps.clamp(MIN_FPS, MAX_FPS);
+    let max_sec = max_seconds.clamp(3, MAX_SECONDS_LIMIT);
     let stop_flag = Arc::new(AtomicBool::new(false));
     let elapsed_ms = Arc::new(AtomicU64::new(0));
     let frame_count = Arc::new(AtomicU32::new(0));
@@ -197,6 +278,15 @@ pub fn start_recording(
     let app_c = app.clone();
 
     let worker = std::thread::spawn(move || {
+        if target.zone.is_some() {
+            // The veil, and Cliché with it, must have left the screen.
+            let _ = compositor::settle_after_hide(launch::RECOMPOSE_SETTLE);
+        }
+        if target.stepped_aside {
+            film_zone::make_sure_it_left(&app_c);
+            let _ = compositor::settle_after_hide(launch::RECOMPOSE_SETTLE);
+        }
+        let badge = target.zone.map(|zone| Badge::open(&app_c, zone));
         let interval = Duration::from_millis((1000 / fps_val as u64).max(80));
         let max_duration = Duration::from_secs(max_sec as u64);
         let started = Instant::now();
@@ -204,12 +294,23 @@ pub fn start_recording(
 
         while !stop_c.load(Ordering::Relaxed) && started.elapsed() < max_duration {
             let tick_start = Instant::now();
-            if let Ok((frame, _)) = capture::capture_monitor(effective_monitor) {
-                captured.push(scale_frame_for_gif(&frame, MAX_RECORD_WIDTH));
+            let taken = picture(&target);
+            // Asked AFTER the picture, so that none with Cliché in it is kept.
+            if target.stepped_aside && film_zone::is_back(&app_c) {
+                break;
+            }
+            if let Ok(image) = taken {
+                captured.push(image);
                 let count = captured.len() as u32;
                 let elapsed = started.elapsed().as_millis() as u64;
                 frames_c.store(count, Ordering::Relaxed);
                 elapsed_c.store(elapsed, Ordering::Relaxed);
+                if let Some(badge) = &badge {
+                    badge.say(Say::Filming {
+                        seconds: elapsed / 1000,
+                        max: max_sec,
+                    });
+                }
                 let _ = app_c.emit(
                     RECORDING_TICK_EVENT,
                     RecordingStatus {
@@ -229,6 +330,12 @@ pub fn start_recording(
 
         stop_c.store(true, Ordering::Relaxed);
         let total_ms = started.elapsed().as_millis() as u64;
+        if let Some(badge) = &badge {
+            badge.say(Say::Encoding);
+        }
+        if target.stepped_aside {
+            film_zone::come_back(&app_c);
+        }
         let _ = app_c.emit(
             RECORDING_TICK_EVENT,
             RecordingStatus {
@@ -240,38 +347,16 @@ pub fn start_recording(
             },
         );
 
-        std::fs::create_dir_all(&save_dir)
-            .map_err(|e| format!("impossible de créer le dossier d'enregistrement : {e}"))?;
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        let filename = format!("cliche-rec-{stamp}.gif");
-        let dest = save_dir.join(&filename);
-
-        let actual_delay = if captured.is_empty() {
-            125
-        } else {
-            ((total_ms / captured.len() as u64) as u32).clamp(80, 400)
-        };
-        let bytes = encode_animated_gif(&captured, actual_delay, &dest)?;
-        let (width, height) = captured
-            .first()
-            .map(|img| (img.width(), img.height()))
-            .unwrap_or((0, 0));
-
-        let copied = tray::write_hdrop_clipboard(std::slice::from_ref(&dest)).is_ok();
-
-        Ok(RecordingResult {
-            path: dest.to_string_lossy().into_owned(),
-            filename,
-            width,
-            height,
-            frames: captured.len(),
-            duration_ms: total_ms,
-            bytes,
-            copied_to_clipboard: copied,
-        })
+        let saved = save(&app_c, &captured, total_ms);
+        if let Some(badge) = badge {
+            badge.finish(match &saved {
+                Ok(result) => Say::Ready {
+                    copied: result.copied_to_clipboard,
+                },
+                Err(_) => Say::Failed,
+            });
+        }
+        saved
     });
 
     *guard = Some(ActiveRecording {
@@ -289,6 +374,62 @@ pub fn start_recording(
         frame_count: 0,
         max_seconds: max_sec,
         fps: fps_val,
+    })
+}
+
+/// Writes the GIF into the capture folder, shows it in the session tray, and copies it.
+fn save(app: &AppHandle, frames: &[RgbaImage], total_ms: u64) -> Result<RecordingResult, String> {
+    let tray = app.try_state::<tray::Tray>();
+    let with_captures: PathBuf = tray
+        .as_ref()
+        .map(|tray| tray.dir())
+        .unwrap_or_else(|| std::env::temp_dir().join("cliche-recordings"));
+    // A folder that is gone, on an unplugged drive for instance, must not cost the film.
+    let (apart, missing) = match app
+        .try_state::<prefs::StudioPrefs>()
+        .and_then(|prefs| prefs.gif_save_dir())
+    {
+        Some(dir) if tray::usable_folder(&dir).is_ok() => (Some(dir), None),
+        Some(dir) => (None, Some(dir.to_string_lossy().into_owned())),
+        None => (None, None),
+    };
+    let save_dir = apart.unwrap_or(with_captures);
+    std::fs::create_dir_all(&save_dir)
+        .map_err(|e| format!("impossible de créer le dossier d'enregistrement : {e}"))?;
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let filename = format!("cliche-rec-{stamp}.gif");
+    let dest = save_dir.join(&filename);
+
+    let actual_delay = if frames.is_empty() {
+        125
+    } else {
+        ((total_ms / frames.len() as u64) as u32).clamp(80, 400)
+    };
+    let bytes = encode_animated_gif(frames, actual_delay, &dest)?;
+    let (width, height) = frames
+        .first()
+        .map(|img| (img.width(), img.height()))
+        .unwrap_or((0, 0));
+
+    if let Some(tray) = tray {
+        let label = format!("GIF animé ({} s)", (total_ms + 500) / 1000);
+        tray.push_gif(app, &dest, width, height, bytes, &label)?;
+    }
+    let copied = tray::write_hdrop_clipboard(std::slice::from_ref(&dest)).is_ok();
+
+    Ok(RecordingResult {
+        path: dest.to_string_lossy().into_owned(),
+        filename,
+        width,
+        height,
+        frames: frames.len(),
+        duration_ms: total_ms,
+        bytes,
+        copied_to_clipboard: copied,
+        missing_folder: missing,
     })
 }
 

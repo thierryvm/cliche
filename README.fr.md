@@ -17,7 +17,7 @@
       <img src="https://img.shields.io/badge/Site-Cliché_Studio-0369a1?style=for-the-badge" alt="Voir la page de Cliché Studio" />
     </a>
     <a href="https://github.com/thierryvm/cliche/releases/latest">
-      <img src="https://img.shields.io/badge/Télécharger-v0.7.0_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.7.0 pour Windows, macOS et Linux" />
+      <img src="https://img.shields.io/badge/Télécharger-v0.7.1_Windows_·_macOS_·_Linux-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Télécharger Cliché Studio v0.7.1 pour Windows, macOS et Linux" />
     </a>
     <a href="https://github.com/thierryvm/cliche/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/thierryvm/cliche/ci.yml?branch=main&style=for-the-badge&label=CI%20Build&logo=githubactions&logoColor=white" alt="Statut CI" />
@@ -71,7 +71,7 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 | **Éditeur Pro 16 outils + Popover `Cadre`** | Regroupé en 4 familles (`Sélection` · `Dessin & Texte` · `Masquage & Focus` · `Mesure & Recadrage`) : Déplacer/Redimensionner (`V`), Flèche (`A`), Ligne (`L`), **Rectangle** (`R`) & Cercle (`O`) contour/teinté, Stylet (`P`), Surligneur (`H`), Texte ré-éditable (`T`), Étape (`N`, `① ② ③`), **Masquage manuel (`B` : Noir plein pour les secrets, Mosaïque et Flou doux pour l'esthétique)**, Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette couleur `#HEX` (`I`), **Règle pixels (`D`)**, Gomme précise (`E`), Recadrage (`C`), **popover flottant `Cadre`** (**12 dégradés**, marges, coins arrondis, ombre — **0 px de saut de canvas**), **import `Ctrl+V`/glisser-déposer** et Zoom 600 %. |
 | **OCR 100 % local & Auto-secrets en 1 clic** | Extrait le texte de n'importe quelle capture dans ton presse-papiers via l'OCR natif du système (**Windows WinRT OCR**, **macOS Vision** ou **Tesseract** sous Linux — zéro cloud). Dans l'éditeur, clique sur **Auto-secrets** pour repérer par motifs et masquer clés API (`sk-…`, `ghp_…`, `AKIA…`, JWT, `Bearer …`), mots de passe après leur libellé, variables `.env`, blocs de clé privée, e-mails, téléphones, adresses IP, IBAN et cartes bancaires (`Ctrl+Z` possible). **La détection par motifs est une aide et peut manquer des secrets — vérifie toujours visuellement l'image avant de la partager** et couvre ce qui reste avec **Noir plein** (`B`). |
 | **Capture défilante (Auto & Manuelle)** | Assemble sans couture de longues pages web, terminaux ou discussions en un seul PNG net par détection de chevauchement en Rust pur (ignore les barres latérales et en-têtes fixes) — mode **Auto** sous Windows et **Pas à pas** sur tous les OS. |
-| **Enregistreur GIF animé intégré** | Filme ton moniteur en **`.gif` animé** léger en Rust pur (8 img/s, jusqu'à 15 s, sans FFmpeg) avec bandeau d'enregistrement en direct, enregistré localement et placé prêt à coller en **un seul `Ctrl+V`** dans GitHub, Slack ou Discord. |
+| **Enregistreur GIF animé intégré** | Filme ton moniteur, ou seulement la zone que tu traces, en **`.gif` animé** léger en Rust pur (8 img/s, jusqu'à 15 s, sans FFmpeg) avec un indicateur d'enregistrement en direct, enregistré localement, ajouté au bac de session et placé prêt à coller en **un seul `Ctrl+V`** dans GitHub, Slack ou Discord. |
 | **Barre système, Démarrage auto & Export multi-formats** | Reste discret près de l'horloge avec menu clic droit rapide, lancement automatique optionnel au démarrage (Registre Windows, LaunchAgent macOS, Autostart Linux) et choix du format d'export **PNG / WebP / JPEG** dans **Réglages**. |
 | **Épingles flottantes toujours au premier plan** | Épingle n'importe quelle capture dans une fenêtre flottante sans bordure au-dessus de ton éditeur de code ou outil de design (`Échap` ou clic `×` pour fermer). |
 | **19 raccourcis clavier personnalisables** | Modifie les **3 raccourcis globaux** (dont `Impr. écran` et `F1–F12`, avec retour arrière si l'OS refuse) et les **16 touches d'outils de l'éditeur** avec protection anti-conflits multi-OS et réinitialisation en 1 clic. |
@@ -145,13 +145,13 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 
 ## 📦 Installation (Windows · macOS · Linux)
 
-Ouvre la **[dernière release GitHub (v0.7.0)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
+Ouvre la **[dernière release GitHub (v0.7.1)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
 | Système | Installeur | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (64 bits)** | `Cliche_0.7.0_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
-| **macOS (Apple Silicon)** | `Cliche_0.7.0_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
-| **Linux (x86_64)** | `Cliche_0.7.0_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.7.0_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
+| **Windows 10 / 11 (64 bits)** | `Cliche_0.7.1_x64-setup.exe` | Installeur NSIS en français ; détecte automatiquement les anciennes versions et propose **Désinstaller avant d'installer** en conservant tes réglages. Si SmartScreen affiche *« Windows a protégé votre ordinateur »*, clique sur **Informations complémentaires** → **Exécuter quand même**. |
+| **macOS (Apple Silicon)** | `Cliche_0.7.1_aarch64.dmg` | Glisse **Cliché** dans **Applications**. Au premier lancement (application non notarisée), autorise l'ouverture dans **Réglages Système → Confidentialité et sécurité** et accorde la permission **Enregistrement de l'écran**. |
+| **Linux (x86_64)** | `Cliche_0.7.1_amd64.AppImage` ou `.deb` | Lance `chmod +x *.AppImage && ./*.AppImage` ou installe via `sudo apt install ./Cliche_0.7.1_amd64.deb`. Pour la copie en lot, installe `wl-copy` (Wayland) ou `xclip` (X11) ; pour l'OCR local, installe `tesseract-ocr`. |
 
 Chaque release publie ses **empreintes SHA-256** pour vérifier l'intégrité des fichiers téléchargés.
 
@@ -179,7 +179,7 @@ brew install --cask thierryvm/tap/cliche
 
 - **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel). À partir de la `v0.6.6`, les mises à jour transitent par le client Rust `reqwest` de `tauri-plugin-updater` (`latest.json`, sans sous-processus `curl` externe) avec vérification cryptographique **Ed25519 minisign** obligatoire (la `v0.6.5` utilise encore l'ancien contrôle SHA-256). Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
 - **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.
-- **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
+- **Contrôle d'accès IPC par fenêtre :** chaque commande Rust vérifie l'origine de la fenêtre appelante (`main`, `veil`, `film`, `pin-*`) via les capabilities Tauri et `ipc::ensure_from` côté Rust.
 - **Seul « Noir plein » cache un secret :** l'outil Masquer (`B`) réécrit les pixels de l'image enregistrée, il ne reste donc ni filtre CSS ni calque caché à retirer. Noir plein les remplace entièrement. Mosaïque et Flou doux sont calculés à partir des vrais pixels, et le texte dessous peut parfois être retrouvé : jamais pour un mot de passe, une clé ou une donnée personnelle.
 - **Contraste WCAG AA vérifié :** chaque paire de couleurs des thèmes clair et sombre est contrôlée automatiquement par `scripts/check-contrast.mjs` (**143/143 paires conformes**).
 
@@ -187,7 +187,7 @@ brew install --cask thierryvm/tap/cliche
 
 ## Code signing policy
 
-> **Statut actuel :** les installeurs Windows publiés sur GitHub Releases (y compris `v0.7.0`) ne sont **pas signés Authenticode**. Windows SmartScreen peut afficher un avertissement *« Éditeur inconnu »* à l'installation (clique sur **Informations complémentaires** → **Exécuter quand même**).
+> **Statut actuel :** les installeurs Windows publiés sur GitHub Releases (y compris `v0.7.1`) ne sont **pas signés Authenticode**. Windows SmartScreen peut afficher un avertissement *« Éditeur inconnu »* à l'installation (clique sur **Informations complémentaires** → **Exécuter quand même**).
 
 - **Intégrité des téléchargements (SHA-256) :** chaque release publie des empreintes SHA-256 (`SHA256SUMS.txt` / notes de release) permettant de contrôler l'intégrité des fichiers téléchargés.
 - **Mises à jour intégrées authentifiées (Ed25519 minisign, à partir de la `v0.6.6`) :** la `v0.6.5` utilise encore l'ancien contrôle d'intégrité **SHA-256** ; à partir de la `v0.6.6`, les mises à jour automatiques dans Cliché Studio sont vérifiées cryptographiquement par **Ed25519 minisign** (`tauri-plugin-updater` via Rust `reqwest`) contre la clé publique embarquée dans l'application (refus strict en cas d'échec).
@@ -229,7 +229,7 @@ pnpm tauri build
 
 Les fichiers compilés sont générés dans :
 - `src-tauri/target/release/cliche.exe`
-- `src-tauri/target/release/bundle/nsis/Cliche_0.7.0_x64-setup.exe`
+- `src-tauri/target/release/bundle/nsis/Cliche_0.7.1_x64-setup.exe`
 
 ### Documentation technique
 

@@ -2,10 +2,8 @@
  * Pure annotation model, undo/redo history, hit-testing, resize handles,
  * Shift geometric constraints, high-DPI Canvas 2D renderer with masks flattened
  * into the pixels (only `solid` hides a secret, see `BlurMode`), Spotlight,
- * Magnifier loupe, and Beautify (Mode Vitrine) framing.
+ * Magnifier loupe, and Beautify (« Cadre ») framing.
  */
-
-import { t } from '../i18n/translate';
 
 export type ToolKind =
   | 'select'
@@ -106,73 +104,73 @@ export const BEAUTIFY_BACKGROUNDS: readonly {
 }[] = [
   {
     id: 'polar',
-    label: t('Nuit polaire'),
+    label: 'Nuit polaire',
     stops: ['#0f172a', '#1e3a5f', '#0c4a6e'],
     css: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 52%, #0c4a6e 100%)',
   },
   {
     id: 'ocean',
-    label: t('Océan boréal'),
+    label: 'Océan boréal',
     stops: ['#0284c7', '#2563eb', '#4f46e5'],
     css: 'linear-gradient(135deg, #0284c7 0%, #2563eb 52%, #4f46e5 100%)',
   },
   {
     id: 'aurora',
-    label: t('Aurore corail'),
+    label: 'Aurore corail',
     stops: ['#f97316', '#ec4899', '#8b5cf6'],
     css: 'linear-gradient(135deg, #f97316 0%, #ec4899 52%, #8b5cf6 100%)',
   },
   {
     id: 'emerald',
-    label: t('Émeraude'),
+    label: 'Émeraude',
     stops: ['#064e3b', '#059669', '#0d9488'],
     css: 'linear-gradient(135deg, #064e3b 0%, #059669 52%, #0d9488 100%)',
   },
   {
     id: 'amethyst',
-    label: t('Améthyste'),
+    label: 'Améthyste',
     stops: ['#312e81', '#7c3aed', '#c026d3'],
     css: 'linear-gradient(135deg, #312e81 0%, #7c3aed 52%, #c026d3 100%)',
   },
   {
     id: 'slate',
-    label: t('Ardoise claire'),
+    label: 'Ardoise claire',
     stops: ['#e2e8f0', '#cbd5e1', '#94a3b8'],
     css: 'linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 52%, #94a3b8 100%)',
   },
   {
     id: 'sunset',
-    label: t('Crépuscule'),
+    label: 'Crépuscule',
     stops: ['#be123c', '#e11d48', '#fb923c'],
     css: 'linear-gradient(135deg, #be123c 0%, #e11d48 52%, #fb923c 100%)',
   },
   {
     id: 'nordic',
-    label: t('Forêt nordique'),
+    label: 'Forêt nordique',
     stops: ['#0f2922', '#115e59', '#14b8a6'],
     css: 'linear-gradient(135deg, #0f2922 0%, #115e59 52%, #14b8a6 100%)',
   },
   {
     id: 'solar',
-    label: t('Or solaire'),
+    label: 'Or solaire',
     stops: ['#78350f', '#d97706', '#fbbf24'],
     css: 'linear-gradient(135deg, #78350f 0%, #d97706 52%, #fbbf24 100%)',
   },
   {
     id: 'midnight',
-    label: t('Minuit indigo'),
+    label: 'Minuit indigo',
     stops: ['#090d1f', '#1e1b4b', '#3730a3'],
     css: 'linear-gradient(135deg, #090d1f 0%, #1e1b4b 52%, #3730a3 100%)',
   },
   {
     id: 'sand',
-    label: t('Sable doux'),
+    label: 'Sable doux',
     stops: ['#fef3c7', '#fde68a', '#fca5a5'],
     css: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 52%, #fca5a5 100%)',
   },
   {
     id: 'carbon',
-    label: t('Carbone mat'),
+    label: 'Carbone mat',
     stops: ['#18181b', '#27272a', '#3f3f46'],
     css: 'linear-gradient(135deg, #18181b 0%, #27272a 52%, #3f3f46 100%)',
   },
@@ -304,19 +302,19 @@ export interface EditorHistory {
 }
 
 export const ANNOTATION_COLORS = [
-  { id: 'coral', label: t('Rouge'), value: '#ef4444' },
-  { id: 'cyan', label: t('Cyan'), value: '#0ea5e9' },
-  { id: 'amber', label: t('Ambre'), value: '#f59e0b' },
-  { id: 'emerald', label: t('Vert'), value: '#10b981' },
-  { id: 'violet', label: t('Violet'), value: '#8b5cf6' },
-  { id: 'white', label: t('Blanc'), value: '#ffffff' },
-  { id: 'noir', label: t('Noir'), value: '#0f172a' },
+  { id: 'coral', label: 'Rouge', value: '#ef4444' },
+  { id: 'cyan', label: 'Cyan', value: '#0ea5e9' },
+  { id: 'amber', label: 'Ambre', value: '#f59e0b' },
+  { id: 'emerald', label: 'Vert', value: '#10b981' },
+  { id: 'violet', label: 'Violet', value: '#8b5cf6' },
+  { id: 'white', label: 'Blanc', value: '#ffffff' },
+  { id: 'noir', label: 'Noir', value: '#0f172a' },
 ] as const;
 
 export const STROKE_WEIGHTS = [
-  { id: 'sm', label: t('Fin'), width: 3 },
-  { id: 'md', label: t('Moyen'), width: 5 },
-  { id: 'lg', label: t('Épais'), width: 9 },
+  { id: 'sm', label: 'Fin', width: 3 },
+  { id: 'md', label: 'Moyen', width: 5 },
+  { id: 'lg', label: 'Épais', width: 9 },
 ] as const;
 
 const MAX_HISTORY = 60;
@@ -1343,7 +1341,7 @@ export function renderAnnotations(
   }
 }
 
-/** Computes output dimensions after applying Mode Vitrine / Beautify padding. */
+/** Computes output dimensions after applying « Cadre » (Beautify) padding. */
 export function computeBeautifiedDimensions(
   width: number,
   height: number,

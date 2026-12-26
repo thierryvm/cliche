@@ -7,10 +7,9 @@ import { listCaptureMonitors } from './api';
 import type { MonitorCandidate } from './api';
 
 import './studio.css';
-import { t } from '../i18n/translate';
 
 interface MonitorPickerProps {
-  readonly mode: 'region' | 'screen';
+  readonly mode: 'region' | 'screen' | 'gif';
   readonly initialMonitors: readonly MonitorCandidate[];
   readonly onSelect: (monitorId: number, rememberAsDefault: boolean) => void;
   readonly onMonitorsUpdated: (monitors: readonly MonitorCandidate[]) => void;
@@ -64,9 +63,9 @@ export default function MonitorPicker({
   const arranged = [...monitors].sort((a, b) => a.x - b.x || a.y - b.y);
 
   const describePosition = (mon: MonitorCandidate, idx: number, total: number): string => {
-    if (mon.isPrimary) return t('Moniteur principal');
+    if (mon.isPrimary) return 'Moniteur principal';
     if (total === 2) {
-      return idx === 0 ? t('À gauche') : t('À droite');
+      return idx === 0 ? 'À gauche' : 'À droite';
     }
     return `Position (${mon.x}, ${mon.y})`;
   };
@@ -76,7 +75,7 @@ export default function MonitorPicker({
       className="s-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={t('Choisir le moniteur cible')}
+      aria-label="Choisir le moniteur cible"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -87,16 +86,18 @@ export default function MonitorPicker({
             <Monitor size={20} strokeWidth={2} aria-hidden="true" />
             <h2 className="s-heading">
               {mode === 'screen'
-                ? t('Choisir le moniteur à photographier')
-                : t('Choisir le moniteur pour découper la zone')}
+                ? 'Choisir le moniteur à photographier'
+                : mode === 'gif'
+                  ? 'Choisir le moniteur où filmer une zone'
+                  : 'Choisir le moniteur pour découper la zone'}
             </h2>
           </div>
           <div className="s-editor__top-group">
             <button
               type="button"
               className="s-btn-compact s-btn-compact--icon"
-              aria-label={t('Actualiser les moniteurs détectés')}
-              title={t('Actualiser les moniteurs détectés')}
+              aria-label="Actualiser les moniteurs détectés"
+              title="Actualiser les moniteurs détectés"
               onClick={load}
             >
               <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
@@ -114,7 +115,8 @@ export default function MonitorPicker({
         </div>
 
         <p className="s-modal__sub">
-          {t('Disposition physique détectée de gauche à droite (')}{arranged.length} {t('moniteurs connectés). Cliquez sur celui à utiliser :')}
+          Disposition physique détectée de gauche à droite ({arranged.length} moniteurs connectés).
+          Cliquez sur celui à utiliser :
         </p>
 
         {error !== null && (
@@ -164,7 +166,7 @@ export default function MonitorPicker({
             checked={remember}
             onChange={(event) => setRemember(event.target.checked)}
           />
-          <span>{t("Mémoriser ce moniteur comme cible fixe (modifiable en haut de l'accueil)")}</span>
+          <span>Mémoriser ce moniteur comme cible fixe (modifiable en haut de l&apos;accueil)</span>
         </label>
       </div>
     </div>

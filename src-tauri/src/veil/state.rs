@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use crate::capture::Frame;
+use crate::film_zone::Screen;
 
 use super::TRANSPORT_ENV;
 
@@ -118,6 +119,8 @@ pub struct Veil {
     /// active capture run so cross-monitor PerMonitorV2 DPI moves snap cleanly
     /// both before decode and right before `show()`.
     target_bounds: Mutex<Option<(i32, i32, u32, u32)>>,
+    /// The run whose zone is to be FILMED instead of copied, with its monitor.
+    film: Mutex<Option<(u64, u32, Screen)>>,
 }
 
 impl Veil {
@@ -132,6 +135,7 @@ impl Veil {
             painted: AtomicUsize::new(0),
             started: Instant::now(),
             target_bounds: Mutex::new(None),
+            film: Mutex::new(None),
         }
     }
 
@@ -147,6 +151,19 @@ impl Veil {
             .target_bounds
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub(super) fn set_film(&self, film: Option<(u64, u32, Screen)>) {
+        *self.film.lock().unwrap_or_else(|p| p.into_inner()) = film;
+    }
+
+    /// The monitor to film when the zone of `run` is confirmed, or `None` for a run that
+    /// is an ordinary capture.
+    pub(super) fn films(&self, run: u64) -> Option<(u32, Screen)> {
+        self.film
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .and_then(|(of, monitor, screen)| (of == run).then_some((monitor, screen)))
     }
 
     pub fn transport(&self) -> Transport {
@@ -280,4 +297,6 @@ impl AfterSelection {
 pub struct CopiedSize {
     pub width: u32,
     pub height: u32,
+    /// The zone is being filmed: nothing was copied and the veil is already down.
+    pub filming: bool,
 }

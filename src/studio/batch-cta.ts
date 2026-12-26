@@ -1,5 +1,3 @@
-
-import { t } from '../i18n/translate';
 export interface BatchCtaSummary {
   readonly label: string;
   readonly sublabel: string;
@@ -19,8 +17,8 @@ export function describeBatchCta(
 ): BatchCtaSummary {
   if (totalCount === 0) {
     return {
-      label: t('Copier le lot · Ctrl+V IA'),
-      sublabel: t('Prenez 1 ou plusieurs vues ci-dessus pour tout coller en un seul Ctrl+V'),
+      label: 'Copier le lot · Ctrl+V IA',
+      sublabel: 'Prenez 1 ou plusieurs vues ci-dessus pour tout coller en un seul Ctrl+V',
       disabled: true,
       count: 0,
     };
@@ -53,7 +51,7 @@ export function describeTrayCardState(options: {
   readonly isCopied: boolean;
 }): TrayCardVisualState {
   return {
-    pillLabel: options.isSelected ? `#${options.selectionOrder}` : t('Sélectionner'),
+    pillLabel: options.isSelected ? `#${options.selectionOrder}` : 'Sélectionner',
     isDimmed: options.hasActiveSelection && !options.isSelected,
     isCopied: options.isCopied,
   };

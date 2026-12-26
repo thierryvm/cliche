@@ -9,6 +9,27 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
+## À venir
+
+**GIF d'une zone**
+
+- **Nouveau** · « GIF d'une zone » filme seulement la partie de l'écran que vous tracez à la souris. Le GIF est plus léger, plus lisible, et ne montre pas le reste.
+- **Nouveau** · La dernière zone filmée est reproposée, dessinée à l'écran : Entrée pour la refilmer, ou tracez-en une autre.
+- **Nouveau** · Pendant le film, une petite fenêtre à côté de la zone montre le temps et permet d'arrêter. Elle annonce ensuite que le GIF est prêt.
+- **Nouveau** · Les GIF arrivent dans le bac de session, animés : ouvrez-les d'un double-clic, copiez-les, épinglez-les ou supprimez-les comme une capture.
+- **Nouveau** · Vos GIF peuvent avoir leur propre dossier : Réglages, « Dossier d'enregistrement ». « Tout vider » ne les efface pas.
+- **Amélioré** · « Page défilante (Auto) » avance à plus grands pas : c'est plus rapide, et une page peut être deux fois plus longue.
+- **Corrigé** · « Page défilante (Auto) » ne s'arrête plus en route sur un tableau à lignes pleine largeur, sous un en-tête qui reste en place.
+
+## 0.7.1 · 2026-12-25
+
+**Les longues clés mieux masquées**
+
+- **Sécurité** · « Auto-secrets » masque bien mieux les longues clés écrites dans un fichier, comme « github_pat_ ». Windows sautait parfois la ligne entière ou le début de la clé. Un long mot que Windows n'arrive pas à lire est maintenant masqué aussi. Relisez toujours l'image : il peut encore en manquer.
+- **Corrigé** · « Auto-secrets » ne masque plus pour rien l'onglet d'un fichier au nom en majuscules, comme « SECRETS EN CLAIR ».
+- **Corrigé** · Sous Windows, « Capturer une fenêtre » avec le délai garde en entier un menu qui dépasse de la fenêtre. Avant, il était coupé au bord. Ce qui se trouve autour est remplacé par du blanc.
+- **Corrigé** · Quand Cliché reste ouvert, il cherche bien une mise à jour toutes les 30 minutes. Avant, la première attente durait une heure.
+
 ## 0.7.0 · 2026-12-25
 
 **Vos captures mieux protégées**

@@ -1,5 +1,4 @@
 import { ArrowLeft, Check, Pencil, Pin, Redo2, Trash2, Undo2 } from 'lucide-react';
-import { t } from '../../i18n/translate';
 
 interface EditorTopBarProps {
   readonly itemLabel: string;
@@ -55,7 +54,7 @@ export default function EditorTopBar({
       <div className="s-editor__top-group">
         <button type="button" className="s-btn-compact" onClick={onClose}>
           <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{t('Retour au bac')}</span>
+          <span>Retour au bac</span>
         </button>
         {editingTitle ? (
           <input
@@ -63,7 +62,7 @@ export default function EditorTopBar({
             className="s-editor__title-input"
             value={titleDraft}
             autoFocus
-            aria-label={t('Renommer cette capture')}
+            aria-label="Renommer cette capture"
             onChange={(event) => onChangeTitleDraft(event.target.value)}
             onBlur={onCommitTitleRename}
             onKeyDown={(event) => {
@@ -94,8 +93,8 @@ export default function EditorTopBar({
         <button
           type="button"
           className="s-btn-compact s-btn-compact--icon"
-          title={t('Annuler (Ctrl+Z)')}
-          aria-label={t('Annuler')}
+          title="Annuler (Ctrl+Z)"
+          aria-label="Annuler"
           disabled={!canUndo}
           onClick={onUndo}
         >
@@ -104,8 +103,8 @@ export default function EditorTopBar({
         <button
           type="button"
           className="s-btn-compact s-btn-compact--icon"
-          title={t('Rétablir (Ctrl+Y)')}
-          aria-label={t('Rétablir')}
+          title="Rétablir (Ctrl+Y)"
+          aria-label="Rétablir"
           disabled={!canRedo}
           onClick={onRedo}
         >
@@ -114,13 +113,13 @@ export default function EditorTopBar({
         <button
           type="button"
           className="s-btn-compact s-btn-compact--danger"
-          title={t("Supprimer l'élément sélectionné (Suppr)")}
-          aria-label={t("Supprimer l'élément sélectionné")}
+          title="Supprimer l'élément sélectionné (Suppr)"
+          aria-label="Supprimer l'élément sélectionné"
           disabled={!canDeleteSelected}
           onClick={onDeleteSelected}
         >
           <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-          <span>{t('Supprimer')}</span>
+          <span>Supprimer</span>
         </button>
         <button
           type="button"
@@ -128,16 +127,16 @@ export default function EditorTopBar({
           disabled={!canClearAll}
           onClick={onClearAll}
         >
-          {t('Effacer tout')}
+          Effacer tout
         </button>
         <button
           type="button"
           className="s-btn-compact"
-          title={t('Épingler cette image au-dessus du bureau')}
+          title="Épingler cette image au-dessus du bureau"
           onClick={onPin}
         >
           <Pin size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{t('Épingler')}</span>
+          <span>Épingler</span>
         </button>
         <button
           type="button"
@@ -145,7 +144,7 @@ export default function EditorTopBar({
           disabled={!canSave}
           onClick={onDuplicate}
         >
-          {t('Dupliquer')}
+          Dupliquer
         </button>
         <button
           type="button"
@@ -154,7 +153,7 @@ export default function EditorTopBar({
           onClick={onSaveAndCopy}
         >
           <Check size={15} strokeWidth={2.2} aria-hidden="true" />
-          <span>{saving ? t('Enregistrement…') : t('Enregistrer & Copier')}</span>
+          <span>{saving ? 'Enregistrement…' : 'Enregistrer & Copier'}</span>
         </button>
       </div>
     </div>

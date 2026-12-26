@@ -11,7 +11,6 @@ import { hitTestAnnotation, patchAnnotation } from '../annotations';
 import type { Annotation, BlurMode, CropBox, Point2D, TextStyleMode, ToolKind } from '../annotations';
 import type { HiddenArea } from '../api';
 import type { PendingTextState } from './types';
-import { t } from '../../i18n/translate';
 
 /**
  * What the mask tool and Auto-secrets draw unless told otherwise. `mosaic` and
@@ -55,10 +54,10 @@ export function eraserTarget(
 }
 
 export const PIN_NEEDS_SAVE =
-  t('Pas encore épinglé : la fenêtre montrerait la capture sans vos masques. Faites « Enregistrer & Copier », puis épinglez-la depuis le bac.');
+  'Pas encore épinglé : la fenêtre montrerait la capture sans vos masques. Faites « Enregistrer & Copier », puis épinglez-la depuis le bac.';
 
 export const BATCH_LEFT_OUT =
-  t('Cette capture n’est pas partie avec le lot : ses modifications ne sont pas enregistrées. Faites « Enregistrer & Copier », puis recopiez le lot.');
+  'Cette capture n’est pas partie avec le lot : ses modifications ne sont pas enregistrées. Faites « Enregistrer & Copier », puis recopiez le lot.';
 
 export interface EditorWork {
   readonly annotations: readonly Annotation[];

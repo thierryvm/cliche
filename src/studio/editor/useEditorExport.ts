@@ -9,7 +9,6 @@ import {
 import type { Annotation, BeautifyOptions, CropBox, ToolKind } from '../annotations';
 import { readTrayPngBytes, saveEditedItem } from '../api';
 import type { TrayItem } from '../api';
-import { t } from '../../i18n/translate';
 
 interface UseEditorExportParams {
   readonly item: TrayItem;
@@ -148,7 +147,7 @@ export function useEditorExport({
 
   const exportFlattenedPng = useCallback(async (): Promise<Uint8Array> => {
     if (!bitmap) {
-      throw new Error(t('Image non chargée'));
+      throw new Error('Image non chargée');
     }
 
     const full = document.createElement('canvas');
@@ -170,7 +169,7 @@ export function useEditorExport({
       cropped.width = cw;
       cropped.height = ch;
       const cropCtx = cropped.getContext('2d');
-      if (!cropCtx) throw new Error(t('Contexte recadrage indisponible'));
+      if (!cropCtx) throw new Error('Contexte recadrage indisponible');
       cropCtx.drawImage(full, cx, cy, cw, ch, 0, 0, cw, ch);
       target = cropped;
     }
@@ -181,7 +180,7 @@ export function useEditorExport({
       framed.width = outDims.width;
       framed.height = outDims.height;
       const framedCtx = framed.getContext('2d');
-      if (!framedCtx) throw new Error(t('Contexte Vitrine indisponible'));
+      if (!framedCtx) throw new Error('Contexte du cadre indisponible');
       renderBeautifiedFrame(framedCtx, target, target.width, target.height, beautify);
       target = framed;
     }
@@ -189,7 +188,7 @@ export function useEditorExport({
     const blob = await new Promise<Blob>((resolve, reject) => {
       target.toBlob((result) => {
         if (result) resolve(result);
-        else reject(new Error(t('Encodage PNG impossible')));
+        else reject(new Error('Encodage PNG impossible'));
       }, 'image/png');
     });
 

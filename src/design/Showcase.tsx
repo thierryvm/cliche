@@ -697,6 +697,14 @@ export default function Showcase() {
             <p className="c-veil-hint">Entrée ou double-clic copie · Échap annule</p>
             <p className="c-band__caption">moitié noire · moitié blanche</p>
           </div>
+          <div className="c-band" style={{ minBlockSize: 'calc(var(--space-7) * 2)' }}>
+            <div className="c-band__half c-band__half--dark" />
+            <div className="c-band__half c-band__half--light" />
+            <p className="c-veil-hint">
+              Entrée filme (15 s max) · Rouvrir Cliché arrête · Échap annule
+            </p>
+            <p className="c-band__caption">la même, pour la zone d&apos;un GIF</p>
+          </div>
 
           <ul className="c-rules" style={{ marginBlockStart: 'var(--space-4)' }}>
             <li>

@@ -13,6 +13,7 @@ import {
   BookOpen,
   Columns2,
   Cpu,
+  FolderOpen,
   History,
   Keyboard,
   Layers,
@@ -49,7 +50,6 @@ import type { ExtraShortcutState } from './studio/api';
 
 import './design/components.css';
 import './studio/studio.css';
-import { t } from './i18n/translate';
 
 export type HelpTab = 'guide' | 'shortcuts' | 'releases' | 'system';
 type FeatureCategory = 'all' | 'capture' | 'editor' | 'workflow';
@@ -69,110 +69,120 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
   {
     id: 'tray-batch',
     category: 'workflow',
-    tag: t('Partage IA'),
-    title: t('Bac de session & Copier le lot'),
-    body: t('Toutes vos vues s’empilent dans le bac au lieu de s’écraser. Cliquez sur une miniature (ou sur « Sélectionner ») pour choisir les vues du lot, double-cliquez ou utilisez « Annoter » pour ouvrir l’éditeur. Un badge vert « Copiée » signale les vues déjà copiées.'),
-    exampleLabel: t('Cas concret'),
-    example: t('Prenez 4 vues d’un bug → cliquez sur celles à garder (ou laissez tout par défaut) → « Copier le lot » → un seul Ctrl+V dans votre IA ou Discord.'),
+    tag: 'Partage IA',
+    title: 'Bac de session & Copier le lot',
+    body: 'Toutes vos vues s’empilent dans le bac au lieu de s’écraser. Cliquez sur une miniature (ou sur « Sélectionner ») pour choisir les vues du lot, double-cliquez ou utilisez « Annoter » pour ouvrir l’éditeur. Un badge vert « Copiée » signale les vues déjà copiées.',
+    exampleLabel: 'Cas concret',
+    example: 'Prenez 4 vues d’un bug → cliquez sur celles à garder (ou laissez tout par défaut) → « Copier le lot » → un seul Ctrl+V dans votre IA ou Discord.',
     Icon: Layers,
   },
   {
     id: 'contact-sheets',
     category: 'workflow',
-    tag: t('Planches'),
-    title: t('Planche verticale vs Planche grille'),
-    body: t('Assemble plusieurs vues cochées en un seul PNG proprement bordé et numéroté (#1, #2, #3…), prêt à coller directement.'),
-    exampleLabel: t('Usage'),
-    example: t('Verticale : déroulé d’un bug étape par étape. Grille : comparatif Avant / Après côte à côte.'),
+    tag: 'Planches',
+    title: 'Planche verticale vs Planche grille',
+    body: 'Assemble plusieurs vues cochées en un seul PNG proprement bordé et numéroté (#1, #2, #3…), prêt à coller directement.',
+    exampleLabel: 'Usage',
+    example: 'Verticale : déroulé d’un bug étape par étape. Grille : comparatif Avant / Après côte à côte.',
     Icon: Columns2,
   },
   {
     id: 'editor-pro',
     category: 'editor',
-    tag: t('16 outils'),
-    title: t('Éditeur Pro & Règle pixels (D)'),
-    body: t('Flèches, rectangles, cercles, stylet, surligneur, texte ré-éditable, pastilles ① ② ③, Projecteur, Loupe ×2/×3, Pipette #HEX, Règle pixels (D) et Gomme précise (E).'),
-    exampleLabel: t('Astuce Pro'),
-    example: t('Chaque forme se déplace et se redimensionne à la souris ; maintenez Maj pour contraindre à 45° ou 1:1.'),
+    tag: '16 outils',
+    title: 'Éditeur Pro & Règle pixels (D)',
+    body: 'Flèches, rectangles, cercles, stylet, surligneur, texte ré-éditable, pastilles ① ② ③, Projecteur, Loupe ×2/×3, Pipette #HEX, Règle pixels (D) et Gomme précise (E).',
+    exampleLabel: 'Astuce Pro',
+    example: 'Chaque forme se déplace et se redimensionne à la souris ; maintenez Maj pour contraindre à 45° ou 1:1.',
     Icon: Pencil,
   },
   {
     id: 'ocr-secrets',
     category: 'editor',
-    tag: t('100 % local'),
-    title: t('OCR Texte, Masquage manuel (B) & Auto-secrets'),
-    body: t('Couvrez n’importe quelle zone à la souris via « Masquer » (B) : « Noir plein » pour un secret, Mosaïque ou Flou doux pour l’esthétique seulement. Extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.'),
-    exampleLabel: t('Vérification'),
-    example: t('Après « Auto-secrets », contrôlez toujours la capture à l’œil nu et couvrez ce qui reste avec « Masquer » (B), puis « Noir plein ».'),
+    tag: '100 % local',
+    title: 'OCR Texte, Masquage manuel (B) & Auto-secrets',
+    body: 'Couvrez n’importe quelle zone à la souris via « Masquer » (B) : « Noir plein » pour un secret, Mosaïque ou Flou doux pour l’esthétique seulement. Extrayez le texte par OCR natif 100 % local ou lancez « Auto-secrets » pour repérer par motifs clés API, JWT, .env, e-mails, IP et IBAN. La détection par motifs n’est pas exhaustive : vérifiez toujours visuellement avant de partager.',
+    exampleLabel: 'Vérification',
+    example: 'Après « Auto-secrets », contrôlez toujours la capture à l’œil nu et couvrez ce qui reste avec « Masquer » (B), puis « Noir plein ».',
     Icon: ScanText,
   },
   {
     id: 'scroll-capture',
     category: 'capture',
-    tag: t('Longue page'),
-    title: t('Page défilante (Auto & Manuelle)'),
-    body: t('Assemble sans couture plusieurs vues verticales en détectant automatiquement la colonne qui défile (ignore les barres latérales fixes).'),
-    exampleLabel: t('Modes'),
-    example: t('Auto sous Windows (placez le curseur sur la page pendant 1,5 s) · Pas à pas sur Windows, macOS et Linux.'),
+    tag: 'Longue page',
+    title: 'Page défilante (Auto & Manuelle)',
+    body: 'Assemble sans couture plusieurs vues verticales en détectant automatiquement la colonne qui défile (ignore les barres latérales fixes). En Auto, Cliché s’arrête seul en bas de la page ; si elle est trop longue (40 vues au maximum), il vous prévient que la fin manque peut-être.',
+    exampleLabel: 'Modes',
+    example: 'Auto sous Windows (placez le curseur sur la page pendant 1,5 s) · Pas à pas sur Windows, macOS et Linux.',
     Icon: ScrollText,
   },
   {
     id: 'gif-recorder',
     category: 'capture',
-    tag: t('Animation'),
-    title: t('Enregistreur GIF animé intégré'),
-    body: t('Un bandeau rouge clignotant indique le chrono et les images en direct (8 img/s, max 15 s). À l’arrêt, le .gif est enregistré et prêt pour un Ctrl+V.'),
-    exampleLabel: t('Astuce'),
-    example: t('Collez votre .gif directement dans GitHub, Slack ou Discord (ou ouvrez le dossier en 1 clic).'),
+    tag: 'Animation',
+    title: 'GIF animé du moniteur entier ou d’une zone',
+    body: '« Enregistrer GIF » filme le moniteur entier, « GIF d’une zone » seulement ce que vous tracez à la souris (la dernière zone est reproposée). 8 images par seconde, 15 s au maximum, avec un compteur et un bouton « Arrêter » à côté de la zone.',
+    exampleLabel: 'Astuce',
+    example: 'Si Cliché est devant la zone, il se range dans la barre des tâches pendant le film : rouvrez-le pour arrêter avant les 15 s.',
     Icon: Video,
+  },
+  {
+    id: 'gif-tray-folder',
+    category: 'capture',
+    tag: 'Animation',
+    title: 'Retrouver et ranger ses GIF',
+    body: `Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF » dans les ${UI_STRINGS.settingsTitle}, sous « Dossier d’enregistrement ».`,
+    exampleLabel: 'Bon à savoir',
+    example: '« Tout vider » retire les GIF du bac sans effacer les fichiers. La croix sur un GIF, elle, efface vraiment le fichier.',
+    Icon: FolderOpen,
   },
   {
     id: 'beautify-import',
     category: 'editor',
-    tag: t('Présentation'),
-    title: t('Cadre (Mode Vitrine) & Import Presse-papiers'),
-    body: t('Ouvrez le menu flottant « Cadre » dans l’éditeur pour ajouter un fond dégradé (12 thèmes), des marges, des coins arrondis et une ombre sans déplacer votre image. Importez toute image via Ctrl+V ou glisser-déposer.'),
-    exampleLabel: t('Cas concret'),
-    example: t('Sublimez une interface en 1 clic avant de la partager dans une PR, une doc ou sur les réseaux.'),
+    tag: 'Présentation',
+    title: 'Cadre & Import Presse-papiers',
+    body: 'Ouvrez le menu flottant « Cadre » dans l’éditeur pour ajouter un fond dégradé (12 thèmes), des marges, des coins arrondis et une ombre sans déplacer votre image. Importez toute image via Ctrl+V ou glisser-déposer.',
+    exampleLabel: 'Cas concret',
+    example: 'Sublimez une interface en 1 clic avant de la partager dans une PR, une doc ou sur les réseaux.',
     Icon: Sparkles,
   },
   {
     id: 'monitors-delay',
     category: 'capture',
-    tag: t('Multi-moniteurs'),
-    title: t('Multi-moniteurs, Menus & Fenêtres Admin'),
-    body: t('Choisissez le moniteur cible (ou Auto), figez vos menus déroulants avec le délai 3 s / 5 s, photographiez même un terminal Administrateur sans vue noire ou cliquez l’icône diaphragme en haut à droite pour photographier Cliché lui-même en 1 clic (même éditeur ouvert).'),
-    exampleLabel: t('Cas concret'),
-    example: t('Délai 3 s → cliquez sur le bouton → ouvrez votre menu déroulant → prise nette au bon moment.'),
+    tag: 'Multi-moniteurs',
+    title: 'Multi-moniteurs, Menus & Fenêtres Admin',
+    body: 'Choisissez le moniteur cible (ou Auto), figez vos menus déroulants avec le délai 3 s / 5 s, photographiez même un terminal Administrateur sans vue noire ou cliquez l’icône diaphragme en haut à droite pour photographier Cliché lui-même en 1 clic (même éditeur ouvert).',
+    exampleLabel: 'Cas concret',
+    example: 'Délai 3 s → cliquez sur le bouton → ouvrez votre menu déroulant → prise nette au bon moment.',
     Icon: Timer,
   },
   {
     id: 'floating-pins',
     category: 'workflow',
-    tag: t('Référence'),
-    title: t('Épingles flottantes au premier plan'),
-    body: t('Affiche n’importe quelle vue dans une fenêtre légère toujours au-dessus de votre code. Réglez son opacité via Ctrl + Molette ; fermez par double-clic ou Échap.'),
-    exampleLabel: t('Cas concret'),
-    example: t('Gardez une maquette Figma ou une trace d’erreur juste à côté de votre éditeur de code.'),
+    tag: 'Référence',
+    title: 'Épingles flottantes au premier plan',
+    body: 'Affiche n’importe quelle vue dans une fenêtre légère toujours au-dessus de votre code. Réglez son opacité via Ctrl + Molette ; fermez par double-clic ou Échap.',
+    exampleLabel: 'Cas concret',
+    example: 'Gardez une maquette Figma ou une trace d’erreur juste à côté de votre éditeur de code.',
     Icon: Pin,
   },
   {
     id: 'systray-export',
     category: 'workflow',
-    tag: t('Système'),
-    title: t('Barre système, Démarrage & Export multi-formats'),
-    body: t('Cliché reste discret près de l’horloge avec clic droit rapide et lancement auto optionnel. Choisissez PNG, WebP ou JPEG (qualité réglable) pour vos exports.'),
-    exampleLabel: t('Personnalisation'),
-    example: t('Tous ces comportements ainsi que vos 19 raccourcis clavier se règlent dans l’onglet dédié.'),
+    tag: 'Système',
+    title: 'Barre système, Démarrage & Export multi-formats',
+    body: 'Cliché reste discret près de l’horloge avec clic droit rapide et lancement auto optionnel. Choisissez PNG, WebP ou JPEG (qualité réglable) pour vos exports.',
+    exampleLabel: 'Personnalisation',
+    example: 'Tous ces comportements ainsi que vos 19 raccourcis clavier se règlent dans l’onglet dédié.',
     Icon: Ruler,
   },
 ];
 
 const CATEGORY_FILTERS: readonly { readonly id: FeatureCategory; readonly label: string }[] = [
-  { id: 'all', label: t('Toutes (10)') },
+  { id: 'all', label: 'Toutes (10)' },
   { id: 'capture', label: `${UI_STRINGS.helpCategoryCapture} & GIF` },
-  { id: 'editor', label: t('Éditeur Pro & OCR') },
-  { id: 'workflow', label: t('Partage & Système') },
+  { id: 'editor', label: 'Éditeur Pro & OCR' },
+  { id: 'workflow', label: 'Partage & Système' },
 ];
 
 const EDITOR_TOOL_SHORTCUTS: readonly {
@@ -180,32 +190,32 @@ const EDITOR_TOOL_SHORTCUTS: readonly {
   readonly defaultKey: string;
   readonly label: string;
 }[] = [
-  { toolId: 'select', defaultKey: 'V', label: t('Sélectionner, déplacer ou redimensionner') },
-  { toolId: 'arrow', defaultKey: 'A', label: t('Tracer une flèche (Maj : verrouiller à 45°)') },
-  { toolId: 'line', defaultKey: 'L', label: t('Tracer une ligne droite') },
-  { toolId: 'rect', defaultKey: 'R', label: t('Rectangle · Contour ou Teinté (Maj : carré)') },
-  { toolId: 'ellipse', defaultKey: 'O', label: t('Entourer · Contour ou Teinté (Maj : cercle)') },
-  { toolId: 'pen', defaultKey: 'P', label: t('Dessiner au stylet libre') },
-  { toolId: 'highlighter', defaultKey: 'H', label: t('Surligner du texte ou du code') },
-  { toolId: 'text', defaultKey: 'T', label: t('Ajouter un texte (double-clic pour éditer)') },
-  { toolId: 'step', defaultKey: 'N', label: t('Poser une pastille numérotée ① ② ③') },
-  { toolId: 'blur', defaultKey: 'B', label: t('Masquer une zone (secret : Noir plein)') },
-  { toolId: 'spotlight', defaultKey: 'S', label: t('Projecteur (met en avant la zone clé)') },
-  { toolId: 'magnifier', defaultKey: 'M', label: t('Loupe grossissante (×2 ou ×3)') },
-  { toolId: 'eyedropper', defaultKey: 'I', label: t('Pipette couleur (copie #HEX + RGB)') },
-  { toolId: 'ruler', defaultKey: 'D', label: t('Règle de mesure en pixels (Maj : H / V)') },
-  { toolId: 'eraser', defaultKey: 'E', label: t('Gomme (effacer un élément précis)') },
-  { toolId: 'crop', defaultKey: 'C', label: t('Recadrer l’image') },
+  { toolId: 'select', defaultKey: 'V', label: 'Sélectionner, déplacer ou redimensionner' },
+  { toolId: 'arrow', defaultKey: 'A', label: 'Tracer une flèche (Maj : verrouiller à 45°)' },
+  { toolId: 'line', defaultKey: 'L', label: 'Tracer une ligne droite' },
+  { toolId: 'rect', defaultKey: 'R', label: 'Rectangle · Contour ou Teinté (Maj : carré)' },
+  { toolId: 'ellipse', defaultKey: 'O', label: 'Entourer · Contour ou Teinté (Maj : cercle)' },
+  { toolId: 'pen', defaultKey: 'P', label: 'Dessiner au stylet libre' },
+  { toolId: 'highlighter', defaultKey: 'H', label: 'Surligner du texte ou du code' },
+  { toolId: 'text', defaultKey: 'T', label: 'Ajouter un texte (double-clic pour éditer)' },
+  { toolId: 'step', defaultKey: 'N', label: 'Poser une pastille numérotée ① ② ③' },
+  { toolId: 'blur', defaultKey: 'B', label: 'Masquer une zone (secret : Noir plein)' },
+  { toolId: 'spotlight', defaultKey: 'S', label: 'Projecteur (met en avant la zone clé)' },
+  { toolId: 'magnifier', defaultKey: 'M', label: 'Loupe grossissante (×2 ou ×3)' },
+  { toolId: 'eyedropper', defaultKey: 'I', label: 'Pipette couleur (copie #HEX + RGB)' },
+  { toolId: 'ruler', defaultKey: 'D', label: 'Règle de mesure en pixels (Maj : H / V)' },
+  { toolId: 'eraser', defaultKey: 'E', label: 'Gomme (effacer un élément précis)' },
+  { toolId: 'crop', defaultKey: 'C', label: 'Recadrer l’image' },
 ];
 
 const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly label: string }[] = [
-  { keys: ['Ctrl', 'Molette'], label: t('Zoomer sur le curseur (25 % à 600 %)') },
-  { keys: ['Espace'], label: t('Maintenir + glisser pour déplacer la vue') },
-  { keys: ['Ctrl', 'V'], label: t('Importer une image du presse-papiers') },
-  { keys: ['Ctrl', 'Z'], label: t('Annuler la dernière action') },
-  { keys: ['Ctrl', 'Y'], label: t('Rétablir') },
-  { keys: ['Ctrl', 'S'], label: t('Enregistrer et copier') },
-  { keys: ['Suppr'], label: t('Retirer l’annotation sélectionnée') },
+  { keys: ['Ctrl', 'Molette'], label: 'Zoomer sur le curseur (25 % à 600 %)' },
+  { keys: ['Espace'], label: 'Maintenir + glisser pour déplacer la vue' },
+  { keys: ['Ctrl', 'V'], label: 'Importer une image du presse-papiers' },
+  { keys: ['Ctrl', 'Z'], label: 'Annuler la dernière action' },
+  { keys: ['Ctrl', 'Y'], label: 'Rétablir' },
+  { keys: ['Ctrl', 'S'], label: 'Enregistrer et copier' },
+  { keys: ['Suppr'], label: 'Retirer l’annotation sélectionnée' },
 ];
 
 interface HelpProps {
@@ -315,21 +325,22 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
         <div className="s-page__hero-left">
           <BrandLogo size={42} />
           <div>
-            <h1 className="c-screen__name">{t("Centre d'aide Cliché Studio")}</h1>
+            <h1 className="c-screen__name">Centre d&apos;aide Cliché Studio</h1>
             <p className="s-page__lede">
-              {t('Guide rapide, catalogue complet des outils, raccourcis clavier en direct et diagnostic matériel — 100 % local, sans compte ni télémétrie.')}
+              Guide rapide, catalogue complet des outils, raccourcis clavier en direct et
+              diagnostic matériel — 100 % local, sans compte ni télémétrie.
             </p>
           </div>
         </div>
         <span className="s-badge">
           <span className="s-badge__dot" aria-hidden="true" />
-          v{appVersion} {t('· 100 % local')}
+          v{appVersion} · 100 % local
         </span>
       </header>
 
       {/* UNIFIED NAVIGATION TABS + LIVE SEARCH */}
       <div className="s-help-toolbar">
-        <div className="s-help-tabs" role="tablist" aria-label={t("Sections du centre d'aide")}>
+        <div className="s-help-tabs" role="tablist" aria-label="Sections du centre d'aide">
           <button
             type="button"
             role="tab"
@@ -338,7 +349,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
             onClick={() => setActiveTab('guide')}
           >
             <BookOpen size={15} strokeWidth={2} aria-hidden="true" />
-            <span>{t('Guide & Outils')}</span>
+            <span>Guide &amp; Outils</span>
           </button>
           <button
             type="button"
@@ -348,7 +359,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
             onClick={() => setActiveTab('shortcuts')}
           >
             <Keyboard size={15} strokeWidth={2} aria-hidden="true" />
-            <span>{t('Raccourcis')}</span>
+            <span>Raccourcis</span>
           </button>
           <button
             type="button"
@@ -371,7 +382,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
             onClick={() => setActiveTab('system')}
           >
             <Cpu size={15} strokeWidth={2} aria-hidden="true" />
-            <span>{t('Système & Confidentialité')}</span>
+            <span>Système &amp; Confidentialité</span>
           </button>
         </div>
 
@@ -382,14 +393,14 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
             className="s-help-search__input"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('Rechercher un outil ou un raccourci (ex. OCR, GIF, flou)…')}
-            aria-label={t("Rechercher dans l'aide")}
+            placeholder="Rechercher un outil ou un raccourci (ex. OCR, GIF, flou)…"
+            aria-label="Rechercher dans l'aide"
           />
           {query.length > 0 && (
             <button
               type="button"
               className="s-help-search__clear"
-              aria-label={t('Effacer la recherche')}
+              aria-label="Effacer la recherche"
               onClick={() => setQuery('')}
             >
               <X size={13} strokeWidth={2} aria-hidden="true" />
@@ -402,48 +413,52 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
       {(activeTab === 'guide' || isSearching) && (
         <>
           {!isSearching && (
-            <section className="s-panel" aria-label={t('Démarrage rapide')}>
+            <section className="s-panel" aria-label="Démarrage rapide">
               <div className="s-panel__title-row">
                 <Sparkles size={18} strokeWidth={2} aria-hidden="true" />
-                <h2 className="s-heading">{t('Bien démarrer en 3 étapes')}</h2>
+                <h2 className="s-heading">Bien démarrer en 3 étapes</h2>
               </div>
 
               <div className="s-steps-grid">
                 <article className="s-step-card">
                   <span className="s-step-card__num">1</span>
-                  <h3 className="s-step-card__title">{t('Prenez une ou plusieurs vues')}</h3>
+                  <h3 className="s-step-card__title">Prenez une ou plusieurs vues</h3>
                   <p className="s-step-card__desc">
-                    {t("Zone, moniteur complet, fenêtre (même Administrateur), page défilante ou GIF animé : chaque image s'empile proprement dans le Bac de session.")}
+                    Zone, moniteur complet, fenêtre (même Administrateur), page défilante ou GIF
+                    animé : chaque image s&apos;empile proprement dans le Bac de session.
                   </p>
                 </article>
 
                 <article className="s-step-card">
                   <span className="s-step-card__num">2</span>
-                  <h3 className="s-step-card__title">{t('Annotez, mesurez ou masquez')}</h3>
+                  <h3 className="s-step-card__title">Annotez, mesurez ou masquez</h3>
                   <p className="s-step-card__desc">
-                    {t("Double-cliquez une miniature (ou « Annoter ») pour ouvrir les 16 outils Pro, lancer l'OCR local ou repérer vos secrets avec Auto-secrets, à relire avant de partager.")}
+                    Double-cliquez une miniature (ou « Annoter ») pour ouvrir les 16 outils Pro,
+                    lancer l&apos;OCR local ou repérer vos secrets avec Auto-secrets, à relire
+                    avant de partager.
                   </p>
                 </article>
 
                 <article className="s-step-card">
                   <span className="s-step-card__num">3</span>
-                  <h3 className="s-step-card__title">{t('Collez tout en une seule fois')}</h3>
+                  <h3 className="s-step-card__title">Collez tout en une seule fois</h3>
                   <p className="s-step-card__desc">
-                    {t('Cliquez « Copier le lot » puis faites un seul Ctrl+V dans votre IA, GitHub, Slack ou Discord : toutes vos images partent ensemble.')}
+                    Cliquez « Copier le lot » puis faites un seul Ctrl+V dans votre IA, GitHub,
+                    Slack ou Discord : toutes vos images partent ensemble.
                   </p>
                 </article>
               </div>
             </section>
           )}
 
-          <section className="s-panel" aria-label={t('Catalogue des fonctionnalités')}>
+          <section className="s-panel" aria-label="Catalogue des fonctionnalités">
             <div className="s-panel__header">
               <div className="s-panel__title-row">
                 <Layers size={18} strokeWidth={2} aria-hidden="true" />
-                <h2 className="s-heading">{t('À quoi sert chaque fonctionnalité ?')}</h2>
+                <h2 className="s-heading">À quoi sert chaque fonctionnalité ?</h2>
               </div>
               {!isSearching && (
-                <div className="s-help-cats" role="group" aria-label={t('Filtrer par catégorie')}>
+                <div className="s-help-cats" role="group" aria-label="Filtrer par catégorie">
                   {CATEGORY_FILTERS.map((cat) => (
                     <button
                       key={cat.id}
@@ -460,7 +475,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
             </div>
 
             {filteredCards.length === 0 ? (
-              <p className="c-hint">{t('Aucune fiche trouvée pour «')} {query} ».</p>
+              <p className="c-hint">Aucune fiche trouvée pour « {query} ».</p>
             ) : (
               <div className="s-guide-grid">
                 {filteredCards.map((card) => {
@@ -492,11 +507,11 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
 
       {/* TAB 2: SHORTCUTS (or shown during global search) */}
       {(activeTab === 'shortcuts' || isSearching) && (
-        <section className="s-panel" aria-label={t('Raccourcis clavier')}>
+        <section className="s-panel" aria-label="Raccourcis clavier">
           <div className="s-panel__header">
             <div className="s-panel__title-row">
               <Keyboard size={18} strokeWidth={2} aria-hidden="true" />
-              <h2 className="s-heading">{t('Raccourcis clavier')}</h2>
+              <h2 className="s-heading">Raccourcis clavier</h2>
             </div>
             <button type="button" className="s-btn-compact" onClick={goToSettings}>
               <SlidersHorizontal size={14} strokeWidth={2} aria-hidden="true" />
@@ -508,7 +523,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
 
           {!isSearching && (
             <>
-              <h3 className="s-step-card__title">{t('Raccourcis globaux (actifs partout)')}</h3>
+              <h3 className="s-step-card__title">Raccourcis globaux (actifs partout)</h3>
 
               {read.status === 'reading' && (
                 <p className="c-hint" aria-busy="true">
@@ -592,11 +607,11 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
           )}
 
           <h3 className="s-step-card__title">
-            {t("Dans l'éditeur d'annotations (les 16 outils sont modifiables dans")}{' '}
+            Dans l&apos;éditeur d&apos;annotations (les 16 outils sont modifiables dans{' '}
             {UI_STRINGS.settingsTitle})
           </h3>
           {filteredToolShortcuts.length === 0 && filteredFixedShortcuts.length === 0 ? (
-            <p className="c-hint">{t('Aucun raccourci trouvé pour «')} {query} ».</p>
+            <p className="c-hint">Aucun raccourci trouvé pour « {query} ».</p>
           ) : (
             <div className="s-shortcut-grid">
               {filteredToolShortcuts.map((item) => (
@@ -626,33 +641,37 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
       {/* TAB 4: HARDWARE & PRIVACY */}
       {activeTab === 'system' && !isSearching && (
         <>
-          <section className="s-panel" aria-label={t('Diagnostic matériel')}>
+          <section className="s-panel" aria-label="Diagnostic matériel">
             <div className="s-panel__title-row">
               <Monitor size={18} strokeWidth={2} aria-hidden="true" />
-              <h2 className="s-heading">{t('Diagnostic matériel des moniteurs')}</h2>
+              <h2 className="s-heading">Diagnostic matériel des moniteurs</h2>
             </div>
             <DisplaysProbe />
           </section>
 
-          <section className="s-panel" aria-label={t('Confidentialité et licence')}>
+          <section className="s-panel" aria-label="Confidentialité et licence">
             <div className="s-panel__title-row">
               <ShieldCheck size={18} strokeWidth={2} aria-hidden="true" />
-              <h2 className="s-heading">{t('Confidentialité (RGPD), AI Act & Licence')}</h2>
+              <h2 className="s-heading">Confidentialité (RGPD), AI Act &amp; Licence</h2>
             </div>
             <div className="s-guide-grid">
               <article className="s-guide-card">
                 <div className="s-guide-card__head">
                   <div className="s-guide-card__head-left">
                     <ShieldCheck size={17} strokeWidth={2} aria-hidden="true" />
-                    <h3 className="s-guide-card__title">{t('100 % local · Zéro télémétrie')}</h3>
+                    <h3 className="s-guide-card__title">100 % local · Zéro télémétrie</h3>
                   </div>
-                  <span className="s-guide-card__tag">{t('RGPD')}</span>
+                  <span className="s-guide-card__tag">RGPD</span>
                 </div>
                 <p className="s-guide-card__body">
-                  {t('Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre machine. Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub Releases (désactivable en 1 clic dans')} {UI_STRINGS.settingsTitle}).
+                  Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre
+                  machine. Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub
+                  Releases (désactivable en 1 clic dans {UI_STRINGS.settingsTitle}).
                 </p>
                 <p className="s-guide-card__example">
-                  <strong>{t('Authenticité :')}</strong> {t('chaque mise à jour est vérifiée en Rust par signature cryptographique Ed25519 (minisign) contre la clé publique embarquée avant installation (refus strict en cas d’anomalie).')}
+                  <strong>Authenticité :</strong> chaque mise à jour est vérifiée en Rust par
+                  signature cryptographique Ed25519 (minisign) contre la clé publique embarquée
+                  avant installation (refus strict en cas d’anomalie).
                 </p>
               </article>
 
@@ -660,16 +679,17 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
                 <div className="s-guide-card__head">
                   <div className="s-guide-card__head-left">
                     <Cpu size={17} strokeWidth={2} aria-hidden="true" />
-                    <h3 className="s-guide-card__title">{t('Hors AI Act & Licence libre GPL-3.0')}</h3>
+                    <h3 className="s-guide-card__title">Hors AI Act &amp; Licence libre GPL-3.0</h3>
                   </div>
                   <span className="s-guide-card__tag">v{appVersion}</span>
                 </div>
                 <p className="s-guide-card__body">
-                  {t("Cliché Studio n'embarque aucun modèle d'IA ni profilage (hors périmètre AI Act européen). Logiciel libre distribué sous GNU GPL v3 (GPL-3.0-only · © 2026")}{' '}
+                  Cliché Studio n&apos;embarque aucun modèle d&apos;IA ni profilage (hors périmètre
+                  AI Act européen). Logiciel libre distribué sous GNU GPL v3 (GPL-3.0-only · © 2026{' '}
                   <button
                     type="button"
                     className="s-inline-link"
-                    title={t('Ouvrir https://github.com/thierryvm/cliche')}
+                    title="Ouvrir https://github.com/thierryvm/cliche"
                     onClick={() => {
                       void openProjectRepo().catch(() => {
                         window.open('https://github.com/thierryvm/cliche', '_blank', 'noopener');
@@ -681,7 +701,8 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
                   ).
                 </p>
                 <p className="s-guide-card__example">
-                  <strong>{t('Détails :')}</strong> {t('consultez PRIVACY.md et LICENSE sur le dépôt officiel GitHub.')}
+                  <strong>Détails :</strong> consultez PRIVACY.md et LICENSE sur le dépôt officiel
+                  GitHub.
                 </p>
               </article>
             </div>

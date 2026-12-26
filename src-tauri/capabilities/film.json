@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "film",
+  "description": "What the small window beside a filmed zone may do: end the recording. Nothing else, and no `core:` permission: its text is pushed to it from Rust.",
+  "local": true,
+  "windows": ["film"],
+  "permissions": ["allow-stop-film"]
+}

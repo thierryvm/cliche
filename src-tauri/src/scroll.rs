@@ -15,6 +15,9 @@ use crate::{ipc, launch, prefs, tray};
 
 const MAX_SCROLL_FRAMES: usize = 25;
 const MAX_STITCHED_HEIGHT: u32 = 18_000;
+/// The automatic mode may take more views, as long as they fit in this many bytes.
+const MAX_AUTO_FRAMES: usize = 40;
+const MAX_AUTO_BYTES: usize = 900 * 1024 * 1024;
 /// Columns read across a frame, and how many of those that changed have a vote.
 const COLUMN_SAMPLES: usize = 1280;
 const VOTERS: usize = 160;
@@ -217,10 +220,35 @@ pub fn detect_vertical_scroll(prev: &Frame, next: &Frame) -> Shift {
         .iter()
         .find(|(_, other)| other.abs_diff(dy) > 2)
         .map_or(f64::MAX, |(score, _)| *score);
-    if best > usual * 0.3 || rival - best < usual * 0.15 {
+    // Ruled lines from one side to the other bring every rival close, in a table under a
+    // header that stays. A shift that explains EVERYTHING needs less of a lead: a rival
+    // that leaves something out is wrong, however little it is.
+    let lead = if best <= usual * 0.01 { 0.05 } else { 0.15 };
+    if best > usual * 0.3 || rival - best < usual * lead {
         return Shift::Unclear;
     }
     Shift::Down(dy)
+}
+
+/// How many rows the page moves in: from the first row that changed to the last.
+fn moving_rows(prev: &Frame, next: &Frame) -> usize {
+    let columns = changed_columns(prev, next);
+    let first = columns.iter().filter_map(|c| c.changed.first()).min();
+    let last = columns.iter().filter_map(|c| c.changed.last()).max();
+    match (first, last) {
+        (Some(first), Some(last)) => last - first + 1,
+        _ => 0,
+    }
+}
+
+/// How far to turn the wheel for the next view: half of what is seen of the page, so the
+/// other half shows where the two views meet. At most twice the last turn, because one
+/// measure can be off.
+fn next_turn(last_turn: i32, rows_per_notch: usize, visible_rows: usize) -> i32 {
+    let wanted = visible_rows / 2 / rows_per_notch.max(1);
+    i32::try_from(wanted)
+        .unwrap_or(i32::MAX)
+        .clamp(1, last_turn.saturating_mul(2).clamp(1, 12))
 }
 
 /// Rows at the bottom that stayed put between two steps, a message bar for instance:
@@ -336,6 +364,7 @@ pub fn stitch_scroll_frames(frames: &[Frame]) -> Result<(Frame, bool), String> {
 // Native Windows wheel scroll helper for Auto-Scroll mode
 // ---------------------------------------------------------------------------
 
+/// Turns the wheel under the pointer: down, or back up when `notches` is negative.
 #[cfg(windows)]
 fn send_wheel_down(notches: i32) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -566,8 +595,8 @@ pub async fn run_auto_scroll_capture(
             .and_then(|p| p.selected_monitor_id())
     });
     let limit = max_steps
-        .unwrap_or(MAX_SCROLL_FRAMES as u32)
-        .clamp(2, MAX_SCROLL_FRAMES as u32) as usize;
+        .unwrap_or(MAX_AUTO_FRAMES as u32)
+        .clamp(2, MAX_AUTO_FRAMES as u32) as usize;
 
     let handle = app.clone();
     let (frames, monitor_name, reached_end) = tauri::async_runtime::spawn_blocking(move || {
@@ -608,25 +637,51 @@ fn scroll_to_the_end(
     std::thread::sleep(Duration::from_millis(1500));
 
     let (first, monitor) = capture::capture_monitor(monitor_id)?;
+    let limit = limit.min(MAX_AUTO_BYTES / first.pixels().len());
+    let mut height = first.height() as usize;
     let mut last = first;
     let mut frames = Vec::new();
     let mut still = 0u8;
     let mut reached_end = false;
+    let mut turn = 3;
+    let mut rows_per_notch = 0usize;
 
     while frames.len() + 1 < limit {
-        send_wheel_down(3);
-        std::thread::sleep(Duration::from_millis(450));
-        let (mut next, _) = capture::capture_monitor(Some(monitor.id))?;
-        let mut shift = detect_vertical_scroll(&last, &next);
+        send_wheel_down(turn);
+        // The first step sets the pace of the others: the page must have stopped sliding.
+        std::thread::sleep(Duration::from_millis(if frames.is_empty() {
+            900
+        } else {
+            450
+        }));
+        let look = |last: &Frame| -> Result<(Frame, Shift), String> {
+            let (next, _) = capture::capture_monitor(Some(monitor.id))?;
+            let shift = detect_vertical_scroll(last, &next);
+            Ok((next, shift))
+        };
+        let (mut next, mut shift) = look(&last)?;
         if shift == Shift::Unclear {
             // Often a page still sliding or an image still loading.
             std::thread::sleep(Duration::from_millis(600));
-            next = capture::capture_monitor(Some(monitor.id))?.0;
-            shift = detect_vertical_scroll(&last, &next);
+            (next, shift) = look(&last)?;
+        }
+        if shift == Shift::Unclear && turn > 1 {
+            // Perhaps too far: come back half-way, where more of the last view is left.
+            let back = turn / 2;
+            send_wheel_down(-back);
+            turn -= back;
+            std::thread::sleep(Duration::from_millis(600));
+            (next, shift) = look(&last)?;
         }
         match shift {
-            Shift::Down(_) => {
+            Shift::Down(dy) => {
                 still = 0;
+                height += dy;
+                if height > MAX_STITCHED_HEIGHT as usize {
+                    break;
+                }
+                rows_per_notch = rows_per_notch.max(dy / turn as usize);
+                turn = next_turn(turn, rows_per_notch, moving_rows(&last, &next));
                 frames.push(std::mem::replace(&mut last, next));
             }
             Shift::Still => {
@@ -798,5 +853,56 @@ mod tests {
         let page = lines_page(120, false);
         let shift = detect_vertical_scroll(&view(&page, 0, 600), &view(&page, 900, 600));
         assert_eq!(shift, Shift::Unclear);
+    }
+
+    /// A table: rules from one side to the other every 41 rows, a few words at the left,
+    /// a header and a footer that stay.
+    fn table_view(scroll_y: usize) -> Frame {
+        let (w, h, bar, line) = (1000usize, 800usize, 60usize, 41usize);
+        let mut rgba = vec![255u8; w * h * 4];
+        for y in 0..h {
+            let stays = y < bar || y >= h - bar;
+            let page_y = y + scroll_y;
+            let (row, inside) = (page_y / line, page_y % line);
+            for x in 0..w {
+                let mut seed = ((row * 1000 + x / 6) + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                seed = (seed ^ (seed >> 29)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                let word = x < 120 && (12..28).contains(&inside) && (seed >> 40) % 5 < 2;
+                let ink = if stays {
+                    30
+                } else if inside == line - 1 {
+                    200
+                } else if word {
+                    40
+                } else {
+                    continue;
+                };
+                rgba[(y * w + x) * 4..(y * w + x) * 4 + 3].fill(ink);
+            }
+        }
+        Frame::new(w as u32, h as u32, rgba).expect("valid table")
+    }
+
+    #[test]
+    fn a_table_with_full_width_rules_is_followed() {
+        for (from, to) in [(0, 300), (300, 600), (600, 900), (900, 1310)] {
+            assert_eq!(
+                detect_vertical_scroll(&table_view(from), &table_view(to)),
+                Shift::Down(to - from),
+                "from {from} to {to}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_wheel_keeps_half_of_the_view_in_common() {
+        // 100 rows a notch, 950 rows of page: 475 rows, so four notches.
+        assert_eq!(next_turn(3, 100, 950), 4);
+        // A small panel gets small steps, never none.
+        assert_eq!(next_turn(3, 100, 260), 1);
+        assert_eq!(next_turn(3, 100, 90), 1);
+        // A first step cut short must not throw the page far away.
+        assert_eq!(next_turn(3, 10, 950), 6);
+        assert_eq!(next_turn(3, 0, 950), 6);
     }
 }

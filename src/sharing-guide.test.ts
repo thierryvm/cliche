@@ -67,7 +67,7 @@ describe('the sharing guide', () => {
 
   it('names only tools the editor really offers', () => {
     for (const tool of everyChoice.flatMap((choice) => choice.tools)) {
-      const drawn = editorConstants.includes(`label: t('${tool}')`) || editorDock.includes(`'${tool}'`);
+      const drawn = editorConstants.includes(`label: '${tool}'`) || editorDock.includes(`'${tool}'`);
       expect(drawn, `« ${tool} » is not a tool of the editor`).toBe(true);
     }
   });

@@ -7,7 +7,6 @@ import { listCaptureWindows } from './api';
 import type { WindowCandidate } from './api';
 
 import './studio.css';
-import { t } from '../i18n/translate';
 
 interface WindowPickerProps {
   readonly onSelect: (windowId: number, isSelf: boolean) => void;
@@ -82,14 +81,14 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
         <div className="s-modal__header">
           <div className="s-panel__title-row">
             <AppWindow size={20} strokeWidth={2} aria-hidden="true" />
-            <h2 className="s-heading">{t('Choisir une fenêtre ouverte')}</h2>
+            <h2 className="s-heading">Choisir une fenêtre ouverte</h2>
           </div>
           <div className="s-editor__top-group">
             <button
               type="button"
               className="s-btn-compact s-btn-compact--icon"
-              aria-label={t('Actualiser la liste')}
-              title={t('Actualiser la liste')}
+              aria-label="Actualiser la liste"
+              title="Actualiser la liste"
               onClick={load}
             >
               <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
@@ -107,7 +106,7 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
         </div>
 
         <div className="s-modal__list">
-          {loading && <p className="c-hint">{t('Recherche des fenêtres visibles…')}</p>}
+          {loading && <p className="c-hint">Recherche des fenêtres visibles…</p>}
 
           {error !== null && (
             <div className="c-note c-note--danger" role="alert">
@@ -120,7 +119,8 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
 
           {!loading && error === null && windows.length === 0 && (
             <p className="c-hint">
-              {t('Aucune fenêtre ouverte détectée (les fenêtres réduites et overlays système sont masqués).')}
+              Aucune fenêtre ouverte détectée (les fenêtres réduites et overlays système sont
+              masqués).
             </p>
           )}
 
@@ -135,14 +135,14 @@ export default function WindowPicker({ onSelect, onClose }: WindowPickerProps) {
                 <span className="s-win-row__text">
                   <span className="s-win-row__title" title={win.title}>
                     {win.title}
-                    {win.isSelf ? t(' · Cette fenêtre') : ''}
+                    {win.isSelf ? ' · Cette fenêtre' : ''}
                   </span>
                   <span className="s-win-row__app" title={win.appName}>
                     {win.isSelf
-                      ? t('Cliché Studio (auto-capture sans masquer la fenêtre)')
+                      ? 'Cliché Studio (auto-capture sans masquer la fenêtre)'
                       : win.appName !== ''
                         ? win.appName
-                        : t('Application Windows')}
+                        : 'Application Windows'}
                   </span>
                 </span>
                 <span className="s-card__dims">
