@@ -17,8 +17,8 @@ export const SETTINGS = {
   'Réinitialiser le raccourci de zone': 'Reset the region shortcut',
   'Photographie instantanément le moniteur choisi et l’empile dans le bac.':
     'Captures the chosen monitor right away and adds it to the tray.',
-  'Place toutes les vues du bac dans le presse-papiers Windows (CF_HDROP).':
-    'Puts every capture of the tray on the Windows clipboard (CF_HDROP).',
+  'Place ces vues dans le presse-papiers : elles se collent toutes en une seule fois.':
+    'Puts these captures on the clipboard, ready to paste all at once.',
   'Réinitialiser par défaut': 'Reset to default',
   'Réinitialiser ce raccourci': 'Reset this shortcut',
   'Raccourci de zone mis à jour': 'Region shortcut updated',
@@ -61,8 +61,8 @@ export const SETTINGS = {
   // Folders.
   "Dossier d'enregistrement": 'Save folder',
   Personnalisé: 'Custom',
-  'Toutes vos nouvelles images (zone, fenêtre, moniteur complet, planche ou GIF) sont stockées localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec Appliquer (ou Entrée), ou parcourez vos dossiers.':
-    'All your new images (region, window, full monitor, contact sheet or GIF) are stored in this folder, on your computer. Paste a path below and confirm with Apply (or Enter), or browse your folders.',
+  'Toutes vos nouvelles images (zone, fenêtre, moniteur complet ou planche) sont stockées localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec Appliquer (ou Entrée), ou parcourez vos dossiers.':
+    'All your new images (region, window, full monitor or contact sheet) are stored in this folder, on your computer. Paste a path below and confirm with Apply (or Enter), or browse your folders.',
   'Ex. C:\\Users\\...\\Images\\Cliche': 'E.g. C:\\Users\\...\\Pictures\\Cliche',
   "Chemin du dossier d'enregistrement": 'Path of the save folder',
   Appliquer: 'Apply',

@@ -929,7 +929,7 @@ export default function Settings({
                   ) : shortcut.id === 'capture-fullscreen' ? (
                     t('Photographie instantanément le moniteur choisi et l’empile dans le bac.')
                   ) : (
-                    t('Place toutes les vues du bac dans le presse-papiers Windows (CF_HDROP).')
+                    t('Place ces vues dans le presse-papiers : elles se collent toutes en une seule fois.')
                   )}
                 </span>
               </div>
@@ -1085,7 +1085,7 @@ export default function Settings({
           {prefs?.customSaveDir && <span className="s-badge s-badge--accent">{t('Personnalisé')}</span>}
         </div>
         <p className="s-panel__sub">
-          {t('Toutes vos nouvelles images (zone, fenêtre, moniteur complet, planche ou GIF) sont stockées localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec Appliquer (ou Entrée), ou parcourez vos dossiers.')}
+          {t('Toutes vos nouvelles images (zone, fenêtre, moniteur complet ou planche) sont stockées localement dans ce dossier. Collez un chemin directement ci-dessous puis validez avec Appliquer (ou Entrée), ou parcourez vos dossiers.')}
         </p>
 
         <form
