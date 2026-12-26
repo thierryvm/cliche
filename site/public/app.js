@@ -3,14 +3,14 @@ import { flash } from './effects.js';
 const TEXT = {
   fr: {
     started: (version) => `C’est parti ! Version ${version}`,
-    windows: 'Télécharger pour Windows',
+    store: 'Installer depuis le Microsoft Store',
     clean: 'Plus rien ne dépasse. La capture est prête à coller.',
     begin: 'Trois secrets sont visibles. Tracez un cadre noir dessus.',
     left: (n) => (n === 1 ? 'Encore un secret visible.' : `Encore ${n} secrets visibles.`),
   },
   en: {
     started: (version) => `Here it comes! Version ${version}`,
-    windows: 'Download for Windows',
+    store: 'Install from the Microsoft Store',
     clean: 'Nothing shows any more. The capture is ready to paste.',
     begin: 'Three secrets are visible. Draw a black box over them.',
     left: (n) => (n === 1 ? 'One secret still visible.' : `${n} secrets still visible.`),
@@ -50,9 +50,15 @@ function confirmStart(link, version) {
 
 const main = document.getElementById('main-dl');
 if (main && /Windows NT/.test(navigator.userAgent)) {
-  main.dataset.os = 'windows';
-  main.href = 'https://github.com/thierryvm/cliche/releases/latest';
-  main.textContent = TEXT.windows;
+  main.href = document.getElementById('store').href;
+  main.target = '_blank';
+  main.rel = 'noopener';
+  main.textContent = TEXT.store;
+}
+
+// A link to a question opens its answer.
+for (const link of document.querySelectorAll('a[href="#empreintes"]')) {
+  link.addEventListener('click', () => { document.getElementById('empreintes').open = true; });
 }
 
 for (const link of document.querySelectorAll('[data-os]')) {
