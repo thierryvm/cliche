@@ -1,0 +1,25 @@
+{
+  "description": "Montrez votre écran, pas vos secrets.\n\nCliché Studio est un outil de captures d'écran libre et gratuit. Prenez plusieurs captures, annotez-les, masquez ce qui est privé, puis collez-les toutes d'un coup dans une discussion, un e-mail, un ticket ou un assistant IA.\n\nQUATRE CAPTURES, UN SEUL COLLAGE\nExpliquer un problème demande souvent plusieurs images. Vos captures attendent dans le bac de session : cochez celles qui comptent, copiez le lot, collez une fois. Si l'autre application n'accepte qu'une image à la fois, une planche réunit vos captures numérotées en une seule.\n\nMASQUEZ CE QUI EST PRIVÉ\nL'outil Masquer démarre en noir plein : une fois l'image enregistrée, le texte caché n'y est plus. Auto-secrets fait un premier passage sur votre ordinateur et couvre ce qu'il reconnaît : clés d'accès, mots de passe après leur libellé, adresses e-mail, numéros de téléphone, coordonnées bancaires. C'est une aide, pas une garantie : il peut en manquer, relisez toujours votre image avant de la partager.\n\nMONTREZ DU DOIGT\nFlèches, étapes numérotées, formes, texte, surligneur, loupe, règle, pipette : tout tient sur une seule barre, et chaque outil a sa touche.\n\nCAPTUREZ TOUT\nUne zone, une fenêtre, un écran entier, une longue page qui défile, ou un court GIF de la partie de l'écran que vous choisissez. Un délai de 3 ou 5 secondes vous laisse le temps d'ouvrir un menu.\n\nUNE CAPTURE QU'ON A ENVIE DE MONTRER\nL'outil Cadre pose votre image sur l'un des douze fonds, avec une marge, des coins arrondis et une ombre.\n\nTOUT RESTE SUR VOTRE ORDINATEUR\nPas de compte, pas de cloud, pas de publicité, pas de statistiques d'utilisation. Vos captures sont de simples fichiers, dans le dossier que vous choisissez. La lecture de texte utilise le lecteur intégré à Windows.\n\nDisponible en français et en anglais. Logiciel libre sous licence GPL-3.0. Le code source est public : https://github.com/thierryvm/cliche\n\nDésinstaller l'application supprime aussi les captures gardées dans son dossier par défaut. Pour les conserver, choisissez votre propre dossier dans les Réglages.",
+  "shortDescription": "Captures d'écran, logiciel libre et gratuit. Annotez, masquez vos secrets en noir plein, puis collez plusieurs captures d'un coup. Tout reste sur votre ordinateur.",
+  "features": [
+    "Collez plusieurs captures d'un coup, dans le bon ordre",
+    "Outil Masquer en noir plein, pour les clés, mots de passe et adresses",
+    "Auto-secrets : un premier passage qui couvre les secrets reconnus",
+    "Capturez une zone, une fenêtre, un écran entier ou une longue page",
+    "Filmez en GIF la partie de l'écran que vous choisissez",
+    "Flèches, étapes numérotées, formes, texte, surligneur, loupe et règle",
+    "Copiez le texte d'une image avec le lecteur intégré à Windows",
+    "Douze fonds pour présenter une capture",
+    "Épinglez une capture au-dessus de vos autres fenêtres",
+    "Pas de compte, pas de cloud, pas de publicité, pas de statistiques"
+  ],
+  "keywords": [
+    "capture d'écran",
+    "annoter",
+    "masquer mot de passe",
+    "page défilante",
+    "enregistrer GIF",
+    "OCR",
+    "impression écran"
+  ]
+}

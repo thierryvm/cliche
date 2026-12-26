@@ -3,6 +3,9 @@ node_modules/
 
 # Frontend build output
 dist/
+
+# Packages built locally (scripts/build-msix.mjs and the other generators)
+dist-packages/
 .vite/
 
 # Rust build output

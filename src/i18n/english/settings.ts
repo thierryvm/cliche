@@ -107,6 +107,12 @@ export const SETTINGS = {
     'Cliché will stay in the system tray when you close the window',
   'La croix de la fenêtre quittera complètement Cliché': 'Closing the window will quit Cliché',
   'Lancer Cliché au démarrage du système': 'Start Cliché when the computer starts',
+  "Ouvre Cliché Studio avec votre session, pour être prêt dès l'ouverture. Windows peut aussi le couper dans ses propres paramètres.":
+    'Opens Cliché Studio when the computer starts, so that it is ready right away. Windows can also turn it off in its own settings.',
+  'Les mises à jour arrivent par le Microsoft Store. Cliché ne se connecte pas à GitHub pour les chercher.':
+    'Updates come through the Microsoft Store. Cliché does not connect to GitHub to look for them.',
+  "Pour en chercher une tout de suite, ouvrez l'application Microsoft Store.":
+    'To look for one right now, open the Microsoft Store app.',
   "Inscrit Cliché Studio dans votre session (Registre Windows, LaunchAgent macOS ou Autostart Linux) pour être prêt dès l'ouverture.":
     'Adds Cliché Studio to your session (Windows Registry, macOS LaunchAgent or Linux Autostart) so that it is ready when you log in.',
   'Cliché se lancera automatiquement au démarrage du système': 'Cliché will start when the computer starts',

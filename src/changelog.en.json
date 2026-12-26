@@ -1,5 +1,5 @@
 {
-  "unreleased": {
+  "0.8.0": {
     "title": "GIF of a region",
     "changes": [
       "“GIF of a region” records only the part of the screen you draw with the mouse. The GIF is lighter, easier to read, and does not show the rest.",
@@ -9,7 +9,8 @@
       "Cliché is now available in English: Settings, “Language”. The change applies right away.",
       "Your GIFs can have their own folder: Settings, “Save folder”. “Clear all” does not delete them.",
       "“Scrolling capture (Auto)” moves in larger steps: it is faster, and a page can be twice as long.",
-      "“Scrolling capture (Auto)” no longer stops halfway on a table with full-width lines, under a header that stays in place."
+      "“Scrolling capture (Auto)” no longer stops halfway on a table with full-width lines, under a header that stays in place.",
+      "On Windows, reading the text of an image no longer goes through PowerShell: Cliché asks the Windows reader directly."
     ]
   },
   "0.7.1": {
