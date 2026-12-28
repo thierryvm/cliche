@@ -211,7 +211,7 @@
   <div class="facts">
     <p><b>No cloud</b>Images are plain files, in a folder of your computer that you choose.</p>
     <p><b>No account, no tracking</b>No sign-up, no usage statistics, no report sent.</p>
-    <p><b>A single connection</b>Cliché asks GitHub whether there is a new version. You can turn this check off in the settings. The Store version does not do it.</p>
+    <p><b>A single connection</b>Cliché asks GitHub whether there is a new version. You can turn this check off in the settings.</p>
     <p><b>Open code</b>GPL-3.0 license: anyone can read the code and check what is written here.</p>
   </div>
 </section>
@@ -219,14 +219,14 @@
 <section class="band dl" id="telecharger">
   <div class="intro">
     <h2>Download Cliché Studio</h2>
-    <p>Free. On Windows, the Microsoft Store is the simplest way. On Mac and Linux, the latest version comes from GitHub. The app speaks English and French.</p>
+    <p>Free. You always get the latest version, straight from GitHub. The app speaks English and French.</p>
   </div>
   <div class="os">
     <article>
       <h3>Windows</h3>
       <p>Windows 10 and 11, 64-bit. About 5 MB.</p>
-      <a class="btn" id="store" href="https://apps.microsoft.com/detail/9N5RH7TP0KRT?hl=en-us" target="_blank" rel="noopener">Install from the Microsoft Store</a>
-      <p class="how"><b><a data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Get the classic installer instead</a>.</b> The same app, from GitHub. Windows may then show a warning: “More info”, then “Run anyway”. <a href="#avertissement">Why?</a></p>
+      <a class="btn" data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Download for Windows</a>
+      <p class="how"><b>Windows may show a warning.</b> The file is not signed by a publisher Windows recognizes (Authenticode signature). If it really came from here: “More info”, then “Run anyway”.</p>
     </article>
     <article>
       <h3>macOS</h3>
@@ -241,15 +241,7 @@
       <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Get the AppImage instead</a>.</b> To copy several images at once, install <code>wl&#8209;copy</code> or <code>xclip</code>. To read text and for Auto-secrets, <code>tesseract-ocr</code>: without it, these two tools do not work.</p>
     </article>
   </div>
-  <div class="why" id="avertissement">
-    <h3>Why a warning?</h3>
-    <div>
-      <p><b>What it means</b>Windows or macOS does not recognize the publisher of the file. It has not found a virus. It is asking: “do you know where this comes from?”</p>
-      <p><b>Why it appears</b>Being recognized takes a paid certificate for Windows and a paid membership with Apple. Cliché Studio is free, has no ads, and has no budget for that. The Microsoft Store version is checked and signed by Microsoft. That check does not cover the files on GitHub, for Windows, Mac or Linux.</p>
-      <p><b>How to check</b>Download Cliché only from this site, the Store or <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">our GitHub page</a>. Its code is open to everyone. You can <a href="#empreintes">compare the checksum of the file</a>. After that, the app checks the signature of every update that comes from GitHub.</p>
-    </div>
-  </div>
-  <p class="note"><a href="/en/whats-new">All versions and what changed</a></p>
+  <p class="note">Every update is signed, and the app checks that signature before installing it. <a href="/en/whats-new">All versions and what changed</a></p>
 </section>
 
 <section class="band faq" id="questions">
@@ -262,7 +254,7 @@
     <details><summary>Does Cliché use an AI?</summary><p>No. It prepares your captures, and you paste them into the AI of your choice. It contains none and calls none.</p></details>
     <details><summary>What if I have already shared a password?</summary><p>Change it right away with the service concerned. Deleting the image is not enough: it may have been copied.</p></details>
     <details><summary>Where do my captures go?</summary><p>Into a folder of your computer, which you can choose. Be careful: if that folder is synced with OneDrive, iCloud or Dropbox, a copy goes to them.</p></details>
-    <details id="empreintes"><summary>How do I check the file I downloaded?</summary><p>Every version publishes the SHA‑256 checksums of its files, in the SHA256SUMS.txt file on <a href="https://github.com/thierryvm/cliche/releases/latest" target="_blank" rel="noopener">the version’s GitHub page</a>. On Windows, open PowerShell in the folder of the file and type <code>Get-FileHash</code> followed by its name. On a Mac, the command is <code>shasum -a 256</code>. On Linux, <code>sha256sum</code>. If both checksums are identical, the file is intact.</p></details>
+    <details><summary>How do I check the file I downloaded?</summary><p>Every version publishes the SHA‑256 checksums of its files, in the SHA256SUMS.txt file on <a href="https://github.com/thierryvm/cliche/releases/latest" target="_blank" rel="noopener">the version’s GitHub page</a>. On Windows, open PowerShell in the folder of the file and type <code>Get-FileHash</code> followed by its name. On a Mac, the command is <code>shasum -a 256</code>. On Linux, <code>sha256sum</code>. If both checksums are identical, the file is intact.</p></details>
     <details><summary>I found a problem. Where do I report it?</summary><p>On <a href="https://github.com/thierryvm/cliche/issues" target="_blank" rel="noopener">the GitHub issues page</a>. Remember to hide your secrets in the capture.</p></details>
   </div>
 </section>
