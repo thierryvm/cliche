@@ -12,7 +12,7 @@ static class Probe {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder b, int n);
   static string Front() { uint p; var h = GetForegroundWindow(); GetWindowThreadProcessId(h, out p); var b = new System.Text.StringBuilder(200); GetClassName(h, b, 200); return System.Diagnostics.Process.GetProcessById((int)p).ProcessName + "/" + b; }
-  static void Press(int x, int y) { Cursor.Position = new Point(x, y); System.Threading.Thread.Sleep(150); mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
+  static void Press(int x, int y) { Cursor.Position = new System.Drawing.Point(x, y); System.Threading.Thread.Sleep(150); mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
   static StreamWriter log;
   static void Say(string s) { log.WriteLine(s); log.Flush(); }
   static string Read(string png) {
@@ -27,7 +27,7 @@ static class Probe {
     string mode = a[0], dir = a[2]; log = new StreamWriter(a[1]);
     try {
       Say("admin=" + new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator));
-      var form = new Form { Text = "probe", Width = 500, Height = 400, StartPosition = FormStartPosition.Manual, Location = new Point(0, 0) };
+      var form = new Form { Text = "probe", Width = 500, Height = 400, StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(0, 0) };
       var factory = (IInterop)WindowsRuntimeMarshal.GetActivationFactory(typeof(DataTransferManager));
       var id = new Guid("a5caee9b-8708-49d1-8d36-67d25a8da00c");
       int n = 0; DataTransferManager m = null; TypedEventHandler<DataTransferManager, DataRequestedEventArgs> last = null;
