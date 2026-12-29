@@ -49,7 +49,23 @@ setTimeout(() => {
   const warning = main.getByRole('alertdialog', { name: 'À vérifier avant de partager' });
   const tick = (n) => main.locator('.s-card__select').nth(n).click();
 
-  const clean = await add('Propre 1', ['The meeting starts on Monday', 'Bring the blue folder']);
+  /** Brings Cliché back in front, whatever covers it, and says where its button is. */
+  const readyToPress = async () => {
+    powershell('[void](New-Object -ComObject WScript.Shell).AppActivate((Get-Process cliche | Select-Object -First 1).Id)');
+    await sleep(700);
+    console.log('before the press, in front:', inFront());
+    return main.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Partager');
+      const box = button.getBoundingClientRect();
+      const scale = window.devicePixelRatio;
+      return [
+        Math.round((window.screenX + box.x + box.width / 2) * scale),
+        Math.round((window.screenY + box.y + box.height / 2) * scale),
+      ];
+    });
+  };
+
+  await add('Propre 1', ['The meeting starts on Monday', 'Bring the blue folder']);
   await add('Propre 2', ['The garden is open all summer', 'Tickets at the front desk']);
   const secret = await add('Secret', ['Contact: jane.martin@example.com', 'The garden is open']);
   await main.reload();
@@ -76,24 +92,8 @@ setTimeout(() => {
   await tick(1);
   await tick(2);
 
-  // Paint, left open by the GIF test, may cover the button.
-  powershell(
-    'Stop-Process -Name mspaint -ErrorAction SilentlyContinue;' +
-      '[void](New-Object -ComObject WScript.Shell).AppActivate((Get-Process cliche | Select-Object -First 1).Id)',
-  );
-  await sleep(500);
-  console.log('before the press, in front:', inFront());
-
   // The REAL mouse: Windows opens its window only for the application the person is using.
-  const at = await main.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Partager');
-    const box = button.getBoundingClientRect();
-    const scale = window.devicePixelRatio;
-    return [
-      Math.round((window.screenX + box.x + box.width / 2) * scale),
-      Math.round((window.screenY + box.y + box.height / 2) * scale),
-    ];
-  });
+  const at = await readyToPress();
   const started = Date.now();
   pressAt(...at);
   for (let i = 0; i < 40 && !asked().length; i++) await sleep(500);
@@ -103,7 +103,9 @@ setTimeout(() => {
   await sleep(3000);
   console.log('in front:', inFront());
   photograph('share-window.png');
-  // What a person reads on the screen, read by Cliché itself.
+  // What a person reads on the screen, read by Cliché itself. The runner's Windows Server
+  // answers « Try that again » to every program, even to one that shares three words of
+  // plain text: the applications offered there cannot be checked here.
   const seen = await invoke('import_tray_png', {
     pngBytes: Array.from(readFileSync(join(evidence, 'share-window.png'))),
     label: 'Ecran',
@@ -111,12 +113,20 @@ setTimeout(() => {
   });
   console.log(`--- screen\n${(await invoke('ocr_tray_item', { id: seen.id, copyToClipboard: false, hidden: [] }).catch(String)).fullText}\n---`);
 
-  // One file alone, straight after: the answer kept from the last time must not come back.
+  // One file alone, straight after, as a person does it: close, tick one, press again.
+  // The answer kept from the last time must not come back.
   powershell("(New-Object -ComObject WScript.Shell).SendKeys('{ESC}')");
   await sleep(1500);
-  await invoke('share_tray_items', { ids: [clean.id] });
-  for (let i = 0; i < 20 && asked().length < 2; i++) await sleep(500);
-  check('a second sharing gives its own file, and only it', asked()[1] === 1, `${asked()}`);
+  console.log('after Escape, in front:', inFront());
+  const ticked = main.locator('.s-card__select[aria-pressed="true"]');
+  while ((await ticked.count()) > 0) await ticked.first().click();
+  // The oldest capture is the last card: a clean one.
+  await main.locator('.s-card__select').last().click();
+  const again = await readyToPress();
+  pressAt(...again);
+  for (let i = 0; i < 40 && asked().length < 2; i++) await sleep(500);
+  photograph('share-again.png');
+  check('a second sharing gives its own file, and only it', asked()[1] === 1, `${asked()}; in front: ${inFront()}`);
   if (failures.length) console.log(cliche.log());
 
   await cliche.stop();
