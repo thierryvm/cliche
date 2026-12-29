@@ -17,6 +17,7 @@ The address is written in `public/index.html` (`canonical`, `og:url`, `og:image`
 - `theme.js` holds the light and dark themes (the system's choice unless the visitor picks one). Each screenshot exists in both.
 - `effects.js` holds the decoration (loupe, flash, paste, before/after, frame). The page must stay complete without it, and still when the system asks for less motion.
 - Screenshots show the real interface with an invented shop. Never use a capture that holds real data.
+- Guides: `/masquer-mot-de-passe-capture`, `/coller-plusieurs-captures-ia`, `/capture-page-entiere-defilante`, `/capturer-menu-ouvert`, each with its English twin (see `sitemap.xml`). They quote button labels and outside facts (Claude limits, browsers): check both when either changes. `img/capturer*`, `defilante*` and `delai*` are crops of `bac*`: redo them together.
 - `/confidentialite` must describe what the site and the app really do. Update it in the same pull request as any change to either.
 
 Preview locally: `npx wrangler dev` in this folder.
