@@ -259,6 +259,8 @@ Cette section n'est pas une liste d'idées en attente. C'est une liste de **refu
 - **Partage en ligne, lien public, envoi vers un service tiers.** C'est la promesse
   centrale, inversée. Un outil qui sait publier une capture est un outil qui peut publier
   un mot de passe par erreur, et il n'y a pas de retour en arrière sur une image publiée.
+  *Le 29 décembre 2026, à la demande de Thierry :* « Partager » remet les fichiers à la fenêtre de
+  partage de Windows, après une relecture des secrets. Cliché n'envoie toujours rien lui-même.
 - **Compte utilisateur.** Rien à protéger côté serveur puisqu'il n'y a pas de serveur.
   Un compte n'apporterait que de la surface d'attaque et des données personnelles à
   stocker.

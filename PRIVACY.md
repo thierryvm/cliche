@@ -8,8 +8,9 @@
 
 ### 1. Principe fondamental : 100 % local, zéro collecte
 **Cliché Studio ne collecte, ne stocke et ne transmet aucune donnée personnelle.**
-- **Tes captures d'écran ne quittent jamais ton ordinateur.** Elles sont enregistrées uniquement dans ton dossier local (dossier applicatif par défaut ou dossier personnalisé dans *Réglages*).
+- **Cliché n'envoie jamais tes captures d'écran.** Elles sont enregistrées uniquement dans ton dossier local (dossier applicatif par défaut ou dossier personnalisé dans *Réglages*).
 - **Impression :** l'image va uniquement à l'imprimante que tu choisis dans la fenêtre d'impression de ton système. Une imprimante partagée ou connectée peut en garder une copie, selon ses propres réglages.
+- **Partage (Windows) :** « Partager » ouvre la fenêtre de partage de Windows. Cliché n'envoie rien : l'application que tu y choisis reçoit les images enregistrées, et applique ses propres règles. Fermer cette fenêtre n'envoie rien.
 - **Aucun compte utilisateur**, aucun cookie, aucun outil d'analyse (analytics), aucun traceur publicitaire et aucun rapport de plantage automatique.
 - **Suppression immédiate :** supprimer une capture dans le bac de session ou cliquer sur **Tout vider** efface immédiatement le fichier PNG correspondant de ton disque.
 
@@ -35,8 +36,9 @@ Cliché Studio **n'embarque aucun modèle d'intelligence artificielle**, n'effec
 
 ### 1. Core Principle: 100% Local, Zero Collection
 **Cliché Studio does not collect, store, or transmit any personal data.**
-- **Your screenshots never leave your machine.** Captures are stored strictly on your local disk (default app data directory or your custom save folder in *Settings*).
+- **Cliché never sends your screenshots.** Captures are stored strictly on your local disk (default app data directory or your custom save folder in *Settings*).
 - **Printing:** the image only goes to the printer you pick in your system's print window. A shared or connected printer may keep a copy, depending on its own settings.
+- **Sharing (Windows):** “Share” opens the Windows share window. Cliché sends nothing: the app you choose there receives the saved images, and applies its own rules. Closing that window sends nothing.
 - **No user account**, no cookies, no analytics, no tracking SDKs, and no automatic crash telemetry.
 - **Immediate deletion:** deleting a capture from the Session Tray or clicking **Clear all** immediately deletes the underlying PNG file from disk.
 

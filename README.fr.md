@@ -140,6 +140,7 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 | `Ctrl + Z` / `Ctrl + Y` | Annuler / Rétablir |
 | `Ctrl + S` / `Ctrl + Entrée` | Enregistrer le PNG annoté et copier dans le presse-papiers |
 | `Ctrl + P` | Imprimer l'image avec ses masques et annotations (dans le bac : les captures du lot) |
+| `Ctrl + E` | Dans le bac, sous Windows : partager les captures du lot avec une autre application |
 | `Suppr` / `Échap` | Supprimer la forme sélectionnée / Fermer le popover, annuler ou quitter l'éditeur |
 
 ---
@@ -176,7 +177,7 @@ brew install --cask thierryvm/tap/cliche
 
 ## 🔒 Confidentialité & Architecture de sécurité
 
-**Tes captures d'écran ne quittent jamais ton ordinateur. Jamais.**
+**Cliché n'envoie jamais tes captures d'écran. Jamais.** Elles ne partent que si tu les colles, les imprimes ou les partages toi-même.
 
 - **Aucune télémétrie, vos captures restent 100 % locales :** aucun compte, aucun rapport de crash, aucun traceur, aucun envoi d'image. La *seule* requête HTTPS sortante est la vérification des nouvelles versions sur GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, activée au démarrage avec notification discrète et désactivable en 1 clic dans Réglages pour un mode 100 % manuel). À partir de la `v0.6.6`, les mises à jour transitent par le client Rust `reqwest` de `tauri-plugin-updater` (`latest.json`, sans sous-processus `curl` externe) avec vérification cryptographique **Ed25519 minisign** obligatoire (la `v0.6.5` utilise encore l'ancien contrôle SHA-256). Voir [`PRIVACY.md`](PRIVACY.md) pour le détail RGPD & AI Act.
 - **Content Security Policy (CSP) stricte :** `connect-src` autorise uniquement l'IPC local Tauri (`ipc:`), jamais aucun hôte externe `http:`/`https:`.

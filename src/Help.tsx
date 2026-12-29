@@ -26,6 +26,7 @@ import {
   ScanText,
   ScrollText,
   Search,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -38,6 +39,7 @@ import type { LucideIcon } from 'lucide-react';
 import DisplaysProbe from './DisplaysProbe';
 import Keys from './Keys';
 import SharingGuide from './SharingGuide';
+import SpreadTheWord from './studio/share/SpreadTheWord';
 import ReleaseHistory from './ReleaseHistory';
 import { helpSections } from './help-rows';
 import type { HelpSection } from './help-rows';
@@ -46,7 +48,7 @@ import type { RegistryRead } from './shortcut-hint';
 import { describeShortcuts, describeShortcutStatus } from './shortcuts';
 import { UI_STRINGS } from './strings';
 import BrandLogo from './studio/BrandLogo';
-import { getStudioPrefs, openProjectRepo } from './studio/api';
+import { getStudioPrefs, ON_WINDOWS, openProjectRepo } from './studio/api';
 import type { ExtraShortcutState } from './studio/api';
 
 import './design/components.css';
@@ -178,6 +180,20 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     example: t('La fenêtre d’impression s’ouvre toujours avant : regardez son aperçu, rien de secret ne doit y être lisible.'),
     Icon: Printer,
   },
+  ...(ON_WINDOWS
+    ? [
+        {
+          id: 'share',
+          category: 'workflow',
+          tag: t('Envoi'),
+          title: t('Partager (Ctrl+E)'),
+          body: t('« Partager », dans le bac, ouvre la fenêtre de partage de Windows avec les mêmes vues que « Copier le lot ». Vous y choisissez l’application, WhatsApp par exemple. Cliché relit d’abord les images et vous prévient si un secret semble encore lisible. Seules les applications qui se sont déclarées à Windows y figurent.'),
+          exampleLabel: t('Pour Discord'),
+          example: t('Discord ne s’y est pas déclaré pour le moment : « Copier le lot », puis Ctrl+V dans la conversation.'),
+          Icon: Share2,
+        } as const,
+      ]
+    : []),
   {
     id: 'systray-export',
     category: 'workflow',
@@ -228,6 +244,7 @@ const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; reado
   { keys: ['Ctrl', 'Y'], label: t('Rétablir') },
   { keys: ['Ctrl', 'S'], label: t('Enregistrer et copier') },
   { keys: ['Ctrl', 'P'], label: t('Imprimer (dans le bac : les vues du lot)') },
+  ...(ON_WINDOWS ? [{ keys: ['Ctrl', 'E'], label: t('Partager les vues du lot (dans le bac)') }] : []),
   { keys: ['Suppr'], label: t('Retirer l’annotation sélectionnée') },
 ];
 
@@ -512,6 +529,8 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
         </>
       )}
 
+      {activeTab === 'guide' && !isSearching && <SpreadTheWord />}
+
       {/* SHARING SAFELY: first in the third tab, and reachable by search from any tab */}
       {(activeTab === 'system' || isSearching) && <SharingGuide query={normalizedQuery} />}
 
@@ -673,7 +692,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
                   <span className="s-guide-card__tag">{t('RGPD')}</span>
                 </div>
                 <p className="s-guide-card__body">
-                  {t('Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre machine.')}{' '}
+                  {t('Cliché n’envoie aucune image, aucun texte OCR et aucune donnée personnelle. Une capture ne part que si vous la collez, l’imprimez ou la partagez vous-même.')}{' '}
                   {managedByStore
                     ? t('L’application ne se connecte pas à Internet : le Microsoft Store s’occupe des mises à jour.')
                     : t('Le seul flux HTTPS optionnel vérifie les nouvelles versions sur GitHub Releases (désactivable en 1 clic dans Réglages).')}

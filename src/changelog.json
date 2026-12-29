@@ -9,6 +9,7 @@
         { "type": "improved", "text": "Dans l'éditeur, tous les outils restent visibles, « Recadrer » compris, même dans une petite fenêtre." },
         { "type": "new", "text": "Cliché prévient avant la copie quand une image risque d'être refusée par une IA, parce qu'elle est trop grande, ou quand le lot compte trop d'images." },
         { "type": "new", "text": "« Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles." },
+        { "type": "new", "text": "« Partager » (Ctrl+E), sous Windows : les captures du lot passent à la fenêtre de partage de Windows, où vous choisissez l'application. Cliché les relit avant, et prévient si un secret semble encore lisible." },
         { "type": "security", "text": "Quitter Cliché avec des masques non enregistrés pose la question, au lieu de les perdre. Avant, la capture restait dans le bac sans ses masques." },
         { "type": "security", "text": "Sans capture cochée, le lot prend seulement les nouvelles captures de la session, pas celles d'avant ni les planches. Une fois copiées, elles laissent la place à la prochaine. « Tout cocher » prend toujours tout." },
         { "type": "security", "text": "Sous Windows, une capture à peine prise n'entre plus dans l'historique du presse-papiers (Win+V), ni dans sa synchronisation. Réglages permet de revenir en arrière." },

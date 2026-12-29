@@ -6,6 +6,7 @@
       "In the editor, every tool stays visible, “Crop” included, even in a small window.",
       "Cliché warns you before the copy when an AI may refuse an image because it is too big, or when the batch has too many images.",
       "“Print” (Ctrl+P): in the editor, the image comes out with its masks and annotations, even those not saved yet. In the tray, it prints the captures of the batch. A long scrolling page is spread over several sheets.",
+      "“Share” (Ctrl+E), on Windows: the captures of the batch go to the Windows share window, where you choose the app. Cliché checks them first, and warns you if a secret still seems readable.",
       "Quitting Cliché with unsaved masks now asks first, instead of losing them. Before, the capture stayed in the tray without its masks.",
       "With nothing selected, the batch only takes the new captures of the session, not the older ones or the contact sheets. Once copied, they make room for the next one. “Select all” still takes everything.",
       "On Windows, a capture you have just taken no longer goes into the clipboard history (Win+V) or its sync. You can turn this back on in Settings.",

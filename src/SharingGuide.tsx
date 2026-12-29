@@ -14,6 +14,7 @@ import {
   Printer,
   Save,
   ScanText,
+  Share2,
   ShieldAlert,
   SquareDashed,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ const TIP_ICONS: Readonly<Record<SharingTipId, LucideIcon>> = {
   'save-the-mask': Save,
   'check-the-batch': Layers,
   printing: Printer,
+  'share-window': Share2,
   'plain-files': FolderOpen,
   'clipboard-history': ClipboardList,
 };

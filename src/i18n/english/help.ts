@@ -151,8 +151,24 @@ export const HELP = {
   'Confidentialité (RGPD), AI Act & Licence': 'Privacy (GDPR), AI Act & License',
   '100 % local · Zéro télémétrie': '100% local · No telemetry',
   RGPD: 'GDPR',
-  'Aucune image, aucun texte OCR et aucune donnée personnelle ne quittent votre machine.':
-    'No image, recognized text or personal data leaves your computer.',
+  'Cliché n’envoie aucune image, aucun texte OCR et aucune donnée personnelle. Une capture ne part que si vous la collez, l’imprimez ou la partagez vous-même.':
+    'Cliché sends no image, recognized text or personal data. A capture only leaves if you paste, print or share it yourself.',
+  Envoi: 'Sending',
+  'Partager (Ctrl+E)': 'Share (Ctrl+E)',
+  '« Partager », dans le bac, ouvre la fenêtre de partage de Windows avec les mêmes vues que « Copier le lot ». Vous y choisissez l’application, WhatsApp par exemple. Cliché relit d’abord les images et vous prévient si un secret semble encore lisible. Seules les applications qui se sont déclarées à Windows y figurent.':
+    '“Share”, in the tray, opens the Windows share window with the same captures as “Copy batch”. You choose the app there, WhatsApp for example. Cliché checks the images first and warns you if a secret still seems readable. Only apps that registered with Windows are listed.',
+  'Pour Discord': 'For Discord',
+  'Discord ne s’y est pas déclaré pour le moment : « Copier le lot », puis Ctrl+V dans la conversation.':
+    'Discord has not registered there for now: “Copy batch”, then Ctrl+V in the conversation.',
+  'Partager les vues du lot (dans le bac)': 'Share the captures of the batch (in the tray)',
+  'Faire connaître Cliché': 'Tell people about Cliché',
+  'Cliché vous rend service ? Parlez-en autour de vous.':
+    'Is Cliché useful to you? Tell people around you.',
+  'J’utilise Cliché Studio pour mes captures d’écran : il les annote, masque les secrets et colle tout d’un coup. Libre, gratuit, et tout reste sur l’ordinateur. {site}':
+    'I use Cliché Studio for my screenshots: it annotates them, masks secrets and pastes everything at once. Free, open source, and everything stays on your computer. {site}',
+  'Message copié': 'Message copied',
+  'Copier un message avec le lien': 'Copy a message with the link',
+  'Copie impossible : l’adresse est {site}': 'Could not copy: the address is {site}',
   'L’application ne se connecte pas à Internet : le Microsoft Store s’occupe des mises à jour.':
     'The app does not connect to the Internet: the Microsoft Store takes care of updates.',
   'Microsoft signe l’application et chacune de ses mises à jour.':

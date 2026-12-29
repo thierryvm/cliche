@@ -148,6 +148,21 @@ export const CAPTURE = {
   'Préparation…': 'Preparing…',
   'Rien à imprimer : cliquez sur les captures à choisir.':
     'Nothing to print: click the captures to choose.',
+  'Relit les captures du lot, puis ouvre la fenêtre de partage de Windows (Ctrl+E). Pour Discord : « Copier le lot », puis Ctrl+V':
+    'Checks the captures of the batch, then opens the Windows share window (Ctrl+E). For Discord: “Copy batch”, then Ctrl+V',
+  Partager: 'Share',
+  'Relecture…': 'Checking…',
+  'À vérifier avant de partager': 'Check before you share',
+  'Un secret semble lisible sur {n} capture.': 'A secret seems readable on {n} capture.',
+  'Des secrets semblent lisibles sur {n} captures.': 'Secrets seem readable on {n} captures.',
+  'Repéré : {kinds}.': 'Found: {kinds}.',
+  '{n} capture n’a pas pu être relue (un GIF ne se relit pas) : regardez-la vous-même.':
+    '{n} capture could not be checked (a GIF cannot be): look at it yourself.',
+  '{n} captures n’ont pas pu être relues (un GIF ne se relit pas) : regardez-les vous-même.':
+    '{n} captures could not be checked (a GIF cannot be): look at them yourself.',
+  'Rien n’est encore parti.': 'Nothing has left yet.',
+  'Masquer d’abord': 'Mask first',
+  'Partager quand même': 'Share anyway',
   'Votre bac de session est prêt': 'Your session tray is ready',
   "Enchaînez plusieurs vues (zone, fenêtre ou moniteur complet) : elles s'empilent ici automatiquement. Annotez-les en un clic, puis utilisez « Copier le lot » pour tout coller d'un seul Ctrl+V dans votre IA.":
     'Take several captures (region, window or full screen): they stack up here by themselves. Annotate them in one click, then use “Copy batch” to paste them all into your AI with a single Ctrl+V.',
