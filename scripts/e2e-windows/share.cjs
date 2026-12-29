@@ -106,12 +106,13 @@ setTimeout(() => {
   // What a person reads on the screen, read by Cliché itself. The runner's Windows Server
   // answers « Try that again » to every program, even to one that shares three words of
   // plain text: the applications offered there cannot be checked here.
-  const seen = await invoke('import_tray_png', {
-    pngBytes: Array.from(readFileSync(join(evidence, 'share-window.png'))),
-    label: 'Ecran',
-    alsoCopy: false,
-  });
-  console.log(`--- screen\n${(await invoke('ocr_tray_item', { id: seen.id, copyToClipboard: false, hidden: [] }).catch(String)).fullText}\n---`);
+  const readScreen = async (picture) => {
+    const pngBytes = Array.from(readFileSync(join(evidence, picture)));
+    const seen = await invoke('import_tray_png', { pngBytes, label: 'Ecran', alsoCopy: false });
+    const read = await invoke('ocr_tray_item', { id: seen.id, copyToClipboard: false, hidden: [] }).catch(String);
+    console.log(`--- ${picture}\n${read.fullText ?? read}\n---`);
+  };
+  await readScreen('share-window.png');
 
   // One file alone, straight after, as a person does it: close, tick one, press again.
   // The answer kept from the last time must not come back.
@@ -130,7 +131,10 @@ setTimeout(() => {
   for (let i = 0; i < 40 && asked().length < 2; i++) await sleep(500);
   photograph('share-again.png');
   check('a second sharing gives its own file, and only it', asked()[1] === 1, `${asked()}; in front: ${inFront()}`);
-  if (failures.length) console.log(cliche.log());
+  if (failures.length) {
+    await readScreen('share-again.png');
+    console.log(cliche.log());
+  }
 
   await cliche.stop();
   process.exit(failures.length ? 1 : 0);

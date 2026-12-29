@@ -113,21 +113,36 @@ mod imp {
             DataTransferManager,
             DataRequestedEventArgs,
         >::new(move |_, args| {
-            let data = args.ok()?.Request()?.Data()?;
-            // Without a title Windows refuses to share.
-            data.Properties()?.SetTitle(&title)?;
-            let items: Vec<Option<IStorageItem>> = files
-                .iter()
-                .map(|file| file.resolve()?.cast::<IStorageItem>().map(Some))
-                .collect::<windows::core::Result<_>>()?;
-            let count = items.len();
-            data.SetStorageItemsReadOnly(&IIterable::<IStorageItem>::from(items))?;
-            println!("[cliche] share: Windows asked for the files and got {count}");
-            Ok(())
+            // Windows drops an error returned here: said nowhere, it would look like silence.
+            let given = give(args.ok()?, &title, &files);
+            match &given {
+                Ok(count) => {
+                    println!("[cliche] share: Windows asked for the files and got {count}")
+                }
+                Err(error) => eprintln!("[cliche] share: the files were not handed over: {error}"),
+            }
+            given.map(|_| ())
         }))?;
         ANSWERING.with_borrow_mut(|last| *last = Some((manager, token)));
 
         unsafe { interop.ShowShareUIForWindow(hwnd) }
+    }
+
+    fn give(
+        asked: &DataRequestedEventArgs,
+        title: &HSTRING,
+        files: &[AgileReference<StorageFile>],
+    ) -> windows::core::Result<usize> {
+        let data = asked.Request()?.Data()?;
+        // Without a title Windows refuses to share.
+        data.Properties()?.SetTitle(title)?;
+        let items: Vec<Option<IStorageItem>> = files
+            .iter()
+            .map(|file| file.resolve()?.cast::<IStorageItem>().map(Some))
+            .collect::<windows::core::Result<_>>()?;
+        let count = items.len();
+        data.SetStorageItemsReadOnly(&IIterable::<IStorageItem>::from(items))?;
+        Ok(count)
     }
 }
 
