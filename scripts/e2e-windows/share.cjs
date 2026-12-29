@@ -54,15 +54,19 @@ setTimeout(() => {
     powershell('[void](New-Object -ComObject WScript.Shell).AppActivate((Get-Process cliche | Select-Object -First 1).Id)');
     await sleep(700);
     console.log('before the press, in front:', inFront());
-    return main.evaluate(() => {
+    const place = await main.evaluate(() => {
       const button = [...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Partager');
+      button.scrollIntoView({ block: 'center', behavior: 'instant' });
       const box = button.getBoundingClientRect();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
       const scale = window.devicePixelRatio;
-      return [
-        Math.round((window.screenX + box.x + box.width / 2) * scale),
-        Math.round((window.screenY + box.y + box.height / 2) * scale),
-      ];
+      return {
+        reachable: button.contains(document.elementFromPoint(x, y)) && !button.disabled,
+        at: [Math.round((window.screenX + x) * scale), Math.round((window.screenY + y) * scale)],
+      };
     });
+    if (!place.reachable) throw new Error('« Partager » is not under the pointer');
+    return place.at;
   };
 
   await add('Propre 1', ['The meeting starts on Monday', 'Bring the blue folder']);
@@ -124,8 +128,7 @@ setTimeout(() => {
   check('closing the share window gives Cliché back', back === 'cliche', back);
   const ticked = main.locator('.s-card__select[aria-pressed="true"]');
   while ((await ticked.count()) > 0) await ticked.first().click();
-  // The oldest capture is the last card: a clean one.
-  await main.locator('.s-card__select').last().click();
+  await main.locator('.s-card').filter({ hasText: 'Propre 1' }).locator('.s-card__select').click();
   const again = await readyToPress();
   pressAt(...again);
   for (let i = 0; i < 40 && asked().length < 2; i++) await sleep(500);
