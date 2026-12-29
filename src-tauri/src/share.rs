@@ -120,7 +120,10 @@ mod imp {
                 .iter()
                 .map(|file| file.resolve()?.cast::<IStorageItem>().map(Some))
                 .collect::<windows::core::Result<_>>()?;
-            data.SetStorageItemsReadOnly(&IIterable::<IStorageItem>::from(items))
+            let count = items.len();
+            data.SetStorageItemsReadOnly(&IIterable::<IStorageItem>::from(items))?;
+            println!("[cliche] share: Windows asked for the files and got {count}");
+            Ok(())
         }))?;
         ANSWERING.with_borrow_mut(|last| *last = Some((manager, token)));
 
