@@ -90,6 +90,7 @@ jobs:
 
       - name: Printing
         if: always()
+        timeout-minutes: 5
         run: node scripts/e2e-windows/print.cjs src-tauri/target/release/cliche.exe
 
       - name: Keep the pictures

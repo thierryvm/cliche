@@ -34,11 +34,36 @@ const installPrinter = () =>
       `Add-Printer -Name 'Cliche test' -DriverName 'Microsoft Print To PDF' -PortName '${PAPER}';` +
       "(New-Object -ComObject WScript.Network).SetDefaultPrinter('Cliche test')",
   );
-const press = (keys) =>
-  powershell(`Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.SendKeys]::SendWait('${keys}')`);
+
+/**
+ * The buttons Windows sees in Cliché's window, the print preview included. The preview
+ * speaks the language of Windows, English on a runner: its button is « Print », ours is
+ * « Imprimer ». With `push`, that one is pressed.
+ */
+const buttons = (push) =>
+  powershell(
+    "Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $A = [Windows.Automation.AutomationElement];" +
+      "$owners = @(Get-Process cliche, msedgewebview2 -ErrorAction SilentlyContinue).Id;" +
+      '$isButton = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button);' +
+      '$found = @($A::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) |' +
+      ' Where-Object { $owners -contains $_.Current.ProcessId } |' +
+      ' ForEach-Object { $_.FindAll([Windows.Automation.TreeScope]::Descendants, $isButton) });' +
+      (push
+        ? "$one = $found | Where-Object { $_.Current.Name -eq 'Print' -and $_.Current.IsEnabled } | Select-Object -First 1;" +
+          "if ($one) { $one.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'pushed' }"
+        : "($found | ForEach-Object { $_.Current.Name }) -join ' | '"),
+  );
+
+// An open print window holds the page, and Playwright with it, for ever.
+setTimeout(() => {
+  console.error('FAIL still not finished after 3 minutes');
+  photograph('print-stuck.png');
+  process.exit(1);
+}, 180000).unref();
 
 (async () => {
   installPrinter();
+  console.log('printer installed');
   const cliche = await startCliche(process.argv[2]);
   const { main, invoke } = cliche;
   const add = (png, label) => invoke('import_tray_png', { pngBytes: Array.from(png), label, alsoCopy: false });
@@ -103,7 +128,13 @@ const press = (keys) =>
   await sleep(6000);
   photograph('print-window.png');
   check('window: nothing is printed before the person agrees', !existsSync(PAPER) || statSync(PAPER).size === 0);
-  press('{ENTER}');
+  let pushed = '';
+  for (let i = 0; i < 10 && pushed !== 'pushed'; i++) {
+    pushed = buttons(true);
+    if (pushed !== 'pushed') await sleep(1500);
+  }
+  check('window: the print window is open, with its own button', pushed === 'pushed');
+  if (pushed !== 'pushed') console.log('buttons:', buttons(false));
   let bytes = 0;
   for (let i = 0; i < 40 && bytes < 1000; i++) {
     await sleep(500);
@@ -118,6 +149,7 @@ const press = (keys) =>
     const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
     check('window: a single sheet', pages === 1, `${pages} pages`);
   }
+  if (bytes < 1000) console.log('buttons:', buttons(false));
   await main.mouse.click(5, 400);
   check('window: Cliché answers again, and kept no page', (await sheets()) === 0);
 
