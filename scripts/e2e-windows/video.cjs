@@ -1,7 +1,7 @@
 // Videos on a real Windows: filmed, stopped in every way, read back by ANOTHER decoder
 // (Edge), then turned into images for an AI.
 const { spawn, execSync } = require('node:child_process');
-const { copyFileSync, createReadStream, mkdirSync, readdirSync, statSync, writeFileSync } = require('node:fs');
+const { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -39,6 +39,10 @@ const usage = (ms) => {
     `${pathToFileURL(join(__dirname, 'steps.html'))}`,
   ]);
   await sleep(6000);
+  // The GIF tests leave a zone as large as the screen, proposed again: a drag inside it
+  // would move it instead of drawing another.
+  const kept = join(process.env.APPDATA, 'dev.thierryvm.cliche', 'studio-prefs.tsv');
+  if (existsSync(kept)) writeFileSync(kept, readFileSync(kept, 'utf8').replace(/^film_zone\t.*\n/m, ''));
   const cliche = await startCliche(exe);
   await cliche.invoke('clear_tray');
   await cliche.invoke('set_film_dir', { video: true, dir: null });
@@ -146,9 +150,11 @@ const usage = (ms) => {
   check('escape: nothing is recorded', !(await recording()) && videos().length === 0);
   await openVeil('small');
   await drawZone(900, 500, 40, 40);
-  const refusal = cliche.main.locator('.s-toast', { hasText: 'trop petite' });
-  await waitFor('small: Cliché says why', async () => (await refusal.count()) === 1, 8000);
-  check('small: and leaves no file', videos().length === 0);
+  await waitFor('small: the veil says why', async () => (await cliche.veil.locator('#toast-text').textContent()).includes('trop petite'), 4000);
+  check('small: and stays, to draw a larger one', await veilIsUp());
+  await cliche.veil.keyboard.press('Escape');
+  await sleep(1000);
+  check('small: nothing is recorded', !(await recording()) && videos().length === 0);
 
   // A zone under Cliché's own window, ended by the shortcut.
   await openVeil('zone');
@@ -218,7 +224,7 @@ const usage = (ms) => {
   const whole = await collected('whole', 2);
   const screen = await play(whole.filename, [at.middle]);
   check('whole: it is as large as the screen', screen.width === whole.width && screen.width >= 1024, `${screen.width}x${screen.height}`);
-  check('whole: that window is not in the video', screen.colours[0][0] + screen.colours[0][1] + screen.colours[0][2] > 60, screen.colours[0].join());
+  check('whole: that window is not in the video', screen.colours[0][0] + screen.colours[0][1] + screen.colours[0][2] > 150, screen.colours[0].join());
 
   // The two other qualities.
   await cliche.main.locator('.s-segmented__btn', { hasText: 'Fluide' }).click();

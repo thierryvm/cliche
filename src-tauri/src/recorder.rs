@@ -469,10 +469,16 @@ fn begin(
             fps: fps_val,
             video: is_video,
         };
+        // Said before anything can fail: the main window collects what it saw begin, and
+        // that is how it learns of an error.
+        progress.tell(true, 0, 0);
         let saved = match target.video {
             Some(quality) => film_video(&progress, &target, quality),
             None => film_gif(&progress, &target),
         };
+        if saved.is_err() {
+            progress.over(&target, 0, 0);
+        }
         if let Some(badge) = progress.badge.take() {
             badge.finish(match &saved {
                 Ok(result) => Say::Ready {

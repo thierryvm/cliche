@@ -63,8 +63,8 @@ const check = (what, ok, seen = '') => {
       "Add-Type -Name W -Namespace U -MemberDefinition '[DllImport(\"user32.dll\", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport(\"user32.dll\")] public static extern bool IsWindowVisible(IntPtr h);';" +
         "[U.W]::IsWindowVisible([U.W]::FindWindow([NullString]::Value, ('Clich' + [char]0xE9 + ' ' + [char]0xB7 + ' GIF')))",
     ) === 'True';
-  /** How black the GIF's middle picture is where the window stands, just above the taskbar. */
-  const blackness = (name) => {
+  /** How much of the window's own background the GIF's middle picture has where the window stands, just above the taskbar. */
+  const covered = (name) => {
     const png = join(process.cwd(), evidence, `${name}-frame.png`);
     powershell(
       `Add-Type -AssemblyName System.Drawing; $g = [Drawing.Image]::FromFile('${join(process.cwd(), evidence, `${name}.gif`)}');` +
@@ -72,16 +72,17 @@ const check = (what, ok, seen = '') => {
         `[void]$g.SelectActiveFrame($d, [int]($g.GetFrameCount($d) / 2)); $g.Save('${png}', [Drawing.Imaging.ImageFormat]::Png)`,
     );
     const image = PNG.sync.read(readFileSync(png));
-    let black = 0;
+    let dark = 0;
     let seen = 0;
     for (let y = Math.floor(image.height * 0.925); y < image.height * 0.955; y++) {
       for (let x = Math.floor(image.width * 0.82); x < image.width * 0.98; x++) {
         const at = (y * image.width + x) * 4;
-        if (image.data[at] + image.data[at + 1] + image.data[at + 2] < 30) black++;
+        // `--surface` of the dark theme, give or take the colours of a GIF.
+        if ([0x13, 0x18, 0x20].every((wanted, c) => Math.abs(image.data[at + c] - wanted) < 14)) dark++;
         seen++;
       }
     }
-    return black / seen;
+    return dark / seen;
   };
   const veilIsUp = () => cliche.veil.evaluate(() => !document.getElementById('frame').hidden);
 
@@ -160,8 +161,8 @@ const check = (what, ok, seen = '') => {
   pressAt(stopX, stopY);
   await waitFor('large: its button stops the recording', async () => !(await recording()), 2000);
   await collected('large', 3);
-  const black = blackness('large');
-  check('large: that window is not in the GIF', black < 0.05, `${(black * 100).toFixed(1)} % black`);
+  const share = covered('large');
+  check('large: that window is not in the GIF', share < 0.05, `${(share * 100).toFixed(1)} % of its colour`);
 
   // The whole screen, as before.
   await button('Enregistrer GIF').click();

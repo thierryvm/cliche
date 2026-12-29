@@ -35,7 +35,6 @@ pub const MAX_SECONDS: u8 = 60;
 /// Windows' H.264 encoder and decoder both stop there.
 const LARGEST: (u32, u32) = (4096, 2304);
 /// And do not go under this.
-#[cfg_attr(not(windows), allow(dead_code))]
 const SMALLEST_SIDE: u32 = 64;
 const LIGHT_EDGE: u32 = 1280;
 
@@ -99,6 +98,17 @@ impl Quality {
         let rate = f64::from(width) * f64::from(height) * f64::from(self.fps()) * per_pixel;
         rate.clamp(1_000_000.0, 40_000_000.0) as u32
     }
+}
+
+/// Refuses a zone Windows' encoder would not take.
+pub fn ensure_large_enough(width: u32, height: u32) -> Result<(), String> {
+    if width.min(height) < SMALLEST_SIDE {
+        return Err(tr!(
+            "zone trop petite pour une vidéo : {SMALLEST_SIDE} pixels de côté au minimum",
+            "this region is too small for a video: at least {SMALLEST_SIDE} pixels each way"
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(not(windows))]
@@ -183,7 +193,7 @@ mod on_windows {
     use super::moments::{self, Look};
     use super::screen::{Change, Grabber};
     use super::sheets::{self, Moment};
-    use super::{colours, Filmed, Quality, MAX_SECONDS, SMALLEST_SIDE};
+    use super::{colours, Filmed, Quality, MAX_SECONDS};
     use crate::film_zone::FilmZone;
 
     /// How often a picture is looked at when choosing the ones to show.
@@ -199,12 +209,7 @@ mod on_windows {
         mut step: impl FnMut(u32, u64) -> Step,
     ) -> Result<Filmed, String> {
         let rect = zone.rect();
-        if rect.width() < SMALLEST_SIDE || rect.height() < SMALLEST_SIDE {
-            return Err(tr!(
-                "zone trop petite pour une vidéo : {SMALLEST_SIDE} pixels de côté au minimum",
-                "this region is too small for a video: at least {SMALLEST_SIDE} pixels each way"
-            ));
-        }
+        super::ensure_large_enough(rect.width(), rect.height())?;
         let (width, height) = quality.size(rect.width(), rect.height());
         let shrunk = width < rect.width() & !1 || height < rect.height() & !1;
         // Not shrunk, an odd line is simply left out.
@@ -453,6 +458,13 @@ mod on_windows {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_zone_smaller_than_the_encoder_takes_is_refused() {
+        assert!(super::ensure_large_enough(64, 64).is_ok());
+        assert!(super::ensure_large_enough(1920, 63).is_err());
+        assert!(super::ensure_large_enough(40, 40).is_err());
+    }
 
     #[test]
     fn a_video_keeps_the_pixels_of_the_screen_except_when_it_must_not() {

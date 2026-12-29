@@ -11,7 +11,7 @@ use crate::film_zone::FilmZone;
 use crate::geometry::{self, CssRect};
 use crate::ipc;
 use crate::timing::Timings;
-use crate::{prefs, recorder};
+use crate::{prefs, recorder, video};
 
 use super::state::{AfterSelection, CopiedSize, Veil};
 use super::window::{apply_monitor_bounds, hide_veil};
@@ -232,6 +232,10 @@ pub fn veil_selected(
                 "the region goes past the edge of the screen"
             )
         })?;
+        // While the veil is still there: the zone can be made larger at once.
+        if target.video.is_some() {
+            video::ensure_large_enough(rectangle.width(), rectangle.height())?;
+        }
         recorder::ensure_idle(&app)?;
         veil.release(run);
         // The veil goes first, and with no confirmation: it would be in the film.
