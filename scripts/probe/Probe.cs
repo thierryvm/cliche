@@ -11,6 +11,10 @@ static class Probe {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder b, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  struct RECT { public int L, T, R, B; }
   static string Front() { uint p; var h = GetForegroundWindow(); GetWindowThreadProcessId(h, out p); var b = new System.Text.StringBuilder(200); GetClassName(h, b, 200); return System.Diagnostics.Process.GetProcessById((int)p).ProcessName + "/" + b; }
   static void Press(int x, int y) { Cursor.Position = new System.Drawing.Point(x, y); System.Threading.Thread.Sleep(150); mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
   static StreamWriter log;
@@ -48,9 +52,14 @@ static class Probe {
             Say("-- before press " + i + ": " + Front());
             Press(60, 250); await Task.Delay(5000);
             Say("after press " + i + ": " + Front());
-            if (mode.EndsWith("esc")) { SendKeys.SendWait("{ESC}"); await Task.Delay(1500); Say("after escape: " + Front()); }
-            if (mode.EndsWith("wait")) { SendKeys.SendWait("{ESC}"); await Task.Delay(8000); Say("after escape and 8 s: " + Front()); }
-            if (mode.EndsWith("front")) { SetForegroundWindow(form.Handle); await Task.Delay(1500); Say("after coming back: " + Front()); }
+            var h = GetForegroundWindow(); RECT q; GetWindowRect(h, out q); Say("enabled " + IsWindowEnabled(form.Handle) + ", rect " + q.L + "," + q.T + "," + q.R + "," + q.B);
+            if (h != form.Handle) {
+              if (mode.EndsWith("close")) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);
+              if (mode.EndsWith("altf4")) SendKeys.SendWait("%{F4}");
+              if (mode.EndsWith("cross")) Press(q.R - 24, q.T + 24);
+              if (mode.EndsWith("out")) Press(1500, 900);
+            }
+            await Task.Delay(2500); Say("after closing: " + Front() + ", enabled " + IsWindowEnabled(form.Handle));
           }
         } catch (Exception x) { Say("ERR " + x); }
         form.Close();

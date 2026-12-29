@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [keep-esc, swap-esc, swap-wait, swap-front, swap-plain, keep-front]
+        mode: [swap-close, swap-altf4, swap-cross, swap-out, keep-close]
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
