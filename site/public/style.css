@@ -201,7 +201,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:800;font-stretch:112%;fo
 .swatches label{display:grid;aspect-ratio:1;border-radius:12px}
 .swatches label::before{content:"";border-radius:inherit;background:linear-gradient(135deg,var(--g1),var(--g2) 52%,var(--g3));transition:scale .15s}
 .swatches label input{inset:auto;width:44px;height:44px}
-.swatches label:hover::before{scale:1.08}.swatches label:has(:checked){box-shadow:0 0 0 3px var(--page),0 0 0 6px var(--accent)}
+.swatches label:not(:has(:checked)):hover::before{scale:1.05}.swatches label:has(:checked){box-shadow:0 0 0 3px var(--page),0 0 0 6px var(--accent)}
 .swatches span{position:absolute;right:0;bottom:calc(100% + 12px);font-weight:600;font-size:18px;line-height:1.4;clip-path:inset(50%)}.swatches label:has(:checked) span{clip-path:none}
 .pills{display:flex;flex-wrap:wrap;gap:8px}.pills legend{float:left;width:100%}
 .pills label{position:relative;display:grid;place-items:center;min-height:46px;min-width:52px;padding:8px 16px;border:2px solid var(--border-strong);border-radius:10px;font-weight:650}
