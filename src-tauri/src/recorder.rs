@@ -44,6 +44,8 @@ pub struct RecordingStatus {
     pub max_seconds: u8,
     pub fps: u8,
     pub video: bool,
+    /// A video held by « Pause »: nothing is kept, and its time stands still.
+    pub paused: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,6 +67,7 @@ pub struct RecordingResult {
 
 struct ActiveRecording {
     stop_flag: Arc<AtomicBool>,
+    paused: Arc<AtomicBool>,
     elapsed_ms: Arc<AtomicU64>,
     frame_count: Arc<AtomicU32>,
     max_seconds: u8,
@@ -170,6 +173,7 @@ pub fn get_recording_status(app: AppHandle, webview: Webview) -> Result<Recordin
             max_seconds: active.max_seconds,
             fps: active.fps,
             video: active.video,
+            paused: active.paused.load(Ordering::Relaxed),
         }),
         None => Ok(RecordingStatus {
             active: false,
@@ -178,6 +182,7 @@ pub fn get_recording_status(app: AppHandle, webview: Webview) -> Result<Recordin
             max_seconds: 15,
             fps: 8,
             video: false,
+            paused: false,
         }),
     }
 }
@@ -303,6 +308,23 @@ pub fn ask_to_stop(app: &AppHandle) {
     }
 }
 
+/// Holds the running video, or lets it go on. A GIF has no pause.
+pub fn ask_to_pause(app: &AppHandle, paused: bool) {
+    if let Some(recorder) = app.try_state::<Recorder>() {
+        let guard = recorder.inner.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(active) = guard.as_ref().filter(|active| active.video) {
+            active.paused.store(paused, Ordering::Relaxed);
+        }
+    }
+}
+
+#[tauri::command]
+pub fn pause_recording(app: AppHandle, webview: Webview, paused: bool) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pause_recording")?;
+    ask_to_pause(&app, paused);
+    Ok(())
+}
+
 fn already_recording() -> String {
     tr!(
         "un enregistrement est déjà en cours",
@@ -325,6 +347,7 @@ fn picture(target: &Target) -> Result<RgbaImage, String> {
 struct Progress {
     app: AppHandle,
     stop: Arc<AtomicBool>,
+    paused: Arc<AtomicBool>,
     elapsed_ms: Arc<AtomicU64>,
     frame_count: Arc<AtomicU32>,
     badge: Option<Badge>,
@@ -334,6 +357,10 @@ struct Progress {
 }
 
 impl Progress {
+    fn is_paused(&self) -> bool {
+        self.paused.load(Ordering::Relaxed)
+    }
+
     fn asked_to_stop(&self) -> bool {
         self.stop.load(Ordering::Relaxed)
     }
@@ -342,9 +369,11 @@ impl Progress {
         self.frame_count.store(frames, Ordering::Relaxed);
         self.elapsed_ms.store(elapsed_ms, Ordering::Relaxed);
         if let Some(badge) = &self.badge {
-            badge.say(Say::Filming {
-                seconds: elapsed_ms / 1000,
-                max: self.max_seconds,
+            let (seconds, max) = (elapsed_ms / 1000, self.max_seconds);
+            badge.say(if self.is_paused() {
+                Say::Paused { seconds, max }
+            } else {
+                Say::Filming { seconds, max }
             });
         }
         self.tell(true, frames, elapsed_ms);
@@ -372,6 +401,7 @@ impl Progress {
                 max_seconds: self.max_seconds,
                 fps: self.fps,
                 video: self.video,
+                paused: active && self.is_paused(),
             },
         );
     }
@@ -409,10 +439,12 @@ fn begin(
     };
     let is_video = target.video.is_some();
     let stop_flag = Arc::new(AtomicBool::new(false));
+    let paused = Arc::new(AtomicBool::new(false));
     let elapsed_ms = Arc::new(AtomicU64::new(0));
     let frame_count = Arc::new(AtomicU32::new(0));
 
     let stop_c = Arc::clone(&stop_flag);
+    let paused_c = Arc::clone(&paused);
     let elapsed_c = Arc::clone(&elapsed_ms);
     let frames_c = Arc::clone(&frame_count);
     let app_c = app.clone();
@@ -430,6 +462,7 @@ fn begin(
             badge: target.zone.map(|zone| Badge::open(&app_c, zone, is_video)),
             app: app_c,
             stop: stop_c,
+            paused: paused_c,
             elapsed_ms: elapsed_c,
             frame_count: frames_c,
             max_seconds: max_sec,
@@ -453,6 +486,7 @@ fn begin(
 
     *guard = Some(ActiveRecording {
         stop_flag,
+        paused,
         elapsed_ms,
         frame_count,
         max_seconds: max_sec,
@@ -468,6 +502,7 @@ fn begin(
         max_seconds: max_sec,
         fps: fps_val,
         video: is_video,
+        paused: false,
     })
 }
 
@@ -510,6 +545,8 @@ fn film_video(
     target: &Target,
     quality: Quality,
 ) -> Result<RecordingResult, String> {
+    use crate::video::Step;
+
     const TELL_EVERY: Duration = Duration::from_millis(250);
 
     let zone = target
@@ -517,18 +554,25 @@ fn film_video(
         .ok_or_else(|| tr!("aucun écran à filmer", "no screen to record"))?;
     let app = &progress.app;
     let is_back = film_zone::watch_return(app);
-    let mut told: Option<Instant> = None;
+    let mut told: Option<(Instant, bool)> = None;
     let mut last = (0, 0);
 
     let place = Destination::choose(app, "mp4")?;
     let filmed = video::record(&zone, quality, &place.path, |frames, elapsed_ms| {
         last = (frames, elapsed_ms);
-        if told.is_none_or(|at| at.elapsed() >= TELL_EVERY) {
-            told = Some(Instant::now());
+        let paused = progress.is_paused();
+        if told.is_none_or(|(at, was)| was != paused || at.elapsed() >= TELL_EVERY) {
+            told = Some((Instant::now(), paused));
             progress.filmed(frames, elapsed_ms);
         }
         // Asked AFTER the picture, so that none with Cliché in it is kept.
-        !progress.asked_to_stop() && !(target.stepped_aside && is_back())
+        if progress.asked_to_stop() || (target.stepped_aside && is_back()) {
+            Step::Stop
+        } else if paused {
+            Step::Hold
+        } else {
+            Step::Film
+        }
     });
     progress.over(target, last.0, last.1);
     let filmed = filmed?;
@@ -556,7 +600,7 @@ impl Destination {
         // A folder that is gone, on an unplugged drive for instance, must not cost the film.
         let (apart, missing_folder) = match app
             .try_state::<prefs::StudioPrefs>()
-            .and_then(|prefs| prefs.gif_save_dir())
+            .and_then(|prefs| prefs.film_save_dir(extension == "mp4"))
         {
             Some(dir) if tray::usable_folder(&dir).is_ok() => (Some(dir), None),
             Some(dir) => (None, Some(dir.to_string_lossy().into_owned())),

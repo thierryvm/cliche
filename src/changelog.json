@@ -17,7 +17,7 @@
         { "type": "fixed", "text": "Quand un raccourci ou le menu près de l'horloge échoue, Cliché le dit au lieu de se taire. Les messages d'erreur restent affichés plus longtemps." },
         { "type": "fixed", "text": "La phrase de l'encadré « GIF prêt » ne sort plus du cadre : elle passe à la ligne." },
         { "type": "fixed", "text": "L'encadré « GIF prêt » disparaît quand vous supprimez ce GIF du bac, ou après « Tout vider ». Avant, il restait, et son bouton « Ouvrir le dossier » ne marchait plus." },
-        { "type": "new", "text": "Sous Windows, Cliché filme aussi de vraies vidéos : tout l'écran ou une zone, à la taille réelle, 60 secondes au maximum, sans son. Trois qualités : Légère, Nette et Fluide. Ctrl + Maj + 5 lance le choix de la zone, puis arrête." },
+        { "type": "new", "text": "Sous Windows, Cliché filme aussi de vraies vidéos : tout l'écran ou une zone, à la taille réelle, 60 secondes au maximum, sans son. Trois qualités : Légère, Nette et Fluide. Ctrl + Maj + 5 lance le choix de la zone, puis arrête. « Pause » suspend le film, par exemple le temps de taper un mot de passe." },
         { "type": "new", "text": "« Images pour IA » rend une vidéo lisible par les IA qui n'en lisent pas : Cliché la parcourt en entier, garde une vue chaque fois que l'écran change, et les range, avec le moment où elles apparaissent, sur 10 images au maximum, prêtes pour un seul Ctrl+V." },
         { "type": "security", "text": "Rien n'est masqué dans une vidéo, même par « Auto-secrets » : Cliché le rappelle avant et après le film. Sur les « Images pour IA », vous pouvez masquer comme sur une capture." }
       ]

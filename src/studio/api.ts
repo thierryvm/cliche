@@ -84,6 +84,8 @@ export interface StudioPrefsSnapshot {
   readonly videoQuality: VideoQuality;
   /** The GIFs' and the videos' own folder, or null when they go with the captures. */
   readonly gifSaveDir: string | null;
+  /** The same for the videos. */
+  readonly videoSaveDir: string | null;
   readonly effectiveSaveDir: string;
   /** The chosen folder, when it could not be opened at this start. */
   readonly missingSaveDir: string | null;
@@ -415,6 +417,8 @@ export interface RecordingStatus {
   readonly maxSeconds: number;
   readonly fps: number;
   readonly video: boolean;
+  /** A video held by « Pause ». */
+  readonly paused: boolean;
 }
 
 export interface RecordingResult {
@@ -463,6 +467,11 @@ export function chooseRecordingZone(
   return invoke<void>('choose_recording_zone', { monitorId, video });
 }
 
+/** Holds the running video, or lets it go on. */
+export function pauseRecording(paused: boolean): Promise<void> {
+  return invoke<void>('pause_recording', { paused });
+}
+
 export function stopRecording(): Promise<RecordingResult> {
   return invoke<RecordingResult>('stop_recording');
 }
@@ -487,12 +496,13 @@ export function setSaveDir(dir: string | null): Promise<StudioPrefsSnapshot> {
   return invoke<StudioPrefsSnapshot>('set_save_dir', { dir });
 }
 
-export function setGifDir(dir: string | null): Promise<StudioPrefsSnapshot> {
-  return invoke<StudioPrefsSnapshot>('set_gif_dir', { dir });
+/** The folder of the videos, or of the GIFs. `null`: with the captures. */
+export function setFilmDir(video: boolean, dir: string | null): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_film_dir', { video, dir });
 }
 
-export function pickGifFolder(): Promise<StudioPrefsSnapshot | null> {
-  return invoke<StudioPrefsSnapshot | null>('pick_gif_folder');
+export function pickFilmFolder(video: boolean): Promise<StudioPrefsSnapshot | null> {
+  return invoke<StudioPrefsSnapshot | null>('pick_film_folder', { video });
 }
 
 export function pickSaveFolder(): Promise<StudioPrefsSnapshot | null> {

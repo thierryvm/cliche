@@ -8,6 +8,8 @@
 //! tested everywhere.
 
 #[cfg_attr(not(windows), allow(dead_code))]
+mod clock;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod colours;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod lettering;
@@ -21,6 +23,9 @@ mod screen;
 mod sheets;
 
 pub mod commands;
+
+#[cfg(windows)]
+pub use clock::Step;
 
 use std::path::Path;
 
@@ -113,13 +118,13 @@ pub fn record(
     zone: &crate::film_zone::FilmZone,
     quality: Quality,
     path: &Path,
-    go_on: impl FnMut(u32, u64) -> bool,
+    step: impl FnMut(u32, u64) -> Step,
 ) -> Result<Filmed, String> {
     if let Some(folder) = path.parent() {
         sweep(folder);
     }
     let unfinished = path.with_extension(&UNFINISHED[1..]);
-    let filmed = film(zone, quality, &unfinished, go_on).and_then(|filmed| {
+    let filmed = film(zone, quality, &unfinished, step).and_then(|filmed| {
         std::fs::rename(&unfinished, path).map_err(|error| {
             tr!(
                 "impossible d'enregistrer la vidéo : {error}",
@@ -173,6 +178,7 @@ mod on_windows {
     use image::imageops::{self, FilterType};
     use image::{ImageBuffer, Rgba, RgbaImage};
 
+    use super::clock::{Clock, Step};
     use super::media::{Reader, Writer};
     use super::moments::{self, Look};
     use super::screen::{Change, Grabber};
@@ -182,14 +188,15 @@ mod on_windows {
 
     /// How often a picture is looked at when choosing the ones to show.
     const LOOK_EVERY_MS: u64 = 100;
+    const WHILE_PAUSED: Duration = Duration::from_millis(20);
 
-    /// Films `zone` into `path` until `go_on` says no, the time is up, or the screen
-    /// changes size. `go_on` is asked between taking a picture and keeping it.
+    /// Films `zone` into `path` until `step` says to stop, the time is up, or the screen
+    /// changes size. `step` is asked between taking a picture and keeping it.
     pub fn film(
         zone: &FilmZone,
         quality: Quality,
         path: &Path,
-        mut go_on: impl FnMut(u32, u64) -> bool,
+        mut step: impl FnMut(u32, u64) -> Step,
     ) -> Result<Filmed, String> {
         let rect = zone.rect();
         if rect.width() < SMALLEST_SIDE || rect.height() < SMALLEST_SIDE {
@@ -229,21 +236,33 @@ mod on_windows {
         };
 
         let limit = Duration::from_secs(u64::from(MAX_SECONDS));
-        let started = Instant::now();
+        let mut clock = Clock::start(Instant::now());
         let place = |elapsed: Duration| (elapsed.as_secs_f64() * f64::from(fps)) as u64;
         let mut picture = Vec::new();
         convert(grabber.pixels(), &mut picture);
-        let (mut next, mut frames) = (0u64, 0u32);
+        let (mut next, mut frames, mut changed) = (0u64, 0u32, false);
         loop {
-            let elapsed = started.elapsed();
+            let elapsed = clock.elapsed(Instant::now());
             if elapsed >= limit {
                 break;
             }
             let change = grabber.refresh()?;
-            if change == Change::AnotherScreen || !go_on(frames, elapsed.as_millis() as u64) {
+            if change == Change::AnotherScreen {
                 break;
             }
-            if change == Change::Picture {
+            changed |= change == Change::Picture;
+            match step(frames, elapsed.as_millis() as u64) {
+                Step::Stop => break,
+                Step::Hold => {
+                    // The screen is still followed: the first picture after the pause must
+                    // be the one of that moment, never one hidden by the pause.
+                    clock.hold(Instant::now());
+                    std::thread::sleep(WHILE_PAUSED);
+                    continue;
+                }
+                Step::Film => clock.resume(Instant::now()),
+            }
+            if std::mem::take(&mut changed) {
                 convert(grabber.pixels(), &mut picture);
             }
             let index = place(elapsed);
@@ -253,10 +272,10 @@ mod on_windows {
                 next = index + 1;
             }
             let due = Duration::from_secs_f64(next as f64 / f64::from(fps));
-            std::thread::sleep(due.saturating_sub(started.elapsed()));
+            std::thread::sleep(due.saturating_sub(clock.elapsed(Instant::now())));
         }
         // The last picture lasts until the end, even when the machine was late.
-        let elapsed = started.elapsed().min(limit);
+        let elapsed = clock.elapsed(Instant::now()).min(limit);
         if place(elapsed) > next || frames == 0 {
             writer.write(&picture, place(elapsed).max(next))?;
             frames += 1;

@@ -46,8 +46,8 @@ export const CAPTURE = {
   'Étape {step}/{max} ajoutée': 'Step {step}/{max} added',
   '{label} ({size}) assemblée et copiée': '{label} ({size}) combined and copied',
   'Enregistrement GIF en cours (8 img/s · max 15 s)': 'Recording a GIF (8 fps · 15 s max)',
-  'Dossier des GIF et vidéos introuvable : {dir}. Ce fichier est avec vos captures.':
-    'GIF and video folder not found: {dir}. This file is with your captures.',
+  'Dossier introuvable : {dir}. Ce fichier est avec vos captures.':
+    'Folder not found: {dir}. This file is with your captures.',
   '{n} img': '{n} frames',
   'GIF animé enregistré ({file}) — faites Ctrl+V dans GitHub, Slack ou Discord':
     'Animated GIF saved ({file}): press Ctrl+V in GitHub, Slack or Discord',

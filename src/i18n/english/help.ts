@@ -77,8 +77,8 @@ export const HELP = {
   'Si Cliché est devant la zone, il se range dans la barre des tâches pendant le film : rouvrez-le pour arrêter avant les 15 s.':
     'If Cliché is in front of the region, it goes to the taskbar while recording: open it again to stop before the 15 s are up.',
   'Retrouver et ranger ses GIF': 'Find and sort your GIFs',
-  'Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF et vidéos » dans les Réglages, sous « Dossier d’enregistrement ».':
-    'The GIF arrives in the session tray by itself. Double-click it to open it, or use “Copy GIF” to paste it elsewhere, animated. To keep them apart from your captures, fill in “GIF and video folder” in Settings, under “Save folder”.',
+  'Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF » ou « Dossier des vidéos » dans les Réglages, sous « Dossier d’enregistrement ».':
+    'The GIF arrives in the session tray by itself. Double-click it to open it, or use “Copy GIF” to paste it elsewhere, animated. To keep them apart from your captures, fill in “GIF folder” or “Video folder” in Settings, under “Save folder”.',
   'Bon à savoir': 'Good to know',
   '« Tout vider » retire les GIF et les vidéos du bac sans effacer les fichiers. La croix sur l’un d’eux, elle, efface vraiment le fichier.':
     '“Clear all” takes the GIFs and videos out of the tray without deleting the files. The X on one of them does delete the file.',

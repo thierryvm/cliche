@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import filmBadge from '../../src-tauri/src/film_badge.rs?raw';
-import { filmWords, type FilmState } from './words';
+import { filmWords, pauseLabel, type FilmState } from './words';
 
-const STATES: readonly FilmState[] = ['filming', 'encoding', 'copied', 'ready', 'failed'];
+const STATES: readonly FilmState[] = ['filming', 'paused', 'encoding', 'copied', 'ready', 'failed'];
 
 describe('the window beside a filmed zone', () => {
   it('knows every state Rust sends', () => {
@@ -20,6 +20,11 @@ describe('the window beside a filmed zone', () => {
   it('says where the GIF is when the clipboard refused it', () => {
     expect(filmWords('ready')).not.toContain('Ctrl+V');
     expect(filmWords('ready')).toContain('bac');
+  });
+
+  it('says that a held video films nothing', () => {
+    expect(filmWords('paused', 12, 60, true)).toBe('En pause · 12 s / 60 s');
+    expect([pauseLabel(false), pauseLabel(true)]).toEqual(['Pause', 'Reprendre']);
   });
 
   it('asks to watch a video before it is sent', () => {

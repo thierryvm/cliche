@@ -71,8 +71,10 @@ pub struct StudioPrefsSnapshot {
     /// Whether « Enregistrer » makes a video, and of which quality.
     pub film_video: bool,
     pub video_quality: Quality,
-    /// A folder of their own for the GIFs and the videos, or `None` when they go with the captures.
+    /// A folder of their own for the GIFs, or `None` when they go with the captures.
     pub gif_save_dir: Option<String>,
+    /// The same for the videos.
+    pub video_save_dir: Option<String>,
     pub open_editor_after_capture: bool,
     pub auto_check_updates: bool,
     pub minimize_to_tray: bool,
@@ -114,6 +116,7 @@ struct PersistedPrefs {
     /// The last zone filmed, proposed again next time.
     film_zone: Option<FilmZone>,
     gif_save_dir: Option<String>,
+    video_save_dir: Option<String>,
 }
 
 impl PersistedPrefs {
@@ -159,6 +162,7 @@ impl Default for PersistedPrefs {
             last_seen_version: None,
             film_zone: None,
             gif_save_dir: None,
+            video_save_dir: None,
         }
     }
 }
@@ -433,6 +437,9 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "gif_save_dir" if !value.is_empty() => {
                 prefs.gif_save_dir = Some(value.to_owned());
             }
+            "video_save_dir" if !value.is_empty() => {
+                prefs.video_save_dir = Some(value.to_owned());
+            }
             "film_zone" => {
                 prefs.film_zone = FilmZone::from_pref(value);
             }
@@ -510,11 +517,13 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
     if let Some(version) = &prefs.last_seen_version {
         lines.push(format!("last_seen_version\t{version}"));
     }
-    if let Some(dir) = &prefs.gif_save_dir {
-        lines.push(format!(
-            "gif_save_dir\t{}",
-            dir.replace(['\t', '\n', '\r'], " ")
-        ));
+    for (key, dir) in [
+        ("gif_save_dir", &prefs.gif_save_dir),
+        ("video_save_dir", &prefs.video_save_dir),
+    ] {
+        if let Some(dir) = dir {
+            lines.push(format!("{key}\t{}", dir.replace(['\t', '\n', '\r'], " ")));
+        }
     }
     if let Some(zone) = prefs.film_zone {
         lines.push(format!("film_zone\t{}", zone.to_pref()));
@@ -618,13 +627,15 @@ impl StudioPrefs {
         self.lock().persisted.video_quality
     }
 
-    /// The folder chosen for the GIFs and the videos, if they have their own.
-    pub fn gif_save_dir(&self) -> Option<PathBuf> {
-        self.lock()
-            .persisted
-            .gif_save_dir
-            .as_ref()
-            .map(PathBuf::from)
+    /// The folder chosen for the videos, or for the GIFs, if they have their own.
+    pub fn film_save_dir(&self, video: bool) -> Option<PathBuf> {
+        let guard = self.lock();
+        let dir = if video {
+            &guard.persisted.video_save_dir
+        } else {
+            &guard.persisted.gif_save_dir
+        };
+        dir.as_ref().map(PathBuf::from)
     }
 
     pub fn film_zone(&self) -> Option<FilmZone> {
@@ -728,6 +739,7 @@ impl StudioPrefs {
             film_video: guard.persisted.film_video,
             video_quality: guard.persisted.video_quality,
             gif_save_dir: guard.persisted.gif_save_dir.clone(),
+            video_save_dir: guard.persisted.video_save_dir.clone(),
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
             minimize_to_tray: guard.persisted.minimize_to_tray,
@@ -1325,8 +1337,12 @@ pub fn set_film_choice(
     Ok(prefs.snapshot())
 }
 
-/// Gives the GIFs and the videos a folder of their own, or puts them back with the captures.
-fn change_gif_dir(app: &AppHandle, dir: Option<&str>) -> Result<StudioPrefsSnapshot, String> {
+/// Gives the videos, or the GIFs, a folder of their own, or puts them back with the captures.
+fn change_film_dir(
+    app: &AppHandle,
+    video: bool,
+    dir: Option<&str>,
+) -> Result<StudioPrefsSnapshot, String> {
     let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
         tr!(
             "préférences Studio non initialisées",
@@ -1344,39 +1360,47 @@ fn change_gif_dir(app: &AppHandle, dir: Option<&str>) -> Result<StudioPrefsSnaps
     }
     {
         let mut guard = prefs.lock();
-        guard.persisted.gif_save_dir = chosen.map(|pb| pb.to_string_lossy().into_owned());
+        let chosen = chosen.map(|pb| pb.to_string_lossy().into_owned());
+        if video {
+            guard.persisted.video_save_dir = chosen;
+        } else {
+            guard.persisted.gif_save_dir = chosen;
+        }
         prefs.save_locked(&guard.persisted)?;
     }
     Ok(prefs.snapshot())
 }
 
 #[tauri::command]
-pub fn set_gif_dir(
+pub fn set_film_dir(
     app: AppHandle,
     webview: Webview,
+    video: bool,
     dir: Option<String>,
 ) -> Result<StudioPrefsSnapshot, String> {
-    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_gif_dir")?;
-    change_gif_dir(&app, dir.as_deref())
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_film_dir")?;
+    change_film_dir(&app, video, dir.as_deref())
 }
 
 #[tauri::command]
-pub async fn pick_gif_folder(
+pub async fn pick_film_folder(
     app: AppHandle,
     webview: Webview,
+    video: bool,
 ) -> Result<Option<StudioPrefsSnapshot>, String> {
-    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pick_gif_folder")?;
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "pick_film_folder")?;
     let initial = app.try_state::<StudioPrefs>().map(|prefs| {
         prefs
-            .gif_save_dir()
+            .film_save_dir(video)
             .unwrap_or_else(|| prefs.effective_save_dir())
     });
-    let gif_title = tr!(
-        "Choisir le dossier des GIF et des vidéos",
-        "Choose the folder for GIFs and videos"
-    );
+    let title = if video {
+        tr!("Choisir le dossier des vidéos", "Choose the video folder")
+    } else {
+        tr!("Choisir le dossier des GIF", "Choose the GIF folder")
+    };
     let chosen = tauri::async_runtime::spawn_blocking(move || {
-        open_windows_folder_dialog(&gif_title, initial.as_deref())
+        open_windows_folder_dialog(&title, initial.as_deref())
     })
     .await
     .map_err(|error| {
@@ -1386,7 +1410,7 @@ pub async fn pick_gif_folder(
         )
     })??;
     chosen
-        .map(|folder| change_gif_dir(&app, Some(&folder)))
+        .map(|folder| change_film_dir(&app, video, Some(&folder)))
         .transpose()
 }
 
@@ -1659,6 +1683,7 @@ mod tests {
             video_quality: Quality::Smooth,
             editor_shortcuts: default_editor_shortcuts(),
             gif_save_dir: Some("E:\\GIF".to_owned()),
+            video_save_dir: Some("E:\\Vidéos".to_owned()),
             film_zone: FilmZone::from_pref("0,0,1920,1080,10,20,640,360"),
             last_seen_version: Some("0.6.7".to_owned()),
         };
@@ -1682,6 +1707,7 @@ mod tests {
         assert_eq!(parsed.video_quality, Quality::Smooth);
         assert_eq!(parsed.last_seen_version.as_deref(), Some("0.6.7"));
         assert_eq!(parsed.gif_save_dir.as_deref(), Some("E:\\GIF"));
+        assert_eq!(parsed.video_save_dir.as_deref(), Some("E:\\Vidéos"));
         assert!(parsed.film_zone.is_some());
         assert_eq!(parsed.film_zone, initial.film_zone);
     }

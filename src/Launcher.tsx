@@ -80,6 +80,7 @@ import {
   listTray,
   ocrTrayItem,
   onRecordingTick,
+  pauseRecording,
   onTrayUpdated,
   openTrayFolder,
   openTrayFilm,
@@ -838,7 +839,7 @@ export default function Launcher() {
       if (res.missingFolder) {
         showToast(
           'danger',
-          t('Dossier des GIF et vidéos introuvable : {dir}. Ce fichier est avec vos captures.', {
+          t('Dossier introuvable : {dir}. Ce fichier est avec vos captures.', {
             dir: res.missingFolder,
           }),
         );
@@ -1226,6 +1227,11 @@ export default function Launcher() {
           <RecordingBanner
             recording={recording}
             stopping={busy === 'rec-stop'}
+            onPause={(paused) => {
+              pauseRecording(paused).catch((error: unknown) => {
+                showToast('danger', error instanceof Error ? error.message : String(error));
+              });
+            }}
             onStop={() => {
               void handleToggleRecording();
             }}

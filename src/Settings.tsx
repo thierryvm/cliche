@@ -69,7 +69,7 @@ import type {
 import StoreUpdatesPanel from './studio/StoreUpdatesPanel';
 
 import './design/components.css';
-import GifFolder from './studio/GifFolder';
+import FilmFolder from './studio/FilmFolder';
 import LanguageChoice from './studio/LanguageChoice';
 import './studio/studio.css';
 import { t } from './i18n/translate';
@@ -1181,7 +1181,10 @@ export default function Settings({
           )}
         </div>
 
-        <GifFolder prefs={prefs} onChanged={setPrefs} notify={notify} />
+        <FilmFolder video={false} prefs={prefs} onChanged={setPrefs} notify={notify} />
+        {ON_WINDOWS && (
+          <FilmFolder video prefs={prefs} onChanged={setPrefs} notify={notify} />
+        )}
       </section>
 
       {/* SECTION 3: APPEARANCE & WORKFLOW */}

@@ -19,6 +19,8 @@ use crate::{ipc, language, recorder};
 pub const FILM_WINDOW_LABEL: &str = "film";
 
 const WIDTH: f64 = 340.0;
+/// A video has a second button: « Pause ».
+const VIDEO_WIDTH: f64 = 430.0;
 const HEIGHT: f64 = 44.0;
 const GAP: f64 = 12.0;
 /// How long the last message stays, and how often it is said again meanwhile: a page that
@@ -77,6 +79,7 @@ fn place(zone: Area, screen: Area, width: i32, height: i32, gap: i32) -> (i32, i
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Say {
     Filming { seconds: u64, max: u8 },
+    Paused { seconds: u64, max: u8 },
     Encoding,
     Ready { copied: bool },
     Failed,
@@ -87,6 +90,7 @@ impl Say {
     fn script(self, video: bool) -> String {
         let arguments = match self {
             Self::Filming { seconds, max } => format!("'filming',{seconds},{max}"),
+            Self::Paused { seconds, max } => format!("'paused',{seconds},{max}"),
             Self::Encoding => "'encoding',0,0".to_owned(),
             Self::Ready { copied: true } => "'copied',0,0".to_owned(),
             Self::Ready { copied: false } => "'ready',0,0".to_owned(),
@@ -163,6 +167,14 @@ pub fn hide(app: &AppHandle) {
     }
 }
 
+fn width_of(video: bool) -> f64 {
+    if video {
+        VIDEO_WIDTH
+    } else {
+        WIDTH
+    }
+}
+
 /// The window, hidden.
 fn window(app: &AppHandle, video: bool) -> Result<WebviewWindow, String> {
     if let Some(existing) = app.get_webview_window(FILM_WINDOW_LABEL) {
@@ -175,7 +187,7 @@ fn window(app: &AppHandle, video: bool) -> Result<WebviewWindow, String> {
         } else {
             "Cliché · GIF".to_owned()
         })
-        .inner_size(WIDTH, HEIGHT)
+        .inner_size(width_of(video), HEIGHT)
         .decorations(false)
         // GTK gives a window that cannot be resized the size its page asks for: 200 px high.
         .resizable(cfg!(target_os = "linux"))
@@ -225,7 +237,7 @@ fn show(app: &AppHandle, zone: FilmZone, turn: u64, video: bool) -> Result<(), S
         width: pixels(free.size.width),
         height: pixels(free.size.height),
     };
-    let (width, height) = (scaled(WIDTH), scaled(HEIGHT));
+    let (width, height) = (scaled(width_of(video)), scaled(HEIGHT));
     let (x, y, outside) = place(filmed, around, width, height, scaled(GAP));
 
     let window = window(app, video)?;
@@ -250,6 +262,14 @@ fn show(app: &AppHandle, zone: FilmZone, turn: u64, video: bool) -> Result<(), S
 pub fn stop_film(app: AppHandle, webview: Webview) -> Result<(), String> {
     ipc::ensure_from(webview.label(), FILM_WINDOW_LABEL, "stop_film")?;
     recorder::ask_to_stop(&app);
+    Ok(())
+}
+
+/// The window's « Pause » button, and « Reprendre ».
+#[tauri::command]
+pub fn pause_film(app: AppHandle, webview: Webview, paused: bool) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), FILM_WINDOW_LABEL, "pause_film")?;
+    recorder::ask_to_pause(&app, paused);
     Ok(())
 }
 

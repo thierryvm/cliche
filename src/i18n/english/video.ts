@@ -35,6 +35,12 @@ export const VIDEO = {
   'Montrez ce que vous voulez filmer, puis arrêtez ici ou avec le raccourci (arrêt auto à {max} s).':
     'Show what you want to record, then stop here or with the shortcut (stops by itself at {max} s).',
 
+  'VIDÉO EN PAUSE · {seconds} s / {max} s': 'VIDEO PAUSED · {seconds} s / {max} s',
+  'Rien n’est enregistré pendant la pause, et le temps est arrêté.':
+    'Nothing is recorded during the pause, and the time stands still.',
+  Pause: 'Pause',
+  Reprendre: 'Resume',
+
   // Once it is made
   'Vidéo prête': 'Video ready',
   'regardez-la avant de l’envoyer, rien n’y est masqué. Claude ne lit pas les vidéos : prenez « Images pour IA ».':
@@ -65,8 +71,8 @@ export const VIDEO = {
 
   // Help
   'Vidéo courte de l’écran (Windows)': 'Short video of the screen (Windows)',
-  'À l’accueil, passez de « GIF » à « Vidéo », puis filmez tout l’écran ou une zone : taille réelle, souris visible, 60 s au maximum, sans son. Trois qualités : « Légère » (15 images par seconde, fichier plus petit), « Nette » (30) et « Fluide » (60, pour montrer un mouvement).':
-    'On the main screen, switch from “GIF” to “Video”, then record the whole screen or a region: actual size, mouse pointer included, 60 s at most, no sound. Three qualities: “Light” (15 frames per second, smaller file), “Sharp” (30) and “Smooth” (60, to show movement).',
+  'À l’accueil, passez de « GIF » à « Vidéo », puis filmez tout l’écran ou une zone : taille réelle, souris visible, 60 s au maximum, sans son. « Pause » arrête le film et le temps, « Reprendre » continue. Trois qualités : « Légère » (15 images par seconde, fichier plus petit), « Nette » (30) et « Fluide » (60, pour montrer un mouvement).':
+    'On the main screen, switch from “GIF” to “Video”, then record the whole screen or a region: actual size, mouse pointer included, 60 s at most, no sound. “Pause” holds the recording and its time, “Resume” goes on. Three qualities: “Light” (15 frames per second, smaller file), “Sharp” (30) and “Smooth” (60, to show movement).',
   'Rien n’est masqué dans une vidéo, même par Auto-secrets. Fermez ce qui est privé avant de filmer, et regardez-la avant de l’envoyer.':
     'Nothing is masked in a video, not even by Auto-secrets. Close anything private before you record, and watch the video before you share it.',
   'Vidéo & IA': 'Video & AI',

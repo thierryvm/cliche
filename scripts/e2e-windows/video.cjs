@@ -1,7 +1,7 @@
 // Videos on a real Windows: filmed, stopped in every way, read back by ANOTHER decoder
 // (Edge), then turned into images for an AI.
 const { spawn, execSync } = require('node:child_process');
-const { copyFileSync, createReadStream, readdirSync, statSync, writeFileSync } = require('node:fs');
+const { copyFileSync, createReadStream, mkdirSync, readdirSync, statSync, writeFileSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -41,7 +41,7 @@ const usage = (ms) => {
   await sleep(6000);
   const cliche = await startCliche(exe);
   await cliche.invoke('clear_tray');
-  await cliche.invoke('set_gif_dir', { dir: null });
+  await cliche.invoke('set_film_dir', { video: true, dir: null });
   const { effectiveSaveDir: folder } = await cliche.invoke('get_studio_prefs');
   const videos = () => readdirSync(folder).filter((name) => name.endsWith('.mp4')).sort();
   const button = (text) => cliche.main.locator('button', { hasText: text });
@@ -234,8 +234,22 @@ const usage = (ms) => {
   await waitFor('light: the recording starts', recording, 5000);
   await sleep(1500);
   measures.wholeLight = { ...usage(4000), frames: (await status()).frameCount, ms: (await status()).elapsedMs };
+
+  // Held for five seconds: they must be in neither the time nor the video.
+  await badge().locator('#pause').click();
+  await waitFor('pause: the window says so', async () => (await badgeSays()).startsWith('En pause'), 2000);
+  const heldAt = (await status()).elapsedMs;
+  photograph('video-pause.png');
+  await sleep(5000);
+  const { paused, elapsedMs: stillAt, frameCount: heldFrames } = await status();
+  check('pause: the time stands still', paused && stillAt - heldAt < 300, `${heldAt} then ${stillAt} ms, ${heldFrames} frames`);
+  await badge().locator('#pause').click();
+  await waitFor('pause: it goes on', async () => (await badgeSays()).startsWith('Cliché filme'), 2000);
+  await sleep(1500);
+  const filmedMs = (await status()).elapsedMs;
   shortcut();
   const light = await play((await collected('light', 4)).filename);
+  check('pause: it is not in the video', Math.abs(light.duration - filmedMs / 1000) < 1.5, `${light.duration} s, ${filmedMs} ms filmed`);
   check('light: it is reduced', Math.max(light.width, light.height) <= 1280, `${light.width}x${light.height}`);
   await cliche.main.locator('.s-segmented__btn', { hasText: 'Nette' }).click();
 
@@ -267,6 +281,20 @@ const usage = (ms) => {
   await waitFor('limit: its images arrive', async () => (await listed()).length > before, 90000);
   measures.sheetsOf60sMs = Date.now() - again;
   measures.sheetsOf60s = (await listed()).length - before;
+
+  // A folder of their own, and the GIFs' left alone.
+  const apart = join(process.env.RUNNER_TEMP, 'Mes vidéos');
+  mkdirSync(apart, { recursive: true });
+  const moved = await cliche.invoke('set_film_dir', { video: true, dir: apart });
+  check('folder: the videos get their own, not the GIFs', moved.videoSaveDir === apart && moved.gifSaveDir === null, moved.videoSaveDir);
+  await button('Enregistrer vidéo').click();
+  await waitFor('folder: the recording starts', recording, 5000);
+  await sleep(1500);
+  shortcut();
+  await waitFor('folder: the video goes there', () => readdirSync(apart).filter((name) => /^cliche-rec-\d+\.mp4$/.test(name)).length === 1, 20000);
+  check('folder: and nowhere else', videos().length === 5);
+  await cliche.invoke('set_film_dir', { video: true, dir: null });
+  await sleep(2000);
 
   // « Tout vider » leaves the videos on the disk, and the cross deletes one.
   await cliche.invoke('delete_tray_item', { id: limit.id });

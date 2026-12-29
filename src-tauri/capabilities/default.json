@@ -55,8 +55,8 @@
     "allow-set-selected-monitor",
     "allow-set-save-dir",
     "allow-pick-save-folder",
-    "allow-set-gif-dir",
-    "allow-pick-gif-folder",
+    "allow-set-film-dir",
+    "allow-pick-film-folder",
     "allow-set-extra-shortcut",
     "allow-set-shortcut-recording",
     "allow-set-editor-shortcut",
@@ -71,6 +71,7 @@
     "allow-choose-recording-zone",
     "allow-start-recording",
     "allow-stop-recording",
+    "allow-pause-recording",
     "allow-get-recording-status",
     "allow-check-for-update",
     "allow-download-and-install-update"

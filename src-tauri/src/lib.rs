@@ -212,8 +212,8 @@ pub fn run() {
             prefs::set_selected_monitor,
             prefs::set_save_dir,
             prefs::set_film_choice,
-            prefs::set_gif_dir,
-            prefs::pick_gif_folder,
+            prefs::set_film_dir,
+            prefs::pick_film_folder,
             prefs::pick_save_folder,
             prefs::set_extra_shortcut,
             prefs::set_editor_shortcut,
@@ -227,8 +227,10 @@ pub fn run() {
             scroll::run_auto_scroll_capture,
             recorder::start_recording,
             recorder::stop_recording,
+            recorder::pause_recording,
             recorder::get_recording_status,
             film_badge::stop_film,
+            film_badge::pause_film,
             updater::check_for_update,
             updater::download_and_install_update,
             veil::veil_ready,
@@ -290,7 +292,7 @@ pub fn run() {
             let studio_prefs = prefs::StudioPrefs::load(app.handle(), default_tray_dir.clone());
             let effective_dir = studio_prefs.effective_save_dir();
             // A video cut short by a crash is of no use, and shows the screen.
-            let films = studio_prefs.gif_save_dir();
+            let films = studio_prefs.film_save_dir(true);
             let captures = effective_dir.clone();
             std::thread::spawn(move || {
                 video::sweep(&captures);
