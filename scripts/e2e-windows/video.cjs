@@ -47,7 +47,8 @@ const usage = (ms) => {
   await cliche.invoke('clear_tray');
   await cliche.invoke('set_film_dir', { video: true, dir: null });
   const { effectiveSaveDir: folder } = await cliche.invoke('get_studio_prefs');
-  const videos = () => readdirSync(folder).filter((name) => name.endsWith('.mp4')).sort();
+  const unfinished = () => readdirSync(folder).filter((name) => name.endsWith('.part.mp4'));
+  const videos = () => readdirSync(folder).filter((name) => /^cliche-rec-\d+\.mp4$/.test(name)).sort();
   const button = (text) => cliche.main.locator('button', { hasText: text });
   const minimised = () => cliche.main.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|is_minimized', { label: 'main' }));
   const status = () => cliche.invoke('get_recording_status');
@@ -123,7 +124,7 @@ const usage = (ms) => {
     await waitFor(`${name}: the video is written`, () => videos().length === count, 20000);
     const ready = cliche.main.locator('[role=status]', { hasText: 'Vidéo prête' }).filter({ hasText: videos().at(-1) });
     await waitFor(`${name}: the « Vidéo prête » line names it`, async () => (await ready.count()) === 1, 10000);
-    check(`${name}: nothing unfinished is left`, !videos().some((file) => file.includes('.part.')));
+    check(`${name}: nothing unfinished is left`, unfinished().length === 0);
     const [item] = await listed();
     check(`${name}: it is in the session tray`, item?.filename === videos().at(-1) && item.source === 'video', item?.label);
     check(`${name}: Cliché is back`, !(await minimised()));
@@ -154,7 +155,7 @@ const usage = (ms) => {
   check('small: and stays, to draw a larger one', await veilIsUp());
   await cliche.veil.keyboard.press('Escape');
   await sleep(1000);
-  check('small: nothing is recorded', !(await recording()) && videos().length === 0);
+  check('small: nothing is recorded', !(await recording()) && videos().length + unfinished().length === 0);
 
   // A zone under Cliché's own window, ended by the shortcut.
   await openVeil('zone');
@@ -163,11 +164,14 @@ const usage = (ms) => {
   await sleep(1500);
   check('zone: Cliché is in the taskbar', await minimised());
   await waitFor('zone: the window beside the zone counts', async () => /^Cliché filme · \d+ s \/ 60 s$/.test(await badgeSays()), 4000);
+  const fits = () => badge().evaluate(() => { const text = document.getElementById('text'); return innerHeight >= 50 && text.scrollWidth <= text.clientWidth; });
+  check('zone: its words fit in that window', await fits());
   await sleep(4000);
   shortcut();
   await waitFor('zone: the shortcut stops it', async () => !(await recording()), 3000);
   const zone = await collected('zone', 1);
   check('zone: the window asks to watch it first', (await badgeSays()).startsWith('Vidéo prête · regardez-la'), await badgeSays());
+  check('zone: and those fit too', await fits());
   // The top left corner is the page's own background: Cliché was there a moment before.
   const seen = await play(zone.filename, [[0.03, 0.05], [0.5, 0.95]]);
   check('zone: Edge plays it at the size of the zone, made even', seen.width === 640 && seen.height === 400, JSON.stringify(seen));
@@ -283,7 +287,7 @@ const usage = (ms) => {
   check('limit: the memory does not grow with the length', grown < 60, `${grown} MB more after 45 s`);
   const before = (await listed()).length;
   const again = Date.now();
-  await cliche.main.locator('[role=status]').getByText('Images pour IA').click();
+  await cliche.main.locator('[role=status]').getByRole('button', { name: 'Images pour IA' }).click();
   await waitFor('limit: its images arrive', async () => (await listed()).length > before, 90000);
   measures.sheetsOf60sMs = Date.now() - again;
   measures.sheetsOf60s = (await listed()).length - before;
