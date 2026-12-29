@@ -1,0 +1,45 @@
+# TEMPORARY, removed before review.
+name: Share probe
+on:
+  pull_request:
+    paths: ["scripts/probe/**", ".github/workflows/share-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          $winmd = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\UnionMetadata\10*\Windows.winmd" | Sort-Object FullName | Select-Object -Last 1
+          $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          if (-not (Test-Path "$fw\csc.exe")) { $fw = (Get-ChildItem "$env:WINDIR\Microsoft.NET\Framework*\v4*\csc.exe" | Select-Object -Last 1).DirectoryName }
+          $facade = (Get-ChildItem "${env:ProgramFiles(x86)}\Reference Assemblies\Microsoft\Framework\.NETFramework\v4*\Facades" -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName
+          $rt = if ($facade) { "$facade\System.Runtime.dll" } else { (Get-ChildItem "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Runtime\*\System.Runtime.dll").FullName }
+          $it = if ($facade) { "$facade\System.Runtime.InteropServices.WindowsRuntime.dll" } else { (Get-ChildItem "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Runtime.InteropServices.WindowsRuntime\*\*.dll").FullName }
+          "winmd $winmd / $fw / $rt"
+          $dir = "C:\probe"; New-Item -ItemType Directory $dir -Force | Out-Null; icacls $dir /grant "Everyone:(OI)(CI)F" | Out-Null
+          & "$fw\csc.exe" /nologo /target:winexe /out:$dir\probe.exe /r:$winmd /r:$rt /r:$it /r:System.Runtime.WindowsRuntime.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll scripts\probe\Probe.cs
+          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          $me = "$env:USERDOMAIN\$env:USERNAME"
+          foreach ($level in 'admin', 'plain') {
+            foreach ($mode in 'text', 'file', 'files') {
+              $out = "$dir\$level-$mode.txt"
+              if ($level -eq 'admin') { Start-Process "$dir\probe.exe" -ArgumentList $mode, $out, $dir }
+              else { runas /trustlevel:0x20000 "$dir\probe.exe $mode $out $dir" }
+              for ($i = 0; $i -lt 25; $i++) { Start-Sleep 1; if ((Test-Path $out) -and (Get-Content $out -ErrorAction SilentlyContinue | Select-String '^end')) { break } }
+              "=== $level $mode"; Get-Content $out -ErrorAction SilentlyContinue
+              Get-Process probe -ErrorAction SilentlyContinue | Stop-Process
+              Start-Sleep 1
+            }
+          }
+          exit 0
