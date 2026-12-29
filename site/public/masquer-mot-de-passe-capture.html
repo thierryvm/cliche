@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cacher un mot de passe sur une capture d’écran | Cliché Studio</title>
+<meta name="description" content="Un flou peut se deviner. Comment masquer un mot de passe, une clé ou un IBAN sur une capture d’écran, avec ou sans logiciel, et ce qu’on oublie souvent.">
+<link rel="canonical" href="https://clichestudio.dev/masquer-mot-de-passe-capture">
+<link rel="alternate" hreflang="fr" href="https://clichestudio.dev/masquer-mot-de-passe-capture">
+<link rel="alternate" hreflang="en" href="https://clichestudio.dev/en/hide-password-screenshot">
+<link rel="alternate" hreflang="x-default" href="https://clichestudio.dev/en/hide-password-screenshot">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a><nav><a class="lang" href="/en/hide-password-screenshot" hreflang="en" lang="en" aria-label="English"><span>English</span><b>EN</b></a><button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="only-light"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></g><g class="only-dark"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><a class="nav-dl" href="/#telecharger">Télécharger</a></nav></header>
+<main class="guide">
+<section class="hero guide-top"><div>
+<h1>Cacher un mot de passe sur une capture d’écran</h1>
+<p class="lead">Couvrez-le d’un rectangle plein et opaque, enregistrez l’image, puis relisez-la avant de l’envoyer. Pas de flou, pas de mosaïque, pas de surligneur.</p>
+<p class="actions"><a class="btn" href="/#telecharger">Télécharger gratuitement</a></p>
+<p class="fine">Logiciel libre. Sans compte. Windows, macOS et Linux.</p>
+</div></section>
+<div class="doc">
+<h2>Pourquoi un flou ne suffit pas</h2>
+<p>Un flou ou une mosaïque sont calculés à partir du texte caché : une partie de l’information reste dans l’image. En 2022, un chercheur en sécurité a publié un outil gratuit qui retrouve du texte pixélisé. Sa conclusion : seule une barre noire qui couvre tout le texte est sûre (<a href="https://darkreading.com/vulnerabilities-threats/pixelating-text-leads-to-information-leakage-warns-firm" target="_blank" rel="noopener">Dark Reading, en anglais</a>).</p>
+<ul class="styles">
+<li><span class="chip"><img src="/img/style-mosaique.webp" width="700" height="38" alt="Une clé sous une mosaïque de pixels"></span><p><b>Mosaïque</b> Peut parfois être retrouvée.</p></li>
+<li><span class="chip"><img src="/img/style-flou.webp" width="700" height="38" alt="Une clé floutée, dont on devine encore les mots"></span><p><b>Flou</b> On devine encore la forme des mots.</p></li>
+<li class="good"><span class="chip"><img src="/img/style-noir.webp" width="700" height="38" alt="Une clé recouverte d’un cadre noir"></span><p><b>Noir plein</b> Le texte n’est plus dans l’image.</p></li>
+</ul>
+
+<h2>Avec Cliché Studio</h2>
+<ol>
+<li>Prenez votre capture, puis cliquez sur « Annoter » dans le bac.</li>
+<li>Choisissez « Masquer » (touche B). « Noir plein » est déjà sélectionné.</li>
+<li>Tracez un cadre sur le secret, en débordant un peu de chaque côté.</li>
+<li>Cliquez sur « Enregistrer &amp; Copier ». Avant ce clic, le masque n’est pas encore dans l’image.</li>
+<li>Relisez l’image entière, puis collez-la avec Ctrl+V.</li>
+</ol>
+<picture class="only-light"><source media="(max-width:600px)" srcset="/img/masquer-m.webp"><img class="shot" src="/img/masquer.webp" width="1800" height="1269" loading="lazy" alt="L’éditeur de Cliché Studio : trois secrets recouverts de noir dans un fichier de configuration."></picture>
+<picture class="only-dark"><source media="(max-width:600px)" srcset="/img/masquer-dark-m.webp"><img class="shot" src="/img/masquer-dark.webp" width="1800" height="1269" loading="lazy" alt="L’éditeur de Cliché Studio : trois secrets recouverts de noir dans un fichier de configuration."></picture>
+
+<p>Le bouton « Auto-secrets » fait un premier passage : il lit l’image sur votre ordinateur et couvre ce qu’il reconnaît, comme les clés d’accès, les e-mails ou les IBAN.</p>
+<p class="warn">C’est une aide, pas une garantie. Il peut en manquer, surtout en petits caractères : relisez toujours vous-même.</p>
+
+<h2>Sans rien installer</h2>
+<p>Un simple éditeur d’images suffit, si vous respectez la même règle : une forme remplie, de couleur unie, sans transparence.</p>
+<ul>
+<li><b>Windows :</b> dans Paint, dessinez un rectangle avec un remplissage uni, puis enregistrez l’image.</li>
+<li><b>Mac :</b> dans Aperçu, affichez les outils d’annotation, ajoutez un rectangle et donnez-lui une couleur de remplissage. Envoyez ensuite une copie exportée.</li>
+</ul>
+
+<h2>Ce qu’on oublie de cacher</h2>
+<ul>
+<li>L’adresse de la page, en haut du navigateur : elle contient parfois un jeton d’accès.</li>
+<li>Les autres onglets, les notifications et la barre des tâches.</li>
+<li>Le début ou la fin d’une clé. Couvrez-la entière.</li>
+<li>L’image d’origine. Si l’historique du presse-papiers de Windows est activé (Windows+V), elle peut encore s’y trouver.</li>
+<li>Vos vieilles captures rognées. En 2023, l’outil Capture d’écran de Windows 11 laissait parfois la partie coupée dans le fichier. Microsoft l’a corrigé, mais seulement pour la suite (<a href="https://www.bleepingcomputer.com/news/microsoft/microsoft-fixes-acropalypse-privacy-bug-in-windows-11-snipping-tool/" target="_blank" rel="noopener">BleepingComputer, en anglais</a>).</li>
+</ul>
+
+<h2>Le secret est déjà parti ?</h2>
+<p>Changez tout de suite le mot de passe ou la clé auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.</p>
+
+<p class="next">À lire aussi : <a href="/coller-plusieurs-captures-ia">Coller plusieurs captures d’un coup dans ChatGPT ou Claude</a></p>
+</div>
+</main>
+<footer><a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a><p><a href="/">Accueil</a> <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">Code source</a></p></footer>
+</body>
+</html>
