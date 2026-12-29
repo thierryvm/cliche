@@ -9,6 +9,7 @@ import {
 import type { Annotation, BeautifyOptions, CropBox, ToolKind } from '../annotations';
 import { readTrayPngBytes, saveEditedItem } from '../api';
 import type { TrayItem } from '../api';
+import { printPngs } from '../print/print';
 import { t } from '../../i18n/translate';
 
 interface UseEditorExportParams {
@@ -218,5 +219,15 @@ export function useEditorExport({
     [saving, locked, exportFlattenedPng, item.id, onSaved, onError],
   );
 
-  return { bitmap, saving, handleSave };
+  /** Prints what is on screen, masks included, without saving it. */
+  const handlePrint = useCallback(async (): Promise<void> => {
+    if (!bitmap || saving || locked) return;
+    try {
+      await printPngs([exportFlattenedPng]);
+    } catch (error: unknown) {
+      onError(error instanceof Error ? error.message : String(error));
+    }
+  }, [bitmap, saving, locked, exportFlattenedPng, onError]);
+
+  return { bitmap, saving, handleSave, handlePrint };
 }

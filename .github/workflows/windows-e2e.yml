@@ -21,6 +21,8 @@ on:
       - "src-tauri/src/scroll.rs"
       - "src-tauri/src/veil/**"
       - "src/Launcher.tsx"
+      - "src/studio/editor/useEditorExport.ts"
+      - "src/studio/print/**"
       - "src/film/**"
       - "src/veil/**"
 
@@ -36,7 +38,7 @@ env:
 
 jobs:
   desktop:
-    name: Scrolling capture and GIF on Windows
+    name: Scrolling capture, GIF and printing on Windows
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
@@ -85,6 +87,10 @@ jobs:
       - name: GIF of a zone
         if: always()
         run: node scripts/e2e-windows/gif.cjs src-tauri/target/release/cliche.exe
+
+      - name: Printing
+        if: always()
+        run: node scripts/e2e-windows/print.cjs src-tauri/target/release/cliche.exe
 
       - name: Keep the pictures
         if: always()

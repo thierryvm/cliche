@@ -149,6 +149,7 @@
  * a flattering number, not a visible bug, which is the kind that survives.
  */
 
+import { keepWebviewFromPrinting } from '../studio/print/key';
 import { invoke } from '@tauri-apps/api/core';
 
 // THE ZONE MODEL lives in `./zones`, and the split is structural rather than
@@ -1208,3 +1209,4 @@ window.addEventListener('keydown', (event: KeyboardEvent) => {
 
 // The webview's own menu has no place over a capture.
 window.addEventListener('contextmenu', (event) => event.preventDefault());
+keepWebviewFromPrinting();
