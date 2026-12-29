@@ -34,7 +34,7 @@ export default function FilmReady({
         <span className="s-batch-bar__message">
           {film.filename} ({size} · {formatBytes(film.bytes)}) —{' '}
           {film.video
-            ? t('regardez-la avant de l’envoyer : rien n’y est masqué. Pour une IA, préférez « Images pour IA » : Claude, par exemple, ne lit pas les vidéos.')
+            ? t('regardez-la avant de l’envoyer, rien n’y est masqué. Claude ne lit pas les vidéos : prenez « Images pour IA ».')
             : film.copiedToClipboard
               ? t('dans le bac et dans le presse-papiers : faites Ctrl+V dans GitHub, Slack, Discord ou l’Explorateur')
               : t('il est dans le bac de session')}

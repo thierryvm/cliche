@@ -37,8 +37,8 @@ export const VIDEO = {
 
   // Once it is made
   'Vidéo prête': 'Video ready',
-  'regardez-la avant de l’envoyer : rien n’y est masqué. Pour une IA, préférez « Images pour IA » : Claude, par exemple, ne lit pas les vidéos.':
-    'watch it before you share it: nothing in it is masked. For an AI, use “Images for AI” instead: Claude, for example, cannot play videos.',
+  'regardez-la avant de l’envoyer, rien n’y est masqué. Claude ne lit pas les vidéos : prenez « Images pour IA ».':
+    'watch it before you share it, nothing in it is masked. Claude cannot play videos: use “Images for AI”.',
   'Vidéo enregistrée — regardez-la avant de l’envoyer': 'Video saved: watch it before you share it',
   'Images pour IA': 'Images for AI',
   'Préparation…': 'Preparing…',
@@ -71,8 +71,8 @@ export const VIDEO = {
     'Nothing is masked in a video, not even by Auto-secrets. Close anything private before you record, and watch the video before you share it.',
   'Vidéo & IA': 'Video & AI',
   'Faire analyser une vidéo par une IA': 'Have an AI analyze a video',
-  'Beaucoup d’IA ne lisent pas les vidéos. « Images pour IA » parcourt la vôtre du début à la fin, garde une vue chaque fois que l’écran change, et les range sur 10 images au maximum, avec l’heure de chaque vue. Ces images vont dans le bac et dans le presse-papiers : un seul Ctrl+V suffit.':
-    'Many AIs cannot play videos. “Images for AI” goes through yours from start to end, keeps a view each time the screen changes, and lays them out on 10 images at most, with the time of each view. These images go to the tray and the clipboard: a single Ctrl+V is enough.',
+  'Beaucoup d’IA ne lisent pas les vidéos. « Images pour IA » parcourt la vôtre du début à la fin, garde une vue chaque fois que l’écran change, et les range sur 10 images au maximum, avec le moment où chacune apparaît. Ces images vont dans le bac et dans le presse-papiers : un seul Ctrl+V suffit.':
+    'Many AIs cannot play videos. “Images for AI” goes through yours from start to end, keeps a view each time the screen changes, and lays them out on 10 images at most, with the moment each one appears. These images go to the tray and the clipboard: a single Ctrl+V is enough.',
   Limites: 'Limits',
   'Un changement de moins d’un dixième de seconde peut manquer, et une vidéo très agitée est résumée. Relisez les images : vous pouvez les annoter et y passer Auto-secrets comme sur une capture.':
     'A change shorter than a tenth of a second can be missed, and a very busy video is summarized. Check the images: you can annotate them and run Auto-secrets on them, like on a capture.',

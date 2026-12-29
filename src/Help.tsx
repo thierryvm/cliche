@@ -51,6 +51,7 @@ import type { ExtraShortcutState } from './studio/api';
 
 import './design/components.css';
 import './studio/studio.css';
+import { typeset } from './sharing-guide';
 import { t } from './i18n/translate';
 
 export type HelpTab = 'guide' | 'shortcuts' | 'releases' | 'system';
@@ -143,7 +144,7 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     category: 'capture',
     tag: t('Vidéo & IA'),
     title: t('Faire analyser une vidéo par une IA'),
-    body: t('Beaucoup d’IA ne lisent pas les vidéos. « Images pour IA » parcourt la vôtre du début à la fin, garde une vue chaque fois que l’écran change, et les range sur 10 images au maximum, avec l’heure de chaque vue. Ces images vont dans le bac et dans le presse-papiers : un seul Ctrl+V suffit.'),
+    body: t('Beaucoup d’IA ne lisent pas les vidéos. « Images pour IA » parcourt la vôtre du début à la fin, garde une vue chaque fois que l’écran change, et les range sur 10 images au maximum, avec le moment où chacune apparaît. Ces images vont dans le bac et dans le presse-papiers : un seul Ctrl+V suffit.'),
     exampleLabel: t('Limites'),
     example: t('Un changement de moins d’un dixième de seconde peut manquer, et une vidéo très agitée est résumée. Relisez les images : vous pouvez les annoter et y passer Auto-secrets comme sur une capture.'),
     Icon: Film,
@@ -508,9 +509,9 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
                         </div>
                         <span className="s-guide-card__tag">{card.tag}</span>
                       </div>
-                      <p className="s-guide-card__body">{card.body}</p>
+                      <p className="s-guide-card__body">{typeset(card.body)}</p>
                       <p className="s-guide-card__example">
-                        <strong>{t('{label} :', { label: card.exampleLabel })}</strong> {card.example}
+                        <strong>{t('{label} :', { label: card.exampleLabel })}</strong> {typeset(card.example)}
                       </p>
                     </article>
                   );

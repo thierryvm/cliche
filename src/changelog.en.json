@@ -15,7 +15,7 @@
       "The sentence in the “GIF ready” box no longer runs out of its frame: it wraps to the next line.",
       "The “GIF ready” box goes away when you delete that GIF from the tray, or after “Clear all”. Before, it stayed, and its “Open folder” button no longer worked.",
       "On Windows, Cliché also records real videos: the whole screen or a region, at actual size, 60 seconds at most, without sound. Three qualities: Light, Sharp and Smooth. Ctrl + Shift + 5 lets you draw the region, then stops.",
-      "“Images for AI” makes a video readable by the AIs that cannot play one: Cliché goes through all of it, keeps a view each time the screen changes, and lays them out with their times on 10 images at most, ready for a single Ctrl+V.",
+      "“Images for AI” makes a video readable by the AIs that cannot play one: Cliché goes through all of it, keeps a view each time the screen changes, and lays them out with the moment each one appears, on 10 images at most, ready for a single Ctrl+V.",
       "Nothing is masked in a video, not even by “Auto-secrets”: Cliché says so before and after recording. On the “Images for AI”, you can mask things like on a capture."
     ]
   },
