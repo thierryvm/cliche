@@ -1,0 +1,35 @@
+# TEMPORARY, removed before review.
+name: Share probe
+on:
+  pull_request:
+    paths: ["scripts/probe/**", ".github/workflows/share-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [keep-esc, swap-esc, swap-wait, swap-front, swap-plain, keep-front]
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          $winmd = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\UnionMetadata\10*\Windows.winmd" | Sort-Object FullName | Select-Object -Last 1
+          $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          if (-not (Test-Path "$fw\csc.exe")) { $fw = (Get-ChildItem "$env:WINDIR\Microsoft.NET\Framework*\v4*\csc.exe" | Select-Object -Last 1).DirectoryName }
+          $facade = (Get-ChildItem "${env:ProgramFiles(x86)}\Reference Assemblies\Microsoft\Framework\.NETFramework\v4*\Facades" -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName
+          $rt = if ($facade) { "$facade\System.Runtime.dll" } else { (Get-ChildItem "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Runtime\*\System.Runtime.dll").FullName }
+          $it = if ($facade) { "$facade\System.Runtime.InteropServices.WindowsRuntime.dll" } else { (Get-ChildItem "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Runtime.InteropServices.WindowsRuntime\*\*.dll").FullName }
+          "winmd $winmd / $fw / $rt"
+          $dir = "C:\probe"; New-Item -ItemType Directory $dir -Force | Out-Null; icacls $dir /grant "Everyone:(OI)(CI)F" | Out-Null
+          & "$fw\csc.exe" /nologo /target:winexe /out:$dir\probe.exe /r:$winmd /r:$rt /r:$it /r:System.Runtime.WindowsRuntime.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll scripts\probe\Probe.cs
+          $out = "$dir\out.txt"
+          $p = Start-Process "$dir\probe.exe" -ArgumentList '${{ matrix.mode }}', $out, $dir -PassThru
+          if (-not $p.WaitForExit(75000)) { Stop-Process -Id $p.Id }
+          "=== ${{ matrix.mode }}"; Get-Content $out
+          exit 0
