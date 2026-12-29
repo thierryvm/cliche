@@ -1,7 +1,7 @@
 //! The small window beside a zone while it is filmed: it says that the recording runs, how
-//! to stop it, then that the GIF is ready. Without it nothing on screen said any of it.
+//! to stop it, then that the GIF or the video is ready. Without it nothing on screen said any of it.
 //!
-//! It must never be in the GIF. It stands outside the zone whenever there is room, and
+//! It must never be in the film. It stands outside the zone whenever there is room, and
 //! Windows is asked to leave it out of every capture. Where the zone leaves no room, it is
 //! shown during the recording on Windows only, the one system where that promise holds.
 
@@ -84,36 +84,38 @@ pub enum Say {
 
 impl Say {
     /// Only words of this list and numbers go into the script.
-    fn script(self) -> String {
+    fn script(self, video: bool) -> String {
         let arguments = match self {
             Self::Filming { seconds, max } => format!("'filming',{seconds},{max}"),
-            Self::Encoding => "'encoding'".to_owned(),
-            Self::Ready { copied: true } => "'copied'".to_owned(),
-            Self::Ready { copied: false } => "'ready'".to_owned(),
-            Self::Failed => "'failed'".to_owned(),
+            Self::Encoding => "'encoding',0,0".to_owned(),
+            Self::Ready { copied: true } => "'copied',0,0".to_owned(),
+            Self::Ready { copied: false } => "'ready',0,0".to_owned(),
+            Self::Failed => "'failed',0,0".to_owned(),
         };
-        format!("window.__clicheFilm?.({arguments})")
+        format!("window.__clicheFilm?.({arguments},{video})")
     }
 }
 
 pub struct Badge {
     app: AppHandle,
     turn: u64,
+    video: bool,
 }
 
 impl Badge {
     /// Opens the window beside `zone`, without waiting for it.
-    pub fn open(app: &AppHandle, zone: FilmZone) -> Self {
+    pub fn open(app: &AppHandle, zone: FilmZone, video: bool) -> Self {
         let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
         let handle = app.clone();
         std::thread::spawn(move || {
-            if let Err(error) = show(&handle, zone, turn) {
+            if let Err(error) = show(&handle, zone, turn, video) {
                 eprintln!("[cliche] film badge: {error}");
             }
         });
         Self {
             app: app.clone(),
             turn,
+            video,
         }
     }
 
@@ -122,7 +124,7 @@ impl Badge {
             return;
         }
         if let Some(window) = self.app.get_webview_window(FILM_WINDOW_LABEL) {
-            if let Err(error) = window.eval(what.script()) {
+            if let Err(error) = window.eval(what.script(self.video)) {
                 eprintln!("[cliche] film badge: could not update it: {error}");
             }
         }
@@ -162,13 +164,17 @@ pub fn hide(app: &AppHandle) {
 }
 
 /// The window, hidden.
-fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
+fn window(app: &AppHandle, video: bool) -> Result<WebviewWindow, String> {
     if let Some(existing) = app.get_webview_window(FILM_WINDOW_LABEL) {
         return Ok(existing);
     }
     let page = format!("film.html?lang={}", language::current().code());
     WebviewWindowBuilder::new(app, FILM_WINDOW_LABEL, WebviewUrl::App(page.into()))
-        .title("Cliché · GIF")
+        .title(if video {
+            tr!("Cliché · Vidéo", "Cliché · Video")
+        } else {
+            "Cliché · GIF".to_owned()
+        })
         .inner_size(WIDTH, HEIGHT)
         .decorations(false)
         // GTK gives a window that cannot be resized the size its page asks for: 200 px high.
@@ -185,7 +191,7 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .map_err(|error| format!("could not open it: {error}"))
 }
 
-fn show(app: &AppHandle, zone: FilmZone, turn: u64) -> Result<(), String> {
+fn show(app: &AppHandle, zone: FilmZone, turn: u64, video: bool) -> Result<(), String> {
     let screen = zone.screen();
     let monitor = app
         .available_monitors()
@@ -222,7 +228,7 @@ fn show(app: &AppHandle, zone: FilmZone, turn: u64) -> Result<(), String> {
     let (width, height) = (scaled(WIDTH), scaled(HEIGHT));
     let (x, y, outside) = place(filmed, around, width, height, scaled(GAP));
 
-    let window = window(app)?;
+    let window = window(app, video)?;
     let size = PhysicalSize::new(width.unsigned_abs(), height.unsigned_abs());
     // Twice, as the veil does: the first move can change the scale of the window.
     for _ in 0..2 {
@@ -299,12 +305,12 @@ mod tests {
                 seconds: 3,
                 max: 15
             }
-            .script(),
-            "window.__clicheFilm?.('filming',3,15)"
+            .script(false),
+            "window.__clicheFilm?.('filming',3,15,false)"
         );
         assert_eq!(
-            Say::Ready { copied: true }.script(),
-            "window.__clicheFilm?.('copied')"
+            Say::Ready { copied: true }.script(true),
+            "window.__clicheFilm?.('copied',0,0,true)"
         );
     }
 }

@@ -46,8 +46,8 @@ export const CAPTURE = {
   'Étape {step}/{max} ajoutée': 'Step {step}/{max} added',
   '{label} ({size}) assemblée et copiée': '{label} ({size}) combined and copied',
   'Enregistrement GIF en cours (8 img/s · max 15 s)': 'Recording a GIF (8 fps · 15 s max)',
-  'Dossier des GIF introuvable : {dir}. Ce GIF est avec vos captures.':
-    'GIF folder not found: {dir}. This GIF is with your captures.',
+  'Dossier des GIF et vidéos introuvable : {dir}. Ce fichier est avec vos captures.':
+    'GIF and video folder not found: {dir}. This file is with your captures.',
   '{n} img': '{n} frames',
   'GIF animé enregistré ({file}) — faites Ctrl+V dans GitHub, Slack ou Discord':
     'Animated GIF saved ({file}): press Ctrl+V in GitHub, Slack or Discord',
@@ -131,8 +131,8 @@ export const CAPTURE = {
   'Confirmer la suppression': 'Confirm deletion',
   'Supprimer toutes les captures de Cliché de ce dossier ?':
     'Delete all of Cliché’s captures in this folder?',
-  "C'est définitif : elles ne passent pas par la corbeille. Vos autres images et vos GIF restent en place.":
-    'This is permanent: they do not go to the recycle bin. Your other images and your GIFs stay where they are.',
+  "C'est définitif : elles ne passent pas par la corbeille. Vos autres images, vos GIF et vos vidéos restent en place.":
+    'This is permanent: they do not go to the recycle bin. Your other images, your GIFs and your videos stay where they are.',
   'Tout supprimer': 'Delete all',
   'Actions groupées': 'Batch actions',
   'Charge toutes vos captures du lot dans le presse-papiers fichiers pour un seul Ctrl+V':

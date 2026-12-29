@@ -8,7 +8,7 @@ export const HELP = {
   'Guide & Outils': 'Guide & Tools',
   Raccourcis: 'Shortcuts',
   'Système & Confidentialité': 'System & Privacy',
-  'Rechercher un outil ou un raccourci (ex. OCR, GIF, flou)…':
+  'Rechercher un outil ou un raccourci (ex. OCR, vidéo, flou)…':
     'Search tools and shortcuts…',
   "Rechercher dans l'aide": 'Search help',
   'Effacer la recherche': 'Clear the search',
@@ -17,8 +17,8 @@ export const HELP = {
   'Démarrage rapide': 'Quick start',
   'Bien démarrer en 3 étapes': 'Get started in 3 steps',
   'Prenez une ou plusieurs vues': 'Take one or more captures',
-  "Zone, moniteur complet, fenêtre (même Administrateur), page défilante ou GIF animé : chaque image s'empile proprement dans le Bac de session.":
-    'Region, full monitor, window (even an Administrator one), scrolling page or animated GIF: your images stack up neatly in the session tray.',
+  "Zone, moniteur complet, fenêtre (même Administrateur), page défilante, GIF animé ou vidéo : chaque image s'empile proprement dans le Bac de session.":
+    'Region, full monitor, window (even an Administrator one), scrolling page, animated GIF or video: your images stack up neatly in the session tray.',
   'Annotez, mesurez ou masquez': 'Annotate, measure or mask',
   "Double-cliquez une miniature (ou « Annoter ») pour ouvrir les 16 outils Pro, lancer l'OCR local ou repérer vos secrets avec Auto-secrets, à relire avant de partager.":
     'Double-click a thumbnail (or “Annotate”) to open the 16 Pro tools, read text locally or spot your secrets with Auto-secrets. Check again before you share.',
@@ -30,8 +30,8 @@ export const HELP = {
   'Catalogue des fonctionnalités': 'Feature list',
   'À quoi sert chaque fonctionnalité ?': 'What is each feature for?',
   'Filtrer par catégorie': 'Filter by category',
-  'Toutes (10)': 'All (10)',
-  'Capture & GIF': 'Capture & GIF',
+  'Toutes ({n})': 'All ({n})',
+  'Capture, GIF & vidéo': 'Capture, GIF & video',
   'Éditeur Pro & OCR': 'Pro editor & OCR',
   'Partage & Système': 'Sharing & System',
   'Aucune fiche trouvée pour « {query} ».': 'No card found for “{query}”.',
@@ -77,11 +77,11 @@ export const HELP = {
   'Si Cliché est devant la zone, il se range dans la barre des tâches pendant le film : rouvrez-le pour arrêter avant les 15 s.':
     'If Cliché is in front of the region, it goes to the taskbar while recording: open it again to stop before the 15 s are up.',
   'Retrouver et ranger ses GIF': 'Find and sort your GIFs',
-  'Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF » dans les Réglages, sous « Dossier d’enregistrement ».':
-    'The GIF arrives in the session tray by itself. Double-click it to open it, or use “Copy GIF” to paste it elsewhere, animated. To keep them apart from your captures, fill in “GIF folder” in Settings, under “Save folder”.',
+  'Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF et vidéos » dans les Réglages, sous « Dossier d’enregistrement ».':
+    'The GIF arrives in the session tray by itself. Double-click it to open it, or use “Copy GIF” to paste it elsewhere, animated. To keep them apart from your captures, fill in “GIF and video folder” in Settings, under “Save folder”.',
   'Bon à savoir': 'Good to know',
-  '« Tout vider » retire les GIF du bac sans effacer les fichiers. La croix sur un GIF, elle, efface vraiment le fichier.':
-    '“Clear all” takes the GIFs out of the tray without deleting the files. The X on a GIF does delete the file.',
+  '« Tout vider » retire les GIF et les vidéos du bac sans effacer les fichiers. La croix sur l’un d’eux, elle, efface vraiment le fichier.':
+    '“Clear all” takes the GIFs and videos out of the tray without deleting the files. The X on one of them does delete the file.',
   Présentation: 'Presentation',
   'Cadre & Import Presse-papiers': 'Frame & clipboard import',
   'Ouvrez le menu flottant « Cadre » dans l’éditeur pour ajouter un fond dégradé (12 thèmes), des marges, des coins arrondis et une ombre sans déplacer votre image. Importez toute image via Ctrl+V ou glisser-déposer.':
@@ -105,8 +105,8 @@ export const HELP = {
   'Cliché reste discret près de l’horloge avec clic droit rapide et lancement auto optionnel. Choisissez PNG, WebP ou JPEG (qualité réglable) pour vos exports.':
     'Cliché stays out of the way near the clock, with a quick right-click menu, and can start when the computer starts. Choose PNG, WebP or JPEG (adjustable quality) for your exports.',
   Personnalisation: 'Customization',
-  'Tous ces comportements ainsi que vos 19 raccourcis clavier se règlent dans l’onglet dédié.':
-    'All of this, and your 19 keyboard shortcuts, can be changed in the Settings tab.',
+  'Tous ces comportements ainsi que vos raccourcis clavier se règlent dans l’onglet dédié.':
+    'All of this, and your keyboard shortcuts, can be changed in the Settings tab.',
 
   // Shortcuts.
   'Raccourcis clavier': 'Keyboard shortcuts',

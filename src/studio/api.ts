@@ -73,11 +73,16 @@ export interface ExtraShortcutState {
   readonly error: string | null;
 }
 
+export type VideoQuality = 'light' | 'sharp' | 'smooth';
+
 export interface StudioPrefsSnapshot {
   readonly theme: ThemeMode;
   readonly language: LanguagePreference;
   readonly customSaveDir: string | null;
-  /** The GIFs' own folder, or null when they go with the captures. */
+  /** Whether « Enregistrer » makes a video, and of which quality. */
+  readonly filmVideo: boolean;
+  readonly videoQuality: VideoQuality;
+  /** The GIFs' and the videos' own folder, or null when they go with the captures. */
   readonly gifSaveDir: string | null;
   readonly effectiveSaveDir: string;
   /** The chosen folder, when it could not be opened at this start. */
@@ -219,9 +224,9 @@ export function openTrayFolder(): Promise<void> {
   return invoke<void>('open_tray_folder');
 }
 
-/** Plays a GIF of the tray in the system's own viewer, or shows its folder. */
-export function openTrayGif(id: string, folder = false): Promise<void> {
-  return invoke<void>('open_tray_gif', { id, folder });
+/** Plays a GIF or a video of the tray in the system's own viewer, or shows its folder. */
+export function openTrayFilm(id: string, folder = false): Promise<void> {
+  return invoke<void>('open_tray_film', { id, folder });
 }
 
 export function openProjectRepo(): Promise<void> {
@@ -409,6 +414,7 @@ export interface RecordingStatus {
   readonly frameCount: number;
   readonly maxSeconds: number;
   readonly fps: number;
+  readonly video: boolean;
 }
 
 export interface RecordingResult {
@@ -420,21 +426,41 @@ export interface RecordingResult {
   readonly durationMs: number;
   readonly bytes: number;
   readonly copiedToClipboard: boolean;
-  /** The GIFs' folder, when it could not be used. */
+  /** The films' folder, when it could not be used. */
   readonly missingFolder: string | null;
+  readonly video: boolean;
 }
 
+export interface VideoSheets {
+  readonly sheets: number;
+  readonly pictures: number;
+  readonly copiedToClipboard: boolean;
+}
+
+/** Turns a video of the tray into sheets of pictures, added to the tray and copied. */
+export function videoToSheets(id: string): Promise<VideoSheets> {
+  return invoke<VideoSheets>('video_to_sheets', { id });
+}
+
+/** Remembers what « Enregistrer » makes, for next time and for the shortcut. */
+export function setFilmChoice(video: boolean, quality: VideoQuality): Promise<StudioPrefsSnapshot> {
+  return invoke<StudioPrefsSnapshot>('set_film_choice', { video, quality });
+}
+
+/** Films a whole screen: a video of this quality, or a GIF. */
 export function startRecording(
   monitorId: number | null,
-  fps = 8,
-  maxSeconds = 15,
+  video: VideoQuality | null,
 ): Promise<RecordingStatus> {
-  return invoke<RecordingStatus>('start_recording', { monitorId, fps, maxSeconds });
+  return invoke<RecordingStatus>('start_recording', { monitorId, fps: 8, maxSeconds: 15, video });
 }
 
 /** Opens the veil to choose a zone; confirming it there starts the recording. */
-export function chooseRecordingZone(monitorId: number | null): Promise<void> {
-  return invoke<void>('choose_recording_zone', { monitorId });
+export function chooseRecordingZone(
+  monitorId: number | null,
+  video: VideoQuality | null,
+): Promise<void> {
+  return invoke<void>('choose_recording_zone', { monitorId, video });
 }
 
 export function stopRecording(): Promise<RecordingResult> {

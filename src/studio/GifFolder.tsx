@@ -10,7 +10,7 @@ interface GifFolderProps {
   readonly notify: (tone: 'success' | 'danger', text: string) => void;
 }
 
-/** A folder of their own for the GIFs. Without one they go with the captures. */
+/** A folder of their own for the GIFs and the videos. Without one they go with the captures. */
 export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) {
   const saved = prefs?.gifSaveDir ?? '';
   const [draft, setDraft] = useState(saved);
@@ -28,10 +28,10 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
       notify(
         'success',
         !updated.gifSaveDir
-          ? t('Vos GIF iront avec vos captures')
+          ? t('Vos GIF et vidéos iront avec vos captures')
           : updated.gifSaveDir === updated.effectiveSaveDir
-            ? t('Vos GIF iront dans ce dossier, le même que vos captures')
-            : t('Vos GIF iront dans ce dossier'),
+            ? t('Vos GIF et vidéos iront dans ce dossier, le même que vos captures')
+            : t('Vos GIF et vidéos iront dans ce dossier'),
       );
     } catch (error: unknown) {
       notify('danger', error instanceof Error ? error.message : String(error));
@@ -49,9 +49,9 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
   return (
     <>
       <div className="s-setting-row__info">
-        <span className="s-setting-row__label">{t('Dossier des GIF')}</span>
+        <span className="s-setting-row__label">{t('Dossier des GIF et vidéos')}</span>
         <span className="s-setting-row__desc">
-          {t('Laissez vide pour les garder avec vos captures. Les GIF déjà faits ne sont pas déplacés.')}
+          {t('Laissez vide pour les garder avec vos captures. Ceux qui existent déjà ne sont pas déplacés.')}
         </span>
       </div>
       <form className="s-path-form" onSubmit={apply}>
@@ -61,7 +61,7 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder={t('Avec vos captures')}
-          aria-label={t('Chemin du dossier des GIF')}
+          aria-label={t('Chemin du dossier des GIF et vidéos')}
           spellCheck={false}
         />
         <button
@@ -81,7 +81,7 @@ export default function GifFolder({ prefs, onChanged, notify }: GifFolderProps) 
           onClick={() => void change(pickGifFolder)}
         >
           <FolderOpen size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{t('Choisir un dossier pour les GIF…')}</span>
+          <span>{t('Choisir leur dossier…')}</span>
         </button>
         {saved !== '' && (
           <button

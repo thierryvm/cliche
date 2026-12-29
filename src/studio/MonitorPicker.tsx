@@ -9,8 +9,11 @@ import type { MonitorCandidate } from './api';
 import './studio.css';
 import { t, tn } from '../i18n/translate';
 
+/** What the screen is chosen for: a capture, or a GIF or a video. */
+export type PickerMode = 'region' | 'screen' | 'zone-film' | 'screen-film';
+
 interface MonitorPickerProps {
-  readonly mode: 'region' | 'screen' | 'gif';
+  readonly mode: PickerMode;
   readonly initialMonitors: readonly MonitorCandidate[];
   readonly onSelect: (monitorId: number, rememberAsDefault: boolean) => void;
   readonly onMonitorsUpdated: (monitors: readonly MonitorCandidate[]) => void;
@@ -88,8 +91,10 @@ export default function MonitorPicker({
             <h2 className="s-heading">
               {mode === 'screen'
                 ? t('Choisir le moniteur à photographier')
-                : mode === 'gif'
+                : mode === 'zone-film'
                   ? t('Choisir le moniteur où filmer une zone')
+                  : mode === 'screen-film'
+                    ? t('Choisir le moniteur à filmer')
                   : t('Choisir le moniteur pour découper la zone')}
             </h2>
           </div>

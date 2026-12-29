@@ -5,7 +5,7 @@ import { filmWords, stopLabel, type FilmState } from './words';
 declare global {
   interface Window {
     /** Called from Rust, several times a second while the zone is filmed. */
-    __clicheFilm?: (state: FilmState, seconds?: number, max?: number) => void;
+    __clicheFilm?: (state: FilmState, seconds?: number, max?: number, video?: boolean) => void;
   }
 }
 
@@ -13,8 +13,8 @@ const dot = document.getElementById('dot');
 const text = document.getElementById('text');
 const stop = document.getElementById('stop');
 
-const show = (state: FilmState, seconds?: number, max?: number) => {
-  const words = filmWords(state, seconds, max);
+const show = (state: FilmState, seconds?: number, max?: number, video?: boolean) => {
+  const words = filmWords(state, seconds, max, video);
   // Written only when it changes: a screen reader says it again each time.
   if (text && text.textContent !== words) text.textContent = words;
   if (dot) dot.hidden = state !== 'filming';

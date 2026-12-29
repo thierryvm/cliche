@@ -225,8 +225,8 @@ pub fn veil_selected(
         capture::crop(frame, rectangle)?
     };
 
-    if let Some((monitor, screen)) = veil.films(run) {
-        let zone = FilmZone::new(screen, rectangle).ok_or_else(|| {
+    if let Some(target) = veil.films(run) {
+        let zone = FilmZone::new(target.screen, rectangle).ok_or_else(|| {
             tr!(
                 "la zone dépasse de l'écran",
                 "the region goes past the edge of the screen"
@@ -234,9 +234,9 @@ pub fn veil_selected(
         })?;
         recorder::ensure_idle(&app)?;
         veil.release(run);
-        // The veil goes first, and with no confirmation: it would be in the GIF.
+        // The veil goes first, and with no confirmation: it would be in the film.
         hide_veil(&window, "a zone to film");
-        recorder::start_zone(&app, monitor, zone)?;
+        recorder::start_zone(&app, target.monitor, zone, target.video)?;
         if let Some(prefs) = app.try_state::<prefs::StudioPrefs>() {
             prefs.remember_film_zone(zone);
         }

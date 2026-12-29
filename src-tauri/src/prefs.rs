@@ -24,14 +24,24 @@ use crate::shortcuts::Combination;
 use crate::systray;
 use crate::tray::{self, Tray};
 use crate::updater;
+use crate::video::Quality;
 
 const PREFS_FILE: &str = "studio-prefs.tsv";
 
 pub const EXTRA_FULLSCREEN_ID: &str = "capture-fullscreen";
 pub const EXTRA_BATCH_COPY_ID: &str = "copy-batch";
+pub const EXTRA_VIDEO_ID: &str = "record-video";
+
+/// The extra shortcuts this system has: videos are for Windows only.
+const EXTRA_IDS: &[&str] = if cfg!(windows) {
+    &[EXTRA_FULLSCREEN_ID, EXTRA_BATCH_COPY_ID, EXTRA_VIDEO_ID]
+} else {
+    &[EXTRA_FULLSCREEN_ID, EXTRA_BATCH_COPY_ID]
+};
 
 pub const DEFAULT_FULLSCREEN_ACCEL: &str = "Ctrl+Shift+Digit3";
 pub const DEFAULT_BATCH_COPY_ACCEL: &str = "Ctrl+Shift+Digit4";
+pub const DEFAULT_VIDEO_ACCEL: &str = "Ctrl+Shift+Digit5";
 
 /// Status of one extra editable global shortcut.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -58,7 +68,10 @@ pub struct StudioPrefsSnapshot {
     pub effective_save_dir: String,
     /// The chosen folder, when it could not be opened at this start.
     pub missing_save_dir: Option<String>,
-    /// A folder of their own for the GIFs, or `None` when they go with the captures.
+    /// Whether « Enregistrer » makes a video, and of which quality.
+    pub film_video: bool,
+    pub video_quality: Quality,
+    /// A folder of their own for the GIFs and the videos, or `None` when they go with the captures.
     pub gif_save_dir: Option<String>,
     pub open_editor_after_capture: bool,
     pub auto_check_updates: bool,
@@ -93,11 +106,33 @@ struct PersistedPrefs {
     selected_monitor_id: Option<u32>,
     fullscreen_accel: String,
     batch_accel: String,
+    video_accel: String,
+    film_video: bool,
+    video_quality: Quality,
     editor_shortcuts: BTreeMap<String, String>,
     last_seen_version: Option<String>,
-    /// The last zone filmed as a GIF, proposed again next time.
+    /// The last zone filmed, proposed again next time.
     film_zone: Option<FilmZone>,
     gif_save_dir: Option<String>,
+}
+
+impl PersistedPrefs {
+    /// The combination of an extra shortcut.
+    fn accel(&self, id: &str) -> &String {
+        match id {
+            EXTRA_FULLSCREEN_ID => &self.fullscreen_accel,
+            EXTRA_VIDEO_ID => &self.video_accel,
+            _ => &self.batch_accel,
+        }
+    }
+
+    fn set_accel(&mut self, id: &str, accelerator: String) {
+        match id {
+            EXTRA_FULLSCREEN_ID => self.fullscreen_accel = accelerator,
+            EXTRA_VIDEO_ID => self.video_accel = accelerator,
+            _ => self.batch_accel = accelerator,
+        }
+    }
 }
 
 impl Default for PersistedPrefs {
@@ -117,6 +152,9 @@ impl Default for PersistedPrefs {
             selected_monitor_id: None,
             fullscreen_accel: DEFAULT_FULLSCREEN_ACCEL.to_owned(),
             batch_accel: DEFAULT_BATCH_COPY_ACCEL.to_owned(),
+            video_accel: DEFAULT_VIDEO_ACCEL.to_owned(),
+            film_video: false,
+            video_quality: Quality::default(),
             editor_shortcuts: default_editor_shortcuts(),
             last_seen_version: None,
             film_zone: None,
@@ -216,10 +254,28 @@ pub struct StudioPrefs {
 struct PrefsInner {
     persisted: PersistedPrefs,
     missing_save_dir: Option<String>,
-    fullscreen_registered: bool,
-    fullscreen_error: Option<String>,
-    batch_registered: bool,
-    batch_error: Option<String>,
+    /// What the system answered for each extra shortcut it was asked for.
+    extras: BTreeMap<&'static str, Held>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Held {
+    registered: bool,
+    error: Option<String>,
+}
+
+fn extra_name(id: &str) -> String {
+    match id {
+        EXTRA_FULLSCREEN_ID => tr!("Capturer tout l'écran", "Capture the full screen"),
+        EXTRA_VIDEO_ID => tr!(
+            "Filmer une zone en vidéo, puis arrêter",
+            "Record a region as a video, then stop"
+        ),
+        _ => tr!(
+            "Copier le lot : vues cochées, sinon les nouvelles",
+            "Copy batch: selected captures, or the new ones"
+        ),
+    }
 }
 
 const MODS_TABLE: [(Modifiers, &str, &str); 4] = [
@@ -362,6 +418,15 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "batch_accel" if accept_flexible(value).is_ok() => {
                 prefs.batch_accel = value.to_owned();
             }
+            "video_accel" if accept_flexible(value).is_ok() => {
+                prefs.video_accel = value.to_owned();
+            }
+            "film_video" => {
+                prefs.film_video = value == "true";
+            }
+            "video_quality" => {
+                prefs.video_quality = Quality::from_code(value).unwrap_or_default();
+            }
             "last_seen_version" if updater::parse_semver(value).is_some() => {
                 prefs.last_seen_version = Some(value.to_owned());
             }
@@ -429,6 +494,9 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
         format!("export_quality\t{}", prefs.export_quality),
         format!("fullscreen_accel\t{}", prefs.fullscreen_accel),
         format!("batch_accel\t{}", prefs.batch_accel),
+        format!("video_accel\t{}", prefs.video_accel),
+        format!("film_video\t{}", prefs.film_video),
+        format!("video_quality\t{}", prefs.video_quality.code()),
     ];
     if let Some(dir) = &prefs.custom_save_dir {
         lines.push(format!(
@@ -485,10 +553,7 @@ impl StudioPrefs {
             inner: Mutex::new(PrefsInner {
                 persisted,
                 missing_save_dir: None,
-                fullscreen_registered: false,
-                fullscreen_error: None,
-                batch_registered: false,
-                batch_error: None,
+                extras: BTreeMap::new(),
             }),
         };
         if first_start {
@@ -549,7 +614,11 @@ impl StudioPrefs {
         self.lock().persisted.selected_monitor_id
     }
 
-    /// The folder chosen for the GIFs, if they have their own.
+    pub fn video_quality(&self) -> Quality {
+        self.lock().persisted.video_quality
+    }
+
+    /// The folder chosen for the GIFs and the videos, if they have their own.
     pub fn gif_save_dir(&self) -> Option<PathBuf> {
         self.lock()
             .persisted
@@ -587,39 +656,16 @@ impl StudioPrefs {
         )
     }
 
-    /// Registers the two extra global shortcuts after `shortcut::install` has loaded the plugin.
+    /// Registers the extra global shortcuts after `shortcut::install` has loaded the plugin.
     pub fn install_extra_shortcuts(&self, app: &AppHandle) {
-        let (fs_accel, batch_accel) = {
-            let guard = self.lock();
-            (
-                guard.persisted.fullscreen_accel.clone(),
-                guard.persisted.batch_accel.clone(),
-            )
-        };
-
-        let fs_res = register_extra_handler(app, EXTRA_FULLSCREEN_ID, &fs_accel);
-        let batch_res = register_extra_handler(app, EXTRA_BATCH_COPY_ID, &batch_accel);
-
-        let mut guard = self.lock();
-        match fs_res {
-            Ok(()) => {
-                guard.fullscreen_registered = true;
-                guard.fullscreen_error = None;
-            }
-            Err(err) => {
-                guard.fullscreen_registered = false;
-                guard.fullscreen_error = Some(err);
-            }
-        }
-        match batch_res {
-            Ok(()) => {
-                guard.batch_registered = true;
-                guard.batch_error = None;
-            }
-            Err(err) => {
-                guard.batch_registered = false;
-                guard.batch_error = Some(err);
-            }
+        for &id in EXTRA_IDS {
+            let accelerator = self.lock().persisted.accel(id).clone();
+            let error = register_extra_handler(app, id, &accelerator).err();
+            let held = Held {
+                registered: error.is_none(),
+                error,
+            };
+            self.lock().extras.insert(id, held);
         }
     }
 
@@ -630,20 +676,15 @@ impl StudioPrefs {
     /// across that call used to freeze the application for good.
     fn refuse_extra_shortcut(
         &self,
-        id: &str,
+        id: &'static str,
         still_registered: bool,
         refusal: String,
     ) -> StudioPrefsSnapshot {
-        {
-            let mut guard = self.lock();
-            if id == EXTRA_FULLSCREEN_ID {
-                guard.fullscreen_registered = still_registered;
-                guard.fullscreen_error = Some(refusal);
-            } else {
-                guard.batch_registered = still_registered;
-                guard.batch_error = Some(refusal);
-            }
-        }
+        let held = Held {
+            registered: still_registered,
+            error: Some(refusal),
+        };
+        self.lock().extras.insert(id, held);
         self.snapshot()
     }
 
@@ -658,12 +699,24 @@ impl StudioPrefs {
             .filter(|_| guard.missing_save_dir.is_none())
             .unwrap_or_else(|| self.default_tray_dir.to_string_lossy().into_owned());
 
-        let fs_keys = accept_flexible(&guard.persisted.fullscreen_accel)
-            .map(|c| c.keys)
-            .unwrap_or_else(|_| vec!["Ctrl".into(), "Maj".into(), "3".into()]);
-        let batch_keys = accept_flexible(&guard.persisted.batch_accel)
-            .map(|c| c.keys)
-            .unwrap_or_else(|_| vec!["Ctrl".into(), "Maj".into(), "4".into()]);
+        let extra_shortcuts = EXTRA_IDS
+            .iter()
+            .map(|&id| {
+                let accelerator = guard.persisted.accel(id).clone();
+                let held = guard.extras.get(id).cloned().unwrap_or_default();
+                ExtraShortcutState {
+                    id: id.to_owned(),
+                    label: extra_name(id),
+                    // Only what `accept_flexible` takes is ever kept.
+                    keys: accept_flexible(&accelerator)
+                        .map(|combination| combination.keys)
+                        .unwrap_or_default(),
+                    accelerator,
+                    registered: held.registered,
+                    error: held.error,
+                }
+            })
+            .collect();
 
         StudioPrefsSnapshot {
             theme: guard.persisted.theme.clone(),
@@ -672,6 +725,8 @@ impl StudioPrefs {
             custom_save_dir: guard.persisted.custom_save_dir.clone(),
             effective_save_dir: effective,
             missing_save_dir: guard.missing_save_dir.clone(),
+            film_video: guard.persisted.film_video,
+            video_quality: guard.persisted.video_quality,
             gif_save_dir: guard.persisted.gif_save_dir.clone(),
             open_editor_after_capture: guard.persisted.open_editor_after_capture,
             auto_check_updates: guard.persisted.auto_check_updates,
@@ -681,27 +736,7 @@ impl StudioPrefs {
             export_format: guard.persisted.export_format.clone(),
             export_quality: guard.persisted.export_quality,
             selected_monitor_id: guard.persisted.selected_monitor_id,
-            extra_shortcuts: vec![
-                ExtraShortcutState {
-                    id: EXTRA_FULLSCREEN_ID.to_owned(),
-                    label: tr!("Capturer tout l'écran", "Capture the full screen"),
-                    accelerator: guard.persisted.fullscreen_accel.clone(),
-                    keys: fs_keys,
-                    registered: guard.fullscreen_registered,
-                    error: guard.fullscreen_error.clone(),
-                },
-                ExtraShortcutState {
-                    id: EXTRA_BATCH_COPY_ID.to_owned(),
-                    label: tr!(
-                        "Copier le lot : vues cochées, sinon les nouvelles",
-                        "Copy batch: selected captures, or the new ones"
-                    ),
-                    accelerator: guard.persisted.batch_accel.clone(),
-                    keys: batch_keys,
-                    registered: guard.batch_registered,
-                    error: guard.batch_error.clone(),
-                },
-            ],
+            extra_shortcuts,
             editor_shortcuts: guard.persisted.editor_shortcuts.clone(),
             managed_by_store: packaged::is_packaged(),
             last_seen_version: guard.persisted.last_seen_version.clone(),
@@ -718,6 +753,8 @@ fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Resul
             }
             if kind == EXTRA_FULLSCREEN_ID {
                 launch::capture_fullscreen_now(handle);
+            } else if kind == EXTRA_VIDEO_ID {
+                launch::video_shortcut(handle);
             } else if kind == EXTRA_BATCH_COPY_ID {
                 if let Err(error) =
                     tray::copy_to_batch_clipboard(handle, tray::BatchScope::Selection)
@@ -1264,7 +1301,31 @@ pub fn set_save_dir(
     Ok(prefs.snapshot())
 }
 
-/// Gives the GIFs a folder of their own, or puts them back with the captures.
+/// Remembers what « Enregistrer » makes, for next time and for the shortcut.
+#[tauri::command]
+pub fn set_film_choice(
+    app: AppHandle,
+    webview: Webview,
+    video: bool,
+    quality: Quality,
+) -> Result<StudioPrefsSnapshot, String> {
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "set_film_choice")?;
+    let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
+        tr!(
+            "préférences Studio non initialisées",
+            "the preferences are not ready"
+        )
+    })?;
+    {
+        let mut guard = prefs.lock();
+        guard.persisted.film_video = video;
+        guard.persisted.video_quality = quality;
+        prefs.save_locked(&guard.persisted)?;
+    }
+    Ok(prefs.snapshot())
+}
+
+/// Gives the GIFs and the videos a folder of their own, or puts them back with the captures.
 fn change_gif_dir(app: &AppHandle, dir: Option<&str>) -> Result<StudioPrefsSnapshot, String> {
     let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
         tr!(
@@ -1310,7 +1371,10 @@ pub async fn pick_gif_folder(
             .gif_save_dir()
             .unwrap_or_else(|| prefs.effective_save_dir())
     });
-    let gif_title = tr!("Choisir le dossier des GIF", "Choose the GIF folder");
+    let gif_title = tr!(
+        "Choisir le dossier des GIF et des vidéos",
+        "Choose the folder for GIFs and videos"
+    );
     let chosen = tauri::async_runtime::spawn_blocking(move || {
         open_windows_folder_dialog(&gif_title, initial.as_deref())
     })
@@ -1402,9 +1466,9 @@ pub fn set_extra_shortcut(
         ipc::MAIN_WINDOW_LABEL,
         "set_extra_shortcut",
     )?;
-    if id != EXTRA_FULLSCREEN_ID && id != EXTRA_BATCH_COPY_ID {
+    let Some(&id) = EXTRA_IDS.iter().find(|known| **known == id) else {
         return Err(tr!("raccourci `{id}` inconnu", "unknown shortcut `{id}`"));
-    }
+    };
 
     let wanted = accept_flexible(&accelerator)?;
     let prefs = app.try_state::<StudioPrefs>().ok_or_else(|| {
@@ -1416,43 +1480,36 @@ pub fn set_extra_shortcut(
 
     let (previous, active) = {
         let guard = prefs.lock();
-        if id == EXTRA_FULLSCREEN_ID {
-            (
-                guard.persisted.fullscreen_accel.clone(),
-                guard.fullscreen_registered,
-            )
-        } else {
-            (guard.persisted.batch_accel.clone(), guard.batch_registered)
-        }
+        (
+            guard.persisted.accel(id).clone(),
+            guard.extras.get(id).is_some_and(|held| held.registered),
+        )
     };
 
     // The same keys are asked for again when they were refused at launch: saying
     // « rétabli » without registering them left the shortcut dead.
     if previous != wanted.accelerator || !active {
         let _ = app.global_shortcut().unregister(previous.as_str());
-        if let Err(_err) = register_extra_handler(&app, &id, &wanted.accelerator) {
+        if let Err(_err) = register_extra_handler(&app, id, &wanted.accelerator) {
             // Rollback to previous shortcut cleanly!
-            let rollback_ok = register_extra_handler(&app, &id, &previous).is_ok();
+            let rollback_ok = register_extra_handler(&app, id, &previous).is_ok();
             let refusal = tr!(
                 "{} est déjà utilisé par une autre application.",
                 "{} is already used by another application.",
                 spoken_keys(&wanted.keys)
             );
-            return Ok(prefs.refuse_extra_shortcut(&id, rollback_ok, refusal));
+            return Ok(prefs.refuse_extra_shortcut(id, rollback_ok, refusal));
         }
     }
 
     {
         let mut guard = prefs.lock();
-        if id == EXTRA_FULLSCREEN_ID {
-            guard.persisted.fullscreen_accel = wanted.accelerator;
-            guard.fullscreen_registered = true;
-            guard.fullscreen_error = None;
-        } else {
-            guard.persisted.batch_accel = wanted.accelerator;
-            guard.batch_registered = true;
-            guard.batch_error = None;
-        }
+        guard.persisted.set_accel(id, wanted.accelerator);
+        let held = Held {
+            registered: true,
+            error: None,
+        };
+        guard.extras.insert(id, held);
         prefs.save_locked(&guard.persisted)?;
     }
 
@@ -1556,22 +1613,22 @@ mod tests {
                 inner: Mutex::new(PrefsInner {
                     persisted: PersistedPrefs::default(),
                     missing_save_dir: None,
-                    fullscreen_registered: true,
-                    fullscreen_error: None,
-                    batch_registered: true,
-                    batch_error: None,
+                    extras: BTreeMap::new(),
                 }),
             };
-            for id in [EXTRA_FULLSCREEN_ID, EXTRA_BATCH_COPY_ID] {
+            for &id in EXTRA_IDS {
                 prefs.refuse_extra_shortcut(id, true, "pris".to_owned());
             }
             let guard = prefs.lock();
-            let _ = done.send((guard.fullscreen_error.clone(), guard.batch_error.clone()));
+            let _ = done.send(guard.extras.clone());
         });
         let errors = answer
             .recv_timeout(std::time::Duration::from_secs(5))
             .expect("the settings must answer");
-        assert_eq!(errors, (Some("pris".to_owned()), Some("pris".to_owned())));
+        assert_eq!(errors.len(), EXTRA_IDS.len());
+        assert!(errors
+            .values()
+            .all(|held| held.registered && held.error.as_deref() == Some("pris")));
     }
 
     #[test]
@@ -1597,6 +1654,9 @@ mod tests {
             selected_monitor_id: Some(2),
             fullscreen_accel: "PrintScreen".to_owned(),
             batch_accel: "Ctrl+Shift+KeyC".to_owned(),
+            video_accel: "Ctrl+Alt+KeyV".to_owned(),
+            film_video: true,
+            video_quality: Quality::Smooth,
             editor_shortcuts: default_editor_shortcuts(),
             gif_save_dir: Some("E:\\GIF".to_owned()),
             film_zone: FilmZone::from_pref("0,0,1920,1080,10,20,640,360"),
@@ -1617,6 +1677,9 @@ mod tests {
         assert_eq!(parsed.selected_monitor_id, Some(2));
         assert_eq!(parsed.fullscreen_accel, "PrintScreen");
         assert_eq!(parsed.batch_accel, "Ctrl+Shift+KeyC");
+        assert_eq!(parsed.video_accel, "Ctrl+Alt+KeyV");
+        assert!(parsed.film_video);
+        assert_eq!(parsed.video_quality, Quality::Smooth);
         assert_eq!(parsed.last_seen_version.as_deref(), Some("0.6.7"));
         assert_eq!(parsed.gif_save_dir.as_deref(), Some("E:\\GIF"));
         assert!(parsed.film_zone.is_some());

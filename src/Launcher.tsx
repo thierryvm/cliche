@@ -32,7 +32,6 @@ import {
   Square,
   Timer,
   Trash2,
-  Video,
   X,
 } from 'lucide-react';
 
@@ -49,9 +48,14 @@ import {
   markCopiedIds,
   pruneIds,
 } from './studio/batch-cta';
-import MonitorPicker from './studio/MonitorPicker';
+import FilmActions from './studio/film/FilmActions';
+import FilmControls, { type FilmChoice } from './studio/film/FilmControls';
+import FilmReady from './studio/film/FilmReady';
+import RecordingBanner from './studio/film/RecordingBanner';
+import MonitorPicker, { type PickerMode } from './studio/MonitorPicker';
 import WindowPicker from './studio/WindowPicker';
 import {
+  ON_WINDOWS,
   cancelScrollCapture,
   captureFullscreen,
   captureRegionDelayed,
@@ -78,18 +82,21 @@ import {
   onRecordingTick,
   onTrayUpdated,
   openTrayFolder,
-  openTrayGif,
+  openTrayFilm,
   pinTrayItem,
   runAutoScrollCapture,
+  setFilmChoice,
   setSelectedMonitor,
   startRecording,
   startScrollCapture,
   stitchTrayItems,
   stopRecording,
   trayImageUrl,
+  videoToSheets,
 } from './studio/api';
 import type {
   MonitorCandidate,
+  RecordingResult,
   RecordingStatus,
   ScrollSessionStatus,
   StitchLayout,
@@ -128,6 +135,8 @@ function sourceBadgeLabel(source: string): string {
       return t('Défilante');
     case 'gif':
       return 'GIF';
+    case 'video':
+      return t('Vidéo');
     default:
       return 'PNG';
   }
@@ -163,14 +172,14 @@ let keptSelection: readonly string[] = [];
 let keptScroll: ScrollSessionStatus | null = null;
 let missingDirTold = false;
 
-/** An animated GIF: annotating it, or reading its text, would lose the animation. */
-function isGif(item: TrayItem): boolean {
-  return item.source === 'gif';
+/** A GIF or a video: annotating it, or reading its text, would lose the movement. */
+function isFilm(item: TrayItem): boolean {
+  return item.source === 'gif' || item.source === 'video';
 }
 
-/** A GIF's tray id is its file name without the extension. */
-function gifTrayId(filename: string): string {
-  return filename.replace(/\.gif$/, '');
+/** The tray id of a film is its file name without the extension. */
+function filmTrayId(filename: string): string {
+  return filename.replace(/\.(gif|mp4)$/, '');
 }
 
 /** Every capture in the order it was taken: the tray lists the newest first. */
@@ -193,21 +202,17 @@ export default function Launcher() {
   const [delayMs, setDelayMs] = useState<number>(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
-  const [monitorPickerMode, setMonitorPickerMode] = useState<'region' | 'screen' | 'gif' | null>(null);
+  const [monitorPickerMode, setMonitorPickerMode] = useState<PickerMode | null>(null);
   const [editingItem, setEditingItem] = useState<TrayItem | null>(null);
   const [scrollSession, setScrollSession] = useState<ScrollSessionStatus | null>(keptScroll);
   const [recording, setRecording] = useState<RecordingStatus | null>(null);
-  const [lastGifResult, setLastGifResult] = useState<{
-    readonly filename: string;
-    readonly frames: number;
-    readonly bytes: number;
-    readonly copiedToClipboard: boolean;
-  } | null>(null);
+  const [filmChoice, setFilmChoiceShown] = useState<FilmChoice>({ video: false, quality: 'sharp' });
+  const [lastFilm, setLastFilm] = useState<RecordingResult | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const selfCaptureInFlightRef = useRef(false);
-  /** A recording whose GIF has not been collected yet. */
+  /** A recording whose film has not been collected yet. */
   const uncollectedRef = useRef(false);
   const collectRecordingRef = useRef<() => Promise<void>>(async () => {});
   const [toast, setToast] = useState<Toast | null>(null);
@@ -325,8 +330,8 @@ export default function Launcher() {
       // A zone confirmed on the veil starts a recording nobody clicked here for.
       if (status.active && status.frameCount === 0) uncollectedRef.current = true;
       setRecording(status.active ? status : null);
-      // The 15 s limit ends a recording nobody clicked « Arrêter » on: it still
-      // has to be collected, or its GIF is never shown.
+      // The time limit ends a recording nobody clicked « Arrêter » on: it still
+      // has to be collected, or its film is never shown.
       if (!status.active) void collectRecordingRef.current();
     }).then(
       (fn) => {
@@ -381,6 +386,7 @@ export default function Launcher() {
     getStudioPrefs().then(
       (prefs) => {
         setSelectedMonitorId(prefs.selectedMonitorId);
+        setFilmChoiceShown({ video: ON_WINDOWS && prefs.filmVideo, quality: prefs.videoQuality });
         setOpenEditorAfter(prefs.openEditorAfterCapture);
         const batchShortcut = prefs.extraShortcuts.find((extra) => extra.id === 'copy-batch');
         setBatchKeys(batchShortcut?.registered ? compactKeys(batchShortcut.keys) : null);
@@ -533,9 +539,18 @@ export default function Launcher() {
     runRegionOnMonitor(selectedMonitorId);
   };
 
+  const videoQuality = filmChoice.video ? filmChoice.quality : null;
+
+  const handleFilmChoice = (choice: FilmChoice) => {
+    setFilmChoiceShown(choice);
+    setFilmChoice(choice.video, choice.quality).catch((error: unknown) => {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    });
+  };
+
   const runZoneRecordingOnMonitor = (monitorId: number | null) => {
-    setLastGifResult(null);
-    chooseRecordingZone(monitorId).catch((error: unknown) => {
+    setLastFilm(null);
+    chooseRecordingZone(monitorId, videoQuality).catch((error: unknown) => {
       showToast('danger', error instanceof Error ? error.message : String(error));
     });
   };
@@ -543,7 +558,7 @@ export default function Launcher() {
   const handleRecordZone = async () => {
     const currentMonitors = await refreshMonitors();
     if (currentMonitors.length > 1 && selectedMonitorId === null) {
-      setMonitorPickerMode('gif');
+      setMonitorPickerMode('zone-film');
       return;
     }
     runZoneRecordingOnMonitor(selectedMonitorId);
@@ -568,8 +583,10 @@ export default function Launcher() {
       void runFullscreenOnMonitor(monitorId);
     } else if (mode === 'region') {
       runRegionOnMonitor(monitorId);
-    } else if (mode === 'gif') {
+    } else if (mode === 'zone-film') {
       runZoneRecordingOnMonitor(monitorId);
+    } else if (mode === 'screen-film') {
+      void runRecordingOnMonitor(monitorId);
     }
   };
 
@@ -643,7 +660,9 @@ export default function Launcher() {
       setCopiedIds((prev) => markCopiedIds(prev, [item.id]));
       showToast(
         'success',
-        isGif(item)
+        item.source === 'video'
+          ? t('Vidéo copiée — faites Ctrl+V où vous voulez')
+          : item.source === 'gif'
           ? t('GIF copié — faites Ctrl+V où vous voulez')
           : `${item.width}×${item.height} ${UI_STRINGS.copied}`,
       );
@@ -661,11 +680,31 @@ export default function Launcher() {
     }
   };
 
-  const handleOpenGif = async (id: string, folder = false) => {
+  const handleOpenFilm = async (id: string, folder = false) => {
     try {
-      await openTrayGif(id, folder);
+      await openTrayFilm(id, folder);
     } catch (error: unknown) {
       showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleVideoToSheets = async (id: string) => {
+    if (busy !== null) return;
+    setBusy('video-sheets');
+    try {
+      const made = await videoToSheets(id);
+      const sheets = tn(made.sheets, '{n} image prête', '{n} images prêtes');
+      const moments = tn(made.pictures, '{n} moment de la vidéo', '{n} moments de la vidéo');
+      showToast(
+        'success',
+        made.copiedToClipboard
+          ? t('{sheets} avec {moments} — relisez, puis Ctrl+V dans votre IA', { sheets, moments })
+          : t('{sheets} avec {moments} — dans le bac, pas dans le presse-papiers', { sheets, moments }),
+      );
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -788,24 +827,25 @@ export default function Launcher() {
     followScroll(null);
   };
 
-  /** Collects a finished or running recording, once: a click and the 15 s limit can meet. */
+  /** Collects a finished or running recording, once: a click and the time limit can meet. */
   const collectRecording = async () => {
     if (!uncollectedRef.current) return;
     uncollectedRef.current = false;
     setBusy('rec-stop');
     try {
       const res = await stopRecording();
-      setLastGifResult({
-        filename: res.filename,
-        frames: res.frames,
-        bytes: res.bytes,
-        copiedToClipboard: res.copiedToClipboard,
-      });
+      setLastFilm(res);
       if (res.missingFolder) {
         showToast(
           'danger',
-          t('Dossier des GIF introuvable : {dir}. Ce GIF est avec vos captures.', { dir: res.missingFolder }),
+          t('Dossier des GIF et vidéos introuvable : {dir}. Ce fichier est avec vos captures.', {
+            dir: res.missingFolder,
+          }),
         );
+        return;
+      }
+      if (res.video) {
+        showToast('success', t('Vidéo enregistrée — regardez-la avant de l’envoyer'));
         return;
       }
       showToast(
@@ -828,21 +868,33 @@ export default function Launcher() {
   };
   collectRecordingRef.current = collectRecording;
 
+  const runRecordingOnMonitor = async (monitorId: number | null) => {
+    setLastFilm(null);
+    try {
+      const status = await startRecording(monitorId, videoQuality);
+      uncollectedRef.current = true;
+      setRecording(status);
+      if (!status.video) {
+        showToast('success', t('Enregistrement GIF en cours (8 img/s · max 15 s)'));
+      }
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const handleToggleRecording = async () => {
     if (recording?.active) {
       await collectRecording();
       return;
     }
-
-    setLastGifResult(null);
-    try {
-      const status = await startRecording(selectedMonitorId, 8, 15);
-      uncollectedRef.current = true;
-      setRecording(status);
-      showToast('success', t('Enregistrement GIF en cours (8 img/s · max 15 s)'));
-    } catch (error: unknown) {
-      showToast('danger', error instanceof Error ? error.message : String(error));
+    if (filmChoice.video) {
+      const currentMonitors = await refreshMonitors();
+      if (currentMonitors.length > 1 && selectedMonitorId === null) {
+        setMonitorPickerMode('screen-film');
+        return;
+      }
     }
+    await runRecordingOnMonitor(selectedMonitorId);
   };
 
   const handleDeleteOne = async (item: TrayItem) => {
@@ -874,7 +926,7 @@ export default function Launcher() {
       setCopiedIds([]);
       showToast(
         'success',
-        // Only GIFs were listed: they left the tray, not the disk.
+        // Only GIFs or videos were listed: they left the tray, not the disk.
         count === 0
           ? t('Bac vidé')
           : tn(count, '{n} fichier supprimé du disque', '{n} fichiers supprimés du disque'),
@@ -884,10 +936,9 @@ export default function Launcher() {
     }
   };
 
-  // The « GIF ready » box speaks of the tray: once the GIF has left it, the box goes too.
-  const lastGifInTray =
-    lastGifResult !== null &&
-    items.some((item) => item.id === gifTrayId(lastGifResult.filename));
+  // The « GIF ready » box speaks of the tray: once the film has left it, the box goes too.
+  const lastFilmId = lastFilm && filmTrayId(lastFilm.filename);
+  const lastFilmInTray = items.some((item) => item.id === lastFilmId);
 
   const activeMonitor = monitors.find((m) => m.id === selectedMonitorId);
 
@@ -1156,133 +1207,44 @@ export default function Launcher() {
 
           <span className="s-batch-bar__spacer" />
 
-          <div className="s-batch-bar__group">
-            {recording?.active ? (
-              <button
-                type="button"
-                className="s-btn-compact s-btn-compact--danger"
-                disabled={busy === 'rec-stop'}
-                onClick={() => {
-                  void handleToggleRecording();
-                }}
-              >
-                <Square size={13} strokeWidth={2.2} aria-hidden="true" />
-                <span>
-                  {busy === 'rec-stop'
-                    ? t('Encodage GIF…')
-                    : t('Arrêter GIF ({seconds} s · {frames} img)', {
-                        seconds: (recording.elapsedMs / 1000).toFixed(1),
-                        frames: recording.frameCount,
-                      })}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="s-btn-compact"
-                disabled={busy !== null || scrollSession?.active === true}
-                title={t('Enregistre le moniteur cible en GIF animé 100 % local (8 img/s, max 15 s) prêt à coller en Ctrl+V')}
-                onClick={() => {
-                  void handleToggleRecording();
-                }}
-              >
-                <Video size={15} strokeWidth={2} aria-hidden="true" />
-                <span>{t('Enregistrer GIF')}</span>
-              </button>
-            )}
-            {!recording?.active && (
-              <button
-                type="button"
-                className="s-btn-compact"
-                disabled={busy !== null || scrollSession?.active === true}
-                title={t('Tracez la zone à filmer, ou reprenez la dernière, puis Entrée. Si Cliché est devant la zone, il se range dans la barre des tâches : rouvrez-le pour arrêter')}
-                onClick={() => {
-                  void handleRecordZone();
-                }}
-              >
-                <Crop size={14} strokeWidth={2} aria-hidden="true" />
-                <span>{t('GIF d’une zone')}</span>
-              </button>
-            )}
-          </div>
+          <FilmControls
+            choice={filmChoice}
+            onChoose={handleFilmChoice}
+            recording={recording}
+            stopping={busy === 'rec-stop'}
+            disabled={busy !== null || scrollSession?.active === true}
+            onToggle={() => {
+              void handleToggleRecording();
+            }}
+            onZone={() => {
+              void handleRecordZone();
+            }}
+          />
         </div>
 
         {recording?.active && (
-          <div className="s-rec-banner" role="status" aria-live="polite">
-            <div className="s-rec-banner__left">
-              <span className="s-rec-dot" aria-hidden="true" />
-              <div className="s-rec-banner__text">
-                <span className="s-rec-banner__title">
-                  {t('ENREGISTREMENT GIF EN COURS · {seconds} s / {max} s · {frames} images', {
-                    seconds: (recording.elapsedMs / 1000).toFixed(1),
-                    max: recording.maxSeconds,
-                    frames: recording.frameCount,
-                  })}
-                </span>
-                <span className="s-rec-banner__sub">
-                  {t('Effectuez vos actions sur le moniteur cible, puis cliquez sur « Arrêter & Copier GIF » (arrêt auto à {max} s).', {
-                    max: recording.maxSeconds,
-                  })}
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="s-btn-compact s-btn-compact--danger"
-              disabled={busy === 'rec-stop'}
-              onClick={() => {
-                void handleToggleRecording();
-              }}
-            >
-              <Square size={13} strokeWidth={2.2} aria-hidden="true" />
-              <span>{busy === 'rec-stop' ? t('Encodage du GIF…') : t('Arrêter & Copier GIF')}</span>
-            </button>
-            <div className="s-rec-progress" aria-hidden="true">
-              <div
-                className="s-rec-progress__fill"
-                style={{
-                  width: `${Math.min(100, (recording.elapsedMs / (recording.maxSeconds * 1000)) * 100)}%`,
-                }}
-              />
-            </div>
-          </div>
+          <RecordingBanner
+            recording={recording}
+            stopping={busy === 'rec-stop'}
+            onStop={() => {
+              void handleToggleRecording();
+            }}
+          />
         )}
 
-        {lastGifResult && lastGifInTray && !recording?.active && (
-          <div className="s-batch-bar" role="status">
-            <div className="s-batch-bar__group s-batch-bar__group--message">
-              <span className="s-badge s-badge--accent">{t('GIF prêt')}</span>
-              <span className="s-batch-bar__message">
-                {lastGifResult.filename} (
-                {tn(lastGifResult.frames, '{n} image', '{n} images')} ·{' '}
-                {formatBytes(lastGifResult.bytes)}) —{' '}
-                {lastGifResult.copiedToClipboard
-                  ? t('dans le bac et dans le presse-papiers : faites Ctrl+V dans GitHub, Slack, Discord ou l’Explorateur')
-                  : t('il est dans le bac de session')}
-              </span>
-            </div>
-            <div className="s-batch-bar__group">
-              <button
-                type="button"
-                className="s-btn-compact"
-                onClick={() => {
-                  // The GIF's own folder: it can be another one than the captures'.
-                  void handleOpenGif(gifTrayId(lastGifResult.filename), true);
-                }}
-              >
-                <FolderOpen size={14} strokeWidth={2} aria-hidden="true" />
-                <span>{t('Ouvrir le dossier')}</span>
-              </button>
-              <button
-                type="button"
-                className="s-btn-compact s-btn-compact--icon"
-                aria-label={UI_STRINGS.dismissMessage}
-                onClick={() => setLastGifResult(null)}
-              >
-                <X size={13} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+        {lastFilm && lastFilmId !== null && lastFilmInTray && !recording?.active && (
+          <FilmReady
+            film={lastFilm}
+            busy={busy === 'video-sheets'}
+            onSheets={() => {
+              void handleVideoToSheets(lastFilmId);
+            }}
+            // Its own folder: it can be another one than the captures'.
+            onOpenFolder={() => {
+              void handleOpenFilm(lastFilmId, true);
+            }}
+            onDismiss={() => setLastFilm(null)}
+          />
         )}
 
         {hint.state !== 'loading' && hint.state !== 'ready' && (
@@ -1427,7 +1389,7 @@ export default function Launcher() {
             <div className="s-note-with-action__text">
               <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
               <span>
-                <strong>{t('Supprimer toutes les captures de Cliché de ce dossier ?')}</strong> {t("C'est définitif : elles ne passent pas par la corbeille. Vos autres images et vos GIF restent en place.")}
+                <strong>{t('Supprimer toutes les captures de Cliché de ce dossier ?')}</strong> {t("C'est définitif : elles ne passent pas par la corbeille. Vos autres images, vos GIF et vos vidéos restent en place.")}
               </span>
             </div>
             <div className="s-batch-bar__group">
@@ -1587,13 +1549,15 @@ export default function Launcher() {
                       (isSelected
                         ? t('Sélectionnée (#{rank}) — cliquer pour retirer du lot', { rank: selIndex + 1 })
                         : t('Cliquer pour sélectionner dans le lot')) +
-                      (isGif(item)
-                        ? t(' · Double-cliquer pour ouvrir le GIF')
+                      (isFilm(item)
+                        ? item.source === 'video'
+                          ? t(' · Double-cliquer pour regarder la vidéo')
+                          : t(' · Double-cliquer pour ouvrir le GIF')
                         : t(' · Double-cliquer pour annoter'))
                     }
                     onClick={() => toggleSelect(item.id)}
                     onDoubleClick={() => {
-                      if (isGif(item)) void handleOpenGif(item.id);
+                      if (isFilm(item)) void handleOpenFilm(item.id);
                       else setEditingItem(item);
                     }}
                   >
@@ -1631,18 +1595,17 @@ export default function Launcher() {
                     </div>
 
                     <div className="s-card__actions">
-                      {isGif(item) ? (
-                        <button
-                          type="button"
-                          className="s-card__action s-card__action--grow"
-                          title={t('Copier le GIF animé, prêt pour un Ctrl+V')}
-                          onClick={() => {
+                      {isFilm(item) ? (
+                        <FilmActions
+                          video={item.source === 'video'}
+                          busy={busy === 'video-sheets'}
+                          onSheets={() => {
+                            void handleVideoToSheets(item.id);
+                          }}
+                          onCopy={() => {
                             void handleCopyOne(item);
                           }}
-                        >
-                          <Copy size={14} strokeWidth={2} aria-hidden="true" />
-                          <span>{t('Copier le GIF')}</span>
-                        </button>
+                        />
                       ) : (
                         <>
                           <button
@@ -1681,17 +1644,19 @@ export default function Launcher() {
                         </>
                       )}
 
-                      <button
-                        type="button"
-                        className="s-card__action"
-                        title={t('Épingler au-dessus du bureau')}
-                        aria-label={t('Épingler')}
-                        onClick={() => {
-                          void handlePinOne(item);
-                        }}
-                      >
-                        <Pin size={14} strokeWidth={2} aria-hidden="true" />
-                      </button>
+                      {item.source !== 'video' && (
+                        <button
+                          type="button"
+                          className="s-card__action"
+                          title={t('Épingler au-dessus du bureau')}
+                          aria-label={t('Épingler')}
+                          onClick={() => {
+                            void handlePinOne(item);
+                          }}
+                        >
+                          <Pin size={14} strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      )}
 
                       <button
                         type="button"

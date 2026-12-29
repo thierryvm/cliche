@@ -253,6 +253,10 @@ Cette section n'est pas une liste d'idées en attente. C'est une liste de **refu
   fréquence d'images, gestion de fichiers lourds, et une interface entièrement
   différente. L'ajouter diluerait le seul critère qui compte ici — le trajet raccourci →
   presse-papier en moins d'une seconde. Windows 11 embarque déjà un enregistreur.
+  *Refus levé par Thierry : le GIF en décembre 2026, puis la vidéo courte le 29 décembre
+  2026 (60 s, sans son, Windows), parce qu'elle sert le même but : montrer quelque chose à
+  une IA. D'où « Images pour IA », que l'enregistreur de Windows n'a pas. Le montage, le
+  son et les longues vidéos restent hors périmètre.*
 - **OCR (extraire le texte d'une capture).** Suppose soit un service en ligne — exclu par
   la promesse — soit un modèle embarqué qui pèserait plus que toute l'application, pour
   un besoin qui n'apparaît dans aucun des huit cas d'usage.

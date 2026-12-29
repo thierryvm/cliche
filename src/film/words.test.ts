@@ -21,4 +21,10 @@ describe('the window beside a filmed zone', () => {
     expect(filmWords('ready')).not.toContain('Ctrl+V');
     expect(filmWords('ready')).toContain('bac');
   });
+
+  it('asks to watch a video before it is sent', () => {
+    expect(filmWords('filming', 3, 60, true)).toBe('Cliché filme · 3 s / 60 s');
+    expect(filmWords('copied', 0, 0, true)).toContain('regardez-la avant');
+    expect(filmWords('copied', 0, 0, true)).not.toContain('GIF');
+  });
 });

@@ -40,6 +40,7 @@ pub mod timing;
 pub mod tray;
 pub mod updater;
 pub mod veil;
+mod video;
 
 pub use displays::{collect_displays, describe_displays, summarize, DisplayInfo};
 pub use launch::capture_region;
@@ -157,12 +158,12 @@ pub fn run() {
         // still true after the manifest was armed: a URI scheme is not `invoke`,
         // so no capability is ever consulted for it. That label check is the
         // only protection this route has.
-        .register_uri_scheme_protocol(veil::VEIL_SCHEME, |ctx, request| {
+        .register_asynchronous_uri_scheme_protocol(veil::VEIL_SCHEME, |ctx, request, answer| {
             let path = request.uri().path();
             if let Some((kind, id)) = tray::parse_asset_path(path) {
-                return tray::serve_asset(ctx.app_handle(), ctx.webview_label(), kind, id);
+                return tray::serve_asset(ctx.app_handle(), ctx.webview_label(), kind, id, answer);
             }
-            veil::serve(ctx.app_handle(), ctx.webview_label(), path)
+            answer.respond(veil::serve(ctx.app_handle(), ctx.webview_label(), path));
         })
         .invoke_handler(tauri::generate_handler![
             displays::describe_displays,
@@ -194,7 +195,8 @@ pub fn run() {
             tray::set_unsaved_capture,
             tray::export_tray_item,
             tray::open_tray_folder,
-            tray::open_tray_gif,
+            tray::open_tray_film,
+            video::commands::video_to_sheets,
             tray::open_project_repo,
             pin::pin_tray_item,
             prefs::get_studio_prefs,
@@ -209,6 +211,7 @@ pub fn run() {
             prefs::set_export_format,
             prefs::set_selected_monitor,
             prefs::set_save_dir,
+            prefs::set_film_choice,
             prefs::set_gif_dir,
             prefs::pick_gif_folder,
             prefs::pick_save_folder,
@@ -286,6 +289,15 @@ pub fn run() {
                 .unwrap_or_else(|_| std::env::temp_dir().join("cliche-tray"));
             let studio_prefs = prefs::StudioPrefs::load(app.handle(), default_tray_dir.clone());
             let effective_dir = studio_prefs.effective_save_dir();
+            // A video cut short by a crash is of no use, and shows the screen.
+            let films = studio_prefs.gif_save_dir();
+            let captures = effective_dir.clone();
+            std::thread::spawn(move || {
+                video::sweep(&captures);
+                if let Some(films) = films {
+                    video::sweep(&films);
+                }
+            });
             app.manage(studio_prefs);
 
             let opened = tray::Tray::open_in(effective_dir.clone()).or_else(|error| {

@@ -73,17 +73,17 @@ export const SETTINGS = {
   'Dossier par défaut': 'Default folder',
   'Dossier de sauvegarde mis à jour': 'Save folder updated',
   'Dossier par défaut rétabli': 'Default folder restored',
-  'Dossier des GIF': 'GIF folder',
-  'Laissez vide pour les garder avec vos captures. Les GIF déjà faits ne sont pas déplacés.':
-    'Leave it empty to keep them with your captures. Existing GIFs are not moved.',
+  'Dossier des GIF et vidéos': 'GIF and video folder',
+  'Laissez vide pour les garder avec vos captures. Ceux qui existent déjà ne sont pas déplacés.':
+    'Leave it empty to keep them with your captures. Existing ones are not moved.',
   'Avec vos captures': 'With your captures',
-  'Chemin du dossier des GIF': 'Path of the GIF folder',
-  'Choisir un dossier pour les GIF…': 'Choose a folder for GIFs…',
+  'Chemin du dossier des GIF et vidéos': 'Path of the GIF and video folder',
+  'Choisir leur dossier…': 'Choose their folder…',
   'Avec mes captures': 'With my captures',
-  'Vos GIF iront avec vos captures': 'Your GIFs will go with your captures',
-  'Vos GIF iront dans ce dossier, le même que vos captures':
-    'Your GIFs will go to this folder, the same as your captures',
-  'Vos GIF iront dans ce dossier': 'Your GIFs will go to this folder',
+  'Vos GIF et vidéos iront avec vos captures': 'Your GIFs and videos will go with your captures',
+  'Vos GIF et vidéos iront dans ce dossier, le même que vos captures':
+    'Your GIFs and videos will go to this folder, the same as your captures',
+  'Vos GIF et vidéos iront dans ce dossier': 'Your GIFs and videos will go to this folder',
 
   // Appearance and habits.
   'Apparence et flux de travail': 'Appearance and workflow',

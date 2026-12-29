@@ -13,6 +13,7 @@ import {
   BookOpen,
   Columns2,
   Cpu,
+  Film,
   FolderOpen,
   History,
   Keyboard,
@@ -128,13 +129,33 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     Icon: Video,
   },
   {
+    id: 'video-recorder',
+    category: 'capture',
+    tag: t('Vidéo'),
+    title: t('Vidéo courte de l’écran (Windows)'),
+    body: t('À l’accueil, passez de « GIF » à « Vidéo », puis filmez tout l’écran ou une zone : taille réelle, souris visible, 60 s au maximum, sans son. Trois qualités : « Légère » (15 images par seconde, fichier plus petit), « Nette » (30) et « Fluide » (60, pour montrer un mouvement).'),
+    exampleLabel: t('À savoir'),
+    example: t('Rien n’est masqué dans une vidéo, même par Auto-secrets. Fermez ce qui est privé avant de filmer, et regardez-la avant de l’envoyer.'),
+    Icon: Video,
+  },
+  {
+    id: 'video-for-ai',
+    category: 'capture',
+    tag: t('Vidéo & IA'),
+    title: t('Faire analyser une vidéo par une IA'),
+    body: t('Beaucoup d’IA ne lisent pas les vidéos. « Images pour IA » parcourt la vôtre du début à la fin, garde une vue chaque fois que l’écran change, et les range sur 10 images au maximum, avec l’heure de chaque vue. Ces images vont dans le bac et dans le presse-papiers : un seul Ctrl+V suffit.'),
+    exampleLabel: t('Limites'),
+    example: t('Un changement de moins d’un dixième de seconde peut manquer, et une vidéo très agitée est résumée. Relisez les images : vous pouvez les annoter et y passer Auto-secrets comme sur une capture.'),
+    Icon: Film,
+  },
+  {
     id: 'gif-tray-folder',
     category: 'capture',
     tag: t('Animation'),
     title: t('Retrouver et ranger ses GIF'),
-    body: t('Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF » dans les Réglages, sous « Dossier d’enregistrement ».'),
+    body: t('Le GIF arrive tout seul dans le bac de session. Double-cliquez dessus pour l’ouvrir, ou « Copier le GIF » pour le coller ailleurs, animé. Pour les ranger à part de vos captures, remplissez « Dossier des GIF et vidéos » dans les Réglages, sous « Dossier d’enregistrement ».'),
     exampleLabel: t('Bon à savoir'),
-    example: t('« Tout vider » retire les GIF du bac sans effacer les fichiers. La croix sur un GIF, elle, efface vraiment le fichier.'),
+    example: t('« Tout vider » retire les GIF et les vidéos du bac sans effacer les fichiers. La croix sur l’un d’eux, elle, efface vraiment le fichier.'),
     Icon: FolderOpen,
   },
   {
@@ -174,14 +195,14 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     title: t('Barre système, Démarrage & Export multi-formats'),
     body: t('Cliché reste discret près de l’horloge avec clic droit rapide et lancement auto optionnel. Choisissez PNG, WebP ou JPEG (qualité réglable) pour vos exports.'),
     exampleLabel: t('Personnalisation'),
-    example: t('Tous ces comportements ainsi que vos 19 raccourcis clavier se règlent dans l’onglet dédié.'),
+    example: t('Tous ces comportements ainsi que vos raccourcis clavier se règlent dans l’onglet dédié.'),
     Icon: Ruler,
   },
 ];
 
 const CATEGORY_FILTERS: readonly { readonly id: FeatureCategory; readonly label: string }[] = [
-  { id: 'all', label: t('Toutes (10)') },
-  { id: 'capture', label: t('Capture & GIF') },
+  { id: 'all', label: t('Toutes ({n})', { n: FEATURE_CARDS.length }) },
+  { id: 'capture', label: t('Capture, GIF & vidéo') },
   { id: 'editor', label: t('Éditeur Pro & OCR') },
   { id: 'workflow', label: t('Partage & Système') },
 ];
@@ -395,7 +416,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
             className="s-help-search__input"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('Rechercher un outil ou un raccourci (ex. OCR, GIF, flou)…')}
+            placeholder={t('Rechercher un outil ou un raccourci (ex. OCR, vidéo, flou)…')}
             aria-label={t("Rechercher dans l'aide")}
           />
           {query.length > 0 && (
@@ -426,7 +447,7 @@ export default function Help({ initialTab = 'guide' }: HelpProps) {
                   <span className="s-step-card__num">1</span>
                   <h3 className="s-step-card__title">{t('Prenez une ou plusieurs vues')}</h3>
                   <p className="s-step-card__desc">
-                    {t("Zone, moniteur complet, fenêtre (même Administrateur), page défilante ou GIF animé : chaque image s'empile proprement dans le Bac de session.")}
+                    {t("Zone, moniteur complet, fenêtre (même Administrateur), page défilante, GIF animé ou vidéo : chaque image s'empile proprement dans le Bac de session.")}
                   </p>
                 </article>
 

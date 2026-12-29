@@ -76,8 +76,8 @@ export const SHARING = {
   'Vos captures sont de simples fichiers': 'Your captures are plain files',
   'Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.':
     'Each capture is a readable PNG image on your disk, and it stays in the tray after a restart. Past 60 captures, the oldest leave the tray but stay in the folder. If that folder is synced (OneDrive, iCloud, Dropbox…), a copy also goes to that cloud service.',
-  '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.':
-    '“Clear all” deletes all of Cliché’s captures in the folder, without going through the recycle bin. Your other images and your GIFs stay where they are.',
+  '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images, vos GIF et vos vidéos restent en place.':
+    '“Clear all” deletes all of Cliché’s captures in the folder, without going through the recycle bin. Your other images, your GIFs and your videos stay where they are.',
   'L’image non masquée est déjà copiée': 'The unmasked image is already copied',
   'Chaque capture part dans le presse-papiers dès la prise : tant que vous n’avez pas enregistré vos masques, Ctrl+V colle l’image en clair. L’historique de Windows (Windows + V), s’il est activé, peut la garder et la synchroniser sur vos autres appareils.':
     'Each capture goes to the clipboard as soon as it is taken: until you save your masks, Ctrl+V pastes the image with nothing hidden. The Windows clipboard history (Windows + V), if it is on, can keep it and sync it to your other devices.',
