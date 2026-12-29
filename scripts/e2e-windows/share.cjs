@@ -115,9 +115,12 @@ setTimeout(() => {
 
   // One file alone, straight after, as a person does it: close, tick one, press again.
   // The answer kept from the last time must not come back.
-  powershell("(New-Object -ComObject WScript.Shell).SendKeys('{ESC}')");
-  await sleep(1500);
-  console.log('after Escape, in front:', inFront());
+  // Alt+F4: Escape does not close that window here, and while it is open Windows blocks the
+  // one of the program that asked for it, whichever program that is.
+  if (inFront() === 'explorer') powershell("(New-Object -ComObject WScript.Shell).SendKeys('%{F4}')");
+  await sleep(2500);
+  const back = inFront();
+  check('closing the share window gives Cliché back', back === 'cliche', back);
   const ticked = main.locator('.s-card__select[aria-pressed="true"]');
   while ((await ticked.count()) > 0) await ticked.first().click();
   // The oldest capture is the last card: a clean one.
