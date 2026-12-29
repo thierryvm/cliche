@@ -161,12 +161,17 @@ const usage = (ms) => {
   await openVeil('zone');
   await drawZone(640, 300, 641, 401);
   await waitFor('zone: the recording starts', recording, 5000);
+  const begun = Date.now();
   await sleep(1500);
   check('zone: Cliché is in the taskbar', await minimised());
   await waitFor('zone: the window beside the zone counts', async () => /^Cliché filme · \d+ s \/ 60 s$/.test(await badgeSays()), 4000);
   const fits = () => badge().evaluate(() => { const text = document.getElementById('text'); return innerHeight >= 50 && text.scrollWidth <= text.clientWidth; });
   check('zone: its words fit in that window', await fits());
   await sleep(4000);
+  // The time Cliché shows, not this script's: the first picture comes after the veil has left.
+  const { elapsedMs: shown } = await status();
+  measures.zoneStartMs = Date.now() - begun - shown;
+  check('zone: filming starts soon after the zone is confirmed', measures.zoneStartMs < 2500, `${measures.zoneStartMs} ms`);
   shortcut();
   await waitFor('zone: the shortcut stops it', async () => !(await recording()), 3000);
   const zone = await collected('zone', 1);
@@ -176,7 +181,7 @@ const usage = (ms) => {
   const seen = await play(zone.filename, [[0.03, 0.05], [0.5, 0.95]]);
   check('zone: Edge plays it at the size of the zone, made even', seen.width === 640 && seen.height === 400, JSON.stringify(seen));
   check('zone: its colours are those of the screen', near(seen.colours[0], [244, 241, 234], 6) && near(seen.colours[1], [244, 241, 234], 6));
-  check('zone: it lasts as long as it was filmed', seen.duration > 5 && seen.duration < 12, `${seen.duration} s`);
+  check('zone: it lasts as long as Cliché says', Math.abs(seen.duration - shown / 1000) < 1.5, `${seen.duration} s, ${shown} ms shown`);
   const card = cliche.main.locator('.s-card').first();
   const poster = await card.locator('img').evaluate(async (image) => { await image.decode(); return image.naturalWidth; }).catch(String);
   check('zone: its card shows its first picture', poster === 640, poster);
