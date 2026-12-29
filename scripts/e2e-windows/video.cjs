@@ -46,7 +46,7 @@ const usage = (ms) => {
   const cliche = await startCliche(exe);
   await cliche.invoke('clear_tray');
   await cliche.invoke('set_film_dir', { video: true, dir: null });
-  const { effectiveSaveDir: folder } = await cliche.invoke('get_studio_prefs');
+  const { effectiveSaveDir: folder, gifSaveDir } = await cliche.invoke('get_studio_prefs');
   const unfinished = () => readdirSync(folder).filter((name) => name.endsWith('.part.mp4'));
   const videos = () => readdirSync(folder).filter((name) => /^cliche-rec-\d+\.mp4$/.test(name)).sort();
   const button = (text) => cliche.main.locator('button', { hasText: text });
@@ -296,7 +296,7 @@ const usage = (ms) => {
   const apart = join(process.env.RUNNER_TEMP, 'Mes vidéos');
   mkdirSync(apart, { recursive: true });
   const moved = await cliche.invoke('set_film_dir', { video: true, dir: apart });
-  check('folder: the videos get their own, not the GIFs', moved.videoSaveDir === apart && moved.gifSaveDir === null, moved.videoSaveDir);
+  check('folder: the videos get their own, not the GIFs', moved.videoSaveDir === apart && moved.gifSaveDir === gifSaveDir, moved.videoSaveDir);
   await button('Enregistrer vidéo').click();
   await waitFor('folder: the recording starts', recording, 5000);
   await sleep(1500);
