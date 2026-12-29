@@ -9,29 +9,39 @@ declare global {
   }
 }
 
-const dot = document.getElementById('dot');
+const line = document.getElementById('line');
 const text = document.getElementById('text');
 const stop = document.getElementById('stop');
 const pause = document.getElementById('pause');
 let held = false;
 
-const show = (state: FilmState, seconds?: number, max?: number, video?: boolean) => {
-  const words = filmWords(state, seconds, max, video);
+const label = (button: HTMLElement | null, words: string) => {
+  const place = button?.querySelector('span');
+  if (place && place.textContent !== words) place.textContent = words;
+};
+
+const write = (words: string) => {
   // Written only when it changes: a screen reader says it again each time.
-  if (text && text.textContent !== words) text.textContent = words;
+  if (!text || text.textContent === words) return;
+  const [first = '', ...rest] = words.split(' · ');
+  const strong = document.createElement('strong');
+  strong.textContent = first;
+  text.replaceChildren(strong, rest.length > 0 ? ` · ${rest.join(' · ')}` : '');
+};
+
+const show = (state: FilmState, seconds?: number, max?: number, video?: boolean) => {
+  write(filmWords(state, seconds, max, video));
   held = state === 'paused';
   const running = held || state === 'filming';
-  if (dot) {
-    dot.hidden = !running;
-    dot.classList.toggle('held', held);
+  document.body.dataset.state = state;
+  if (line) {
+    line.hidden = !running;
+    line.style.setProperty('--used', String(max ? Math.min(1, (seconds ?? 0) / max) : 0));
   }
   if (stop) stop.hidden = !running;
-  if (pause) {
-    // A GIF has no pause.
-    pause.hidden = !running || video !== true;
-    const label = pauseLabel(held);
-    if (pause.textContent !== label) pause.textContent = label;
-  }
+  // A GIF has no pause.
+  if (pause) pause.hidden = !running || video !== true;
+  label(pause, pauseLabel(held));
 };
 
 const send = (command: string, args?: Record<string, boolean>) => {
@@ -41,7 +51,7 @@ const send = (command: string, args?: Record<string, boolean>) => {
 };
 
 if (stop) {
-  stop.textContent = stopLabel();
+  label(stop, stopLabel());
   const ask = () => send('stop_film');
   // On the press: WebKitGTK often sends no `click` in a window that never takes the
   // focus. `click` stays for assistive technologies; asking twice changes nothing.

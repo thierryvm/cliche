@@ -8,6 +8,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use tauri::window::Color;
 use tauri::{
     AppHandle, Manager, PhysicalPosition, PhysicalSize, Webview, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
@@ -18,10 +19,10 @@ use crate::{ipc, language, recorder};
 
 pub const FILM_WINDOW_LABEL: &str = "film";
 
-const WIDTH: f64 = 340.0;
+const WIDTH: f64 = 350.0;
 /// A video has a second button: « Pause ».
-const VIDEO_WIDTH: f64 = 430.0;
-const HEIGHT: f64 = 44.0;
+const VIDEO_WIDTH: f64 = 460.0;
+const HEIGHT: f64 = 52.0;
 const GAP: f64 = 12.0;
 /// How long the last message stays, and how often it is said again meanwhile: a page that
 /// was still loading missed the first time.
@@ -192,7 +193,10 @@ fn window(app: &AppHandle, video: bool) -> Result<WebviewWindow, String> {
         // GTK gives a window that cannot be resized the size its page asks for: 200 px high.
         .resizable(cfg!(target_os = "linux"))
         .skip_taskbar(true)
-        .shadow(false)
+        // Windows 11 rounds the corners of a window that has its shadow.
+        .shadow(cfg!(windows))
+        // The colour of the page, `--surface` in the dark theme: no white flash.
+        .background_color(Color(0x13, 0x18, 0x20, 0xff))
         .always_on_top(true)
         // It must not take the keyboard from the application being filmed.
         .focusable(false)
