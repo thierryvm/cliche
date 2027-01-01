@@ -27,7 +27,10 @@ async function cut(bitmap: ImageBitmap, slice: PageSlice): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
   canvas.height = slice.height;
-  canvas.getContext('2d')?.drawImage(bitmap, 0, -slice.y);
+  const context = canvas.getContext('2d');
+  // Without it the sheet would come out blank, and nobody would be told.
+  if (context === null) throw new Error(t('Encodage PNG impossible'));
+  context.drawImage(bitmap, 0, -slice.y);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (blob === null) throw new Error(t('Encodage PNG impossible'));
   return blob;

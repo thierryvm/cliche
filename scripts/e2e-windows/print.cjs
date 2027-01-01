@@ -69,8 +69,8 @@ setTimeout(() => {
   const add = (png, label) => invoke('import_tray_png', { pngBytes: Array.from(png), label, alsoCopy: false });
   const print = main.getByRole('button', { name: 'Imprimer', exact: true });
   const sheets = () => main.locator('.s-print__page').count();
-  /** How many red pixels are in the pages handed to the printer. */
-  const red = () =>
+  /** How many red, and how many white pixels are in the pages handed to the printer. */
+  const pixels = () =>
     main.locator('.s-print img').evaluateAll((images) =>
       images.reduce((total, image) => {
         const canvas = document.createElement('canvas');
@@ -79,11 +79,14 @@ setTimeout(() => {
         const context = canvas.getContext('2d');
         context.drawImage(image, 0, 0);
         const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-        let count = 0;
-        for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] < 60 && data[i + 2] < 60) count++;
-        return total + count;
-      }, 0),
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] > 200 && data[i + 1] < 60 && data[i + 2] < 60) total.red++;
+          if (data[i] > 250 && data[i + 1] > 250 && data[i + 2] > 250 && data[i + 3] === 255) total.white++;
+        }
+        return total;
+      }, { red: 0, white: 0 }),
     );
+  const red = async () => (await pixels()).red;
 
   await add(picture(700, 6000), 'Longue');
   await add(picture(1280, 800), 'Secret');
@@ -105,6 +108,7 @@ setTimeout(() => {
   check('batch: one sheet for the wide one, several for the long one', (await sheets()) === 1 + 7, `${await sheets()} sheets`);
   check('batch: an unmasked capture is printed as it was saved', (await red()) > 0);
 
+  const before = JSON.stringify((await invoke('list_tray')).items);
   await main.getByRole('button', { name: 'Annoter' }).nth(0).click();
   await main.waitForSelector('.s-editor__canvas');
   await sleep(1500);
@@ -114,13 +118,17 @@ setTimeout(() => {
   await main.mouse.move(box.x + (SECRET.x - 10) * scale, box.y + (SECRET.y - 10) * scale);
   await main.mouse.down();
   await main.mouse.move(box.x + (SECRET.x + SECRET.width + 10) * scale, box.y + (SECRET.y + SECRET.height + 10) * scale, { steps: 6 });
+  await main.keyboard.press('Control+p');
+  await sleep(1500);
+  check('editor: nothing is printed while a mask is being drawn', (await main.evaluate(() => window.prints)) === 1);
   await main.mouse.up();
   await print.click();
   await printed(2);
   check('editor: one sheet, the batch before it is gone', (await sheets()) === 1);
   check('editor: nothing of the secret is on the sheet, mask not saved', (await red()) === 0, `${await red()} red pixels`);
-  const [item] = (await invoke('list_tray')).items;
-  check('editor: printing saves nothing', item.revision === 0 || item.source === 'import', `${item.source} r${item.revision}`);
+  const { white } = await pixels();
+  check('editor: the rest of the image is on the sheet', white > 900000, `${white} white pixels`);
+  check('editor: printing saves nothing', JSON.stringify((await invoke('list_tray')).items) === before);
 
   // Then the real window, by the real button, onto the real printer.
   await main.evaluate(() => { window.print = window.realPrint; });
