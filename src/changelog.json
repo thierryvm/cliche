@@ -2,7 +2,7 @@
   "releases": [
     {
       "version": "0.9.0",
-      "date": "2026-12-27",
+      "date": "2027-01-01",
       "title": "Plus de confiance",
       "changes": [
         { "type": "security", "text": "Quitter Cliché avec des masques non enregistrés pose la question, au lieu de les perdre. Avant, la capture restait dans le bac sans ses masques." },

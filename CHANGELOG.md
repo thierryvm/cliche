@@ -9,7 +9,7 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
-## 0.9.0 · 2026-12-27
+## 0.9.0 · 2027-01-01
 
 **Plus de confiance**
 
