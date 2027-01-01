@@ -11,15 +11,20 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 ## À venir
 
+**Imprimer**
+
+- **Nouveau** · « Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles.
+
+## 0.9.0 · 2027-01-01
+
 **Plus de confiance**
 
-- **Amélioré** · Le bac de session remonte : vos captures se voient dès l'ouverture, sans faire défiler. Le raccourci de « Capturer une zone » est écrit sur son bouton.
-- **Amélioré** · Dans l'éditeur, tous les outils restent visibles, « Recadrer » compris, même dans une petite fenêtre.
-- **Nouveau** · Cliché prévient avant la copie quand une image risque d'être refusée par une IA, parce qu'elle est trop grande, ou quand le lot compte trop d'images.
-- **Nouveau** · « Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles.
 - **Sécurité** · Quitter Cliché avec des masques non enregistrés pose la question, au lieu de les perdre. Avant, la capture restait dans le bac sans ses masques.
 - **Sécurité** · Sans capture cochée, le lot prend seulement les nouvelles captures de la session, pas celles d'avant ni les planches. Une fois copiées, elles laissent la place à la prochaine. « Tout cocher » prend toujours tout.
 - **Sécurité** · Sous Windows, une capture à peine prise n'entre plus dans l'historique du presse-papiers (Win+V), ni dans sa synchronisation. Réglages permet de revenir en arrière.
+- **Amélioré** · Le bac de session remonte : vos captures se voient dès l'ouverture, sans faire défiler. Le raccourci de « Capturer une zone » est écrit sur son bouton.
+- **Amélioré** · Dans l'éditeur, tous les outils restent visibles, « Recadrer » compris, même dans une petite fenêtre.
+- **Nouveau** · Cliché prévient avant la copie quand une image risque d'être refusée par une IA, parce qu'elle est trop grande, ou quand le lot compte trop d'images.
 - **Sécurité** · « Auto-secrets » masque aussi une adresse e-mail que le lecteur a coupée en deux. Relisez toujours l'image : il peut en manquer.
 - **Nouveau** · Une capture supprimée par erreur se récupère : « Annuler » reste affiché quelques secondes.
 - **Corrigé** · Le bouton du lot montre votre raccourci, même quand vous l'avez changé.
