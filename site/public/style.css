@@ -251,3 +251,15 @@ a[target=_blank]::after{content:"\00a0\2197";content:"\00a0\2197" / " (nouvel on
 @media(max-width:1500px){footer{padding-bottom:92px}}
 @media(prefers-reduced-motion:reduce){.up{transition:none}.up svg,.up.go svg,.up.go::after{animation:none!important}}
 @media print{.up{display:none}}
+
+/* Guides: the home page's colours, one text column -------------------------- */
+.guide-top{display:block}.guide-top>div,.guide .doc{max-width:860px;margin-inline:auto}.guide-top h1{font-size:clamp(36px,5vw,64px)}
+.guide .doc{max-width:calc(860px + 2*var(--x));padding-inline:var(--x);padding-block:clamp(16px,2vw,30px) clamp(60px,8vw,120px)}.guide .doc h2{font-size:clamp(24px,2.4vw,32px);margin-top:clamp(44px,5vw,64px)}
+.guide ol{margin:14px 0 0}.guide .shot{margin-top:30px}.guide picture+p{margin-top:30px}
+.guide .styles{margin:28px calc(-1*clamp(0px,2vw,24px)) 0;padding:clamp(12px,2vw,24px);background:var(--night);border-radius:16px}.guide .styles li{margin:0}.guide .styles p{margin:0}
+.guide .doc .warn{background:var(--soft);margin-top:22px}
+.guide .next{border-top:2px solid var(--line);margin-top:clamp(44px,5vw,64px);padding-top:22px;font-weight:600}
+.guides{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,90px)}
+.guides a{display:block;border-top:2px solid var(--line);padding:20px 0 24px;font-weight:800;font-stretch:112%;font-size:21px;line-height:1.25;text-decoration:none}.guides a:hover{color:var(--accent)}
+.guides span{display:block;font-weight:400;font-stretch:100%;font-size:17px;line-height:1.5;margin-top:6px;color:var(--text)}
+@media(max-width:700px){.guides{grid-template-columns:minmax(0,1fr)}}
