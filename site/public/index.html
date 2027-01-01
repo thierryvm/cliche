@@ -211,7 +211,7 @@
   <div class="facts">
     <p><b>Pas de cloud</b>Les images sont de simples fichiers, dans un dossier de votre ordinateur que vous choisissez.</p>
     <p><b>Pas de compte, pas de mesure</b>Aucune inscription, aucune statistique d’utilisation, aucun rapport envoyé.</p>
-    <p><b>Une seule connexion</b>Cliché demande à GitHub s’il existe une nouvelle version. Vous pouvez couper cette vérification dans les Réglages.</p>
+    <p><b>Une seule connexion</b>Cliché demande à GitHub s’il existe une nouvelle version. Vous pouvez couper cette vérification dans les Réglages. La version du Store ne le fait pas.</p>
     <p><b>Un code ouvert</b>Licence GPL-3.0 : chacun peut lire le code et vérifier ce qui est écrit ici.</p>
   </div>
 </section>
@@ -232,14 +232,14 @@
 <section class="band dl" id="telecharger">
   <div class="intro">
     <h2>Télécharger Cliché Studio</h2>
-    <p>Gratuit. Vous recevez toujours la dernière version, directement depuis GitHub. L’application parle français et anglais.</p>
+    <p>Gratuit. Sur Windows, le plus simple est le Microsoft Store : cette version est signée par Microsoft. Sur Mac et Linux, la dernière version vient de GitHub. L’application parle français et anglais.</p>
   </div>
   <div class="os">
     <article>
       <h3>Windows</h3>
       <p>Windows 10 et 11, 64 bits. Environ 5 Mo.</p>
-      <a class="btn" data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger pour Windows</a>
-      <p class="how"><b>Windows peut afficher un avertissement.</b> Le fichier n’est pas signé par un éditeur que Windows reconnaît (signature Authenticode). S’il vient bien d’ici : « Informations complémentaires », puis « Exécuter quand même ».</p>
+      <a class="btn" id="store" href="https://apps.microsoft.com/detail/9N5RH7TP0KRT?hl=fr-fr" target="_blank" rel="noopener">Installer depuis le Microsoft Store</a>
+      <p class="how"><b><a data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Préférer l’installateur classique</a>.</b> La même application, depuis GitHub, où une nouvelle version peut arriver avant le Store. Windows peut alors afficher un avertissement : « Informations complémentaires », puis « Exécuter quand même ». <a href="#avertissement">Pourquoi ?</a></p>
     </article>
     <article>
       <h3>macOS</h3>
@@ -254,7 +254,15 @@
       <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Préférer l’AppImage</a>.</b> Pour copier plusieurs images d’un coup, installez <code>wl&#8209;copy</code> ou <code>xclip</code>. Pour lire le texte et pour Auto-secrets, <code>tesseract-ocr</code> : sans lui, ces deux outils ne marchent pas.</p>
     </article>
   </div>
-  <p class="note">Chaque mise à jour est signée, et l’application vérifie cette signature avant de l’installer. <a href="/nouveautes">Toutes les versions et leurs nouveautés</a></p>
+  <div class="why" id="avertissement">
+    <h3>Pourquoi un avertissement ?</h3>
+    <div>
+      <p><b>Ce qu’il veut dire</b>Windows ou macOS ne reconnaît pas l’éditeur du fichier. Il ne parle pas de virus : il vous demande si vous savez d’où vient ce fichier.</p>
+      <p><b>Pourquoi il apparaît</b>Pour être reconnu, il faut payer un certificat pour Windows et un abonnement chez Apple. Cliché Studio est gratuit, sans publicité, et n’a pas ce budget. La version du Microsoft Store, elle, est vérifiée et signée par Microsoft. Ce contrôle ne couvre pas les fichiers de GitHub, pour Windows, Mac ou Linux.</p>
+      <p><b>Comment vérifier</b>Téléchargez Cliché seulement depuis ce site, le Store ou <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">notre page GitHub</a>. Son code est ouvert à tous. Vous pouvez <a href="#empreintes">comparer l’empreinte du fichier</a>. Ensuite, l’application contrôle la signature de chaque mise à jour venue de GitHub.</p>
+    </div>
+  </div>
+  <p class="note"><a href="/nouveautes">Toutes les versions et leurs nouveautés</a></p>
 </section>
 
 <section class="band faq" id="questions">
@@ -266,7 +274,7 @@
     <details><summary>Est-ce que Cliché utilise une IA ?</summary><p>Non. Il prépare vos captures, c’est vous qui les collez dans l’IA de votre choix. Il n’en contient aucune et n’en appelle aucune.</p></details>
     <details><summary>Et si j’ai déjà partagé un mot de passe ?</summary><p>Changez-le tout de suite auprès du service concerné. Supprimer l’image ne suffit pas : elle a pu être copiée.</p></details>
     <details><summary>Où vont mes captures ?</summary><p>Dans un dossier de votre ordinateur, que vous pouvez choisir. Attention : si ce dossier est synchronisé avec OneDrive, iCloud ou Dropbox, une copie part chez eux.</p></details>
-    <details><summary>Comment vérifier le fichier téléchargé ?</summary><p>Chaque version publie les empreintes SHA‑256 de ses fichiers, dans le fichier SHA256SUMS.txt de <a href="https://github.com/thierryvm/cliche/releases/latest" target="_blank" rel="noopener">la page GitHub de la version</a>. Sous Windows, ouvrez PowerShell dans le dossier du fichier et tapez <code>Get-FileHash</code> suivi de son nom. Sur Mac, la commande est <code>shasum -a 256</code>. Sous Linux, <code>sha256sum</code>. Si les deux empreintes sont identiques, le fichier est intact.</p></details>
+    <details id="empreintes"><summary>Comment vérifier le fichier téléchargé ?</summary><p>Chaque version publie les empreintes SHA‑256 de ses fichiers, dans le fichier SHA256SUMS.txt de <a href="https://github.com/thierryvm/cliche/releases/latest" target="_blank" rel="noopener">la page GitHub de la version</a>. Sous Windows, ouvrez PowerShell dans le dossier du fichier et tapez <code>Get-FileHash</code> suivi de son nom. Sur Mac, la commande est <code>shasum -a 256</code>. Sous Linux, <code>sha256sum</code>. Si les deux empreintes sont identiques, le fichier est intact.</p></details>
     <details><summary>L’application existe-t-elle en anglais ?</summary><p>Oui, en français et en anglais. Elle suit la langue de votre ordinateur, et vous pouvez la changer dans Réglages, « Langue de l’interface ».</p></details>
     <details><summary>J’ai trouvé un problème. Où le dire ?</summary><p>Sur <a href="https://github.com/thierryvm/cliche/issues" target="_blank" rel="noopener">la page des signalements GitHub</a>. Pensez à masquer vos secrets sur la capture.</p></details>
   </div>
