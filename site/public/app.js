@@ -50,7 +50,8 @@ function confirmStart(link, version) {
 
 const main = document.getElementById('main-dl');
 if (main && /Windows NT/.test(navigator.userAgent)) {
-  main.href = document.getElementById('store').href;
+  // A page cached before the Store button existed has no #store.
+  main.href = document.getElementById('store')?.href ?? 'https://apps.microsoft.com/detail/9N5RH7TP0KRT';
   main.target = '_blank';
   main.rel = 'noopener';
   main.textContent = TEXT.store;
