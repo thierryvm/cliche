@@ -1,13 +1,13 @@
 {
-  "unreleased": {
+  "0.9.0": {
     "title": "More trust",
     "changes": [
-      "The session tray moves up: your captures show as soon as Cliché opens, without scrolling. The “Capture a region” shortcut is written on its button.",
-      "In the editor, every tool stays visible, “Crop” included, even in a small window.",
-      "Cliché warns you before the copy when an AI may refuse an image because it is too big, or when the batch has too many images.",
       "Quitting Cliché with unsaved masks now asks first, instead of losing them. Before, the capture stayed in the tray without its masks.",
       "With nothing selected, the batch only takes the new captures of the session, not the older ones or the contact sheets. Once copied, they make room for the next one. “Select all” still takes everything.",
       "On Windows, a capture you have just taken no longer goes into the clipboard history (Win+V) or its sync. You can turn this back on in Settings.",
+      "The session tray moves up: your captures show as soon as Cliché opens, without scrolling. The “Capture a region” shortcut is written on its button.",
+      "In the editor, every tool stays visible, “Crop” included, even in a small window.",
+      "Cliché warns you before the copy when an AI may refuse an image because it is too big, or when the batch has too many images.",
       "“Auto-secrets” also masks an email address that the reader cut in two. Always check the image yourself: it can miss some.",
       "A capture deleted by mistake can be brought back: “Undo” stays on screen for a few seconds.",
       "The batch button shows your shortcut, even after you changed it.",
