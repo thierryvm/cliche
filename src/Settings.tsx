@@ -69,7 +69,7 @@ import type {
 import StoreUpdatesPanel from './studio/StoreUpdatesPanel';
 
 import './design/components.css';
-import GifFolder from './studio/GifFolder';
+import FilmFolder from './studio/FilmFolder';
 import LanguageChoice from './studio/LanguageChoice';
 import './studio/studio.css';
 import { t } from './i18n/translate';
@@ -128,6 +128,7 @@ function errorReason(error: unknown): string | undefined {
 const DEFAULT_EXTRA: Record<string, string> = {
   'capture-fullscreen': 'Ctrl+Shift+Digit3',
   'copy-batch': 'Ctrl+Shift+Digit4',
+  'record-video': 'Ctrl+Shift+Digit5',
 };
 
 const EDITOR_TOOL_META: readonly {
@@ -939,6 +940,8 @@ export default function Settings({
                     <span style={{ color: 'var(--danger)' }}>{shortcut.error}</span>
                   ) : shortcut.id === 'capture-fullscreen' ? (
                     t('Photographie instantanément le moniteur choisi et l’empile dans le bac.')
+                  ) : shortcut.id === 'record-video' ? (
+                    t('Une fois pour tracer la zone à filmer, une autre pour arrêter. La qualité est celle choisie à l’accueil.')
                   ) : (
                     t('Place ces vues dans le presse-papiers : elles se collent toutes en une seule fois.')
                   )}
@@ -1178,7 +1181,10 @@ export default function Settings({
           )}
         </div>
 
-        <GifFolder prefs={prefs} onChanged={setPrefs} notify={notify} />
+        <FilmFolder video={false} prefs={prefs} onChanged={setPrefs} notify={notify} />
+        {ON_WINDOWS && (
+          <FilmFolder video prefs={prefs} onChanged={setPrefs} notify={notify} />
+        )}
       </section>
 
       {/* SECTION 3: APPEARANCE & WORKFLOW */}

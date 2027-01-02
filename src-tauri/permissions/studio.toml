@@ -113,9 +113,19 @@ description = "Opens the local tray folder in Windows Explorer."
 commands.allow = ["open_tray_folder"]
 
 [[permission]]
-identifier = "allow-open-tray-gif"
-description = "Opens a GIF of the session tray, or its folder, with the system."
-commands.allow = ["open_tray_gif"]
+identifier = "allow-open-tray-film"
+description = "Opens a GIF or a video of the session tray, or its folder, with the system."
+commands.allow = ["open_tray_film"]
+
+[[permission]]
+identifier = "allow-video-to-sheets"
+description = "Turns a video of the session tray into sheets of pictures, added to the tray and copied."
+commands.allow = ["video_to_sheets"]
+
+[[permission]]
+identifier = "allow-set-film-choice"
+description = "Remembers whether a recording makes a GIF or a video, and the quality of the videos."
+commands.allow = ["set_film_choice"]
 
 [[permission]]
 identifier = "allow-open-project-repo"
@@ -173,14 +183,14 @@ description = "Sets or resets the custom local save directory for all captures."
 commands.allow = ["set_save_dir"]
 
 [[permission]]
-identifier = "allow-set-gif-dir"
-description = "Sets a separate folder for the animated GIFs, or puts them back with the captures."
-commands.allow = ["set_gif_dir"]
+identifier = "allow-set-film-dir"
+description = "Sets a folder of their own for the GIFs, or for the videos, or puts them back with the captures."
+commands.allow = ["set_film_dir"]
 
 [[permission]]
-identifier = "allow-pick-gif-folder"
-description = "Opens the native folder picker dialog to choose the folder of the GIFs."
-commands.allow = ["pick_gif_folder"]
+identifier = "allow-pick-film-folder"
+description = "Opens the native folder picker dialog to choose the folder of the GIFs, or of the videos."
+commands.allow = ["pick_film_folder"]
 
 [[permission]]
 identifier = "allow-pick-save-folder"
@@ -254,18 +264,28 @@ commands.allow = ["run_auto_scroll_capture"]
 
 [[permission]]
 identifier = "allow-choose-recording-zone"
-description = "Opens the veil to choose the part of the screen a GIF will film."
+description = "Opens the veil to choose the part of the screen a GIF or a video will film."
 commands.allow = ["choose_recording_zone"]
 
 [[permission]]
 identifier = "allow-start-recording"
-description = "Starts recording the target display into an animated GIF in pure Rust."
+description = "Starts recording the target display into an animated GIF or a video, on this computer only."
 commands.allow = ["start_recording"]
 
 [[permission]]
 identifier = "allow-stop-recording"
-description = "Stops recording, encodes the animated GIF locally, and places it in the file clipboard."
+description = "Stops recording, completes the GIF or the video locally, and places it in the file clipboard."
 commands.allow = ["stop_recording"]
+
+[[permission]]
+identifier = "allow-pause-recording"
+description = "Holds the running video, or lets it go on."
+commands.allow = ["pause_recording"]
+
+[[permission]]
+identifier = "allow-pause-film"
+description = "Holds the running video, or lets it go on, from the small window beside it."
+commands.allow = ["pause_film"]
 
 [[permission]]
 identifier = "allow-stop-film"

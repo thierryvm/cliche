@@ -16,6 +16,7 @@ import {
   ScanText,
   ShieldAlert,
   SquareDashed,
+  Video,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -37,6 +38,7 @@ const TIP_ICONS: Readonly<Record<SharingTipId, LucideIcon>> = {
   'solid-mask': SquareDashed,
   'save-the-mask': Save,
   'check-the-batch': Layers,
+  'videos-show-all': Video,
   printing: Printer,
   'plain-files': FolderOpen,
   'clipboard-history': ClipboardList,

@@ -24,6 +24,7 @@ export const ENGLISH_STRINGS: Readonly<Record<StringKey, string>> = {
 
   veilHint: 'Enter or double-click to copy · Esc to cancel',
   veilHintFilm: 'Enter to record (15 s max) · Reopen Cliché to stop · Esc to cancel',
+  veilHintVideo: 'Enter to record (60 s max) · Reopen Cliché to stop · Esc to cancel',
 
   copied: 'copied',
   dismissMessage: 'Dismiss message',

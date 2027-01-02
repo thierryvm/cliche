@@ -96,6 +96,7 @@ const FRENCH = {
   /* The same line when the zone is for a GIF. Cliché goes to the taskbar if it stands
      in front of the zone, so this is the last chance to say how to stop. */
   veilHintFilm: 'Entrée filme (15 s max) · Rouvrir Cliché arrête · Échap annule',
+  veilHintVideo: 'Entrée filme (60 s max) · Rouvrir Cliché arrête · Échap annule',
 
   /* The confirmation that follows a capture, and the failure that replaces it.
      `copied` is ONE WORD on purpose: the showcase writes

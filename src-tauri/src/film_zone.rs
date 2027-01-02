@@ -1,4 +1,4 @@
-//! The part of a screen a GIF films, and keeping Cliché out of it meanwhile.
+//! The part of a screen a GIF or a video films, and keeping Cliché out of it meanwhile.
 //!
 //! The zone is drawn on the same veil as a region capture. The last one filmed is
 //! proposed again, drawn on that veil BEFORE anything is recorded: what will be filmed
@@ -31,6 +31,12 @@ impl FilmZone {
         let right = rect.x().checked_add(rect.width())?;
         let bottom = rect.y().checked_add(rect.height())?;
         (right <= screen.width && bottom <= screen.height).then_some(Self { screen, rect })
+    }
+
+    /// The whole of a screen.
+    pub fn whole(screen: Screen) -> Option<Self> {
+        let rect = PhysicalRect::new(0, 0, screen.width, screen.height).ok()?;
+        Self::new(screen, rect)
     }
 
     pub fn screen(&self) -> Screen {
@@ -138,6 +144,27 @@ pub fn is_back(app: &AppHandle) -> bool {
         .is_some_and(|window| {
             window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(true)
         })
+}
+
+/// [`is_back`], asked 60 times a second: straight to Windows, without a word to the thread
+/// that draws the windows.
+#[cfg(windows)]
+pub fn watch_return(app: &AppHandle) -> impl Fn() -> bool {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
+
+    let window = app
+        .get_webview_window(ipc::MAIN_WINDOW_LABEL)
+        .and_then(|window| window.hwnd().ok())
+        .map(|handle| handle.0 as isize);
+    move || {
+        window.is_some_and(|handle| {
+            let handle = HWND(handle as *mut _);
+            // SAFETY: both only read the state of a window, and answer « no » for one that
+            // is gone.
+            unsafe { IsWindowVisible(handle).as_bool() && !IsIconic(handle).as_bool() }
+        })
+    }
 }
 
 /// Brings Cliché back at the end of a recording it had stepped aside for.
