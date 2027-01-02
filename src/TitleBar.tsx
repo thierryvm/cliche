@@ -39,6 +39,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { getVersion } from '@tauri-apps/api/app';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Window as TauriWindow } from '@tauri-apps/api/window';
 import type { UnlistenFn } from '@tauri-apps/api/event';
@@ -218,6 +219,23 @@ export default function TitleBar({
     };
   }, []);
 
+  // The installed version, asked of the application itself: never a constant.
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getVersion().then(
+      (value) => {
+        if (!cancelled) setVersion(value);
+      },
+      () => {
+        /* Plain browser tab outside Tauri: no installed version, nothing shown. */
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const control = maximiseControl(maximised);
 
   return (
@@ -226,6 +244,7 @@ export default function TitleBar({
         <BrandLogo size={24} />
         <p className="c-titlebar__title s-brand__name">{title}</p>
         <span className="s-brand__tag">Studio</span>
+        {version !== null && <span className="s-brand__version">v{version}</span>}
       </div>
       <div className="c-titlebar__tabs s-titlebar__tabs">
         {tabs.map((tab) => (

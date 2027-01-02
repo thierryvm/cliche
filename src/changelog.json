@@ -5,7 +5,8 @@
       "date": null,
       "title": "Imprimer",
       "changes": [
-        { "type": "new", "text": "« Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles." }
+        { "type": "new", "text": "« Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles." },
+        { "type": "new", "text": "Le numéro de la version installée est affiché en haut de la fenêtre, à côté de « Studio »." }
       ]
     },
     {
