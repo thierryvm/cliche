@@ -9,7 +9,7 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
-## À venir
+## 0.10.0 · 2027-01-02
 
 **Vidéo, impression et partage**
 
