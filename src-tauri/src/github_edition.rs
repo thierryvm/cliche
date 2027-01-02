@@ -158,7 +158,13 @@ fn import(app: &AppHandle) -> Result<(), String> {
     } else {
         String::new()
     };
-    managed(app)?.take_over(app, &session, &text, &folders.tray(), &folders.local)?;
+    managed(app)?.take_over(
+        app,
+        &session,
+        &text,
+        &folders.tray(),
+        &[&folders.local, &folders.config],
+    )?;
     take_capture_shortcut(app, &folders.config);
     Ok(())
 }

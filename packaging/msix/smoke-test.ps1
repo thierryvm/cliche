@@ -255,6 +255,10 @@ Wait-For 'its settings are taken over' 30 {
 if (-not (Test-Path (Join-Path $gitHubTray 'cap-1600000000000-7.png'))) {
     throw 'The import took the capture away from the GitHub edition'
 }
+$hashes = $gitHubTray, $captures | ForEach-Object {
+    (Get-FileHash (Join-Path $_ 'cap-1600000000000-7.png')).Hash
+}
+if ($hashes[0] -ne $hashes[1]) { throw 'The imported capture differs from the original' }
 # The settings it brings say French, the language of an edition that never chose.
 Push-Button $window '^(Uninstall the earlier|D.sinstaller l.ancienne)'
 # It copies itself to the temporary folder as Un.exe. After a silent install it does

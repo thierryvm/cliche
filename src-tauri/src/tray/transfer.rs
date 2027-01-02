@@ -31,7 +31,8 @@ pub fn transfer(from: &Path, to: &Path, originals: Originals) -> Result<usize, S
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
         .filter(|name| is_capture_filename(name) || is_film_filename(name))
         .collect();
-    if names.is_empty() {
+    // A list with no file beside it may still name films kept in a folder of their own.
+    if names.is_empty() && load_index(from).is_empty() {
         return Ok(0);
     }
     super::usable_folder(to)?;
@@ -51,6 +52,10 @@ pub fn transfer(from: &Path, to: &Path, originals: Originals) -> Result<usize, S
             if let Err(error) = fs::remove_file(from.join(name)) {
                 eprintln!("[cliche] tray: an original could not be removed: {error}");
             }
+        }
+        // Its list goes last, or the next start would bring back what is deleted here.
+        if failure.is_none() {
+            let _ = fs::remove_file(from.join(INDEX_FILE));
         }
     }
     match failure {
@@ -100,18 +105,23 @@ fn copy_checked(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Either list may name a film of a third folder, copied here by an earlier call: a row
+/// always follows the copy, since the folder it named may go away.
 fn merge_index(from: &Path, to: &Path) -> io::Result<()> {
     let mut items = load_index(to);
-    for mut item in load_index(from) {
-        let here = to.join(&item.filename);
-        if Path::new(&item.path).parent() == Some(from) {
-            if !here.is_file() {
-                continue;
-            }
-            item.path = here.to_string_lossy().into_owned();
+    for item in load_index(from) {
+        let stays_behind = Path::new(&item.path).parent() == Some(from);
+        if stays_behind && !to.join(&item.filename).is_file() {
+            continue;
         }
         if !items.iter().any(|known| known.id == item.id) {
             items.push(item);
+        }
+    }
+    for item in &mut items {
+        let here = to.join(&item.filename);
+        if here.is_file() {
+            item.path = here.to_string_lossy().into_owned();
         }
     }
     items.sort_by_key(|item| std::cmp::Reverse(item.created_at_ms));
@@ -223,8 +233,32 @@ mod tests {
 
         assert!(transfer(&folders.from, &folders.to, Originals::Remove).is_err());
         assert!(!folders.from.join("cap-5-1.png").exists());
-        assert!(folders.to.join("cap-5-1.png").is_file());
+        assert_eq!(
+            fs::read(folders.to.join("cap-5-1.png")).expect("copy"),
+            b"one"
+        );
         assert!(folders.from.join("cap-6-2.png").is_file());
+    }
+
+    #[test]
+    fn a_film_of_a_folder_of_its_own_is_listed_where_its_copy_is() {
+        let folders = Folders::new("films");
+        let films = folders.root.join("gifs");
+        fs::create_dir_all(&films).expect("films folder");
+        let film = films.join("cliche-rec-7.gif");
+        fs::write(&film, b"film").expect("film");
+        let listed = row("cliche-rec-7", &film.to_string_lossy(), 7, "Film");
+        fs::write(folders.from.join(INDEX_FILE), listed).expect("index");
+
+        transfer(&films, &folders.to, Originals::Keep).expect("film copied");
+        transfer(&folders.from, &folders.to, Originals::Keep).expect("list merged");
+        fs::remove_dir_all(&films).expect("the other edition is gone");
+        let items = load_index(&folders.to);
+        assert_eq!(items.len(), 1);
+        assert_eq!(
+            Path::new(&items[0].path),
+            folders.to.join("cliche-rec-7.gif")
+        );
     }
 
     #[test]
