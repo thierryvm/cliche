@@ -255,55 +255,32 @@ if (-not (Test-Path (Join-Path $gitHubTray 'cap-1600000000000-7.png'))) {
 }
 # The settings it brings say French, the language of an edition that never chose.
 Push-Button $window '^(Uninstall the earlier|D.sinstaller l.ancienne)'
-# TEMPORARY: says what stands on screen, three ways of opening it.
-function Show-State([string] $Name) {
-    Write-Host "### $Name"
-    Get-Process | Where-Object { $_.MainWindowTitle -or $_.ProcessName -match 'nsu|^Un|uninst|cliche' } |
-        ForEach-Object { Write-Host "  $($_.Id) $($_.ProcessName) [$($_.MainWindowTitle)] $($_.Path)" }
-    Save-Screen $Name
-    $full = [System.Drawing.Image]::FromFile((Join-Path $Evidence "$Name.png"))
-    $small = New-Object System.Drawing.Bitmap $full, 900, ([int](900 * $full.Height / $full.Width))
-    $stream = New-Object System.IO.MemoryStream
-    $small.Save($stream, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-    $text = [Convert]::ToBase64String($stream.ToArray())
-    for ($i = 0; $i -lt $text.Length; $i += 4000) {
-        Write-Host "JPG:${Name}:$($text.Substring($i, [Math]::Min(4000, $text.Length - $i)))"
-    }
-    $full.Dispose(); $small.Dispose()
-}
-Start-Sleep -Seconds 8
-Show-State 'by-button'
-Get-Process | Where-Object { $_.ProcessName -match 'nsu|^Un_|uninstall' } | Stop-Process -Force
-Invoke-CommandInDesktopPackage -PackageFamilyName $family -AppId $ApplicationId `
-    -Command $env:ComSpec -Args "/d /c explorer.exe `"$gitHubProgram`""
-Start-Sleep -Seconds 8
-Show-State 'by-explorer'
-Get-Process | Where-Object { $_.ProcessName -match 'nsu|^Un_|uninstall' } | Stop-Process -Force
-Start-Process $gitHubProgram
-Start-Sleep -Seconds 5
-Show-State 'from-outside'
-Get-Process | Where-Object { $_.ProcessName -match 'nsu|^Un_|uninstall' } | Stop-Process -Force
-Push-Button $window '^(Uninstall the earlier|D.sinstaller l.ancienne)'
+# It copies itself to the temporary folder as Un.exe. After a silent install it does
+# not know the language, and asks for it first.
 $uninstaller = Wait-For 'the uninstaller of the GitHub edition opens' 30 {
-    Get-Process | Where-Object { $_.MainWindowTitle -match 'Cliche' -and $_.Id -ne $process.Id } |
+    Get-Process Un -ErrorAction SilentlyContinue | Where-Object MainWindowTitle |
         Select-Object -First 1
 }
-Start-Sleep -Seconds 2
 Save-Screen 'uninstaller'
-# Its second page carries the button that starts the work.
+$buttons = New-Object System.Windows.Automation.PropertyCondition(
+    [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+    [System.Windows.Automation.ControlType]::Button)
 $deadline = (Get-Date).AddSeconds(60)
 while ((Test-Path $gitHubProgram) -and (Get-Date) -lt $deadline) {
-    $dialog = Get-Window $uninstaller
-    if ($dialog) {
-        $buttons = New-Object System.Windows.Automation.PropertyCondition(
-            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-            [System.Windows.Automation.ControlType]::Button)
-        $next = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $buttons) |
-            Where-Object { $_.Current.Name -match '^(Next|Suivant|Uninstall|D.sinstaller)' } |
-            Select-Object -First 1
-        if ($next) {
-            $next.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-        }
+    $ofUninstaller = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $uninstaller.Id)
+    # A message of its own stands in front of its window: both are top level.
+    $next = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
+        [System.Windows.Automation.TreeScope]::Children, $ofUninstaller) | ForEach-Object {
+        $text = [System.Windows.Automation.Condition]::TrueCondition
+        $said = $_.FindAll([System.Windows.Automation.TreeScope]::Descendants, $text) |
+            ForEach-Object { $_.Current.Name } | Where-Object { $_ }
+        Write-Host "  uninstaller: $($_.Current.Name) | $($said -join ' | ')"
+        $_.FindAll([System.Windows.Automation.TreeScope]::Descendants, $buttons) |
+            Where-Object { $_.Current.Name -match '^(OK|Next|Suivant|Uninstall|D.sinstaller)' }
+    } | Select-Object -First 1
+    if ($next) {
+        $next.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
     Start-Sleep -Seconds 2
 }
@@ -312,9 +289,10 @@ Wait-For 'the GitHub edition is gone, and Windows no longer lists it' 30 {
     -not (Test-Path $gitHubProgram) -and -not (Test-Path $uninstallKey)
 } | Out-Null
 if (-not (Test-Path (Join-Path $captures 'cap-1600000000000-7.png'))) { throw 'A capture was lost' }
+Write-Host "The Store edition was closed by it: $($process.HasExited)"
 
 Write-Host '--- Uninstall'
-Stop-Process -Id $process.Id -Force
+if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
 Start-Sleep -Seconds 2
 Remove-AppxPackage -Package $installed.PackageFullName
 if (Get-AppxPackage -Name $IdentityName) { throw 'The package is still registered' }
