@@ -29,6 +29,7 @@ import {
 
 import Keys from './Keys';
 import { Glyph, ICON } from './design/Glyph';
+import Switch from './studio/Switch';
 import { hintFor } from './shortcut-hint';
 import type { ShortcutHint } from './shortcut-hint';
 import { readRegistry, waiting } from './shortcut-probe';
@@ -1236,7 +1237,7 @@ export default function Settings({
 
         <LanguageChoice prefs={prefs} notify={notify} />
 
-        <div className="s-setting-row">
+        <div className="s-setting-row s-setting-row--switch">
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">
               {t("Ouvrir l'éditeur automatiquement après une prise")}
@@ -1245,24 +1246,17 @@ export default function Settings({
               {t("Pratique si vous annotez ou floutez systématiquement chaque image prise depuis l'application.")}
             </span>
           </div>
-          <button
-            type="button"
-            className={
-              prefs?.openEditorAfterCapture
-                ? 's-btn-compact s-btn-compact--primary'
-                : 's-btn-compact'
-            }
-            aria-pressed={prefs?.openEditorAfterCapture ?? false}
-            onClick={() => {
+          <Switch
+            label={t("Ouvrir l'éditeur automatiquement après une prise")}
+            checked={prefs?.openEditorAfterCapture ?? false}
+            onToggle={() => {
               void handleToggleAutoEditor();
             }}
-          >
-            {prefs?.openEditorAfterCapture ? t('Activé') : t('Désactivé')}
-          </button>
+          />
         </div>
 
         {ON_WINDOWS && (
-          <div className="s-setting-row">
+          <div className="s-setting-row s-setting-row--switch">
             <div className="s-setting-row__info">
               <span className="s-setting-row__label">
                 {t("Garder les captures dans l'historique de Windows (Win+V)")}
@@ -1271,24 +1265,17 @@ export default function Settings({
                 {t("Désactivé, une capture à peine prise n'entre ni dans l'historique du presse-papiers, ni dans sa synchronisation avec votre compte Microsoft. Ctrl+V marche comme avant.")}
               </span>
             </div>
-            <button
-              type="button"
-              className={
-                prefs?.keepInClipboardHistory
-                  ? 's-btn-compact s-btn-compact--primary'
-                  : 's-btn-compact'
-              }
-              aria-pressed={prefs?.keepInClipboardHistory ?? false}
-              onClick={() => {
+            <Switch
+              label={t("Garder les captures dans l'historique de Windows (Win+V)")}
+              checked={prefs?.keepInClipboardHistory ?? false}
+              onToggle={() => {
                 void handleToggleClipboardHistory();
               }}
-            >
-              {prefs?.keepInClipboardHistory ? t('Activé') : t('Désactivé')}
-            </button>
+            />
           </div>
         )}
 
-        <div className="s-setting-row">
+        <div className="s-setting-row s-setting-row--switch">
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">
               {t('Réduire dans la barre système à la fermeture')}
@@ -1297,23 +1284,16 @@ export default function Settings({
               {t("Garde Cliché actif près de l'horloge (raccourcis globaux toujours prêts). Utilisez le clic droit sur l'icône pour quitter complètement.")}
             </span>
           </div>
-          <button
-            type="button"
-            className={
-              prefs?.minimizeToTray !== false
-                ? 's-btn-compact s-btn-compact--primary'
-                : 's-btn-compact'
-            }
-            aria-pressed={prefs?.minimizeToTray !== false}
-            onClick={() => {
+          <Switch
+            label={t('Réduire dans la barre système à la fermeture')}
+            checked={prefs?.minimizeToTray !== false}
+            onToggle={() => {
               void handleToggleMinimizeToTray();
             }}
-          >
-            {prefs?.minimizeToTray === false ? t('Désactivé') : t('Activé')}
-          </button>
+          />
         </div>
 
-        <div className="s-setting-row">
+        <div className="s-setting-row s-setting-row--switch">
           <div className="s-setting-row__info">
             <span className="s-setting-row__label">
               {t('Lancer Cliché au démarrage du système')}
@@ -1324,20 +1304,13 @@ export default function Settings({
                 : t("Inscrit Cliché Studio dans votre session (Registre Windows, LaunchAgent macOS ou Autostart Linux) pour être prêt dès l'ouverture.")}
             </span>
           </div>
-          <button
-            type="button"
-            className={
-              prefs?.launchAtStartup
-                ? 's-btn-compact s-btn-compact--primary'
-                : 's-btn-compact'
-            }
-            aria-pressed={prefs?.launchAtStartup ?? false}
-            onClick={() => {
+          <Switch
+            label={t('Lancer Cliché au démarrage du système')}
+            checked={prefs?.launchAtStartup ?? false}
+            onToggle={() => {
               void handleToggleLaunchAtStartup();
             }}
-          >
-            {prefs?.launchAtStartup ? t('Activé') : t('Désactivé')}
-          </button>
+          />
         </div>
         {startupRefusal && (
           <div className="c-note c-note--danger" role="alert">
@@ -1415,7 +1388,7 @@ export default function Settings({
             {t('Vérifiez sur GitHub Releases si une version plus récente est disponible et installez-la en un clic avec signature cryptographique Ed25519 (minisign).')}
           </p>
 
-          <div className="s-setting-row">
+          <div className="s-setting-row s-setting-row--switch">
             <div className="s-setting-row__info">
               <span className="s-setting-row__label">
                 {t('Notifier les nouvelles versions au démarrage')}
@@ -1424,20 +1397,13 @@ export default function Settings({
                 {t("Affiche une alerte discrète dès qu'une mise à jour est publiée sur GitHub (sans bloquer le lancement ; désactivable pour un mode 100 % manuel).")}
               </span>
             </div>
-            <button
-              type="button"
-              className={
-                prefs?.autoCheckUpdates !== false
-                  ? 's-btn-compact s-btn-compact--primary'
-                  : 's-btn-compact'
-              }
-              aria-pressed={prefs?.autoCheckUpdates !== false}
-              onClick={() => {
+            <Switch
+              label={t('Notifier les nouvelles versions au démarrage')}
+              checked={prefs?.autoCheckUpdates !== false}
+              onToggle={() => {
                 void handleToggleAutoCheckUpdates();
               }}
-            >
-              {prefs?.autoCheckUpdates === false ? t('Désactivé') : t('Activé')}
-            </button>
+            />
           </div>
 
           <div className="s-setting-row">

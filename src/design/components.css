@@ -210,6 +210,7 @@
  * state, because it is not a copy of it.
  * ==================================================================== */
 
+.c-switch:focus-visible,
 .c-btn:focus-visible,
 .c-btn.is-focus,
 .c-input:focus-visible,
@@ -370,6 +371,120 @@
   box-shadow: var(--elev-0);
   color: var(--text-inert);
   cursor: not-allowed;
+}
+
+/* ==================================================================== *
+ * SWITCH — a setting that is on or off.
+ *
+ * On, the knob is the lit lamp: accent fill and a soft glow. Off, it goes
+ * out: neutral grey, no glow. Position and the word beside it say the same
+ * thing, so colour is never the only cue (PRD A4).
+ *
+ * The knob's fill clears 3:1 on its track in both themes and both states;
+ * scripts/check-contrast.mjs measures it.
+ * ==================================================================== */
+
+.c-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-height: var(--hit-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-text);
+  font-size: var(--size-caption);
+  cursor: pointer;
+}
+
+.c-switch[aria-checked='true'] {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.c-switch__track {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 3rem;
+  height: 1.625rem;
+  border: var(--c-border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-inert);
+  transition:
+    background-color var(--dur-medium) var(--ease-standard),
+    border-color var(--dur-medium) var(--ease-standard),
+    box-shadow var(--dur-medium) var(--ease-standard);
+}
+
+.c-switch__knob {
+  position: absolute;
+  top: 50%;
+  left: 0.25rem;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-strong);
+  /* A slight overshoot: the knob lands, it does not just stop. */
+  transition:
+    transform var(--dur-medium) cubic-bezier(0.34, 1.5, 0.64, 1),
+    background-color var(--dur-medium) var(--ease-standard),
+    box-shadow var(--dur-medium) var(--ease-standard);
+}
+
+.c-switch:hover .c-switch__track {
+  border-color: var(--accent);
+}
+
+.c-switch[aria-checked='true'] .c-switch__track {
+  border-color: var(--accent);
+  background-color: var(--surface-selected);
+  box-shadow: 0 0 0.75rem color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.c-switch[aria-checked='true'] .c-switch__knob {
+  background-color: var(--accent);
+  box-shadow: 0 0 0.625rem 0.0625rem color-mix(in srgb, var(--accent) 75%, transparent);
+  transform: translateX(1.375rem);
+}
+
+/* One ring of light when the user turns it on. Once, then still. */
+.c-switch__knob::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+}
+
+.c-switch.is-touched[aria-checked='true'] .c-switch__knob::after {
+  animation: c-switch-halo calc(var(--dur-medium) * 2.5) var(--ease-out);
+}
+
+@keyframes c-switch-halo {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 1.125rem transparent;
+  }
+}
+
+/* High contrast drops fills and shadows: paint the knob with a system colour. */
+@media (forced-colors: active) {
+  .c-switch__knob {
+    background-color: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .c-switch[aria-checked='true'] .c-switch__knob {
+    background-color: Highlight;
+  }
 }
 
 /* ==================================================================== *
