@@ -1,9 +1,10 @@
 {
   "unreleased": {
-    "title": "Moving to the Store edition",
+    "title": "Moving to the Store, and clearer settings",
     "changes": [
       "Microsoft Store edition: your captures now go to a “Cliché Studio” folder of your own. Before, uninstalling Cliché deleted them. Those already taken are moved there.",
-      "Microsoft Store edition: if the earlier version, the one from GitHub, is on the computer, Cliché offers to import its settings and captures, then to open its uninstaller."
+      "Microsoft Store edition: if the earlier version, the one from GitHub, is on the computer, Cliché offers to import its settings and captures, then to open its uninstaller.",
+      "In Settings, options you turn on or off are now real switches: lit in blue when on, grey when off. The editor's frame has the same one."
     ]
   },
   "0.10.0": {

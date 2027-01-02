@@ -11,10 +11,11 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 ## À venir
 
-**Passer à la version du Store**
+**Passer au Store, et des réglages plus clairs**
 
 - **Sécurité** · Version du Microsoft Store : vos captures vont maintenant dans un dossier « Cliché Studio » à vous. Avant, désinstaller Cliché les effaçait. Celles déjà prises y sont déplacées.
 - **Nouveau** · Version du Microsoft Store : si l'ancienne version, celle de GitHub, est sur l'ordinateur, Cliché propose de reprendre ses réglages et ses captures, puis d'ouvrir son désinstalleur.
+- **Amélioré** · Dans les Réglages, les options à activer ou non sont de vrais interrupteurs : allumés en bleu quand c'est activé, gris quand c'est désactivé. Le cadre de l'éditeur a le même.
 
 ## 0.10.0 · 2027-01-02
 
