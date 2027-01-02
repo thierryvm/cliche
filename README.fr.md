@@ -7,12 +7,15 @@
   <h1>Cliché Studio</h1>
 
   <p>
-    <strong>5 captures, 1 <code>Ctrl+V</code>, ton IA voit tout.</strong><br />
-    Un studio de capture d'écran rapide et 100 % local pour Windows, macOS &amp; Linux, écrit en Rust + Tauri v2.<br />
-    Empile tes vues dans le bac de session, couvre tes secrets de noir avant de partager, annote proprement et colle tout le lot en un seul geste.
+    <strong>Colle toutes tes captures d'un coup.</strong><br />
+    Prends plusieurs captures, cache ce qui est privé, puis colle le tout en une fois dans ton IA, un e-mail ou un ticket.<br />
+    Libre et gratuit, pour Windows, macOS et Linux. Cliché n'envoie rien : c'est toi qui colles.
   </p>
 
   <p>
+    <a href="https://apps.microsoft.com/detail/9N5RH7TP0KRT">
+      <img src="https://img.shields.io/badge/Installer-Microsoft_Store-0078d4?style=for-the-badge" alt="Installer depuis le Microsoft Store" />
+    </a>
     <a href="https://clichestudio.dev">
       <img src="https://img.shields.io/badge/Site-Cliché_Studio-0369a1?style=for-the-badge" alt="Voir la page de Cliché Studio" />
     </a>
@@ -83,20 +86,20 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 
 ## 🖼️ Autres démonstrations en direct
 
-Chaque enregistrement ci-dessous provient de la vraie application Cliché Studio :
+Chaque image ci-dessous montre la vraie interface de Cliché Studio, avec une boutique inventée :
 
 ### Éditeur Pro 16 outils
 Masquage manuel (`B` — Noir plein pour les secrets / Mosaïque / Flou doux) + Auto-secrets, Flèche (`A`), Ligne (`L`), Rectangle (`R`), Surligneur (`H`), Pastilles numérotées (`① ② ③`), Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette `#HEX` (`I`), Règle pixels (`D`), Gomme précise (`E`) et Recadrage (`C`).
 
 <div align="center">
-  <img src="docs/assets/demo-editor-pro.gif" alt="Démo réelle des outils de l'Éditeur Pro : floutage, flèches, étapes numérotées, Projecteur, Loupe, Pipette, Gomme et Recadrage" width="96%" />
+  <img src="packaging/msix/listing/fr/3-editeur.png" alt="Montrez exactement où regarder" width="96%" />
 </div>
 
 ### Cadre & fonds dégradés (Popover `Cadre`)
 Parcours des **12 dégradés Studio**, marges (`S / M / L`), coins arrondis (`0 / 12 / 20 px`) et ombre portée en 1 clic.
 
 <div align="center">
-  <img src="docs/assets/demo-beautify.gif" alt="Démo réelle du mode Cadre avec les 12 thèmes dégradés, marges, coins arrondis et ombres" width="96%" />
+  <img src="packaging/msix/listing/fr/4-cadre.png" alt="Une capture qu'on a envie de montrer" width="96%" />
 </div>
 
 ### 19 raccourcis, thèmes & Centre d'aide 3 onglets
@@ -107,12 +110,11 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 </div>
 
 <details>
-<summary><strong>📸 Voir les captures statiques haute résolution (Workflow · Accueil · Multi-Écrans · Éditeur · Réglages · Aide)</strong></summary>
+<summary><strong>📸 Voir les captures statiques haute résolution (Lot · Masquage · Multi-écrans · Réglages · Aide)</strong></summary>
 <br />
-<p align="center"><img src="docs/assets/showcase-workflow-fr.png" alt="Workflow en 3 étapes : Tout Capturer, Éditeur 16 Outils avec OCR Local, Collage en Lot IA (1 Clic)" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Accueil Cliché Studio avec Page défilante, Enregistreur GIF et Bac de session" width="94%" /></p>
+<p align="center"><img src="packaging/msix/listing/fr/1-lot.png" alt="Quatre captures, un seul collage" width="94%" /></p>
+<p align="center"><img src="packaging/msix/listing/fr/2-masquer.png" alt="Cachez ce qui est privé" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-monitor-picker.png" alt="Sélecteur multi-écrans Cliché Studio" width="88%" /></p>
-<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Éditeur Pro 16 outils avec Flouter, Auto-secrets, OCR Texte et Règle pixels" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-settings.png" alt="Écran des réglages Cliché Studio avec 19 raccourcis modifiables" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-help.png" alt="Centre d'aide Cliché Studio en 3 onglets avec recherche instantanée" width="94%" /></p>
 </details>
@@ -147,6 +149,8 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 ---
 
 ## 📦 Installation (Windows · macOS · Linux)
+
+**Sous Windows, le plus simple est le [Microsoft Store](https://apps.microsoft.com/detail/9N5RH7TP0KRT)** : cette version est signée par Microsoft et se met à jour toute seule. Les fichiers ci-dessous, sur GitHub, ne sont pas signés.
 
 Ouvre la **[dernière release GitHub (v0.9.0)](https://github.com/thierryvm/cliche/releases/latest)** et télécharge le paquet adapté à ton système (aucun compte GitHub requis) :
 
@@ -253,7 +257,7 @@ Les fichiers compilés sont générés dans :
 
 Cliché Studio est un logiciel libre, distribué sous la **licence GNU General Public License version 3 (GPL-3.0-only)** — voir [`LICENSE`](LICENSE) pour le texte complet. Tu peux l'utiliser, le copier, l'étudier, le modifier et le redistribuer librement ; si tu diffuses une version modifiée, tu dois partager tes modifications sous la même licence GPL-3.0 et rendre le code source correspondant disponible. Le programme est fourni **sans aucune garantie**, comme l'indique la licence.
 
-Cliché Studio est développé par une seule personne, sur son temps libre. S'il t'est utile, **les dons sont les bienvenus** : ils aident à couvrir le temps de développement et à garder le projet gratuit, local et sans tracking.
+Cliché Studio est développé par une seule personne, sur son temps libre.
 
 ---
 
