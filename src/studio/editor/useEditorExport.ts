@@ -221,13 +221,14 @@ export function useEditorExport({
 
   /** Prints what is on screen, masks included, without saving it. */
   const handlePrint = useCallback(async (): Promise<void> => {
-    if (!bitmap || saving || locked) return;
+    // A mask still under the mouse is not in the export yet: the secret would be printed.
+    if (!bitmap || saving || locked || draft !== null) return;
     try {
       await printPngs([exportFlattenedPng]);
     } catch (error: unknown) {
       onError(error instanceof Error ? error.message : String(error));
     }
-  }, [bitmap, saving, locked, exportFlattenedPng, onError]);
+  }, [bitmap, saving, locked, draft, exportFlattenedPng, onError]);
 
   return { bitmap, saving, handleSave, handlePrint };
 }
