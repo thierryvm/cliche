@@ -311,3 +311,23 @@ commands.allow = ["reset_editor_shortcuts"]
 identifier = "allow-set-shortcut-recording"
 description = "Holds Cliché's own shortcuts while a settings field records a combination."
 commands.allow = ["set_shortcut_recording"]
+
+[[permission]]
+identifier = "allow-find-github-edition"
+description = "Tells the Store edition whether the GitHub one left settings, captures or an uninstaller."
+commands.allow = ["find_github_edition"]
+
+[[permission]]
+identifier = "allow-import-github-edition"
+description = "Copies the settings and captures of the GitHub edition into the Store one."
+commands.allow = ["import_github_edition"]
+
+[[permission]]
+identifier = "allow-dismiss-github-edition"
+description = "Closes the offer about the GitHub edition for good."
+commands.allow = ["dismiss_github_edition"]
+
+[[permission]]
+identifier = "allow-uninstall-github-edition"
+description = "Opens the GitHub edition's own uninstaller, once nothing would be lost with it."
+commands.allow = ["uninstall_github_edition"]

@@ -618,3 +618,32 @@ export function formatTime(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
+
+/** What is left of the GitHub edition, seen from the Microsoft Store one. */
+export interface GitHubEdition {
+  /** Its settings or captures are on this computer. */
+  readonly hasData: boolean;
+  /** They were taken over already. */
+  readonly imported: boolean;
+  readonly installed: boolean;
+  /** The offer at the top of the window was closed. */
+  readonly dismissed: boolean;
+}
+
+export function findGitHubEdition(): Promise<GitHubEdition> {
+  return invoke<GitHubEdition>('find_github_edition');
+}
+
+/** Copies its settings and captures. The language may change: reload the page after it. */
+export function importGitHubEdition(): Promise<GitHubEdition> {
+  return invoke<GitHubEdition>('import_github_edition');
+}
+
+export function dismissGitHubEdition(): Promise<void> {
+  return invoke<void>('dismiss_github_edition');
+}
+
+/** Opens its own uninstaller, which asks before it removes anything. */
+export function uninstallGitHubEdition(): Promise<void> {
+  return invoke<void>('uninstall_github_edition');
+}

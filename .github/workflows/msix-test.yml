@@ -25,6 +25,7 @@ on:
       - "src-tauri/Cargo.lock"
       - "src-tauri/Cargo.toml"
       - "src-tauri/icons/icon.ico"
+      - "src-tauri/src/github_edition.rs"
       - "src-tauri/src/lib.rs"
       - "src-tauri/src/ocr_windows.rs"
       - "src-tauri/src/packaged.rs"
@@ -32,11 +33,13 @@ on:
       - "src-tauri/src/settings.rs"
       - "src-tauri/src/systray.rs"
       - "src-tauri/src/tray.rs"
+      - "src-tauri/src/tray/transfer.rs"
       - "src-tauri/src/updater.rs"
       - "src-tauri/tauri.conf.json"
       # The smoke test reads and pushes what these files put on screen.
       - "src/Settings.tsx"
       - "src/strings.ts"
+      - "src/studio/GitHubEditionOffer.tsx"
       - "src/studio/StoreUpdatesPanel.tsx"
 
 permissions:
@@ -107,13 +110,20 @@ jobs:
           if (-not $binary) { throw 'No test binary was produced' }
           "binary=$binary" >> $env:GITHUB_OUTPUT
 
+      # The real one, as people have it: the package has to open its uninstaller.
+      - name: Fetch the released GitHub edition
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v0.9.0 --repo thierryvm/cliche --pattern "*setup.exe" --output "$env:RUNNER_TEMP\github-edition-setup.exe"
+
       - name: Install, launch, capture, paste, uninstall
         shell: powershell
         env:
           TEST_BINARY: ${{ steps.tests.outputs.binary }}
         run: |
           $package = Get-Item dist-packages\msix\*.msix
-          .\packaging\msix\smoke-test.ps1 -Package $package.FullName -TestBinary $env:TEST_BINARY -GitHubEdition "$PWD\src-tauri\target\release\cliche.exe" -Evidence "$PWD\dist-packages\evidence"
+          .\packaging\msix\smoke-test.ps1 -Package $package.FullName -TestBinary $env:TEST_BINARY -GitHubEdition "$PWD\src-tauri\target\release\cliche.exe" -GitHubInstaller "$env:RUNNER_TEMP\github-edition-setup.exe" -Evidence "$PWD\dist-packages\evidence"
 
       - name: Keep the package and the captures taken by the test
         if: always()

@@ -15,8 +15,10 @@
 //!   the folders, the lock and the WebView2 data at once.
 //! - **The captures folder.** Only the app itself sees a redirected file at the
 //!   path it asked for. The batch copy hands FILE PATHS to other applications
-//!   (`CF_HDROP`), so a redirected path would paste nothing. `LocalState` is the
-//!   one per-app folder whose path is the same for everybody.
+//!   (`CF_HDROP`), so a redirected path would paste nothing. `LocalState` is read by
+//!   everybody, but Windows deletes it with the package, captures included. So they go
+//!   to a folder of the user's own, outside `Pictures`: OneDrive may send that one to
+//!   the cloud.
 //! - **Updates.** The Store delivers them. Running the GitHub installer from
 //!   here would put a second Cliché next to the first.
 //! - **Start with Windows.** The `Run` registry key is redirected as well, so
@@ -28,6 +30,9 @@ use std::path::PathBuf;
 /// packaging tests hold the two together.
 #[cfg(windows)]
 const STARTUP_TASK_ID: &str = "ClicheStudioStartup";
+
+/// The captures folder of the Store edition, in the personal folder of the user.
+pub const CAPTURES_FOLDER: &str = "Cliché Studio";
 
 /// `true` when this process runs from an MSIX package (Microsoft Store edition).
 pub fn is_packaged() -> bool {

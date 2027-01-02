@@ -17,6 +17,7 @@ mod displays;
 mod film_badge;
 mod film_zone;
 pub mod geometry;
+mod github_edition;
 pub mod ipc;
 mod launch;
 mod lifecycle;
@@ -216,6 +217,10 @@ pub fn run() {
             prefs::pick_film_folder,
             prefs::pick_save_folder,
             prefs::set_extra_shortcut,
+            github_edition::find_github_edition,
+            github_edition::import_github_edition,
+            github_edition::dismiss_github_edition,
+            github_edition::uninstall_github_edition,
             prefs::set_editor_shortcut,
             prefs::reset_editor_shortcuts,
             ocr::ocr_tray_item,
@@ -290,6 +295,7 @@ pub fn run() {
             let default_tray_dir = tray::Tray::default_dir(app.handle())
                 .unwrap_or_else(|_| std::env::temp_dir().join("cliche-tray"));
             let studio_prefs = prefs::StudioPrefs::load(app.handle(), default_tray_dir.clone());
+            github_edition::rescue_packaged_captures(&default_tray_dir);
             let effective_dir = studio_prefs.effective_save_dir();
             // A video cut short by a crash is of no use, and shows the screen.
             let films = studio_prefs.film_save_dir(true);

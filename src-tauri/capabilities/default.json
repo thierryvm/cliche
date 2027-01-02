@@ -74,6 +74,10 @@
     "allow-stop-recording",
     "allow-pause-recording",
     "allow-get-recording-status",
+    "allow-find-github-edition",
+    "allow-import-github-edition",
+    "allow-dismiss-github-edition",
+    "allow-uninstall-github-edition",
     "allow-check-for-update",
     "allow-download-and-install-update"
   ]

@@ -17,6 +17,8 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Nouveau** · « Images pour IA » parcourt toute la vidéo et garde une vue datée à chaque changement d'écran, sur 10 images au maximum : même une IA qui ne lit pas les vidéos peut la suivre.
 - **Sécurité** · Rien n'est masqué dans une vidéo, même par « Auto-secrets » : Cliché le rappelle. Sur les « Images pour IA », vous pouvez masquer.
 - **Nouveau** · « Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles.
+- **Sécurité** · Version du Microsoft Store : vos captures vont maintenant dans un dossier « Cliché Studio » à vous. Avant, désinstaller Cliché les effaçait. Celles déjà prises y sont déplacées.
+- **Nouveau** · Version du Microsoft Store : si l'ancienne version, celle de GitHub, est sur l'ordinateur, Cliché propose de reprendre ses réglages et ses captures, puis d'ouvrir son désinstalleur.
 
 ## 0.9.0 · 2027-01-01
 

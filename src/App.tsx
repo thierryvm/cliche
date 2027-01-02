@@ -35,6 +35,7 @@ import {
 } from './studio/api';
 import type { ThemeMode, UpdateCheckResult } from './studio/api';
 import { leaveThrough } from './studio/leave-guard';
+import { GitHubEditionNotice } from './studio/GitHubEditionOffer';
 import Notice from './studio/Notice';
 
 import './design/components.css';
@@ -297,6 +298,7 @@ export default function App() {
           </div>
         </div>
       )}
+      {screen !== 'settings' && <GitHubEditionNotice />}
       <div className="c-shell__body">
         {screen === 'settings' ? (
           <Settings
