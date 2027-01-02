@@ -1,8 +1,8 @@
 {
   "releases": [
     {
-      "version": "unreleased",
-      "date": null,
+      "version": "0.10.0",
+      "date": "2027-01-02",
       "title": "Vidéo, impression et partage",
       "changes": [
         { "type": "new", "text": "Sous Windows, Cliché filme de vraies vidéos : tout l'écran ou une zone, 60 secondes au maximum, sans son, en trois qualités. Ctrl + Maj + 5 lance, puis arrête. « Pause » suspend le film." },
