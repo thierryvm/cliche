@@ -61,7 +61,8 @@ if (main && /Windows NT/.test(navigator.userAgent)) {
 const own = /Macintosh/.test(navigator.userAgent) ? 'mac'
   : /Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? 'linux' : null;
 const choice = own && document.querySelector(`.tabs [value=${own}]`);
-if (choice) choice.checked = true;
+// A choice already made, or brought back by a reload, is the visitor's: leave it alone.
+if (choice && document.querySelector('.tabs :checked')?.defaultChecked) choice.checked = true;
 
 // A link to an answer opens it, from this page or from another one.
 function openAnswer(hash) {
@@ -70,6 +71,7 @@ function openAnswer(hash) {
   if (answer instanceof HTMLDetailsElement) answer.open = true;
 }
 openAnswer(location.hash);
+addEventListener('hashchange', () => openAnswer(location.hash));
 for (const link of document.querySelectorAll('a[href="#empreintes"], a[href="#avertissement"]')) {
   link.addEventListener('click', () => openAnswer(link.hash));
 }
