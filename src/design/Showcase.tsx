@@ -17,6 +17,7 @@ import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
 import { Glyph, ICON } from './Glyph';
+import Switch from '../studio/Switch';
 import './components.css';
 
 type SpecimenProps = {
@@ -1317,6 +1318,20 @@ export default function Showcase() {
                 >
                   <Glyph d={ICON.trash} />
                 </button>
+              </Specimen>
+            </div>
+          </div>
+        </Section>
+
+        {/* ---------------------------------------------------------- */}
+        <Section id="s-switch" label="Interrupteur">
+          <div className="c-panel c-stack">
+            <div className="c-specimens">
+              <Specimen caption="éteint · bouton --border-strong">
+                <Switch label="Exemple éteint" checked={false} onToggle={() => undefined} />
+              </Specimen>
+              <Specimen caption="allumé · bouton --accent et halo">
+                <Switch label="Exemple allumé" checked onToggle={() => undefined} />
               </Specimen>
             </div>
           </div>

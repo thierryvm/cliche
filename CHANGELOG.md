@@ -9,6 +9,12 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
+## À venir
+
+**Réglages plus clairs**
+
+- **Amélioré** · Dans les Réglages, les options à activer ou non sont de vrais interrupteurs : allumés en bleu quand c'est activé, gris quand c'est désactivé. Le cadre de l'éditeur a le même.
+
 ## 0.10.0 · 2027-01-02
 
 **Vidéo, impression et partage**

@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "unreleased",
+      "date": null,
+      "title": "Réglages plus clairs",
+      "changes": [
+        { "type": "improved", "text": "Dans les Réglages, les options à activer ou non sont de vrais interrupteurs : allumés en bleu quand c'est activé, gris quand c'est désactivé. Le cadre de l'éditeur a le même." }
+      ]
+    },
+    {
       "version": "0.10.0",
       "date": "2027-01-02",
       "title": "Vidéo, impression et partage",

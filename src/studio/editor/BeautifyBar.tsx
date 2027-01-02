@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Sparkles, X } from 'lucide-react';
 
+import Switch from '../Switch';
 import { UI_STRINGS } from '../../strings';
 import { BEAUTIFY_BACKGROUNDS } from '../annotations';
 import type { BeautifyOptions } from '../annotations';
@@ -47,14 +48,11 @@ export default function BeautifyBar({
           <span>{t('Cadre & fond dégradé')}</span>
         </div>
         <div className="s-editor__cluster">
-          <button
-            type="button"
-            className="s-tool-btn s-tool-btn--compact"
-            aria-pressed={beautify.enabled}
-            onClick={() => onChange((prev) => ({ ...prev, enabled: !prev.enabled }))}
-          >
-            {beautify.enabled ? t('Activé') : t('Désactivé')}
-          </button>
+          <Switch
+            label={t('Cadre & fond dégradé')}
+            checked={beautify.enabled}
+            onToggle={() => onChange((prev) => ({ ...prev, enabled: !prev.enabled }))}
+          />
           <button
             type="button"
             className="s-btn-compact s-btn-compact--icon"
