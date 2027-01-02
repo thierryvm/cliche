@@ -146,6 +146,11 @@ export function copyTrayBatch(ids: readonly string[]): Promise<BatchCopyResult> 
   return invoke<BatchCopyResult>('copy_tray_batch', { ids });
 }
 
+/** Opens the share window of Windows on the saved files. Nothing leaves before a choice there. */
+export function shareTrayItems(ids: readonly string[]): Promise<number> {
+  return invoke<number>('share_tray_items', { ids });
+}
+
 export function stitchTrayItems(
   ids: readonly string[],
   layout: StitchLayout,

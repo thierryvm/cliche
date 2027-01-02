@@ -34,6 +34,7 @@ pub mod recorder;
 pub mod scroll;
 pub mod secrets;
 mod settings;
+mod share;
 mod shortcut;
 mod shortcuts;
 pub mod systray;
@@ -183,6 +184,7 @@ pub fn run() {
             tray::read_tray_png,
             tray::copy_tray_item,
             tray::copy_tray_batch,
+            share::share_tray_items,
             tray::stitch_tray_items,
             tray::save_edited_item,
             tray::import_tray_png,

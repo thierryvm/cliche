@@ -19,12 +19,14 @@ on:
       - "src-tauri/src/launch.rs"
       - "src-tauri/src/recorder.rs"
       - "src-tauri/src/scroll.rs"
+      - "src-tauri/src/share.rs"
       - "src-tauri/src/tray.rs"
       - "src-tauri/src/veil/**"
       - "src-tauri/src/video/**"
       - "src/Launcher.tsx"
       - "src/studio/editor/useEditorExport.ts"
       - "src/studio/print/**"
+      - "src/studio/share/**"
       - "src/film/**"
       - "src/studio/film/**"
       - "src/veil/**"
@@ -41,7 +43,7 @@ env:
 
 jobs:
   desktop:
-    name: Scrolling capture, GIF, video and printing on Windows
+    name: Scrolling capture, GIF, video, printing and sharing on Windows
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
@@ -99,6 +101,11 @@ jobs:
         if: always()
         timeout-minutes: 5
         run: node scripts/e2e-windows/print.cjs src-tauri/target/release/cliche.exe
+
+      - name: Sharing
+        if: always()
+        timeout-minutes: 5
+        run: node scripts/e2e-windows/share.cjs src-tauri/target/release/cliche.exe
 
       - name: Keep the pictures
         if: always()

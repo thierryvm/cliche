@@ -11,12 +11,14 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 ## À venir
 
-**Vidéo et impression**
+**Vidéo, impression et partage**
 
 - **Nouveau** · Sous Windows, Cliché filme de vraies vidéos : tout l'écran ou une zone, 60 secondes au maximum, sans son, en trois qualités. Ctrl + Maj + 5 lance, puis arrête. « Pause » suspend le film.
 - **Nouveau** · « Images pour IA » parcourt toute la vidéo et garde une vue datée à chaque changement d'écran, sur 10 images au maximum : même une IA qui ne lit pas les vidéos peut la suivre.
 - **Sécurité** · Rien n'est masqué dans une vidéo, même par « Auto-secrets » : Cliché le rappelle. Sur les « Images pour IA », vous pouvez masquer.
 - **Nouveau** · « Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles.
+- **Nouveau** · « Partager » (Ctrl+E), sous Windows : les captures du lot passent à la fenêtre de partage de Windows, où vous choisissez l'application. Cliché les relit avant, et prévient si un secret semble encore lisible.
+- **Nouveau** · Le numéro de la version installée est affiché en haut de la fenêtre, à côté de « Studio ».
 - **Sécurité** · Version du Microsoft Store : vos captures vont maintenant dans un dossier « Cliché Studio » à vous. Avant, désinstaller Cliché les effaçait. Celles déjà prises y sont déplacées.
 - **Nouveau** · Version du Microsoft Store : si l'ancienne version, celle de GitHub, est sur l'ordinateur, Cliché propose de reprendre ses réglages et ses captures, puis d'ouvrir son désinstalleur.
 

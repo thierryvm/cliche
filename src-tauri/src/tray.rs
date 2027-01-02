@@ -596,6 +596,32 @@ impl Tray {
         (taken, left_out)
     }
 
+    /// The saved files of these captures, in this order, for another application.
+    /// Refused as a whole when one of them has masks not saved yet, or is gone: what
+    /// leaves has to be exactly what was chosen.
+    pub fn shareable_paths(&self, ids: &[String]) -> Result<Vec<PathBuf>, String> {
+        let unsaved = self.unsaved().clone();
+        if unsaved.is_some_and(|id| ids.contains(&id)) {
+            return Err(tr!(
+                "Rien n'est partagé : enregistrez d'abord la capture que vous annotez.",
+                "Nothing was shared: save the capture you are annotating first."
+            ));
+        }
+        let paths: Vec<PathBuf> = ids
+            .iter()
+            .filter_map(|id| self.find(id))
+            .map(|item| PathBuf::from(item.path))
+            .filter(|path| path.is_file())
+            .collect();
+        if paths.is_empty() || paths.len() != ids.len() {
+            return Err(tr!(
+                "Rien n'est partagé : une des captures n'est plus dans le bac.",
+                "Nothing was shared: one of the captures is no longer in the tray."
+            ));
+        }
+        Ok(paths)
+    }
+
     /// Remembers what a batch took, so that the next series starts without it.
     pub fn batch_copied(&self, paths: &[PathBuf]) {
         let ids: Vec<String> = self
@@ -2446,6 +2472,28 @@ mod tests {
 
         *tray.unsaved() = None;
         assert_eq!(tray.batch_paths(BatchScope::Selection).0.len(), 1);
+    }
+
+    #[test]
+    fn sharing_takes_exactly_what_was_chosen_or_nothing() {
+        let folder = Folder::new("share");
+        let tray = folder.tray(&["cap-3-3", "cap-2-2", "cap-1-1"]);
+        let ids =
+            |wanted: &[&str]| -> Vec<String> { wanted.iter().map(|id| (*id).to_owned()).collect() };
+
+        let paths = tray
+            .shareable_paths(&ids(&["cap-1-1", "cap-3-3"]))
+            .expect("both are there");
+        assert!(paths[0].ends_with("cap-1-1.png") && paths[1].ends_with("cap-3-3.png"));
+
+        // Its file still shows what the masks cover.
+        *tray.unsaved() = Some("cap-2-2".to_owned());
+        assert!(tray.shareable_paths(&ids(&["cap-1-1", "cap-2-2"])).is_err());
+        assert!(tray.shareable_paths(&ids(&["cap-1-1"])).is_ok());
+
+        assert!(tray.shareable_paths(&[]).is_err());
+        assert!(tray.shareable_paths(&ids(&["cap-1-1", "cap-9-9"])).is_err());
+        assert!(tray.shareable_paths(&ids(&["../cap-1-1"])).is_err());
     }
 
     #[test]

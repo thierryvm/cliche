@@ -14,6 +14,7 @@ import {
   Printer,
   Save,
   ScanText,
+  Share2,
   ShieldAlert,
   SquareDashed,
   Video,
@@ -40,6 +41,7 @@ const TIP_ICONS: Readonly<Record<SharingTipId, LucideIcon>> = {
   'check-the-batch': Layers,
   'videos-show-all': Video,
   printing: Printer,
+  'share-window': Share2,
   'plain-files': FolderOpen,
   'clipboard-history': ClipboardList,
 };

@@ -75,6 +75,14 @@
   flex: none;
 }
 
+.s-brand__version {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .s-titlebar__tabs {
   gap: 0.25rem;
 }
@@ -82,6 +90,14 @@
 .s-titlebar__tab {
   gap: 0.4rem;
   font-size: 0.88rem;
+}
+
+/* The version leaves first, before it can slide under the tabs (Settings and
+   Help show it too). */
+@media (max-width: 52rem) {
+  .s-brand__version {
+    display: none;
+  }
 }
 
 /* In a narrow window the close button was pushed out of sight. The names give
@@ -389,6 +405,16 @@
   gap: var(--space-3);
   min-width: 0;
   flex: 1 1 20rem;
+}
+
+.s-spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font-size: var(--size-caption);
+  color: var(--text-muted);
 }
 
 .s-batch-risk {
