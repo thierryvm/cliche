@@ -141,6 +141,7 @@ Obsidian Dark & Alabaster Light (143/143 WCAG AA contrasts verified), export for
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
 | `Ctrl + S` / `Ctrl + Enter` | Save annotated PNG & copy to clipboard |
 | `Ctrl + P` | Print the image with its masks and annotations (in the tray: the captures of the batch) |
+| `Ctrl + E` | In the tray, on Windows: share the captures of the batch with another app |
 | `Del` / `Esc` | Delete selected shape / Close popover, cancel, or exit editor |
 
 ---
@@ -177,7 +178,7 @@ brew install --cask thierryvm/tap/cliche
 
 ## 🔒 Privacy & Security Architecture
 
-**Your screenshots never leave your machine. Ever.**
+**Cliché never sends your screenshots. Ever.** They only leave if you paste, print or share them yourself.
 
 - **Zero telemetry, 100% local captures:** No analytics, no crash reporter, no account, and no image uploads. The *only* outbound HTTPS connection is checking public GitHub Releases (`github.com/thierryvm/cliche/releases/latest`, with a non-blocking startup notification that can be turned off in Settings for strict manual-only checks). Starting with `v0.6.6`, updates use Rust `reqwest` TLS via `tauri-plugin-updater` (`latest.json`, no external `curl` subprocess) and mandatory fail-closed **Ed25519 minisign** verification (`v0.6.5` still uses SHA-256 integrity verification). See [`PRIVACY.md`](PRIVACY.md) for full GDPR & EU AI Act details.
 - **Strict Content Security Policy (CSP):** `connect-src` allows only local Tauri IPC (`ipc:`), never `http:`/`https:` external hosts.

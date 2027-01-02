@@ -30,6 +30,7 @@ import {
   RefreshCw,
   ScanText,
   ScrollText,
+  Share2,
   Square,
   Timer,
   Trash2,
@@ -111,6 +112,9 @@ import './studio/studio.css';
 import { toastDuration } from './studio/toast';
 import { isPrintKey } from './studio/print/key';
 import { printPngs } from './studio/print/print';
+import ShareWarning from './studio/share/ShareWarning';
+import { isFilm } from './studio/film/source';
+import { useShare } from './studio/share/useShare';
 import type { Toast } from './studio/toast';
 import { drawn } from './shortcut-recorder';
 import { t, tn } from './i18n/translate';
@@ -176,11 +180,6 @@ let keptSelection: readonly string[] = [];
 /** The scrolling capture in progress, kept for the same reason. */
 let keptScroll: ScrollSessionStatus | null = null;
 let missingDirTold = false;
-
-/** A GIF or a video: annotating it, or reading its text, would lose the movement. */
-function isFilm(item: TrayItem): boolean {
-  return item.source === 'gif' || item.source === 'video';
-}
 
 /** The tray id of a film is its file name without the extension. */
 function filmTrayId(filename: string): string {
@@ -499,6 +498,15 @@ export default function Launcher() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editingItem, windowPickerOpen, monitorPickerMode]);
+
+  const sharing = useShare({
+    items: activeBatchIds.flatMap((id) => items.find((item) => item.id === id) ?? []),
+    listening:
+      ON_WINDOWS && editingItem === null && !windowPickerOpen && monitorPickerMode === null,
+    busy: busy !== null,
+    setBusy: (sharingNow) => setBusy(sharingNow ? 'share' : null),
+    onError: (message) => showToast('danger', message),
+  });
 
   const aiRisk = describeAiRisk(items.filter((item) => activeBatchIds.includes(item.id)));
 
@@ -1517,8 +1525,36 @@ export default function Launcher() {
               <Printer size={15} strokeWidth={2} aria-hidden="true" />
               <span>{busy === 'print' ? t('Préparation…') : t('Imprimer')}</span>
             </button>
+            {ON_WINDOWS && (
+              <button
+                type="button"
+                className="s-btn-compact"
+                title={t('Relit les captures du lot, puis ouvre la fenêtre de partage de Windows (Ctrl+E). Pour Discord : « Copier le lot », puis Ctrl+V')}
+                disabled={activeBatchIds.length === 0 || busy !== null}
+                onClick={() => {
+                  void sharing.share();
+                }}
+              >
+                <Share2 size={15} strokeWidth={2} aria-hidden="true" />
+                <span>{busy === 'share' ? t('Relecture…') : t('Partager')}</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {sharing.warning && (
+          <ShareWarning
+            check={sharing.warning}
+            onReview={(item) => {
+              sharing.cancel();
+              setEditingItem(item);
+            }}
+            onShareAnyway={() => {
+              void sharing.shareAnyway();
+            }}
+            onCancel={sharing.cancel}
+          />
+        )}
 
         {aiRisk !== null && (
           <div className="c-note c-note--warning s-batch-risk" role="status">

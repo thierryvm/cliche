@@ -23,6 +23,7 @@
     "allow-read-tray-png",
     "allow-copy-tray-item",
     "allow-copy-tray-batch",
+    "allow-share-tray-items",
     "allow-stitch-tray-items",
     "allow-save-edited-item",
     "allow-import-tray-png",
