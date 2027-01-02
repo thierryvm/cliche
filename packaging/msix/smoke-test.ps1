@@ -68,6 +68,8 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -Namespace Cliche -Name Keyboard -MemberDefinition @'
 [DllImport("user32.dll")]
 public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+[DllImport("user32.dll")]
+public static extern bool PostMessage(IntPtr window, uint message, IntPtr id, IntPtr button);
 '@
 
 # Ctrl + Shift + <digit>, the way a real keyboard sends it.
@@ -262,25 +264,22 @@ $uninstaller = Wait-For 'the uninstaller of the GitHub edition opens' 30 {
         Select-Object -First 1
 }
 Save-Screen 'uninstaller'
-$buttons = New-Object System.Windows.Automation.PropertyCondition(
-    [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-    [System.Windows.Automation.ControlType]::Button)
+# Each of its windows, messages included, calls its "go on" button 1 (IDOK). Asked
+# for directly: a click sent from here is ignored while the window is not in front.
+$ofUninstaller = New-Object System.Windows.Automation.PropertyCondition(
+    [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $uninstaller.Id)
 $deadline = (Get-Date).AddSeconds(60)
 while ((Test-Path $gitHubProgram) -and (Get-Date) -lt $deadline) {
-    $ofUninstaller = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $uninstaller.Id)
-    # A message of its own stands in front of its window: both are top level.
-    $next = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
-        [System.Windows.Automation.TreeScope]::Children, $ofUninstaller) | ForEach-Object {
-        $text = [System.Windows.Automation.Condition]::TrueCondition
-        $said = $_.FindAll([System.Windows.Automation.TreeScope]::Descendants, $text) |
+    $dialog = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
+        [System.Windows.Automation.TreeScope]::Children, $ofUninstaller)
+    if ($dialog) {
+        $said = $dialog.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.Condition]::TrueCondition) |
             ForEach-Object { $_.Current.Name } | Where-Object { $_ }
-        Write-Host "  uninstaller: $($_.Current.Name) | $($said -join ' | ')"
-        $_.FindAll([System.Windows.Automation.TreeScope]::Descendants, $buttons) |
-            Where-Object { $_.Current.Name -match '^(OK|Next|Suivant|Uninstall|D.sinstaller)' }
-    } | Select-Object -First 1
-    if ($next) {
-        $next.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Write-Host "  $($dialog.Current.Name): $($said -join ' | ')"
+        $handle = [IntPtr] $dialog.Current.NativeWindowHandle
+        [Cliche.Keyboard]::PostMessage($handle, 0x111, [IntPtr] 1, [IntPtr]::Zero) | Out-Null
     }
     Start-Sleep -Seconds 2
 }
