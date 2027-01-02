@@ -26,7 +26,7 @@ use crate::tray::{self, Tray};
 use crate::updater;
 use crate::video::Quality;
 
-const PREFS_FILE: &str = "studio-prefs.tsv";
+pub(crate) const PREFS_FILE: &str = "studio-prefs.tsv";
 
 pub const EXTRA_FULLSCREEN_ID: &str = "capture-fullscreen";
 pub const EXTRA_BATCH_COPY_ID: &str = "copy-batch";
@@ -117,6 +117,9 @@ struct PersistedPrefs {
     film_zone: Option<FilmZone>,
     gif_save_dir: Option<String>,
     video_save_dir: Option<String>,
+    /// Store edition: what was answered about the GitHub one (see `github_edition.rs`).
+    github_edition_imported: bool,
+    github_edition_dismissed: bool,
 }
 
 impl PersistedPrefs {
@@ -163,6 +166,8 @@ impl Default for PersistedPrefs {
             film_zone: None,
             gif_save_dir: None,
             video_save_dir: None,
+            github_edition_imported: false,
+            github_edition_dismissed: false,
         }
     }
 }
@@ -393,6 +398,12 @@ fn parse_prefs(text: &str) -> PersistedPrefs {
             "open_editor_after_capture" => {
                 prefs.open_editor_after_capture = value == "true";
             }
+            "github_edition_imported" => {
+                prefs.github_edition_imported = value == "true";
+            }
+            "github_edition_dismissed" => {
+                prefs.github_edition_dismissed = value == "true";
+            }
             "auto_check_updates" => {
                 prefs.auto_check_updates = value != "false";
             }
@@ -528,6 +539,13 @@ fn render_prefs(prefs: &PersistedPrefs) -> String {
     if let Some(zone) = prefs.film_zone {
         lines.push(format!("film_zone\t{}", zone.to_pref()));
     }
+    // Nothing to say outside the Store edition, where these never change.
+    if prefs.github_edition_imported {
+        lines.push("github_edition_imported\ttrue".to_owned());
+    }
+    if prefs.github_edition_dismissed {
+        lines.push("github_edition_dismissed\ttrue".to_owned());
+    }
     for (tool, key) in &prefs.editor_shortcuts {
         lines.push(format!("editor_key:{tool}\t{key}"));
     }
@@ -545,7 +563,10 @@ impl StudioPrefs {
             .unwrap_or_else(|_| default_tray_dir.clone())
             .join(PREFS_FILE);
 
-        let first_start = !config_path.exists() && !default_tray_dir.exists();
+        // The captures folder of the Store edition outlives an uninstallation, its
+        // preferences do not: there, the file alone tells.
+        let first_start =
+            !config_path.exists() && (packaged::is_packaged() || !default_tray_dir.exists());
         let mut persisted = fs::read_to_string(&config_path)
             .map(|text| parse_prefs(&text))
             .unwrap_or_default();
@@ -597,6 +618,84 @@ impl StudioPrefs {
                 "could not save the preferences: {error}"
             )
         })
+    }
+
+    /// Whether the GitHub edition was taken over, and whether its offer was closed.
+    pub fn github_edition_answers(&self) -> (bool, bool) {
+        let guard = self.lock();
+        (
+            guard.persisted.github_edition_imported,
+            guard.persisted.github_edition_dismissed,
+        )
+    }
+
+    pub fn dismiss_github_edition(&self) -> Result<(), String> {
+        let mut guard = self.lock();
+        guard.persisted.github_edition_dismissed = true;
+        self.save_locked(&guard.persisted)
+    }
+
+    /// Takes the preferences and the captures of the GitHub edition over: `text` is its
+    /// preference file, `its_tray` its default captures folder, `its_data` the folders its
+    /// uninstaller can delete. Nothing changes here until every capture is copied.
+    pub fn take_over(
+        &self,
+        app: &AppHandle,
+        session: &Tray,
+        text: &str,
+        its_tray: &Path,
+        its_data: &[&Path],
+    ) -> Result<(), String> {
+        let (mut taken, doomed) = taken_over(parse_prefs(text), its_data);
+        let target = match &taken.custom_save_dir {
+            Some(folder) => {
+                let folder = PathBuf::from(folder);
+                tray::usable_folder(&folder)?;
+                folder
+            }
+            None => self.default_tray_dir.clone(),
+        };
+        // Its default folder is brought along even when it had chosen another one: what
+        // was captured before that choice is still there. It comes last: its list names the
+        // films of the others.
+        for folder in doomed.into_iter().chain([its_tray.to_owned()]) {
+            tray::transfer(&folder, &target, tray::Originals::Keep)?;
+        }
+        let current = session.dir();
+        if !paths_same_folder(&current, &target) {
+            tray::transfer(&current, &target, tray::Originals::Keep)?;
+        }
+        if taken.launch_at_startup {
+            if let Err(error) = crate::systray::set_os_autostart(true) {
+                eprintln!("[cliche] github edition: {error}");
+                taken.launch_at_startup = false;
+            }
+        }
+
+        // Written first: a failure here leaves the tray in the folder the settings name.
+        {
+            let _guard = self.lock();
+            self.save_locked(&taken)?;
+        }
+        session.switch_dir(app, target)?;
+        let old_accels = {
+            let mut guard = self.lock();
+            language::apply(&taken.language);
+            guard.missing_save_dir = None;
+            let old = std::mem::replace(&mut guard.persisted, taken);
+            EXTRA_IDS
+                .iter()
+                .map(|id| old.accel(id).clone())
+                .collect::<Vec<_>>()
+        };
+        for accelerator in old_accels {
+            // Not held when another application had it first.
+            let _ = app.global_shortcut().unregister(accelerator.as_str());
+        }
+        self.install_extra_shortcuts(app);
+        systray::speak(app);
+        language::tell_the_veil(app);
+        Ok(())
     }
 
     /// Returns the active save directory (custom if set and valid, else default).
@@ -754,6 +853,34 @@ impl StudioPrefs {
             last_seen_version: guard.persisted.last_seen_version.clone(),
         }
     }
+}
+
+/// The preferences as the Store edition keeps them, and the folders whose captures have to
+/// be copied because they sit in `its_data`, which can go away with the other edition.
+fn taken_over(mut prefs: PersistedPrefs, its_data: &[&Path]) -> (PersistedPrefs, Vec<PathBuf>) {
+    let mut doomed = Vec::new();
+    for folder in [
+        &mut prefs.custom_save_dir,
+        &mut prefs.gif_save_dir,
+        &mut prefs.video_save_dir,
+    ] {
+        if folder.as_deref().is_some_and(|chosen| {
+            its_data
+                .iter()
+                .any(|data| is_inside(Path::new(chosen), data))
+        }) {
+            doomed.extend(folder.take().map(PathBuf::from));
+        }
+    }
+    prefs.last_seen_version = Some(updater::CURRENT_VERSION.to_owned());
+    prefs.github_edition_imported = true;
+    prefs.github_edition_dismissed = false;
+    (prefs, doomed)
+}
+
+fn is_inside(path: &Path, folder: &Path) -> bool {
+    path.ancestors()
+        .any(|ancestor| paths_same_folder(ancestor, folder))
 }
 
 fn register_extra_handler(app: &AppHandle, id: &str, accelerator: &str) -> Result<(), String> {
@@ -1611,6 +1738,43 @@ mod tests {
     use super::*;
 
     #[test]
+    fn taking_over_keeps_the_choices_and_brings_home_what_would_be_deleted() {
+        let data = std::env::temp_dir().join("dev.thierryvm.cliche");
+        let inside = data
+            .join("tray")
+            .join("gifs")
+            .to_string_lossy()
+            .into_owned();
+        let outside = std::env::temp_dir()
+            .join("Screenshots")
+            .to_string_lossy()
+            .into_owned();
+        let config = std::env::temp_dir().join("Roaming");
+        let beside_the_settings = config.join("videos").to_string_lossy().into_owned();
+        let text = format!(
+            "theme\tdark\nlast_seen_version\t0.1.0\ncustom_save_dir\t{outside}\n\
+             gif_save_dir\t{inside}\nvideo_save_dir\t{beside_the_settings}\n\
+             editor_key:arrow\tZ\n"
+        );
+
+        let (prefs, doomed) = taken_over(parse_prefs(&text), &[&data, &config]);
+        assert_eq!(prefs.theme, "dark");
+        assert_eq!(prefs.editor_shortcuts["arrow"], "Z");
+        assert_eq!(prefs.custom_save_dir, Some(outside));
+        assert_eq!(prefs.gif_save_dir, None);
+        assert_eq!(prefs.video_save_dir, None);
+        assert_eq!(
+            doomed,
+            [PathBuf::from(inside), PathBuf::from(beside_the_settings)]
+        );
+        assert!(prefs.github_edition_imported);
+        assert_eq!(
+            prefs.last_seen_version.as_deref(),
+            Some(updater::CURRENT_VERSION)
+        );
+    }
+
+    #[test]
     fn accept_flexible_supports_printscreen_and_bare_function_keys() {
         let prt = accept_flexible("PrintScreen").expect("PrintScreen standalone must work");
         assert_eq!(prt.keys, vec!["Imp. écran"]);
@@ -1686,11 +1850,15 @@ mod tests {
             video_save_dir: Some("E:\\Vidéos".to_owned()),
             film_zone: FilmZone::from_pref("0,0,1920,1080,10,20,640,360"),
             last_seen_version: Some("0.6.7".to_owned()),
+            github_edition_imported: true,
+            github_edition_dismissed: true,
         };
         let rendered = render_prefs(&initial);
         let parsed = parse_prefs(&rendered);
         assert_eq!(parsed.theme, "dark");
         assert_eq!(parsed.language, "en");
+        assert!(parsed.github_edition_imported);
+        assert!(parsed.github_edition_dismissed);
         assert_eq!(parsed.custom_save_dir.as_deref(), Some("D:\\Captures\\Dev"));
         assert!(parsed.open_editor_after_capture);
         assert!(!parsed.auto_check_updates);

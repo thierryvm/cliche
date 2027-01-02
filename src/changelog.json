@@ -3,8 +3,10 @@
     {
       "version": "unreleased",
       "date": null,
-      "title": "Réglages plus clairs",
+      "title": "Passer au Store, et des réglages plus clairs",
       "changes": [
+        { "type": "security", "text": "Version du Microsoft Store : vos captures vont maintenant dans un dossier « Cliché Studio » à vous. Avant, désinstaller Cliché les effaçait. Celles déjà prises y sont déplacées." },
+        { "type": "new", "text": "Version du Microsoft Store : si l'ancienne version, celle de GitHub, est sur l'ordinateur, Cliché propose de reprendre ses réglages et ses captures, puis d'ouvrir son désinstalleur." },
         { "type": "improved", "text": "Dans les Réglages, les options à activer ou non sont de vrais interrupteurs : allumés en bleu quand c'est activé, gris quand c'est désactivé. Le cadre de l'éditeur a le même." }
       ]
     },

@@ -74,8 +74,10 @@ writes the index (`resources.pri`) without which it ignores them.
 
 ## Known limits
 
-- Uninstalling the package deletes the captures kept in its default folder.
-- Captures and preferences of an existing GitHub installation are not imported.
+- Uninstalling the package deletes the preferences. The captures stay, in
+  `Cliché Studio` inside the user's personal folder.
+- A capture taken with the GitHub edition after its import is not copied. Its
+  uninstaller keeps its data unless the box that deletes it is ticked.
 - Both editions can run side by side, but the second one to start is refused the
   global shortcuts, and the app shows the refusal.
 - A custom captures folder chosen under `AppData` is redirected by Windows, so

@@ -1,6 +1,7 @@
 import { Download } from 'lucide-react';
 
 import { t } from '../i18n/translate';
+import { GitHubEditionRow } from './GitHubEditionOffer';
 
 interface StoreUpdatesPanelProps {
   readonly appVersion: string;
@@ -33,6 +34,8 @@ export default function StoreUpdatesPanel({ appVersion }: StoreUpdatesPanelProps
           </span>
         </div>
       </div>
+
+      <GitHubEditionRow />
     </section>
   );
 }

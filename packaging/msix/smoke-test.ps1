@@ -15,6 +15,8 @@ param(
     [Parameter(Mandatory)] [string] $TestBinary,
     # `cliche.exe` as the GitHub installer would lay it down, without a package.
     [Parameter(Mandatory)] [string] $GitHubEdition,
+    # The installer people got from GitHub Releases.
+    [Parameter(Mandatory)] [string] $GitHubInstaller,
     [Parameter(Mandatory)] [string] $Evidence
 )
 
@@ -27,7 +29,29 @@ $gitHubPrefs = Join-Path $env:APPDATA 'dev.thierryvm.cliche\studio-prefs.tsv'
 if (Test-Path $gitHubPrefs) {
     throw "$gitHubPrefs exists: this test would erase the settings of an installed Cliche"
 }
+# ASCII only in this file: the e with an acute accent is spelled out.
+$captures = Join-Path $env:USERPROFILE "Clich$([char]0xE9) Studio"
+if (Test-Path $captures) { throw "$captures exists: this test takes and deletes captures in it" }
 New-Item -ItemType Directory -Force $Evidence | Out-Null
+
+# A capture as Cliche lists it: the picture, and its line in the index.
+function Add-Capture([string] $Folder, [string] $Id, [string] $Stamp, [string] $Label) {
+    New-Item -ItemType Directory -Force $Folder | Out-Null
+    $bitmap = New-Object System.Drawing.Bitmap 320, 200
+    $bitmap.Save((Join-Path $Folder "$Id.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Dispose()
+    $line = "$Id`t$Id.png`t320`t200`t1000`t$Stamp`tregion`t1`t$Label`n"
+    [System.IO.File]::AppendAllText((Join-Path $Folder 'tray.tsv'), $line)
+}
+
+function Save-Screen([string] $Name) {
+    $area = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bitmap = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+    $bitmap.Save((Join-Path $Evidence "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $graphics.Dispose(); $bitmap.Dispose()
+}
 
 function Wait-For([string] $What, [int] $Seconds, [scriptblock] $Condition) {
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -39,11 +63,13 @@ function Wait-For([string] $What, [int] $Seconds, [scriptblock] $Condition) {
     throw "Not within $Seconds s: $What"
 }
 
-Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -Namespace Cliche -Name Keyboard -MemberDefinition @'
 [DllImport("user32.dll")]
 public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+[DllImport("user32.dll")]
+public static extern bool PostMessage(IntPtr window, uint message, IntPtr id, IntPtr button);
 '@
 
 # Ctrl + Shift + <digit>, the way a real keyboard sends it.
@@ -129,6 +155,9 @@ Write-Host '--- Next to a running GitHub edition'
 # app edit in place what is already in AppData, and only redirects new files.
 New-Item -ItemType Directory -Force (Split-Path $gitHubPrefs) | Out-Null
 [System.IO.File]::WriteAllText($gitHubPrefs, "theme`tdark`n")
+# What a first Store version left in the folder Windows deletes with the package.
+$packageTray = Join-Path $localState 'tray'
+Add-Capture $packageTray 'cap-1700000000000-1' '1700000000000' 'FromPackage'
 $gitHub = Start-Process $GitHubEdition -PassThru
 Wait-For 'the GitHub edition is on screen' 60 { Get-Window $gitHub } | Out-Null
 $process = Start-StoreEdition
@@ -140,8 +169,11 @@ $gitHubPrefsBefore = (Get-FileHash $gitHubPrefs).Hash
 
 Write-Host '--- Launch from the Start menu entry'
 $process = Start-StoreEdition
-$tray = Join-Path $localState 'tray'
-Wait-For 'the captures folder is LocalState\tray' 60 { Test-Path $tray } | Out-Null
+$tray = $captures
+Wait-For 'the captures left the folder of the package' 60 {
+    (Test-Path (Join-Path $tray 'cap-1700000000000-1.png')) -and
+    -not (Test-Path (Join-Path $packageTray 'cap-1700000000000-1.png'))
+} | Out-Null
 $window = Wait-For 'the main window is on screen' 60 { Get-Window $process }
 Start-Sleep -Seconds 5
 
@@ -173,7 +205,7 @@ Write-Host '--- Two captures, then the batch copy'
 foreach ($expected in 1..2) {
     Send-Shortcut 0x33
     Wait-For "capture $expected is on disk, seen from outside the package" 30 {
-        @(Get-ChildItem $tray -Filter *.png -ErrorAction SilentlyContinue).Count -ge $expected
+        @(Get-ChildItem $tray -Filter *.png -ErrorAction SilentlyContinue).Count -ge ($expected + 1)
     } | Out-Null
     Start-Sleep -Seconds 2
 }
@@ -187,19 +219,87 @@ $files | ForEach-Object { Write-Host "  $_" }
 if ($files.Count -ne 2) { throw "Expected 2 files in the clipboard, found $($files.Count)" }
 foreach ($file in $files) {
     if (-not (Test-Path -LiteralPath $file)) { throw "Another application cannot open $file" }
-    if (-not $file.StartsWith($localState)) { throw "$file is outside LocalState" }
+    if (-not $file.StartsWith($captures)) { throw "$file is outside $captures" }
     Copy-Item -LiteralPath $file $Evidence
 }
 Write-Host 'OK: every pasted file opens from outside the package'
 
-Write-Host '--- What Windows redirected (the reason for LocalState)'
+Write-Host '--- What Windows redirected (the reason for a folder outside AppData)'
 Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache") -Recurse -Depth 3 `
     -Directory -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $($_.FullName)" }
 
-Write-Host '--- Uninstall'
+Write-Host '--- Taking over the GitHub edition, then its uninstaller'
 Stop-Process -Id $process.Id -Force
+Start-Process $GitHubInstaller -ArgumentList '/S' -Wait
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Cliche'
+Wait-For 'the released GitHub edition is installed' 60 { Test-Path $uninstallKey } | Out-Null
+$gitHubProgram = (Get-ItemProperty $uninstallKey).UninstallString.Trim('"')
+Get-Process cliche -ErrorAction SilentlyContinue | Stop-Process -Force
+$gitHubTray = Join-Path $env:LOCALAPPDATA 'dev.thierryvm.cliche\tray'
+Add-Capture $gitHubTray 'cap-1600000000000-7' '1600000000000' 'FromGitHub'
+$process = Start-StoreEdition
+$window = Wait-For 'the main window is on screen' 60 { Get-Window $process }
+Wait-For 'the offer is on screen' 30 { Find-Element $window '^(Import my settings|Reprendre mes r)' } | Out-Null
+Save-Screen 'offer-import'
+Push-Button $window '^(Import my settings|Reprendre mes r)'
+Wait-For 'the capture of the GitHub edition is copied' 30 {
+    Test-Path (Join-Path $captures 'cap-1600000000000-7.png')
+} | Out-Null
+Wait-For 'its settings are taken over' 30 {
+    Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache") -Recurse `
+        -Filter studio-prefs.tsv -ErrorAction SilentlyContinue | Where-Object {
+            $text = Get-Content -Raw $_.FullName
+            ($text -match "theme`tdark") -and ($text -match "github_edition_imported`ttrue")
+        }
+} | Out-Null
+if (-not (Test-Path (Join-Path $gitHubTray 'cap-1600000000000-7.png'))) {
+    throw 'The import took the capture away from the GitHub edition'
+}
+$hashes = $gitHubTray, $captures | ForEach-Object {
+    (Get-FileHash (Join-Path $_ 'cap-1600000000000-7.png')).Hash
+}
+if ($hashes[0] -ne $hashes[1]) { throw 'The imported capture differs from the original' }
+# The settings it brings say French, the language of an edition that never chose.
+Push-Button $window '^(Uninstall the earlier|D.sinstaller l.ancienne)'
+# It copies itself to the temporary folder as Un.exe. After a silent install it does
+# not know the language, and asks for it first.
+$uninstaller = Wait-For 'the uninstaller of the GitHub edition opens' 30 {
+    Get-Process Un -ErrorAction SilentlyContinue | Where-Object MainWindowTitle |
+        Select-Object -First 1
+}
+Save-Screen 'uninstaller'
+# Each of its windows, messages included, calls its "go on" button 1 (IDOK). Asked
+# for directly: a click sent from here is ignored while the window is not in front.
+$ofUninstaller = New-Object System.Windows.Automation.PropertyCondition(
+    [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $uninstaller.Id)
+$deadline = (Get-Date).AddSeconds(60)
+while ((Test-Path $gitHubProgram) -and (Get-Date) -lt $deadline) {
+    $dialog = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
+        [System.Windows.Automation.TreeScope]::Children, $ofUninstaller)
+    if ($dialog) {
+        $said = $dialog.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.Condition]::TrueCondition) |
+            ForEach-Object { $_.Current.Name } | Where-Object { $_ }
+        Write-Host "  $($dialog.Current.Name): $($said -join ' | ')"
+        $handle = [IntPtr] $dialog.Current.NativeWindowHandle
+        [Cliche.Keyboard]::PostMessage($handle, 0x111, [IntPtr] 1, [IntPtr]::Zero) | Out-Null
+    }
+    Start-Sleep -Seconds 2
+}
+Save-Screen 'uninstaller-done'
+Wait-For 'the GitHub edition is gone, and Windows no longer lists it' 30 {
+    -not (Test-Path $gitHubProgram) -and -not (Test-Path $uninstallKey)
+} | Out-Null
+if (-not (Test-Path (Join-Path $captures 'cap-1600000000000-7.png'))) { throw 'A capture was lost' }
+Write-Host "The Store edition was closed by it: $($process.HasExited)"
+
+Write-Host '--- Uninstall'
+if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
 Start-Sleep -Seconds 2
 Remove-AppxPackage -Package $installed.PackageFullName
 if (Get-AppxPackage -Name $IdentityName) { throw 'The package is still registered' }
+if (@(Get-ChildItem $captures -Filter *.png).Count -lt 4) { throw 'Uninstalling deleted captures' }
+Write-Host 'OK: the captures outlive the package'
 Remove-Item $gitHubPrefs
 Write-Host 'OK: uninstalled'

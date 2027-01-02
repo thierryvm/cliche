@@ -6,6 +6,7 @@
 //! deleting one capture does it a few seconds later (see [`undo`]).
 
 mod series;
+mod transfer;
 mod undo;
 
 use std::fs;
@@ -25,6 +26,7 @@ use crate::ipc;
 use crate::pin;
 use crate::video;
 use series::Series;
+pub use transfer::{transfer, Originals};
 pub use undo::purge_now;
 use undo::Removed;
 
@@ -168,12 +170,15 @@ impl Tray {
         })
     }
 
-    /// Resolves the default local tray directory under `app_local_data_dir`, or
-    /// under the package's `LocalState` in the Microsoft Store edition: the batch
-    /// copy hands these paths to other applications (see `packaged.rs`).
+    /// Resolves the default local tray directory under `app_local_data_dir`, or in the
+    /// personal folder in the Microsoft Store edition (see `packaged.rs`).
     pub fn default_dir(app: &AppHandle) -> Result<PathBuf, String> {
-        if let Some(local_state) = crate::packaged::local_state_dir() {
-            return Ok(local_state.join("tray"));
+        if crate::packaged::is_packaged() {
+            return app
+                .path()
+                .home_dir()
+                .map(|home| home.join(crate::packaged::CAPTURES_FOLDER))
+                .map_err(|error| format!("could not resolve the personal folder: {error}"));
         }
         let base = app
             .path()
