@@ -9,7 +9,7 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
-## À venir
+## 0.10.0 · 2027-01-02
 
 **Vidéo, impression et partage**
 
@@ -18,6 +18,7 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 - **Sécurité** · Rien n'est masqué dans une vidéo, même par « Auto-secrets » : Cliché le rappelle. Sur les « Images pour IA », vous pouvez masquer.
 - **Nouveau** · « Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles.
 - **Nouveau** · « Partager » (Ctrl+E), sous Windows : les captures du lot passent à la fenêtre de partage de Windows, où vous choisissez l'application. Cliché les relit avant, et prévient si un secret semble encore lisible.
+- **Nouveau** · Le numéro de la version installée est affiché en haut de la fenêtre, à côté de « Studio ».
 
 ## 0.9.0 · 2027-01-01
 
