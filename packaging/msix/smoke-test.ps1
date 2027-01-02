@@ -255,6 +255,35 @@ if (-not (Test-Path (Join-Path $gitHubTray 'cap-1600000000000-7.png'))) {
 }
 # The settings it brings say French, the language of an edition that never chose.
 Push-Button $window '^(Uninstall the earlier|D.sinstaller l.ancienne)'
+# TEMPORARY: says what stands on screen, three ways of opening it.
+function Show-State([string] $Name) {
+    Write-Host "### $Name"
+    Get-Process | Where-Object { $_.MainWindowTitle -or $_.ProcessName -match 'nsu|^Un|uninst|cliche' } |
+        ForEach-Object { Write-Host "  $($_.Id) $($_.ProcessName) [$($_.MainWindowTitle)] $($_.Path)" }
+    Save-Screen $Name
+    $full = [System.Drawing.Image]::FromFile((Join-Path $Evidence "$Name.png"))
+    $small = New-Object System.Drawing.Bitmap $full, 900, ([int](900 * $full.Height / $full.Width))
+    $stream = New-Object System.IO.MemoryStream
+    $small.Save($stream, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+    $text = [Convert]::ToBase64String($stream.ToArray())
+    for ($i = 0; $i -lt $text.Length; $i += 4000) {
+        Write-Host "JPG:${Name}:$($text.Substring($i, [Math]::Min(4000, $text.Length - $i)))"
+    }
+    $full.Dispose(); $small.Dispose()
+}
+Start-Sleep -Seconds 8
+Show-State 'by-button'
+Get-Process | Where-Object { $_.ProcessName -match 'nsu|^Un_|uninstall' } | Stop-Process -Force
+Invoke-CommandInDesktopPackage -PackageFamilyName $family -AppId $ApplicationId `
+    -Command $env:ComSpec -Args "/d /c explorer.exe `"$gitHubProgram`""
+Start-Sleep -Seconds 8
+Show-State 'by-explorer'
+Get-Process | Where-Object { $_.ProcessName -match 'nsu|^Un_|uninstall' } | Stop-Process -Force
+Start-Process $gitHubProgram
+Start-Sleep -Seconds 5
+Show-State 'from-outside'
+Get-Process | Where-Object { $_.ProcessName -match 'nsu|^Un_|uninstall' } | Stop-Process -Force
+Push-Button $window '^(Uninstall the earlier|D.sinstaller l.ancienne)'
 $uninstaller = Wait-For 'the uninstaller of the GitHub edition opens' 30 {
     Get-Process | Where-Object { $_.MainWindowTitle -match 'Cliche' -and $_.Id -ne $process.Id } |
         Select-Object -First 1
