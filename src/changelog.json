@@ -5,7 +5,8 @@
       "date": null,
       "title": "Réglages plus clairs",
       "changes": [
-        { "type": "improved", "text": "Dans les Réglages, les options à activer ou non sont de vrais interrupteurs : allumés en bleu quand c'est activé, gris quand c'est désactivé. Le cadre de l'éditeur a le même." }
+        { "type": "improved", "text": "Dans les Réglages, les options à activer ou non sont de vrais interrupteurs : allumés en bleu quand c'est activé, gris quand c'est désactivé. Le cadre de l'éditeur a le même." },
+        { "type": "fixed", "text": "Dans le bac, le bouton « Annoter » retrouve son crayon : l'icône était écrasée, presque invisible." }
       ]
     },
     {
