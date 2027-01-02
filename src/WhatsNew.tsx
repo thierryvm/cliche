@@ -13,11 +13,12 @@
 
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { Heart, Sparkles, X } from 'lucide-react';
 
 import ReleaseChanges from './ReleaseChanges';
 import { HIGHLIGHT_COUNT } from './changelog';
 import type { Release } from './changelog';
+import { t } from './i18n/translate';
 import { UI_STRINGS } from './strings';
 
 import './studio/studio.css';
@@ -27,9 +28,10 @@ interface WhatsNewProps {
   readonly releases: readonly [Release, ...Release[]];
   readonly onClose: () => void;
   readonly onOpenHistory: () => void;
+  readonly onSupport?: (() => void) | undefined;
 }
 
-export default function WhatsNew({ releases, onClose, onOpenHistory }: WhatsNewProps) {
+export default function WhatsNew({ releases, onClose, onOpenHistory, onSupport }: WhatsNewProps) {
   const [latest, ...earlier] = releases;
   const dialog = useRef<HTMLDivElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
@@ -122,6 +124,16 @@ export default function WhatsNew({ releases, onClose, onOpenHistory }: WhatsNewP
             </>
           )}
         </div>
+
+        {onSupport && (
+          <p className="s-support-line">
+            <Heart className="s-heart" size={14} strokeWidth={2} aria-hidden="true" />
+            <span>{t('Cliché vous fait gagner du temps ?')}</span>
+            <button type="button" className="s-inline-link" onClick={onSupport}>
+              {t('Offrez-lui un café')}
+            </button>
+          </p>
+        )}
 
         <div className="s-modal__footer">
           <button type="button" className="s-btn-compact" onClick={onOpenHistory}>

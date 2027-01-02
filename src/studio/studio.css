@@ -2355,7 +2355,47 @@
   color: var(--accent-hover);
 }
 
-/* Reached from the title bar's update button: the bar is laid over the page. */
+/* Donations: one small heart, one section in the settings, one line after an update. */
+.s-heart {
+  color: var(--danger);
+}
+
+.s-titlebar__heart:hover .s-heart,
+.s-titlebar__heart:focus-visible .s-heart {
+  fill: currentColor;
+}
+
+.s-support__ask {
+  margin: 0;
+  font-size: var(--size-body);
+  font-weight: var(--weight-semibold);
+}
+
+.s-support__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.s-support__note {
+  font-size: var(--size-caption);
+  color: var(--text-muted);
+}
+
+.s-support-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--size-caption);
+  color: var(--text-muted);
+}
+
+/* Reached from the title bar: the bar is laid over the page. */
+.s-support,
 .s-updates {
   scroll-margin-block-start: calc(var(--titlebar-height) + var(--space-4));
   outline: none;

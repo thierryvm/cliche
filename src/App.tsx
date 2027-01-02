@@ -39,6 +39,7 @@ import Notice from './studio/Notice';
 
 import './design/components.css';
 import './studio/theme.css';
+import { hasSupportPages } from './studio/support-pages';
 import { t } from './i18n/translate';
 
 /** The design system page. Draws every state; calls nothing. */
@@ -85,6 +86,8 @@ export default function App() {
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const [autoInstallRequested, setAutoInstallRequested] = useState(false);
   const [updatesRequested, setUpdatesRequested] = useState(false);
+
+  const [supportRequested, setSupportRequested] = useState(false);
 
   const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
   const [selfCaptureState, setSelfCaptureState] = useState<'idle' | 'busy' | 'done'>('idle');
@@ -236,13 +239,18 @@ export default function App() {
 
   // The updates are the last section of a long screen: opening the settings at
   // the top, or already being there, looked like a button that does nothing.
-  const openUpdates = (install: boolean) => {
+  const openSettingsAt = (request: () => void) => {
     leaveThrough(() => {
-      setUpdatesRequested(true);
-      if (install) setAutoInstallRequested(true);
+      request();
       window.location.hash = SETTINGS_ROUTE;
     });
   };
+  const openUpdates = (install: boolean) =>
+    openSettingsAt(() => {
+      setUpdatesRequested(true);
+      if (install) setAutoInstallRequested(true);
+    });
+  const openSupport = () => openSettingsAt(() => setSupportRequested(true));
 
   const screen = screenFor(route);
   const [latestNews, ...earlierNews] = news;
@@ -255,6 +263,7 @@ export default function App() {
         theme={theme}
         availableUpdateVersion={availableUpdate?.latestVersion ?? null}
         onOpenUpdate={() => openUpdates(false)}
+        onSupport={hasSupportPages ? openSupport : undefined}
         onCycleTheme={cycleTheme}
         onCaptureSelf={handleCaptureSelf}
         selfCaptureState={selfCaptureState}
@@ -307,6 +316,8 @@ export default function App() {
             onAutoInstallConsumed={() => setAutoInstallRequested(false)}
             updatesRequested={updatesRequested}
             onUpdatesShown={() => setUpdatesRequested(false)}
+            supportRequested={supportRequested}
+            onSupportShown={() => setSupportRequested(false)}
             onUpdateDetected={(info) => {
               setAvailableUpdate(info && info.updateAvailable ? info : null);
             }}
@@ -325,6 +336,14 @@ export default function App() {
         <WhatsNew
           releases={[latestNews, ...earlierNews]}
           onClose={closeNews}
+          onSupport={
+            hasSupportPages
+              ? () => {
+                  closeNews();
+                  openSupport();
+                }
+              : undefined
+          }
           onOpenHistory={() => {
             closeNews();
             goTo(RELEASES_ROUTE);
