@@ -86,7 +86,7 @@ Showing a multi-step bug or UI flow to an AI assistant or in a pull request usua
 
 ## 🖼️ More Live Demos
 
-Every picture below shows the real Cliché Studio interface, with an invented shop:
+Every picture below shows the real Cliché Studio interface:
 
 ### 16-Tool Pro Annotation Editor
 Manual Masking (`B` — Blackout for secrets / Mosaic / Soft Blur) + Auto-secrets, Arrow (`A`), Line (`L`), Rectangle (`R`), Highlighter (`H`), Circled Steps (`① ② ③`), Spotlight (`S`), 2×/3× Magnifier (`M`), `#HEX` Eyedropper (`I`), Pixel Ruler (`D`), Precision Eraser (`E`), and Crop (`C`).

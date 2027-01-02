@@ -86,7 +86,7 @@ Montrer un bug en plusieurs étapes à un assistant IA ou dans une pull request 
 
 ## 🖼️ Autres démonstrations en direct
 
-Chaque image ci-dessous montre la vraie interface de Cliché Studio, avec une boutique inventée :
+Chaque image ci-dessous montre la vraie interface de Cliché Studio :
 
 ### Éditeur Pro 16 outils
 Masquage manuel (`B` — Noir plein pour les secrets / Mosaïque / Flou doux) + Auto-secrets, Flèche (`A`), Ligne (`L`), Rectangle (`R`), Surligneur (`H`), Pastilles numérotées (`① ② ③`), Projecteur (`S`), Loupe ×2/×3 (`M`), Pipette `#HEX` (`I`), Règle pixels (`D`), Gomme précise (`E`) et Recadrage (`C`).
