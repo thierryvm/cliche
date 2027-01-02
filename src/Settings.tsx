@@ -71,6 +71,8 @@ import StoreUpdatesPanel from './studio/StoreUpdatesPanel';
 import './design/components.css';
 import FilmFolder from './studio/FilmFolder';
 import LanguageChoice from './studio/LanguageChoice';
+import SupportPanel from './studio/SupportPanel';
+import { hasSupportPages } from './studio/support-pages';
 import './studio/studio.css';
 import { t } from './i18n/translate';
 
@@ -83,6 +85,9 @@ interface SettingsProps {
   /** Bring the updates section into view, then report it done. */
   readonly updatesRequested?: boolean;
   readonly onUpdatesShown?: () => void;
+  /** The same, for the donations section. */
+  readonly supportRequested?: boolean;
+  readonly onSupportShown?: () => void;
   readonly onUpdateDetected?: (info: UpdateCheckResult | null) => void;
   readonly onAutoCheckChanged?: (enabled: boolean) => void;
 }
@@ -162,10 +167,13 @@ export default function Settings({
   onAutoInstallConsumed,
   updatesRequested = false,
   onUpdatesShown,
+  supportRequested = false,
+  onSupportShown,
   onUpdateDetected,
   onAutoCheckChanged,
 }: SettingsProps) {
   const updatesSection = useRef<HTMLElement>(null);
+  const supportSection = useRef<HTMLElement>(null);
   const [appVersion, setAppVersion] = useState('0.6.5');
   const [field, setField] = useState<Field>({ phase: 'reading' });
   const [prefs, setPrefs] = useState<StudioPrefsSnapshot | null>(null);
@@ -751,6 +759,15 @@ export default function Settings({
     if (pageSettled) onUpdatesShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updatesRequested, pageSettled]);
+
+  useEffect(() => {
+    const section = supportSection.current;
+    if (!supportRequested || !section) return;
+    section.scrollIntoView({ block: 'start' });
+    section.focus({ preventScroll: true });
+    if (pageSettled) onSupportShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supportRequested, pageSettled]);
 
   const active =
     field.phase === 'reading' || field.phase === 'unreadable' ? undefined : field.active;
@@ -1560,6 +1577,8 @@ export default function Settings({
           )}
         </section>
       )}
+
+      {hasSupportPages && <SupportPanel section={supportSection} />}
 
       {feedback && (
         <div

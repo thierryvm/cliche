@@ -50,6 +50,7 @@ import {
   Camera,
   Check,
   Download,
+  Heart,
   Monitor,
   Moon,
   SlidersHorizontal,
@@ -104,6 +105,7 @@ type TitleBarProps = {
   readonly onCycleTheme: () => void;
   readonly availableUpdateVersion?: string | null;
   readonly onOpenUpdate?: () => void;
+  readonly onSupport?: (() => void) | undefined;
   readonly onCaptureSelf?: () => void;
   readonly selfCaptureState?: 'idle' | 'busy' | 'done';
 };
@@ -175,6 +177,7 @@ export default function TitleBar({
   onCycleTheme,
   availableUpdateVersion = null,
   onOpenUpdate,
+  onSupport,
   onCaptureSelf,
   selfCaptureState = 'idle',
 }: TitleBarProps) {
@@ -277,6 +280,17 @@ export default function TitleBar({
           >
             <Download size={13} strokeWidth={2.2} aria-hidden="true" />
             <span>v{availableUpdateVersion}</span>
+          </button>
+        )}
+        {onSupport && (
+          <button
+            type="button"
+            className="c-btn c-btn--ghost c-btn--icon c-winbtn s-titlebar__heart"
+            aria-label={t('Soutenir Cliché')}
+            title={t('Soutenir Cliché')}
+            onClick={onSupport}
+          >
+            <Heart className="s-heart" size={15} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
         {onCaptureSelf && (

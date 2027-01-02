@@ -240,6 +240,13 @@ export function openProjectRepo(): Promise<void> {
   return invoke<void>('open_project_repo');
 }
 
+export type SupportPage = 'ko-fi' | 'github-sponsors';
+
+/** The addresses live in Rust: the window can only name one of the two pages. */
+export function openSupportPage(page: SupportPage): Promise<void> {
+  return invoke<void>('open_support_page', { page });
+}
+
 export function pinTrayItem(id: string): Promise<string> {
   return invoke<string>('pin_tray_item', { id });
 }
