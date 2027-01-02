@@ -33,8 +33,11 @@ export default function Switch({ checked, label, onToggle }: SwitchProps) {
         onToggle();
       }}
     >
+      {/* Both words share one cell, so the widest sets the width: a shorter word
+          would rewrap the description and move the switch as it is clicked. */}
       <span className="c-switch__state" aria-hidden="true">
-        {checked ? t('Activé') : t('Désactivé')}
+        <span>{t('Activé')}</span>
+        <span>{t('Désactivé')}</span>
       </span>
       <span className="c-switch__track" aria-hidden="true">
         <span className="c-switch__knob" />

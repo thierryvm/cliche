@@ -400,9 +400,24 @@
   cursor: pointer;
 }
 
-.c-switch[aria-checked='true'] {
+.c-switch__state {
+  display: inline-grid;
+  justify-items: end;
+}
+
+.c-switch__state > span {
+  grid-area: 1 / 1;
+}
+
+/* First word: on. Second word: off. */
+.c-switch__state > :first-child {
   color: var(--text);
   font-weight: var(--weight-semibold);
+}
+
+.c-switch[aria-checked='true'] .c-switch__state > :last-child,
+.c-switch[aria-checked='false'] .c-switch__state > :first-child {
+  visibility: hidden;
 }
 
 .c-switch__track {
