@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Pencil, Pin, Redo2, Trash2, Undo2 } from 'lucide-react';
+import { ArrowLeft, Check, Pencil, Pin, Printer, Redo2, Trash2, Undo2 } from 'lucide-react';
 import { t } from '../../i18n/translate';
 
 interface EditorTopBarProps {
@@ -22,6 +22,7 @@ interface EditorTopBarProps {
   readonly onDeleteSelected: () => void;
   readonly onClearAll: () => void;
   readonly onPin: () => void;
+  readonly onPrint: () => void;
   readonly onDuplicate: () => void;
   readonly onSaveAndCopy: () => void;
 }
@@ -47,6 +48,7 @@ export default function EditorTopBar({
   onDeleteSelected,
   onClearAll,
   onPin,
+  onPrint,
   onDuplicate,
   onSaveAndCopy,
 }: EditorTopBarProps) {
@@ -138,6 +140,16 @@ export default function EditorTopBar({
         >
           <Pin size={15} strokeWidth={2} aria-hidden="true" />
           <span>{t('Épingler')}</span>
+        </button>
+        <button
+          type="button"
+          className="s-btn-compact"
+          title={t('Imprimer cette image avec ses masques et annotations (Ctrl+P)')}
+          disabled={!canSave}
+          onClick={onPrint}
+        >
+          <Printer size={15} strokeWidth={2} aria-hidden="true" />
+          <span>{t('Imprimer')}</span>
         </button>
         <button
           type="button"

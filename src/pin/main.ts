@@ -1,3 +1,4 @@
+import { keepWebviewFromPrinting } from '../studio/print/key';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { language } from '../i18n/language';
@@ -79,3 +80,5 @@ window.addEventListener(
   },
   { passive: false },
 );
+
+keepWebviewFromPrinting();

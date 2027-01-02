@@ -21,6 +21,7 @@ import {
   Monitor,
   Pencil,
   Pin,
+  Printer,
   RefreshCw,
   Ruler,
   ScanText,
@@ -190,6 +191,16 @@ const FEATURE_CARDS: readonly FeatureGuideCard[] = [
     Icon: Pin,
   },
   {
+    id: 'print',
+    category: 'workflow',
+    tag: t('Papier'),
+    title: t('Imprimer (Ctrl+P)'),
+    body: t('« Imprimer » dans l’éditeur imprime l’image avec ses masques et annotations, même pas encore enregistrés. Dans le bac, « Imprimer » prend les mêmes vues que « Copier le lot », telles qu’elles sont enregistrées : cochez celles à garder. Une longue page défilante se répartit sur plusieurs feuilles.'),
+    exampleLabel: t('Le bon réflexe'),
+    example: t('La fenêtre d’impression s’ouvre toujours avant : regardez son aperçu, rien de secret ne doit y être lisible.'),
+    Icon: Printer,
+  },
+  {
     id: 'systray-export',
     category: 'workflow',
     tag: t('Système'),
@@ -238,6 +249,7 @@ const EDITOR_FIXED_SHORTCUTS: readonly { readonly keys: readonly string[]; reado
   { keys: ['Ctrl', 'Z'], label: t('Annuler la dernière action') },
   { keys: ['Ctrl', 'Y'], label: t('Rétablir') },
   { keys: ['Ctrl', 'S'], label: t('Enregistrer et copier') },
+  { keys: ['Ctrl', 'P'], label: t('Imprimer (dans le bac : les vues du lot)') },
   { keys: ['Suppr'], label: t('Retirer l’annotation sélectionnée') },
 ];
 

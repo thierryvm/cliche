@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { settleLanguage } from './i18n/startup';
+import { keepWebviewFromPrinting } from './studio/print/key';
 import './styles.css';
 
 const container = document.getElementById('root');
@@ -18,6 +19,9 @@ window.addEventListener('contextmenu', (event) => {
   const field = event.target instanceof Element && event.target.closest('input, textarea');
   if (!field) event.preventDefault();
 });
+
+// The tray and the editor listen for the same keys, and print captures.
+keepWebviewFromPrinting();
 
 // The language first, the interface after: many labels are read once, when their module
 // is loaded.

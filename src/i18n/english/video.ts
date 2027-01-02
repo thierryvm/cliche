@@ -47,7 +47,6 @@ export const VIDEO = {
     'watch it before you share it, nothing in it is masked. Claude cannot play videos: use “Images for AI”.',
   'Vidéo enregistrée — regardez-la avant de l’envoyer': 'Video saved: watch it before you share it',
   'Images pour IA': 'Images for AI',
-  'Préparation…': 'Preparing…',
   'Garde les moments où l’écran change, datés, sur quelques images que toutes les IA lisent':
     'Keeps the moments when the screen changes, with their times, on a few images any AI can read',
   'Copier la vidéo': 'Copy video',

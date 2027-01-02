@@ -27,6 +27,7 @@ export type SharingTipId =
   | 'save-the-mask'
   | 'check-the-batch'
   | 'videos-show-all'
+  | 'printing'
   | 'plain-files'
   | 'clipboard-history';
 
@@ -185,6 +186,15 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     actionLabel: t('Le bon réflexe'),
     action: t('Filmez une zone plutôt que tout l’écran, coupez vos notifications, et regardez la vidéo jusqu’au bout avant de l’envoyer.'),
     keywords: t('vidéo, film, gif, mp4, enregistrement, notification'),
+  },
+  {
+    id: 'printing',
+    tag: t('Papier'),
+    title: t('Imprimer peut laisser des copies'),
+    body: t('« Imprimer » dans l’éditeur garde vos masques. Dans le bac, l’image s’imprime comme elle est enregistrée : sans masque enregistré, le secret sort sur le papier. Cliché n’envoie rien sur Internet, mais une imprimante partagée ou connectée peut garder l’image en mémoire, et une impression en PDF crée un nouveau fichier.'),
+    actionLabel: t('Le bon réflexe'),
+    action: t('Relisez l’image avant de lancer l’impression, et récupérez vite vos feuilles sur une imprimante partagée.'),
+    keywords: t('imprimante, papier, pdf, ctrl + p'),
   },
   {
     id: 'plain-files',

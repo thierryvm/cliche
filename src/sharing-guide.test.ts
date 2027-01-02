@@ -37,6 +37,7 @@ const DRAWN_BY: Readonly<Record<string, string>> = {
   'Aucun secret détecté': editorOcr,
   'Enregistrer & Copier': topBar,
   Épingler: topBar,
+  Imprimer: topBar,
   Dupliquer: topBar,
   'Copier le lot': launcher,
   'Tout vider': launcher,
@@ -108,6 +109,7 @@ describe('searching the guide', () => {
     ['mot de passe', 'solid-mask'],
     ['corbeille', 'plain-files'],
     ['mosaïque', 'solid-mask'],
+    ['imprimante', 'printing'],
     ['windows + v', 'clipboard-history'],
     ['notification', 'videos-show-all'],
   ])('finds the right card for « %s »', (query, id) => {

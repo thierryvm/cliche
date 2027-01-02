@@ -11,23 +11,29 @@ Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
 ## À venir
 
+**Vidéo et impression**
+
+- **Nouveau** · Sous Windows, Cliché filme de vraies vidéos : tout l'écran ou une zone, 60 secondes au maximum, sans son, en trois qualités. Ctrl + Maj + 5 lance, puis arrête. « Pause » suspend le film.
+- **Nouveau** · « Images pour IA » parcourt toute la vidéo et garde une vue datée à chaque changement d'écran, sur 10 images au maximum : même une IA qui ne lit pas les vidéos peut la suivre.
+- **Sécurité** · Rien n'est masqué dans une vidéo, même par « Auto-secrets » : Cliché le rappelle. Sur les « Images pour IA », vous pouvez masquer.
+- **Nouveau** · « Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles.
+
+## 0.9.0 · 2027-01-01
+
 **Plus de confiance**
 
-- **Amélioré** · Le bac de session remonte : vos captures se voient dès l'ouverture, sans faire défiler. Le raccourci de « Capturer une zone » est écrit sur son bouton.
-- **Amélioré** · Dans l'éditeur, tous les outils restent visibles, « Recadrer » compris, même dans une petite fenêtre.
-- **Nouveau** · Cliché prévient avant la copie quand une image risque d'être refusée par une IA, parce qu'elle est trop grande, ou quand le lot compte trop d'images.
 - **Sécurité** · Quitter Cliché avec des masques non enregistrés pose la question, au lieu de les perdre. Avant, la capture restait dans le bac sans ses masques.
 - **Sécurité** · Sans capture cochée, le lot prend seulement les nouvelles captures de la session, pas celles d'avant ni les planches. Une fois copiées, elles laissent la place à la prochaine. « Tout cocher » prend toujours tout.
 - **Sécurité** · Sous Windows, une capture à peine prise n'entre plus dans l'historique du presse-papiers (Win+V), ni dans sa synchronisation. Réglages permet de revenir en arrière.
+- **Amélioré** · Le bac de session remonte : vos captures se voient dès l'ouverture, sans faire défiler. Le raccourci de « Capturer une zone » est écrit sur son bouton.
+- **Amélioré** · Dans l'éditeur, tous les outils restent visibles, « Recadrer » compris, même dans une petite fenêtre.
+- **Nouveau** · Cliché prévient avant la copie quand une image risque d'être refusée par une IA, parce qu'elle est trop grande, ou quand le lot compte trop d'images.
 - **Sécurité** · « Auto-secrets » masque aussi une adresse e-mail que le lecteur a coupée en deux. Relisez toujours l'image : il peut en manquer.
 - **Nouveau** · Une capture supprimée par erreur se récupère : « Annuler » reste affiché quelques secondes.
 - **Corrigé** · Le bouton du lot montre votre raccourci, même quand vous l'avez changé.
 - **Corrigé** · Quand un raccourci ou le menu près de l'horloge échoue, Cliché le dit au lieu de se taire. Les messages d'erreur restent affichés plus longtemps.
 - **Corrigé** · La phrase de l'encadré « GIF prêt » ne sort plus du cadre : elle passe à la ligne.
 - **Corrigé** · L'encadré « GIF prêt » disparaît quand vous supprimez ce GIF du bac, ou après « Tout vider ». Avant, il restait, et son bouton « Ouvrir le dossier » ne marchait plus.
-- **Nouveau** · Sous Windows, Cliché filme aussi de vraies vidéos : tout l'écran ou une zone, à la taille réelle, 60 secondes au maximum, sans son. Trois qualités : Légère, Nette et Fluide. Ctrl + Maj + 5 lance le choix de la zone, puis arrête. « Pause » suspend le film, par exemple le temps de taper un mot de passe.
-- **Nouveau** · « Images pour IA » rend une vidéo lisible par les IA qui n'en lisent pas : Cliché la parcourt en entier, garde une vue chaque fois que l'écran change, et les range, avec le moment où elles apparaissent, sur 10 images au maximum, prêtes pour un seul Ctrl+V.
-- **Sécurité** · Rien n'est masqué dans une vidéo, même par « Auto-secrets » : Cliché le rappelle avant et après le film. Sur les « Images pour IA », vous pouvez masquer comme sur une capture.
 
 ## 0.8.0 · 2026-12-26
 

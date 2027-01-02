@@ -9,6 +9,7 @@
 ### 1. Principe fondamental : 100 % local, zéro collecte
 **Cliché Studio ne collecte, ne stocke et ne transmet aucune donnée personnelle.**
 - **Tes captures d'écran ne quittent jamais ton ordinateur.** Elles sont enregistrées uniquement dans ton dossier local (dossier applicatif par défaut ou dossier personnalisé dans *Réglages*).
+- **Impression :** l'image va uniquement à l'imprimante que tu choisis dans la fenêtre d'impression de ton système. Une imprimante partagée ou connectée peut en garder une copie, selon ses propres réglages.
 - **Aucun compte utilisateur**, aucun cookie, aucun outil d'analyse (analytics), aucun traceur publicitaire et aucun rapport de plantage automatique.
 - **Suppression immédiate :** supprimer une capture dans le bac de session ou cliquer sur **Tout vider** efface immédiatement le fichier PNG correspondant de ton disque.
 - **GIF et vidéos :** ils sont créés et enregistrés uniquement sur ton ordinateur, sans son. **Tout vider** les retire du bac mais laisse les fichiers ; la croix d'une vignette efface le fichier.
@@ -36,6 +37,7 @@ Cliché Studio **n'embarque aucun modèle d'intelligence artificielle**, n'effec
 ### 1. Core Principle: 100% Local, Zero Collection
 **Cliché Studio does not collect, store, or transmit any personal data.**
 - **Your screenshots never leave your machine.** Captures are stored strictly on your local disk (default app data directory or your custom save folder in *Settings*).
+- **Printing:** the image only goes to the printer you pick in your system's print window. A shared or connected printer may keep a copy, depending on its own settings.
 - **No user account**, no cookies, no analytics, no tracking SDKs, and no automatic crash telemetry.
 - **Immediate deletion:** deleting a capture from the Session Tray or clicking **Clear all** immediately deletes the underlying PNG file from disk.
 - **GIFs and videos:** they are made and saved on your computer only, without sound. **Clear all** takes them out of the tray but leaves the files; the X on a card deletes the file.

@@ -140,6 +140,10 @@ export const EDITOR = {
   "Supprimer l'élément sélectionné": 'Delete the selected item',
   'Effacer tout': 'Clear all',
   'Épingler cette image au-dessus du bureau': 'Pin this image above the desktop',
+  Imprimer: 'Print',
+  'Imprimer cette image avec ses masques et annotations (Ctrl+P)':
+    'Print this image with its masks and annotations (Ctrl+P)',
+  'Impression impossible : image illisible': 'Could not print: the image cannot be read',
   Dupliquer: 'Duplicate',
   'Enregistrement…': 'Saving…',
   'Enregistrer & Copier': 'Save & Copy',

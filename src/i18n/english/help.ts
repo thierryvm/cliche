@@ -32,6 +32,13 @@ export const HELP = {
   'Filtrer par catégorie': 'Filter by category',
   'Toutes ({n})': 'All ({n})',
   'Capture, GIF & vidéo': 'Capture, GIF & video',
+  Papier: 'Paper',
+  'Imprimer (Ctrl+P)': 'Print (Ctrl+P)',
+  '« Imprimer » dans l’éditeur imprime l’image avec ses masques et annotations, même pas encore enregistrés. Dans le bac, « Imprimer » prend les mêmes vues que « Copier le lot », telles qu’elles sont enregistrées : cochez celles à garder. Une longue page défilante se répartit sur plusieurs feuilles.':
+    '“Print” in the editor prints the image with its masks and annotations, even those not saved yet. In the tray, “Print” takes the same captures as “Copy batch”, the way they were saved: select the ones to keep. A long scrolling page is spread over several sheets.',
+  'La fenêtre d’impression s’ouvre toujours avant : regardez son aperçu, rien de secret ne doit y être lisible.':
+    'The print window always opens first: look at its preview, nothing secret should be readable there.',
+  'Imprimer (dans le bac : les vues du lot)': 'Print (in the tray: the captures of the batch)',
   'Éditeur Pro & OCR': 'Pro editor & OCR',
   'Partage & Système': 'Sharing & System',
   'Aucune fiche trouvée pour « {query} ».': 'No card found for “{query}”.',

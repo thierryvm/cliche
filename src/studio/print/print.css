@@ -1,0 +1,74 @@
+/*
+ * What goes to the printer: the captures, and never the interface around them.
+ *
+ * `margin: 0` leaves the webview no room for its own header and footer (page
+ * title, address, date). The white border is the padding of each page instead.
+ */
+.s-print {
+  display: none;
+}
+
+@page {
+  margin: 0;
+}
+
+@page s-landscape {
+  size: landscape;
+  margin: 0;
+}
+
+@page s-portrait {
+  size: portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: #fff;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  .s-print {
+    display: block;
+  }
+
+  .s-print__page {
+    box-sizing: border-box;
+    padding: 12mm;
+    text-align: center;
+    font-size: 0;
+    page: s-portrait;
+    break-inside: avoid;
+  }
+
+  .s-print__page--landscape {
+    page: s-landscape;
+  }
+
+  .s-print__page:not(:last-child) {
+    break-after: page;
+  }
+
+  .s-print__page img {
+    max-width: 100%;
+    /* The shorter of A4 and US Letter, without the padding. */
+    max-height: 253mm;
+  }
+
+  .s-print__page--landscape img {
+    max-height: 184mm;
+  }
+
+  /* Smaller papers. Chromium only: elsewhere `vh` is the window, not the page. */
+  .s-print--chromium img {
+    max-height: calc(100vh - 25mm);
+  }
+}

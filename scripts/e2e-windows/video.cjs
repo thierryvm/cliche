@@ -188,6 +188,7 @@ const usage = (ms) => {
   check('zone: its card offers what a video can do, and nothing else',
     (await card.getByText('Images pour IA').count()) === 1 && (await card.getByText('Annoter').count()) === 0 &&
       (await card.locator('[aria-label="Épingler"]').count()) === 0);
+  check('zone: a video alone cannot be printed', await button('Imprimer').isDisabled());
   photograph('video-ready.png');
 
   // Images for an AI.

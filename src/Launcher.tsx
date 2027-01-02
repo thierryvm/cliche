@@ -26,6 +26,7 @@ import {
   Pencil,
   Pin,
   Plus,
+  Printer,
   RefreshCw,
   ScanText,
   ScrollText,
@@ -85,6 +86,7 @@ import {
   openTrayFolder,
   openTrayFilm,
   pinTrayItem,
+  readTrayPngBytes,
   runAutoScrollCapture,
   setFilmChoice,
   setSelectedMonitor,
@@ -107,6 +109,8 @@ import type {
 import './design/components.css';
 import './studio/studio.css';
 import { toastDuration } from './studio/toast';
+import { isPrintKey } from './studio/print/key';
+import { printPngs } from './studio/print/print';
 import type { Toast } from './studio/toast';
 import { drawn } from './shortcut-recorder';
 import { t, tn } from './i18n/translate';
@@ -463,6 +467,39 @@ export default function Launcher() {
 
   const activeBatchIds = selectedIds.length > 0 ? selectedIds : batchIds;
   const batchCta = describeBatchCta(items.length, selectedIds.length, batchIds.length);
+  // A GIF or a video does not print. The rest of the batch does, in the order of the batch.
+  const printable = activeBatchIds.flatMap(
+    (id) => items.find((item) => item.id === id && !isFilm(item)) ?? [],
+  );
+
+  const handlePrintBatch = async () => {
+    if (busy !== null) return;
+    if (printable.length === 0) {
+      showToast('danger', t('Rien à imprimer : cliquez sur les captures à choisir.'));
+      return;
+    }
+    setBusy('print');
+    try {
+      await printPngs(printable.map((item) => () => readTrayPngBytes(item.id)));
+    } catch (error: unknown) {
+      showToast('danger', error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const printBatchRef = useRef(handlePrintBatch);
+  printBatchRef.current = handlePrintBatch;
+
+  // The editor has its own Ctrl+P, which prints the masks not saved yet.
+  useEffect(() => {
+    if (editingItem !== null || windowPickerOpen || monitorPickerMode !== null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isPrintKey(event) && !event.repeat) void printBatchRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editingItem, windowPickerOpen, monitorPickerMode]);
+
   const aiRisk = describeAiRisk(items.filter((item) => activeBatchIds.includes(item.id)));
 
   const refreshMonitors = useCallback(async () => {
@@ -1467,6 +1504,18 @@ export default function Launcher() {
             >
               <Grid2x2 size={15} strokeWidth={2} aria-hidden="true" />
               <span>{t('Planche grille')}</span>
+            </button>
+            <button
+              type="button"
+              className="s-btn-compact"
+              title={t('Imprimer les captures du lot, telles qu’elles sont enregistrées (Ctrl+P)')}
+              disabled={printable.length === 0 || busy !== null}
+              onClick={() => {
+                void handlePrintBatch();
+              }}
+            >
+              <Printer size={15} strokeWidth={2} aria-hidden="true" />
+              <span>{busy === 'print' ? t('Préparation…') : t('Imprimer')}</span>
             </button>
           </div>
         </div>

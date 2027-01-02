@@ -3,6 +3,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 
 import { commitHistory, redoHistory, undoHistory } from '../annotations';
 import type { CropBox, EditorHistory, ToolKind } from '../annotations';
+import { isPrintKey } from '../print/key';
 import type { ToolMeta } from './constants';
 import type { EditorPanState, PendingTextState } from './types';
 
@@ -23,6 +24,7 @@ interface UseEditorKeyboardParams {
   readonly setTool: Dispatch<SetStateAction<ToolKind>>;
   readonly onZoomStep: (direction: 1 | -1) => void;
   readonly onSave: (asCopy: boolean, alsoCopy: boolean) => Promise<boolean>;
+  readonly onPrint: () => Promise<void>;
   readonly onClose: () => void;
 }
 
@@ -43,10 +45,16 @@ export function useEditorKeyboard({
   setTool,
   onZoomStep,
   onSave,
+  onPrint,
   onClose,
 }: UseEditorKeyboardParams) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // Before the text fields: a note still being typed is printed too.
+      if (isPrintKey(event)) {
+        if (!event.repeat) void onPrint();
+        return;
+      }
       if (pendingText) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
@@ -180,6 +188,7 @@ export function useEditorKeyboard({
     setTool,
     onZoomStep,
     onSave,
+    onPrint,
     onClose,
   ]);
 }

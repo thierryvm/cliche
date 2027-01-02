@@ -152,7 +152,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     setLoadError,
   });
 
-  const { bitmap, saving, handleSave } = useEditorExport({
+  const { bitmap, saving, handleSave, handlePrint } = useEditorExport({
     item,
     canvasRef,
     workCanvasRef,
@@ -404,6 +404,7 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
     setTool,
     onZoomStep: zoomByStepCentered,
     onSave: handleSave,
+    onPrint: handlePrint,
     onClose: handleEscape,
   });
 
@@ -514,6 +515,9 @@ export default function AnnotationEditor({ item, onSaved, onClose }: AnnotationE
           void pinTrayItem(item.id).catch((err: unknown) => {
             setLoadError(err instanceof Error ? err.message : String(err));
           });
+        }}
+        onPrint={() => {
+          void handlePrint();
         }}
         onDuplicate={() => {
           void handleSave(true, true);
