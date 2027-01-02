@@ -527,6 +527,27 @@
   flex: 1 1 auto;
 }
 
+/* The quality of a video, and what it does not do: a line of its own under the buttons. */
+.s-batch-bar__options {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.s-batch-bar__note {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--size-caption);
+  color: var(--text-muted);
+}
+
+.s-batch-bar__note strong {
+  color: var(--text);
+}
+
 .s-btn-compact {
   display: inline-flex;
   align-items: center;

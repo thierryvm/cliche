@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import filmActions from './studio/film/FilmActions.tsx?raw';
 import launcher from './Launcher.tsx?raw';
 import editorDock from './studio/editor/EditorDock.tsx?raw';
 import topBar from './studio/editor/EditorTopBar.tsx?raw';
@@ -41,6 +42,7 @@ const DRAWN_BY: Readonly<Record<string, string>> = {
   Dupliquer: topBar,
   'Copier le lot': launcher,
   'Tout vider': launcher,
+  'Images pour IA': filmActions,
 };
 
 function quotedLabels(text: string): readonly string[] {
@@ -110,6 +112,7 @@ describe('searching the guide', () => {
     ['mosaïque', 'solid-mask'],
     ['imprimante', 'printing'],
     ['windows + v', 'clipboard-history'],
+    ['notification', 'videos-show-all'],
   ])('finds the right card for « %s »', (query, id) => {
     expect(matchingSharingTips(query).map((tip) => tip.id)).toContain(id);
   });

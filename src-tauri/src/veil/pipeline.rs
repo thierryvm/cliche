@@ -8,9 +8,10 @@ use crate::capture::{self, MARK_CAPTURE};
 use crate::compositor;
 use crate::film_zone::Screen;
 use crate::geometry::PhysicalRect;
+use crate::recorder::Film;
 use crate::timing::Timings;
 
-use super::state::{Transport, Veil};
+use super::state::{FilmTarget, Transport, Veil};
 use super::window::{apply_monitor_bounds, hide_veil, take_down_stale_veil};
 use super::{MARK_TRANSPORT, VEIL_ORIGIN, VEIL_WINDOW_LABEL};
 
@@ -57,16 +58,16 @@ pub fn perform_capture(app: &AppHandle) {
 /// / primary monitor when `None`), repositioning the preheated veil cleanly to
 /// that monitor's physical bounds.
 pub fn perform_capture_on(app: &AppHandle, monitor_id: Option<u32>) {
-    run_veil(app, monitor_id, false);
+    run_veil(app, monitor_id, None);
 }
 
 /// The same veil, to choose the zone a GIF will film. The last one is drawn on it when
 /// the screen has not changed.
-pub fn choose_film_zone_on(app: &AppHandle, monitor_id: Option<u32>) {
-    run_veil(app, monitor_id, true);
+pub fn choose_film_zone_on(app: &AppHandle, monitor_id: Option<u32>, film: Film) {
+    run_veil(app, monitor_id, Some(film));
 }
 
-fn run_veil(app: &AppHandle, monitor_id: Option<u32>, film: bool) {
+fn run_veil(app: &AppHandle, monitor_id: Option<u32>, film: Option<Film>) {
     // `try_state`, never `state`: `state` panics when the type was never
     // managed, and a panic on the hotkey thread ends the application.
     let Some(timings) = app.try_state::<Timings>() else {
@@ -114,12 +115,20 @@ fn run_veil(app: &AppHandle, monitor_id: Option<u32>, film: bool) {
         width: frame.width(),
         height: frame.height(),
     };
-    veil.set_film(film.then_some((run, monitor.id, screen)));
-    let film = if film {
+    veil.set_film(film.map(|video| {
+        let target = FilmTarget {
+            monitor: monitor.id,
+            screen,
+            video,
+        };
+        (run, target)
+    }));
+    let film = if let Some(video) = film {
         film_argument(
             app.try_state::<crate::prefs::StudioPrefs>()
                 .and_then(|prefs| prefs.film_zone())
                 .and_then(|zone| zone.proposed_on(screen)),
+            video.is_some(),
         )
     } else {
         "null".to_owned()
@@ -180,16 +189,16 @@ fn run_veil(app: &AppHandle, monitor_id: Option<u32>, film: bool) {
 
 /// What tells the page that this run chooses a zone to film: numbers and nothing else,
 /// so there is nothing to escape in the script it goes into.
-pub(super) fn film_argument(zone: Option<PhysicalRect>) -> String {
+pub(super) fn film_argument(zone: Option<PhysicalRect>, video: bool) -> String {
     match zone {
         Some(zone) => format!(
-            "{{zone:[{},{},{},{}]}}",
+            "{{zone:[{},{},{},{}],video:{video}}}",
             zone.x(),
             zone.y(),
             zone.width(),
             zone.height()
         ),
-        None => "{zone:null}".to_owned(),
+        None => format!("{{zone:null,video:{video}}}"),
     }
 }
 

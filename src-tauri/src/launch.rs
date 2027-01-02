@@ -512,30 +512,55 @@ pub fn capture_region_delayed(
     Ok(())
 }
 
-/// Opens the veil to choose the part of the screen a GIF will film. The recording
+/// Opens the veil to choose the part of the screen a GIF or a video will film. The recording
 /// starts when the zone is confirmed there, in `veil_selected`.
 #[tauri::command]
 pub fn choose_recording_zone(
     app: AppHandle,
     webview: Webview,
     monitor_id: Option<u32>,
+    video: recorder::Film,
 ) -> Result<(), String> {
     ipc::ensure_from(
         webview.label(),
         ipc::MAIN_WINDOW_LABEL,
         "choose_recording_zone",
     )?;
-    recorder::ensure_idle(&app)?;
+    choose_zone(&app, monitor_id, video)
+}
+
+/// The shortcut of the video: chooses a zone, or ends the recording that runs.
+pub fn video_shortcut(app: &AppHandle) {
+    if recorder::is_filming(app) {
+        recorder::ask_to_stop(app);
+        return;
+    }
+    let (monitor_id, quality) = app
+        .try_state::<StudioPrefs>()
+        .map(|prefs| (prefs.selected_monitor_id(), prefs.video_quality()))
+        .unwrap_or_default();
+    if let Err(error) = choose_zone(app, monitor_id, Some(quality)) {
+        notice::failed(app, &error);
+    }
+}
+
+fn choose_zone(
+    app: &AppHandle,
+    monitor_id: Option<u32>,
+    video: recorder::Film,
+) -> Result<(), String> {
+    recorder::ensure_idle(app)?;
     // « GIF prêt » may still be on screen: it would be in the picture the zone is drawn on.
-    film_badge::hide(&app);
+    film_badge::hide(app);
     let guard = CaptureGuard::try_acquire()?;
+    let app = app.clone();
 
     std::thread::spawn(move || {
         let _guard = guard;
         if main_window_overlaps_monitor(&app, monitor_id) && hide_main_window(&app) {
             let _ = compositor::settle_after_hide(RECOMPOSE_SETTLE);
         }
-        veil::choose_film_zone_on(&app, monitor_id);
+        veil::choose_film_zone_on(&app, monitor_id, video);
     });
 
     Ok(())

@@ -539,17 +539,19 @@ mod tests {
     }
 
     #[test]
-    fn the_window_beside_a_filmed_zone_can_only_stop_the_recording() {
+    fn the_window_beside_a_filmed_zone_can_only_hold_or_stop_the_recording() {
         let mut context = crate::app_context();
         for command in commands_registered_in_lib() {
             assert_eq!(
                 granted(&mut context, &command, FILM_WINDOW_LABEL),
-                command == "stop_film",
+                ["stop_film", "pause_film"].contains(&command.as_str()),
                 "`{command}` from `{FILM_WINDOW_LABEL}`"
             );
         }
-        assert!(!granted(&mut context, "stop_film", MAIN_WINDOW_LABEL));
-        assert!(!granted(&mut context, "stop_film", VEIL_WINDOW_LABEL));
+        for command in ["stop_film", "pause_film"] {
+            assert!(!granted(&mut context, command, MAIN_WINDOW_LABEL));
+            assert!(!granted(&mut context, command, VEIL_WINDOW_LABEL));
+        }
     }
 
     #[test]

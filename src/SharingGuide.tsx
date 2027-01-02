@@ -17,6 +17,7 @@ import {
   Share2,
   ShieldAlert,
   SquareDashed,
+  Video,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -38,6 +39,7 @@ const TIP_ICONS: Readonly<Record<SharingTipId, LucideIcon>> = {
   'solid-mask': SquareDashed,
   'save-the-mask': Save,
   'check-the-batch': Layers,
+  'videos-show-all': Video,
   printing: Printer,
   'share-window': Share2,
   'plain-files': FolderOpen,

@@ -3,8 +3,11 @@
     {
       "version": "unreleased",
       "date": null,
-      "title": "Imprimer et partager",
+      "title": "Vidéo, impression et partage",
       "changes": [
+        { "type": "new", "text": "Sous Windows, Cliché filme de vraies vidéos : tout l'écran ou une zone, 60 secondes au maximum, sans son, en trois qualités. Ctrl + Maj + 5 lance, puis arrête. « Pause » suspend le film." },
+        { "type": "new", "text": "« Images pour IA » parcourt toute la vidéo et garde une vue datée à chaque changement d'écran, sur 10 images au maximum : même une IA qui ne lit pas les vidéos peut la suivre." },
+        { "type": "security", "text": "Rien n'est masqué dans une vidéo, même par « Auto-secrets » : Cliché le rappelle. Sur les « Images pour IA », vous pouvez masquer." },
         { "type": "new", "text": "« Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles." },
         { "type": "new", "text": "« Partager » (Ctrl+E), sous Windows : les captures du lot passent à la fenêtre de partage de Windows, où vous choisissez l'application. Cliché les relit avant, et prévient si un secret semble encore lisible." }
       ]

@@ -44,8 +44,8 @@ export default function ShareWarning({ check, onReview, onShareAnyway, onCancel 
             <>
               {tn(
                 check.unread,
-                '{n} capture n’a pas pu être relue (un GIF ne se relit pas) : regardez-la vous-même.',
-                '{n} captures n’ont pas pu être relues (un GIF ne se relit pas) : regardez-les vous-même.',
+                '{n} capture n’a pas pu être relue (un GIF ou une vidéo ne se relit pas) : regardez-la vous-même.',
+                '{n} captures n’ont pas pu être relues (un GIF ou une vidéo ne se relit pas) : regardez-les vous-même.',
               )}{' '}
             </>
           )}

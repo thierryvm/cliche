@@ -11,7 +11,7 @@ use crate::film_zone::FilmZone;
 use crate::geometry::{self, CssRect};
 use crate::ipc;
 use crate::timing::Timings;
-use crate::{prefs, recorder};
+use crate::{prefs, recorder, video};
 
 use super::state::{AfterSelection, CopiedSize, Veil};
 use super::window::{apply_monitor_bounds, hide_veil};
@@ -225,18 +225,22 @@ pub fn veil_selected(
         capture::crop(frame, rectangle)?
     };
 
-    if let Some((monitor, screen)) = veil.films(run) {
-        let zone = FilmZone::new(screen, rectangle).ok_or_else(|| {
+    if let Some(target) = veil.films(run) {
+        let zone = FilmZone::new(target.screen, rectangle).ok_or_else(|| {
             tr!(
                 "la zone dépasse de l'écran",
                 "the region goes past the edge of the screen"
             )
         })?;
+        // While the veil is still there: the zone can be made larger at once.
+        if target.video.is_some() {
+            video::ensure_large_enough(rectangle.width(), rectangle.height())?;
+        }
         recorder::ensure_idle(&app)?;
         veil.release(run);
-        // The veil goes first, and with no confirmation: it would be in the GIF.
+        // The veil goes first, and with no confirmation: it would be in the film.
         hide_veil(&window, "a zone to film");
-        recorder::start_zone(&app, monitor, zone)?;
+        recorder::start_zone(&app, target.monitor, zone, target.video)?;
         if let Some(prefs) = app.try_state::<prefs::StudioPrefs>() {
             prefs.remember_film_zone(zone);
         }

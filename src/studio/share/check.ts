@@ -4,13 +4,14 @@
  */
 
 import type { SecretScanResult, TrayItem } from '../api';
+import { isFilm } from '../film/source';
 
 export interface ShareCheck {
   /** Exactly what was checked, and so exactly what may be shared. */
   readonly ids: readonly string[];
   /** The captures where something that looks like a secret can still be read. */
   readonly found: readonly { readonly item: TrayItem; readonly kinds: readonly string[] }[];
-  /** How many could not be read again: no text reader, or a GIF. */
+  /** How many could not be read again: no text reader, a GIF or a video. */
   readonly unread: number;
 }
 
@@ -22,7 +23,7 @@ export async function checkBeforeSharing(
   let unread = 0;
   // One at a time: each reading already uses several threads.
   for (const item of items) {
-    if (item.source === 'gif') {
+    if (isFilm(item)) {
       unread += 1;
       continue;
     }

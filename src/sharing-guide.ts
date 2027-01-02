@@ -26,6 +26,7 @@ export type SharingTipId =
   | 'solid-mask'
   | 'save-the-mask'
   | 'check-the-batch'
+  | 'videos-show-all'
   | 'printing'
   | 'share-window'
   | 'plain-files'
@@ -179,6 +180,15 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     keywords: t('sélection, envoyer, coller, fuite'),
   },
   {
+    id: 'videos-show-all',
+    tag: t('Vidéo'),
+    title: t('Une vidéo montre tout'),
+    body: t('Ni « Masquer » ni Auto-secrets n’agissent sur une vidéo ou un GIF : une notification, un onglet ou un mot de passe affiché une seconde y reste pour toujours. Sur les « Images pour IA », en revanche, vous pouvez masquer comme sur une capture.'),
+    actionLabel: t('Le bon réflexe'),
+    action: t('Filmez une zone plutôt que tout l’écran, coupez vos notifications, et regardez la vidéo jusqu’au bout avant de l’envoyer.'),
+    keywords: t('vidéo, film, gif, mp4, enregistrement, notification'),
+  },
+  {
     id: 'printing',
     tag: t('Papier'),
     title: t('Imprimer peut laisser des copies'),
@@ -191,7 +201,7 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     id: 'share-window',
     tag: t('Envoi'),
     title: t('Partager : la dernière relecture est la vôtre'),
-    body: t('Avant d’ouvrir la fenêtre de Windows, « Partager » cherche les secrets encore lisibles. Il peut en manquer, et ne relit pas un GIF. Cliché n’envoie rien lui-même : l’application que vous choisissez reçoit les images enregistrées, et les envoie selon ses propres règles.'),
+    body: t('Avant d’ouvrir la fenêtre de Windows, « Partager » cherche les secrets encore lisibles. Il peut en manquer, et ne relit ni un GIF ni une vidéo. Cliché n’envoie rien lui-même : l’application que vous choisissez reçoit les images enregistrées, et les envoie selon ses propres règles.'),
     actionLabel: t('Le bon réflexe'),
     action: t('Choisissez l’application et la personne sans vous presser : une image envoyée ne se rattrape pas toujours.'),
     keywords: t('whatsapp, discord, envoyer, partage, ctrl + e'),
@@ -202,7 +212,7 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     title: t('Vos captures sont de simples fichiers'),
     body: t('Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.'),
     actionLabel: t('Attention'),
-    action: t('« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.'),
+    action: t('« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images, vos GIF et vos vidéos restent en place.'),
     keywords: t('supprimer, effacer, dossier, cloud, sauvegarde'),
   },
   {

@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use crate::capture::Frame;
 use crate::film_zone::Screen;
+use crate::video::Quality;
 
 use super::TRANSPORT_ENV;
 
@@ -119,8 +120,17 @@ pub struct Veil {
     /// active capture run so cross-monitor PerMonitorV2 DPI moves snap cleanly
     /// both before decode and right before `show()`.
     target_bounds: Mutex<Option<(i32, i32, u32, u32)>>,
-    /// The run whose zone is to be FILMED instead of copied, with its monitor.
-    film: Mutex<Option<(u64, u32, Screen)>>,
+    /// The run whose zone is to be FILMED instead of copied.
+    film: Mutex<Option<(u64, FilmTarget)>>,
+}
+
+/// What the zone of a run is chosen for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct FilmTarget {
+    pub monitor: u32,
+    pub screen: Screen,
+    /// `None` for a GIF.
+    pub video: Option<Quality>,
 }
 
 impl Veil {
@@ -153,17 +163,17 @@ impl Veil {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    pub(super) fn set_film(&self, film: Option<(u64, u32, Screen)>) {
+    pub(super) fn set_film(&self, film: Option<(u64, FilmTarget)>) {
         *self.film.lock().unwrap_or_else(|p| p.into_inner()) = film;
     }
 
-    /// The monitor to film when the zone of `run` is confirmed, or `None` for a run that
+    /// What to film when the zone of `run` is confirmed, or `None` for a run that
     /// is an ordinary capture.
-    pub(super) fn films(&self, run: u64) -> Option<(u32, Screen)> {
+    pub(super) fn films(&self, run: u64) -> Option<FilmTarget> {
         self.film
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .and_then(|(of, monitor, screen)| (of == run).then_some((monitor, screen)))
+            .and_then(|(of, target)| (of == run).then_some(target))
     }
 
     pub fn transport(&self) -> Transport {

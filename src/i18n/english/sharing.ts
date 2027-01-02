@@ -73,8 +73,8 @@ export const SHARING = {
     'Check the image before you print, and pick up your pages quickly from a shared printer.',
   'imprimante, papier, pdf, ctrl + p': 'printer, paper, pdf, ctrl + p',
   'Partager : la dernière relecture est la vôtre': 'Sharing: the last check is yours',
-  'Avant d’ouvrir la fenêtre de Windows, « Partager » cherche les secrets encore lisibles. Il peut en manquer, et ne relit pas un GIF. Cliché n’envoie rien lui-même : l’application que vous choisissez reçoit les images enregistrées, et les envoie selon ses propres règles.':
-    'Before opening the Windows share window, “Share” looks for secrets that can still be read. It can miss some, and does not check a GIF. Cliché sends nothing itself: the app you choose receives the saved images, and sends them under its own rules.',
+  'Avant d’ouvrir la fenêtre de Windows, « Partager » cherche les secrets encore lisibles. Il peut en manquer, et ne relit ni un GIF ni une vidéo. Cliché n’envoie rien lui-même : l’application que vous choisissez reçoit les images enregistrées, et les envoie selon ses propres règles.':
+    'Before opening the Windows share window, “Share” looks for secrets that can still be read. It can miss some, and checks neither a GIF nor a video. Cliché sends nothing itself: the app you choose receives the saved images, and sends them under its own rules.',
   'Choisissez l’application et la personne sans vous presser : une image envoyée ne se rattrape pas toujours.':
     'Take your time to choose the app and the person: an image that was sent cannot always be taken back.',
   'whatsapp, discord, envoyer, partage, ctrl + e': 'whatsapp, discord, send, sharing, ctrl + e',
@@ -88,8 +88,8 @@ export const SHARING = {
   'Vos captures sont de simples fichiers': 'Your captures are plain files',
   'Chaque capture est une image PNG lisible sur votre disque, et elle reste dans le bac après un redémarrage. Au-delà de 60 vues, les plus anciennes quittent le bac mais restent dans le dossier. Si ce dossier est synchronisé (OneDrive, iCloud, Dropbox…), une copie part dans ce cloud.':
     'Each capture is a readable PNG image on your disk, and it stays in the tray after a restart. Past 60 captures, the oldest leave the tray but stay in the folder. If that folder is synced (OneDrive, iCloud, Dropbox…), a copy also goes to that cloud service.',
-  '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images et vos GIF restent en place.':
-    '“Clear all” deletes all of Cliché’s captures in the folder, without going through the recycle bin. Your other images and your GIFs stay where they are.',
+  '« Tout vider » supprime toutes les captures de Cliché du dossier, sans passer par la corbeille. Vos autres images, vos GIF et vos vidéos restent en place.':
+    '“Clear all” deletes all of Cliché’s captures in the folder, without going through the recycle bin. Your other images, your GIFs and your videos stay where they are.',
   'L’image non masquée est déjà copiée': 'The unmasked image is already copied',
   'Chaque capture part dans le presse-papiers dès la prise : tant que vous n’avez pas enregistré vos masques, Ctrl+V colle l’image en clair. L’historique de Windows (Windows + V), s’il est activé, peut la garder et la synchroniser sur vos autres appareils.':
     'Each capture goes to the clipboard as soon as it is taken: until you save your masks, Ctrl+V pastes the image with nothing hidden. The Windows clipboard history (Windows + V), if it is on, can keep it and sync it to your other devices.',

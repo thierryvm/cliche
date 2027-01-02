@@ -25,11 +25,11 @@ describe('checkBeforeSharing', () => {
     expect(isClear(check)).toBe(false);
   });
 
-  it('never takes a failed reading, or a GIF, for a clean one', async () => {
+  it('never takes a failed reading, a GIF or a video, for a clean one', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const detect = vi.fn(async () => Promise.reject(new Error('no reader')));
-    const check = await checkBeforeSharing([item('a'), item('g', 'gif')], detect);
-    expect(check.unread).toBe(2);
+    const check = await checkBeforeSharing([item('a'), item('g', 'gif'), item('v', 'video')], detect);
+    expect(check.unread).toBe(3);
     expect(isClear(check)).toBe(false);
     expect(detect).toHaveBeenCalledTimes(1);
   });
