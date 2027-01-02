@@ -48,6 +48,13 @@ pub async fn pin_tray_item(app: AppHandle, webview: Webview, id: String) -> Resu
         .find(&id)
         .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
 
+    if item.is_video() {
+        return Err(tr!(
+            "une vidéo ne peut pas être épinglée",
+            "a video cannot be pinned"
+        ));
+    }
+
     let label = format!("pin-{id}");
     if let Some(existing) = app.get_webview_window(&label) {
         let _ = existing.show();

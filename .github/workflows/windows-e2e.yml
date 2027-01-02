@@ -19,11 +19,14 @@ on:
       - "src-tauri/src/launch.rs"
       - "src-tauri/src/recorder.rs"
       - "src-tauri/src/scroll.rs"
+      - "src-tauri/src/tray.rs"
       - "src-tauri/src/veil/**"
+      - "src-tauri/src/video/**"
       - "src/Launcher.tsx"
       - "src/studio/editor/useEditorExport.ts"
       - "src/studio/print/**"
       - "src/film/**"
+      - "src/studio/film/**"
       - "src/veil/**"
 
 permissions:
@@ -38,7 +41,7 @@ env:
 
 jobs:
   desktop:
-    name: Scrolling capture, GIF and printing on Windows
+    name: Scrolling capture, GIF, video and printing on Windows
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
@@ -87,6 +90,10 @@ jobs:
       - name: GIF of a zone
         if: always()
         run: node scripts/e2e-windows/gif.cjs src-tauri/target/release/cliche.exe
+
+      - name: Video, and its images for an AI
+        if: always()
+        run: node scripts/e2e-windows/video.cjs src-tauri/target/release/cliche.exe
 
       - name: Printing
         if: always()

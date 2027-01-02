@@ -1,7 +1,10 @@
 {
   "unreleased": {
-    "title": "Print",
+    "title": "Video and printing",
     "changes": [
+      "On Windows, Cliché records real videos: the whole screen or a region, 60 seconds at most, without sound, in three qualities. Ctrl + Shift + 5 starts, then stops. “Pause” holds the recording.",
+      "“Images for AI” goes through the whole video and keeps a dated view each time the screen changes, on 10 images at most: even an AI that cannot play videos can follow it.",
+      "Nothing is masked in a video, not even by “Auto-secrets”: Cliché reminds you. On the “Images for AI”, you can mask.",
       "“Print” (Ctrl+P): in the editor, the image comes out with its masks and annotations, even those not saved yet. In the tray, it prints the captures of the batch. A long scrolling page is spread over several sheets."
     ]
   },

@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Une etape par seconde</title>
+<style>
+  body { margin: 0; height: 100vh; font: 32px 'Segoe UI', sans-serif; background: #f4f1ea; color: #222; }
+  #block { position: fixed; left: 34vw; top: 34vh; width: 400px; height: 200px; font-size: 60px; }
+</style>
+<div id="block"></div>
+<script>
+  // The colours `video.cjs` looks for: far apart, and none of them on the page otherwise.
+  const COLOURS = ['#c81e1e', '#1e8c1e', '#1e1ec8', '#c8b41e', '#b41eb4', '#1eb4b4', '#646464', '#e67814'];
+  const show = () => {
+    const step = Math.floor(performance.now() / 1000);
+    const block = document.getElementById('block');
+    block.style.background = COLOURS[step % COLOURS.length];
+    block.textContent = `Étape ${step}`;
+  };
+  setInterval(show, 50);
+  show();
+</script>

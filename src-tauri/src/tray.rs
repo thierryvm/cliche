@@ -23,6 +23,7 @@ use crate::clipboard;
 use crate::disk;
 use crate::ipc;
 use crate::pin;
+use crate::video;
 use series::Series;
 pub use undo::purge_now;
 use undo::Removed;
@@ -60,9 +61,17 @@ pub struct TrayItem {
 }
 
 impl TrayItem {
-    /// An animated GIF: copied, pinned and exported as it is, never redrawn as a PNG.
     pub fn is_gif(&self) -> bool {
         self.filename.ends_with(".gif")
+    }
+
+    pub fn is_video(&self) -> bool {
+        self.filename.ends_with(".mp4")
+    }
+
+    /// What the recorder made: copied and exported as it is, never redrawn as a PNG.
+    pub fn is_film(&self) -> bool {
+        self.is_gif() || self.is_video()
     }
 }
 
@@ -305,8 +314,8 @@ impl Tray {
         Ok(item)
     }
 
-    /// Lists a GIF the recorder has just written into the folder.
-    pub fn push_gif(
+    /// Lists a GIF or a video the recorder has just written into the folder.
+    pub fn push_film(
         &self,
         app: &AppHandle,
         path: &Path,
@@ -315,12 +324,12 @@ impl Tray {
         bytes: usize,
         label: &str,
     ) -> Result<TrayItem, String> {
-        let item = self.list_gif(path, width, height, bytes, label)?;
+        let item = self.list_film(path, width, height, bytes, label)?;
         emit_updated(app);
         Ok(item)
     }
 
-    fn list_gif(
+    fn list_film(
         &self,
         path: &Path,
         width: u32,
@@ -331,7 +340,12 @@ impl Tray {
         let name =
             |part: Option<&std::ffi::OsStr>| part.and_then(|p| p.to_str()).map(str::to_owned);
         let (Some(id), Some(filename)) = (name(path.file_stem()), name(path.file_name())) else {
-            return Err(tr!("nom de GIF illisible", "unreadable GIF name"));
+            return Err(tr!("nom de fichier illisible", "unreadable file name"));
+        };
+        let source = if filename.ends_with(".mp4") {
+            "video"
+        } else {
+            "gif"
         };
         let item = TrayItem {
             id,
@@ -341,7 +355,7 @@ impl Tray {
             height,
             bytes,
             created_at_ms: now_ms(),
-            source: "gif".to_owned(),
+            source: source.to_owned(),
             label: sanitize_field(label),
             revision: 1,
         };
@@ -371,10 +385,10 @@ impl Tray {
             let Some(item) = guard.iter_mut().find(|candidate| candidate.id == id) else {
                 return Err(format!("capture `{id}` not found in tray"));
             };
-            if item.is_gif() {
+            if item.is_film() {
                 return Err(tr!(
-                    "un GIF ne s'annote pas : l'animation serait perdue",
-                    "a GIF cannot be annotated: the animation would be lost"
+                    "un GIF ou une vidéo ne s'annote pas : le mouvement serait perdu",
+                    "a GIF or a video cannot be annotated: the movement would be lost"
                 ));
             }
 
@@ -468,8 +482,8 @@ impl Tray {
     ///
     /// The folder can be one the user chose - Images, the desktop - so what is
     /// swept is decided by [`is_capture_filename`] and never by the extension.
-    /// Sweeping every `.png` deleted holiday photos. A GIF only leaves the list: people
-    /// keep them, in a folder of their own if they chose one.
+    /// Sweeping every `.png` deleted holiday photos. A GIF or a video only leaves the
+    /// list: people keep them, in a folder of their own if they chose one.
     fn clear_files(&self) -> (usize, usize) {
         let dir = self.dir();
         if let Err(error) = self.purge(None) {
@@ -479,7 +493,7 @@ impl Tray {
         let mut kept = 0;
 
         let mut guard = self.lock_items();
-        guard.retain(|item| !item.is_gif());
+        guard.retain(|item| !item.is_film());
         guard.retain(|item| match remove_capture_file(Path::new(&item.path)) {
             Ok(()) => {
                 removed += 1;
@@ -578,7 +592,7 @@ impl Tray {
     }
 
     /// Remembers what a batch took, so that the next series starts without it.
-    fn batch_copied(&self, paths: &[PathBuf]) {
+    pub fn batch_copied(&self, paths: &[PathBuf]) {
         let ids: Vec<String> = self
             .lock_items()
             .iter()
@@ -589,11 +603,11 @@ impl Tray {
     }
 }
 
-/// The highest number given to a capture. A GIF has none: its name ends with a date.
+/// The highest number given to a capture. A GIF or a video has none: its name ends with a date.
 fn last_sequence(items: &[TrayItem]) -> u64 {
     items
         .iter()
-        .filter(|item| !item.is_gif())
+        .filter(|item| !item.is_film())
         .filter_map(|item| item.id.rsplit('-').next()?.parse::<u64>().ok())
         .max()
         .unwrap_or(0)
@@ -610,10 +624,10 @@ pub fn usable_folder(dir: &Path) -> Result<(), String> {
     check_writable(dir)
 }
 
-/// What the index says of where a picture is: its name, or for a GIF kept in a folder of
+/// What the index says of where a picture is: its name, or for a GIF or a video kept in a folder of
 /// its own, the whole path.
 fn location(dir: &Path, item: &TrayItem) -> String {
-    if item.is_gif() && Path::new(&item.path) != dir.join(&item.filename) {
+    if item.is_film() && Path::new(&item.path) != dir.join(&item.filename) {
         item.path.clone()
     } else {
         item.filename.clone()
@@ -621,9 +635,10 @@ fn location(dir: &Path, item: &TrayItem) -> String {
 }
 
 /// Reads [`location`] back. Out of the folder, only a file named as the recorder names its
-/// GIFs is accepted: the bin of a card deletes the file it lists.
+/// films is accepted: the bin of a card deletes the file it lists.
 fn locate(dir: &Path, id: &str, location: &str) -> Option<PathBuf> {
-    if location == format!("{id}.png") || location == format!("{id}.gif") {
+    let films = [format!("{id}.gif"), format!("{id}.mp4")];
+    if location == format!("{id}.png") || films.iter().any(|film| film == location) {
         return Some(dir.join(location));
     }
     let path = Path::new(location);
@@ -631,7 +646,9 @@ fn locate(dir: &Path, id: &str, location: &str) -> Option<PathBuf> {
     let recorded = !stamp.is_empty()
         && stamp.bytes().all(|byte| byte.is_ascii_digit())
         && path.is_absolute()
-        && path.file_name()?.to_str()? == format!("{id}.gif");
+        && films
+            .iter()
+            .any(|film| path.file_name().is_some_and(|name| name == film.as_str()));
     recorded.then(|| path.to_owned())
 }
 
@@ -931,7 +948,8 @@ pub fn serve_asset(
     caller: &str,
     kind: &str,
     id: &str,
-) -> tauri::http::Response<Vec<u8>> {
+    answer: tauri::UriSchemeResponder,
+) {
     let allowed = match kind {
         "tray" => ipc::is_from(caller, ipc::MAIN_WINDOW_LABEL),
         "pin" => caller.starts_with("pin-") || ipc::is_from(caller, ipc::MAIN_WINDOW_LABEL),
@@ -939,22 +957,40 @@ pub fn serve_asset(
     };
 
     if !allowed {
-        return http_response(403, "text/plain", b"forbidden".to_vec());
+        return answer.respond(http_response(403, "text/plain", b"forbidden".to_vec()));
     }
 
     let Some(tray) = app.try_state::<Tray>() else {
-        return http_response(503, "text/plain", b"tray not ready".to_vec());
+        return answer.respond(http_response(503, "text/plain", b"tray not ready".to_vec()));
     };
 
     let Some(item) = tray.find(id) else {
-        return http_response(404, "text/plain", b"capture not found".to_vec());
+        return answer.respond(http_response(
+            404,
+            "text/plain",
+            b"capture not found".to_vec(),
+        ));
     };
 
-    match fs::read(&item.path) {
+    if item.is_video() {
+        // Its first picture, decoded away from the thread every window waits on.
+        std::thread::spawn(move || {
+            answer.respond(match video::commands::poster(Path::new(&item.path)) {
+                Ok(png) => http_response(200, "image/png", png),
+                Err(error) => {
+                    eprintln!("[cliche] tray: no picture of a video: {error}");
+                    http_response(404, "text/plain", b"video unreadable".to_vec())
+                }
+            });
+        });
+        return;
+    }
+
+    answer.respond(match fs::read(&item.path) {
         Ok(bytes) if item.is_gif() => http_response(200, "image/gif", bytes),
         Ok(bytes) => http_response(200, "image/png", bytes),
         Err(_) => http_response(404, "text/plain", b"capture file missing".to_vec()),
-    }
+    });
 }
 
 fn http_response(status: u16, content_type: &str, body: Vec<u8>) -> tauri::http::Response<Vec<u8>> {
@@ -1534,7 +1570,7 @@ pub fn copy_tray_item(app: AppHandle, webview: Webview, id: String) -> Result<()
     let item = tray
         .find(&id)
         .ok_or_else(|| tr!("capture `{id}` introuvable", "capture `{id}` not found"))?;
-    if item.is_gif() {
+    if item.is_film() {
         // As a file: copied as an image it would arrive frozen.
         return write_hdrop_clipboard(&[PathBuf::from(&item.path)]);
     }
@@ -1611,6 +1647,11 @@ pub fn stitch_tray_items(
         let Some(item) = tray.find(id) else {
             continue;
         };
+        if item.is_video() {
+            let first = video::commands::first_frame(Path::new(&item.path))?;
+            frames.push(first);
+            continue;
+        }
         let bytes = fs::read(&item.path).map_err(|error| {
             tr!(
                 "impossible de lire une capture à assembler : {error}",
@@ -1639,7 +1680,7 @@ pub fn stitch_tray_items(
     Ok(item)
 }
 
-/// A contact sheet does not move: a GIF is on it as its first picture.
+/// A contact sheet does not move: a GIF or a video is on it as its first picture.
 fn first_picture(gif: &[u8]) -> Result<Frame, String> {
     let picture = image::load_from_memory_with_format(gif, image::ImageFormat::Gif)
         .map_err(|error| tr!("GIF illisible : {error}", "unreadable GIF: {error}"))?
@@ -1978,8 +2019,8 @@ pub fn export_tray_item(
             "could not read the source capture: {error}"
         )
     })?;
-    let (encoded, ext) = if item.is_gif() {
-        (raw_png, "gif")
+    let (encoded, ext) = if item.is_film() {
+        (raw_png, if item.is_video() { "mp4" } else { "gif" })
     } else {
         encode_export_bytes(&raw_png, &chosen_format, chosen_quality)?
     };
@@ -2051,17 +2092,17 @@ pub fn open_tray_folder(app: AppHandle, webview: Webview) -> Result<(), String> 
     }
 }
 
-/// Opens a GIF of the tray in the application this computer plays GIFs with, or the
+/// Opens a GIF or a video of the tray in the application this computer plays it with, or the
 /// folder it is in. Never another kind of file: the system runs what it is handed.
 #[tauri::command]
-pub fn open_tray_gif(
+pub fn open_tray_film(
     app: AppHandle,
     webview: Webview,
     id: String,
     folder: bool,
 ) -> Result<(), String> {
-    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "open_tray_gif")?;
-    let gif = app
+    ipc::ensure_from(webview.label(), ipc::MAIN_WINDOW_LABEL, "open_tray_film")?;
+    let film = app
         .try_state::<Tray>()
         .ok_or_else(|| {
             tr!(
@@ -2070,23 +2111,23 @@ pub fn open_tray_gif(
             )
         })?
         .find(&id)
-        .filter(TrayItem::is_gif)
+        .filter(TrayItem::is_film)
         .map(|item| PathBuf::from(item.path))
         .ok_or_else(|| {
             tr!(
-                "ce GIF n'est plus dans le bac",
-                "this GIF is no longer in the tray"
+                "ce fichier n'est plus dans le bac",
+                "this file is no longer in the tray"
             )
         })?;
-    if !gif.is_file() {
+    if !film.is_file() {
         return Err(tr!(
-            "ce GIF n'est plus sur le disque",
-            "this GIF is no longer on the disk"
+            "ce fichier n'est plus sur le disque",
+            "this file is no longer on the disk"
         ));
     }
-    let target = match gif.parent() {
+    let target = match film.parent() {
         Some(parent) if folder => parent,
-        _ => gif.as_path(),
+        _ => film.as_path(),
     };
 
     #[cfg(windows)]
@@ -2105,8 +2146,8 @@ pub fn open_tray_gif(
 
     spawned.map(|_| ()).map_err(|error| {
         tr!(
-            "impossible d'ouvrir le GIF : {error}",
-            "could not open the GIF: {error}"
+            "impossible d'ouvrir ce fichier : {error}",
+            "could not open this file: {error}"
         )
     })
 }
@@ -2258,7 +2299,7 @@ mod tests {
         let pictures = [RgbaImage::from_pixel(4, 3, Rgba([200, 0, 0, 255]))];
         crate::recorder::encode_animated_gif(&pictures, 100, &path).expect("a GIF");
         let tray = folder.tray(&["cap-1766600000000-7"]);
-        tray.list_gif(&path, 4, 3, 7, "GIF animé (1 s)")
+        tray.list_film(&path, 4, 3, 7, "GIF animé (1 s)")
             .expect("listed");
 
         // Read again from the disk, as at the next start.
@@ -2281,7 +2322,7 @@ mod tests {
         let apart = Folder::new("gif-apart");
         let path = apart.put("cliche-rec-1766600000001.gif");
         let tray = folder.tray(&["cap-1766600000000-1"]);
-        tray.list_gif(&path, 4, 3, 7, "GIF").expect("listed");
+        tray.list_film(&path, 4, 3, 7, "GIF").expect("listed");
 
         let tray = Tray::open_in(folder.0.clone()).expect("tray opens");
         let newest = tray.snapshot().items[0].clone();

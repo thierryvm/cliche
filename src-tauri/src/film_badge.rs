@@ -1,13 +1,14 @@
 //! The small window beside a zone while it is filmed: it says that the recording runs, how
-//! to stop it, then that the GIF is ready. Without it nothing on screen said any of it.
+//! to stop it, then that the GIF or the video is ready. Without it nothing on screen said any of it.
 //!
-//! It must never be in the GIF. It stands outside the zone whenever there is room, and
+//! It must never be in the film. It stands outside the zone whenever there is room, and
 //! Windows is asked to leave it out of every capture. Where the zone leaves no room, it is
 //! shown during the recording on Windows only, the one system where that promise holds.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use tauri::window::Color;
 use tauri::{
     AppHandle, Manager, PhysicalPosition, PhysicalSize, Webview, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
@@ -18,8 +19,10 @@ use crate::{ipc, language, recorder};
 
 pub const FILM_WINDOW_LABEL: &str = "film";
 
-const WIDTH: f64 = 340.0;
-const HEIGHT: f64 = 44.0;
+const WIDTH: f64 = 350.0;
+/// A video has a second button: « Pause ».
+const VIDEO_WIDTH: f64 = 460.0;
+const HEIGHT: f64 = 52.0;
 const GAP: f64 = 12.0;
 /// How long the last message stays, and how often it is said again meanwhile: a page that
 /// was still loading missed the first time.
@@ -77,6 +80,7 @@ fn place(zone: Area, screen: Area, width: i32, height: i32, gap: i32) -> (i32, i
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Say {
     Filming { seconds: u64, max: u8 },
+    Paused { seconds: u64, max: u8 },
     Encoding,
     Ready { copied: bool },
     Failed,
@@ -84,36 +88,39 @@ pub enum Say {
 
 impl Say {
     /// Only words of this list and numbers go into the script.
-    fn script(self) -> String {
+    fn script(self, video: bool) -> String {
         let arguments = match self {
             Self::Filming { seconds, max } => format!("'filming',{seconds},{max}"),
-            Self::Encoding => "'encoding'".to_owned(),
-            Self::Ready { copied: true } => "'copied'".to_owned(),
-            Self::Ready { copied: false } => "'ready'".to_owned(),
-            Self::Failed => "'failed'".to_owned(),
+            Self::Paused { seconds, max } => format!("'paused',{seconds},{max}"),
+            Self::Encoding => "'encoding',0,0".to_owned(),
+            Self::Ready { copied: true } => "'copied',0,0".to_owned(),
+            Self::Ready { copied: false } => "'ready',0,0".to_owned(),
+            Self::Failed => "'failed',0,0".to_owned(),
         };
-        format!("window.__clicheFilm?.({arguments})")
+        format!("window.__clicheFilm?.({arguments},{video})")
     }
 }
 
 pub struct Badge {
     app: AppHandle,
     turn: u64,
+    video: bool,
 }
 
 impl Badge {
     /// Opens the window beside `zone`, without waiting for it.
-    pub fn open(app: &AppHandle, zone: FilmZone) -> Self {
+    pub fn open(app: &AppHandle, zone: FilmZone, video: bool) -> Self {
         let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
         let handle = app.clone();
         std::thread::spawn(move || {
-            if let Err(error) = show(&handle, zone, turn) {
+            if let Err(error) = show(&handle, zone, turn, video) {
                 eprintln!("[cliche] film badge: {error}");
             }
         });
         Self {
             app: app.clone(),
             turn,
+            video,
         }
     }
 
@@ -122,7 +129,7 @@ impl Badge {
             return;
         }
         if let Some(window) = self.app.get_webview_window(FILM_WINDOW_LABEL) {
-            if let Err(error) = window.eval(what.script()) {
+            if let Err(error) = window.eval(what.script(self.video)) {
                 eprintln!("[cliche] film badge: could not update it: {error}");
             }
         }
@@ -161,20 +168,35 @@ pub fn hide(app: &AppHandle) {
     }
 }
 
+fn width_of(video: bool) -> f64 {
+    if video {
+        VIDEO_WIDTH
+    } else {
+        WIDTH
+    }
+}
+
 /// The window, hidden.
-fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
+fn window(app: &AppHandle, video: bool) -> Result<WebviewWindow, String> {
     if let Some(existing) = app.get_webview_window(FILM_WINDOW_LABEL) {
         return Ok(existing);
     }
     let page = format!("film.html?lang={}", language::current().code());
     WebviewWindowBuilder::new(app, FILM_WINDOW_LABEL, WebviewUrl::App(page.into()))
-        .title("Cliché · GIF")
-        .inner_size(WIDTH, HEIGHT)
+        .title(if video {
+            tr!("Cliché · Vidéo", "Cliché · Video")
+        } else {
+            "Cliché · GIF".to_owned()
+        })
+        .inner_size(width_of(video), HEIGHT)
         .decorations(false)
         // GTK gives a window that cannot be resized the size its page asks for: 200 px high.
         .resizable(cfg!(target_os = "linux"))
         .skip_taskbar(true)
-        .shadow(false)
+        // Windows 11 rounds the corners of a window that has its shadow.
+        .shadow(cfg!(windows))
+        // The colour of the page, `--surface` in the dark theme: no white flash.
+        .background_color(Color(0x13, 0x18, 0x20, 0xff))
         .always_on_top(true)
         // It must not take the keyboard from the application being filmed.
         .focusable(false)
@@ -185,7 +207,7 @@ fn window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .map_err(|error| format!("could not open it: {error}"))
 }
 
-fn show(app: &AppHandle, zone: FilmZone, turn: u64) -> Result<(), String> {
+fn show(app: &AppHandle, zone: FilmZone, turn: u64, video: bool) -> Result<(), String> {
     let screen = zone.screen();
     let monitor = app
         .available_monitors()
@@ -219,10 +241,10 @@ fn show(app: &AppHandle, zone: FilmZone, turn: u64) -> Result<(), String> {
         width: pixels(free.size.width),
         height: pixels(free.size.height),
     };
-    let (width, height) = (scaled(WIDTH), scaled(HEIGHT));
+    let (width, height) = (scaled(width_of(video)), scaled(HEIGHT));
     let (x, y, outside) = place(filmed, around, width, height, scaled(GAP));
 
-    let window = window(app)?;
+    let window = window(app, video)?;
     let size = PhysicalSize::new(width.unsigned_abs(), height.unsigned_abs());
     // Twice, as the veil does: the first move can change the scale of the window.
     for _ in 0..2 {
@@ -244,6 +266,14 @@ fn show(app: &AppHandle, zone: FilmZone, turn: u64) -> Result<(), String> {
 pub fn stop_film(app: AppHandle, webview: Webview) -> Result<(), String> {
     ipc::ensure_from(webview.label(), FILM_WINDOW_LABEL, "stop_film")?;
     recorder::ask_to_stop(&app);
+    Ok(())
+}
+
+/// The window's « Pause » button, and « Reprendre ».
+#[tauri::command]
+pub fn pause_film(app: AppHandle, webview: Webview, paused: bool) -> Result<(), String> {
+    ipc::ensure_from(webview.label(), FILM_WINDOW_LABEL, "pause_film")?;
+    recorder::ask_to_pause(&app, paused);
     Ok(())
 }
 
@@ -299,12 +329,12 @@ mod tests {
                 seconds: 3,
                 max: 15
             }
-            .script(),
-            "window.__clicheFilm?.('filming',3,15)"
+            .script(false),
+            "window.__clicheFilm?.('filming',3,15,false)"
         );
         assert_eq!(
-            Say::Ready { copied: true }.script(),
-            "window.__clicheFilm?.('copied')"
+            Say::Ready { copied: true }.script(true),
+            "window.__clicheFilm?.('copied',0,0,true)"
         );
     }
 }

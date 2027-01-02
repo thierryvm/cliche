@@ -241,6 +241,8 @@ reportPhase('loaded');
 /** Sent when the zone is to be FILMED, with the last one filmed on this screen. */
 interface FilmRequest {
   readonly zone: readonly [number, number, number, number] | null;
+  /** A video, or a GIF. */
+  readonly video: boolean;
 }
 
 declare global {
@@ -740,7 +742,12 @@ window.__clicheShow = (source, run, film = null): void => {
 
   currentRun = run;
   proposed = film?.zone ?? null;
-  hint.textContent = film === null ? UI_STRINGS.veilHint : UI_STRINGS.veilHintFilm;
+  hint.textContent =
+    film === null
+      ? UI_STRINGS.veilHint
+      : film.video
+        ? UI_STRINGS.veilHintVideo
+        : UI_STRINGS.veilHintFilm;
 
   // Hidden first, and this line now carries far more weight than it did.
   //
