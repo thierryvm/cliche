@@ -1,5 +1,5 @@
 {
-  "unreleased": {
+  "0.10.0": {
     "title": "Video, printing and sharing",
     "changes": [
       "On Windows, Cliché records real videos: the whole screen or a region, 60 seconds at most, without sound, in three qualities. Ctrl + Shift + 5 starts, then stops. “Pause” holds the recording.",
