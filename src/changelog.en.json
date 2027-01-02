@@ -1,4 +1,10 @@
 {
+  "unreleased": {
+    "title": "Clearer settings",
+    "changes": [
+      "In Settings, options you turn on or off are now real switches: lit in blue when on, grey when off. The editor's frame has the same one."
+    ]
+  },
   "0.10.0": {
     "title": "Video, printing and sharing",
     "changes": [

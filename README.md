@@ -7,12 +7,15 @@
   <h1>Cliché Studio</h1>
 
   <p>
-    <strong>5 screenshots, 1 <code>Ctrl+V</code>, your AI sees everything.</strong><br />
-    A fast, 100% local screenshot studio for Windows, macOS &amp; Linux built with Rust + Tauri v2.<br />
-    Stack captures in your session tray, black out secrets before you share, annotate cleanly, and paste the whole batch in one shot.
+    <strong>Paste all your screenshots at once.</strong><br />
+    Take several screenshots, hide what is private, then paste them all in one go into your AI, an email or a ticket.<br />
+    Free and open source, for Windows, macOS and Linux. Cliché sends nothing: you do the pasting.
   </p>
 
   <p>
+    <a href="https://apps.microsoft.com/detail/9N5RH7TP0KRT">
+      <img src="https://img.shields.io/badge/Install-Microsoft_Store-0078d4?style=for-the-badge" alt="Install from the Microsoft Store" />
+    </a>
     <a href="https://clichestudio.dev/en/">
       <img src="https://img.shields.io/badge/Website-Cliché_Studio-0369a1?style=for-the-badge" alt="Visit the Cliché Studio website" />
     </a>
@@ -83,20 +86,20 @@ Showing a multi-step bug or UI flow to an AI assistant or in a pull request usua
 
 ## 🖼️ More Live Demos
 
-Every recording below comes from the real Cliché Studio desktop interface:
+Every picture below shows the real Cliché Studio interface:
 
 ### 16-Tool Pro Annotation Editor
 Manual Masking (`B` — Blackout for secrets / Mosaic / Soft Blur) + Auto-secrets, Arrow (`A`), Line (`L`), Rectangle (`R`), Highlighter (`H`), Circled Steps (`① ② ③`), Spotlight (`S`), 2×/3× Magnifier (`M`), `#HEX` Eyedropper (`I`), Pixel Ruler (`D`), Precision Eraser (`E`), and Crop (`C`).
 
 <div align="center">
-  <img src="docs/assets/demo-editor-pro.gif" alt="Live demo of the Pro Editor tools: blur, arrows, steps, Spotlight, Magnifier, Eyedropper, Eraser, and Crop" width="96%" />
+  <img src="packaging/msix/listing/en/3-editeur.png" alt="Point to exactly what matters" width="96%" />
 </div>
 
 ### Frame & Gradient Mode (`Cadre` Popover)
 Cycle across **12 Studio gradients**, padding (`S / M / L`), corner radius (`0 / 12 / 20 px`), and drop shadow in 1 click.
 
 <div align="center">
-  <img src="docs/assets/demo-beautify.gif" alt="Live demo of Frame Mode cycling through Studio gradients, padding, rounded corners, and shadows" width="96%" />
+  <img src="packaging/msix/listing/en/4-cadre.png" alt="A capture you will want to show" width="96%" />
 </div>
 
 ### 19 Shortcuts, Themes & 3-Tab Help Center
@@ -107,12 +110,11 @@ Obsidian Dark & Alabaster Light (143/143 WCAG AA contrasts verified), export for
 </div>
 
 <details>
-<summary><strong>📸 View High-Resolution Screenshots (Workflow · Workspace · Multi-Monitor · Editor · Settings · Help)</strong></summary>
+<summary><strong>📸 View High-Resolution Screenshots (Batch · Masking · Multi-Monitor · Settings · Help)</strong></summary>
 <br />
-<p align="center"><img src="docs/assets/showcase-workflow-en.png" alt="3-step workflow overview: Capture Everything, 16-Tool Pro Editor with Local OCR, 1-Click AI Batch Paste" width="94%" /></p>
-<p align="center"><img src="docs/assets/screenshot-workspace.png" alt="Cliché Studio Workspace with Scrolling Capture, GIF Recorder, and Session Tray" width="94%" /></p>
+<p align="center"><img src="packaging/msix/listing/en/1-lot.png" alt="Four captures, one paste" width="94%" /></p>
+<p align="center"><img src="packaging/msix/listing/en/2-masquer.png" alt="Hide what is private" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-monitor-picker.png" alt="Cliché Studio Multi-Monitor Picker" width="88%" /></p>
-<p align="center"><img src="docs/assets/screenshot-editor.png" alt="Cliché Studio 16-Tool Pro Editor with Flouter, Auto-secrets, OCR Texte, and Pixel Ruler" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-settings.png" alt="Cliché Studio Settings Screen with 19 Customizable Shortcuts" width="94%" /></p>
 <p align="center"><img src="docs/assets/screenshot-help.png" alt="Cliché Studio 3-Tab Searchable Help Center" width="94%" /></p>
 </details>
@@ -147,6 +149,8 @@ Obsidian Dark & Alabaster Light (143/143 WCAG AA contrasts verified), export for
 ---
 
 ## 📦 Installation (Windows · macOS · Linux)
+
+**On Windows, the [Microsoft Store](https://apps.microsoft.com/detail/9N5RH7TP0KRT) is the simplest way:** that version is signed by Microsoft and updates itself. The files below, on GitHub, are not signed.
 
 Open the **[Latest GitHub Release (v0.10.0)](https://github.com/thierryvm/cliche/releases/latest)** and pick the installer for your operating system (no GitHub account required):
 
@@ -253,7 +257,7 @@ Built artifacts are emitted to:
 
 Cliché Studio is free software, distributed under the **GNU General Public License version 3 (GPL-3.0-only)** — see [`LICENSE`](LICENSE) for the full text. You are free to use, copy, study, modify and redistribute it; if you distribute a modified version, you must share your changes under the same GPL-3.0 license and make the corresponding source code available. The program comes with **no warranty**, as stated in the license.
 
-Cliché Studio is developed by one person, in his spare time. If it is useful to you, **donations are welcome** — they help cover development time and keep the project free, local and without tracking.
+Cliché Studio is developed by one person, in his spare time.
 
 ---
 
