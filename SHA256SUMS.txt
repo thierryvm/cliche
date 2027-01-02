@@ -1,0 +1,1 @@
+0fcf390543465a1f7caa65862c958921d2d712c6c0ebe7a3ced0dc703bb7cea9  ClicheStudio_1.10.0.0_x64.msix
