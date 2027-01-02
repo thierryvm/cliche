@@ -1,4 +1,10 @@
 {
+  "unreleased": {
+    "title": "Print",
+    "changes": [
+      "“Print” (Ctrl+P): in the editor, the image comes out with its masks and annotations, even those not saved yet. In the tray, it prints the captures of the batch. A long scrolling page is spread over several sheets."
+    ]
+  },
   "0.9.0": {
     "title": "More trust",
     "changes": [

@@ -11,6 +11,7 @@ import {
   FolderOpen,
   KeyRound,
   Layers,
+  Printer,
   Save,
   ScanText,
   ShieldAlert,
@@ -36,6 +37,7 @@ const TIP_ICONS: Readonly<Record<SharingTipId, LucideIcon>> = {
   'solid-mask': SquareDashed,
   'save-the-mask': Save,
   'check-the-batch': Layers,
+  printing: Printer,
   'plain-files': FolderOpen,
   'clipboard-history': ClipboardList,
 };

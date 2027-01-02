@@ -139,6 +139,7 @@ Obsidian Dark & Alabaster Light (143/143 WCAG AA contrasts verified), export for
 | `Space + Drag` or `Middle-Click Drag` | Pan smoothly across a zoomed screenshot |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
 | `Ctrl + S` / `Ctrl + Enter` | Save annotated PNG & copy to clipboard |
+| `Ctrl + P` | Print the image with its masks and annotations (in the tray: the captures of the batch) |
 | `Del` / `Esc` | Delete selected shape / Close popover, cancel, or exit editor |
 
 ---

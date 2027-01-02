@@ -9,6 +9,12 @@ L'application montre la même liste dans **Aide → Nouveautés**.
 
 Les numéros 0.2.0 et 0.5.4 n'ont jamais été publiés.
 
+## À venir
+
+**Imprimer**
+
+- **Nouveau** · « Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles.
+
 ## 0.9.0 · 2027-01-01
 
 **Plus de confiance**

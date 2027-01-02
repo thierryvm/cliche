@@ -139,6 +139,7 @@ Obsidienne Sombre et Albâtre Clair (143/143 contrastes WCAG AA vérifiés), for
 | `Espace + Glisser` ou `Clic molette` | Déplacer la capture zoomée avec fluidité |
 | `Ctrl + Z` / `Ctrl + Y` | Annuler / Rétablir |
 | `Ctrl + S` / `Ctrl + Entrée` | Enregistrer le PNG annoté et copier dans le presse-papiers |
+| `Ctrl + P` | Imprimer l'image avec ses masques et annotations (dans le bac : les captures du lot) |
 | `Suppr` / `Échap` | Supprimer la forme sélectionnée / Fermer le popover, annuler ou quitter l'éditeur |
 
 ---

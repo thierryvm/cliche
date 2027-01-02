@@ -143,6 +143,11 @@ export const CAPTURE = {
   'Fusionner en grille 2 colonnes numérotée #1, #2… (comparaison Avant/Après)':
     'Merge into a 2-column grid, numbered #1, #2… (before/after comparison)',
   'Planche grille': 'Grid sheet',
+  'Imprimer les captures du lot, telles qu’elles sont enregistrées (Ctrl+P)':
+    'Print the captures of the batch, the way they were saved (Ctrl+P)',
+  'Préparation…': 'Preparing…',
+  'Rien à imprimer : cliquez sur les captures à choisir.':
+    'Nothing to print: click the captures to choose.',
   'Votre bac de session est prêt': 'Your session tray is ready',
   "Enchaînez plusieurs vues (zone, fenêtre ou moniteur complet) : elles s'empilent ici automatiquement. Annotez-les en un clic, puis utilisez « Copier le lot » pour tout coller d'un seul Ctrl+V dans votre IA.":
     'Take several captures (region, window or full screen): they stack up here by themselves. Annotate them in one click, then use “Copy batch” to paste them all into your AI with a single Ctrl+V.',

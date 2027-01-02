@@ -66,6 +66,12 @@ export const SHARING = {
   'De retour dans le bac, regardez la miniature : les zones doivent être masquées.':
     'Back in the tray, look at the thumbnail: make sure the areas are masked.',
   'sauvegarder, échap, annotation perdue': 'save, escape, esc, lost annotation',
+  'Imprimer peut laisser des copies': 'Printing can leave copies behind',
+  '« Imprimer » dans l’éditeur garde vos masques. Dans le bac, l’image s’imprime comme elle est enregistrée : sans masque enregistré, le secret sort sur le papier. Cliché n’envoie rien sur Internet, mais une imprimante partagée ou connectée peut garder l’image en mémoire, et une impression en PDF crée un nouveau fichier.':
+    '“Print” in the editor keeps your masks. In the tray, the image is printed the way it was saved: without a saved mask, the secret ends up on paper. Cliché sends nothing over the Internet, but a shared or connected printer can keep the image in its memory, and printing to PDF creates a new file.',
+  'Relisez l’image avant de lancer l’impression, et récupérez vite vos feuilles sur une imprimante partagée.':
+    'Check the image before you print, and pick up your pages quickly from a shared printer.',
+  'imprimante, papier, pdf, ctrl + p': 'printer, paper, pdf, ctrl + p',
   'Le lot part tel quel': 'The batch is copied as is',
   '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Sans aucune vue cochée, le lot prend les nouvelles vues de cette session, pas celles d’avant.':
     '“Copy batch” masks nothing: each image is copied the way it was saved. “Duplicate” also keeps the unmasked original in the tray. When nothing is selected, the batch takes the new captures of this session, not the older ones.',

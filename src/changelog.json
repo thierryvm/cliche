@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "unreleased",
+      "date": null,
+      "title": "Imprimer",
+      "changes": [
+        { "type": "new", "text": "« Imprimer » (Ctrl+P) : dans l'éditeur, l'image sort avec ses masques et annotations, même pas encore enregistrés. Dans le bac, il imprime les captures du lot. Une longue page défilante se répartit sur plusieurs feuilles." }
+      ]
+    },
+    {
       "version": "0.9.0",
       "date": "2027-01-01",
       "title": "Plus de confiance",
