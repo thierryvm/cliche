@@ -11,7 +11,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Cliché Studio">
-<meta property="og:description" content="Collez toutes vos captures d’un coup. Pas vos mots de passe. Logiciel libre et gratuit pour Windows, macOS et Linux.">
+<meta property="og:description" content="Collez toutes vos captures d’un coup. Logiciel libre et gratuit pour Windows, macOS et Linux.">
 <meta property="og:url" content="https://clichestudio.dev/">
 <meta property="og:image" content="https://clichestudio.dev/og.png">
 <meta property="og:image:width" content="1200">
@@ -55,22 +55,38 @@
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
 <header class="top">
-  <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Cliché Studio</a>
+  <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34"><span>Cliché<i> Studio</i></span></a>
   <nav aria-label="Navigation principale">
+    <a href="/" aria-current="page">Accueil</a>
     <a href="#lot">Lot</a>
     <a href="#masquer">Masquer</a>
     <a href="#outils">Outils</a>
+    <details class="menu">
+      <summary><span class="wide">Guides</span><span class="narrow">Menu</span><svg class="wide" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg><svg class="narrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16"/><path d="M4 16h16"/></svg></summary>
+      <div class="drop">
+        <div class="pages"><a href="/" aria-current="page">Accueil</a><a href="#lot">Lot</a><a href="#masquer">Masquer</a><a href="#outils">Outils</a><a href="#questions">Questions</a><a href="/nouveautes">Nouveautés</a></div>
+        <p class="narrow">Guides</p>
+        <ul>
+        <li><a href="/masquer-mot-de-passe-capture"><svg class="art a-hide" viewBox="0 0 84 60" width="84" height="60" aria-hidden="true"><path class="thin" d="M14 18h38M14 46h26"/><g class="soft"><circle cx="18" cy="32" r="3"/><circle cx="28" cy="32" r="3"/><circle cx="38" cy="32" r="3"/><circle cx="48" cy="32" r="3"/><circle cx="58" cy="32" r="3"/><circle cx="68" cy="32" r="3"/></g><rect class="solid move" x="12" y="25" width="60" height="14" rx="3"/></svg><span><b>Cacher un mot de passe</b>Ce qui protège vraiment, et ce qu’on oublie.</span></a></li>
+        <li><a href="/coller-plusieurs-captures-ia"><svg class="art a-paste" viewBox="0 0 84 60" width="84" height="60" aria-hidden="true"><rect class="sheet3 move" x="27" y="9" width="40" height="28" rx="4"/><rect class="sheet2 move" x="22" y="16" width="40" height="28" rx="4"/><rect class="solid" x="17" y="23" width="40" height="28" rx="4"/><path class="inner" d="m23 45 9-10 7 7 4-4 8 7"/></svg><span><b>Coller plusieurs captures dans une IA</b>Un seul collage, même quand le site n’accepte qu’une image.</span></a></li>
+        <li><a href="/capture-page-entiere-defilante"><svg class="art a-scroll" viewBox="0 0 84 60" width="84" height="60" aria-hidden="true"><g class="move"><rect class="paper" x="26" y="6" width="32" height="92" rx="3"/><path class="thin" d="M32 16h20M32 24h13M32 32h20M32 40h16M32 48h20M32 56h10M32 64h20M32 72h15M32 80h20"/></g><path class="corner" d="M14 20v-9h9M61 11h9v9M70 40v9h-9M23 49h-9v-9"/></svg><span><b>Capturer une page entière</b>La page défile, l’image se recolle toute seule.</span></a></li>
+        <li><a href="/capturer-menu-ouvert"><svg class="art a-menu" viewBox="0 0 84 60" width="84" height="60" aria-hidden="true"><rect class="solid" x="12" y="9" width="24" height="9" rx="3"/><rect class="paper" x="12" y="21" width="46" height="32" rx="4"/><rect class="soft move" x="15" y="24" width="40" height="8" rx="2"/><path class="thin" d="M20 28h22M20 37h28M20 46h18"/><path class="arrow move" d="M50 25v17l4.3-4 3 6.5 3.3-1.5-3-6.300 5.900-.4Z"/></svg><span><b>Capturer un menu ouvert</b>Sans qu’il se referme au moment du clic.</span></a></li>
+        </ul>
+      </div>
+    </details>
     <a href="#questions">Questions</a>
+    <a href="/nouveautes">Nouveautés</a>
     <a class="lang" href="/en/" hreflang="en" lang="en" aria-label="English"><span>English</span><b>EN</b></a>
-    <button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="only-light"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></g><g class="only-dark"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button><a class="nav-dl" href="#telecharger">Télécharger</a>
+    <button type="button" id="theme" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="only-light"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></g><g class="only-dark"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
+    <a class="nav-dl" href="#telecharger">Télécharger</a>
   </nav>
 </header>
 
 <main id="contenu">
 <section class="hero">
   <div class="hero-text">
-    <h1>Collez toutes vos captures d’un coup. <span>Pas vos mots de passe.</span></h1>
-    <p class="lead">Prenez autant de captures d’écran qu’il en faut, cachez ce qui est privé, puis envoyez le lot à Claude, à ChatGPT ou dans un message, en un seul collage. Cliché Studio est gratuit, et tout reste sur votre ordinateur.</p>
+    <h1>Collez toutes vos captures d’un coup.</h1>
+    <p class="lead">Prenez autant de captures d’écran qu’il en faut, cachez ce qui est privé, puis envoyez le lot à Claude, à ChatGPT ou dans un message, en un seul collage. Cliché Studio est gratuit et n’envoie rien : c’est vous qui collez.</p>
     <p class="actions">
       <a class="btn" id="main-dl" href="#telecharger">Télécharger gratuitement</a>
       <a class="link" href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">Voir le code source</a>
@@ -230,39 +246,69 @@
 </section>
 
 <section class="band dl" id="telecharger">
-  <div class="intro">
-    <h2>Télécharger Cliché Studio</h2>
-    <p>Gratuit. Sur Windows, le plus simple est le Microsoft Store : cette version est signée par Microsoft. Sur Mac et Linux, la dernière version vient de GitHub. L’application parle français et anglais.</p>
-  </div>
-  <div class="os">
-    <article>
-      <h3>Windows</h3>
-      <p>Windows 10 et 11, 64 bits. Environ 5 Mo.</p>
-      <a class="btn" id="store" href="https://apps.microsoft.com/detail/9N5RH7TP0KRT?hl=fr-fr" target="_blank" rel="noopener">Installer depuis le Microsoft Store</a>
-      <p class="how"><b><a data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">Préférer l’installateur classique</a>.</b> La même application, depuis GitHub, où une nouvelle version peut arriver avant le Store. Windows peut alors afficher un avertissement : « Informations complémentaires », puis « Exécuter quand même ». <a href="#avertissement">Pourquoi ?</a></p>
-    </article>
-    <article>
-      <h3>macOS</h3>
-      <p>Puce Apple (M1 et suivantes), pas les Mac Intel. Environ 7 Mo.</p>
-      <a class="btn alt" data-os="mac" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger pour Mac</a>
-      <p class="how"><b>Au premier lancement, macOS bloque l’application,</b> car Apple ne l’a pas vérifiée (elle n’est pas « notarisée »). Ouvrez Réglages Système, « Confidentialité et sécurité », puis « Ouvrir quand même ». Donnez-lui ensuite l’enregistrement de l’écran. Cette version est moins essayée que celle de Windows.</p>
-    </article>
-    <article>
-      <h3>Linux</h3>
-      <p>64 bits. Le .deb pèse environ 9 Mo, l’AppImage 90 Mo.</p>
-      <a class="btn alt" data-os="deb" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger le .deb</a>
-      <p class="how"><b><a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">Préférer l’AppImage</a>.</b> Pour copier plusieurs images d’un coup, installez <code>wl&#8209;copy</code> ou <code>xclip</code>. Pour lire le texte et pour Auto-secrets, <code>tesseract-ocr</code> : sans lui, ces deux outils ne marchent pas.</p>
-    </article>
-  </div>
-  <div class="why" id="avertissement">
-    <h3>Pourquoi un avertissement ?</h3>
-    <div>
-      <p><b>Ce qu’il veut dire</b>Windows ou macOS ne reconnaît pas l’éditeur du fichier. Il ne parle pas de virus : il vous demande si vous savez d’où vient ce fichier.</p>
-      <p><b>Pourquoi il apparaît</b>Pour être reconnu, il faut payer un certificat pour Windows et un abonnement chez Apple. Cliché Studio est gratuit, sans publicité, et n’a pas ce budget. La version du Microsoft Store, elle, est vérifiée et signée par Microsoft. Ce contrôle ne couvre pas les fichiers de GitHub, pour Windows, Mac ou Linux.</p>
-      <p><b>Comment vérifier</b>Téléchargez Cliché seulement depuis ce site, le Store ou <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">notre page GitHub</a>. Son code est ouvert à tous. Vous pouvez <a href="#empreintes">comparer l’empreinte du fichier</a>. Ensuite, l’application contrôle la signature de chaque mise à jour venue de GitHub.</p>
+  <h2>Télécharger Cliché Studio</h2>
+  <p class="lead">Gratuit, en français et en anglais.</p>
+  <div class="pick">
+    <fieldset class="tabs">
+      <legend>Votre ordinateur</legend>
+      <label><input type="radio" name="os" value="windows" checked><b>Windows</b><i>5 Mo</i></label>
+      <label><input type="radio" name="os" value="mac"><b>macOS</b><i>7 Mo</i></label>
+      <label><input type="radio" name="os" value="linux"><b>Linux</b><i>9 Mo</i></label>
+    </fieldset>
+    <div class="panels">
+      <article class="windows">
+        <div class="get">
+          <h3>Windows 10 et 11</h3>
+          <p>64 bits. Version vérifiée et signée par Microsoft.</p>
+          <a class="btn" id="store" href="https://apps.microsoft.com/detail/9N5RH7TP0KRT?hl=fr-fr" target="_blank" rel="noopener">Installer depuis le Microsoft Store</a>
+          <p class="how">Autre choix : <a data-os="windows" href="https://github.com/thierryvm/cliche/releases/latest">l’installateur classique</a>, depuis GitHub. Les nouveautés y arrivent parfois plus tôt, mais il n’est pas signé : Windows peut <a href="#avertissement">afficher un avertissement</a>.</p>
+        </div>
+        <ol>
+          <li><p><b>Installez</b>Le Store s’occupe de tout, mises à jour comprises.</p></li>
+          <li><p><b>Capturez</b>Chaque capture rejoint le bac, sans effacer la précédente.</p></li>
+          <li><p><b>Collez</b>« Copier le lot », puis Ctrl+V dans votre IA.</p></li>
+        </ol>
+      </article>
+      <article class="mac">
+        <div class="get">
+          <h3>Mac avec puce Apple</h3>
+          <p>M1 et suivantes, pas les Mac Intel. Moins essayée que la version Windows.</p>
+          <a class="btn" data-os="mac" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger pour Mac</a>
+          <p class="how">Ce fichier vient de GitHub. Apple ne l’a pas vérifié, d’où les étapes 2 et 3. <a href="#avertissement">Pourquoi ?</a></p>
+        </div>
+        <ol>
+          <li><p><b>Installez</b>Glissez Cliché dans Applications, puis ouvrez-le. macOS le bloque.</p></li>
+          <li><p><b>Autorisez l’ouverture</b>Réglages Système, « Confidentialité et sécurité », puis « Ouvrir quand même ».</p></li>
+          <li><p><b>Autorisez la capture</b>Au même endroit, activez Cliché dans l’enregistrement de l’écran.</p></li>
+        </ol>
+      </article>
+      <article class="linux">
+        <div class="get">
+          <h3>Linux 64 bits</h3>
+          <p>Paquet .deb pour Debian, Ubuntu et leurs dérivés.</p>
+          <a class="btn" data-os="deb" href="https://github.com/thierryvm/cliche/releases/latest">Télécharger le .deb</a>
+          <p class="how">Autre choix : <a data-os="appimage" href="https://github.com/thierryvm/cliche/releases/latest">l’AppImage</a>, 90 Mo, pour les autres distributions. Les deux fichiers viennent de GitHub.</p>
+        </div>
+        <ol>
+          <li><p><b>Installez</b>Ouvrez le .deb avec votre gestionnaire de paquets.</p></li>
+          <li><p><b>Ajoutez le collage en lot</b>Installez <code>wl&#8209;copy</code> ou <code>xclip</code> pour copier plusieurs images d’un coup.</p></li>
+          <li><p><b>Ajoutez la lecture du texte</b>Installez <code>tesseract&#8209;ocr</code> : sans lui, la lecture du texte et Auto-secrets ne marchent pas.</p></li>
+        </ol>
+      </article>
     </div>
   </div>
-  <p class="note"><a href="/nouveautes">Toutes les versions et leurs nouveautés</a></p>
+  <div class="after">
+    <details id="avertissement">
+      <summary>Un avertissement à l’installation ? Voici pourquoi</summary>
+      <dl>
+        <div><dt>Ce qu’il veut dire</dt><dd>Windows ou macOS ne reconnaît pas l’éditeur du fichier. Il ne parle pas de virus : il vous demande si vous savez d’où vient ce fichier.</dd></div>
+        <div><dt>Pourquoi il apparaît</dt><dd>Pour être reconnu, il faut payer un certificat pour Windows et un abonnement chez Apple. Cliché Studio est gratuit, sans publicité, et n’a pas ce budget. La version du Microsoft Store est signée par Microsoft. Les fichiers de GitHub, pour Windows, Mac ou Linux, ne le sont pas.</dd></div>
+        <div><dt>Comment continuer</dt><dd>Sous Windows : « Informations complémentaires », puis « Exécuter quand même ». Sur Mac : Réglages Système, « Confidentialité et sécurité », puis « Ouvrir quand même ».</dd></div>
+        <div><dt>Comment vérifier</dt><dd>Téléchargez Cliché seulement depuis ce site, le Store ou <a href="https://github.com/thierryvm/cliche" target="_blank" rel="noopener">notre page GitHub</a>. Son code est ouvert à tous. Vous pouvez <a href="#empreintes">comparer l’empreinte du fichier</a>. Ensuite, l’application contrôle la signature de chaque mise à jour venue de GitHub.</dd></div>
+      </dl>
+    </details>
+    <p><a href="/nouveautes">Toutes les versions et leurs nouveautés</a></p>
+  </div>
 </section>
 
 <section class="band faq" id="questions">

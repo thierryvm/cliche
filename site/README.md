@@ -11,6 +11,7 @@ The address is written in `public/index.html` (`canonical`, `og:url`, `og:image`
 - `public/tokens.css` (colours, « Cadre » backdrops) is generated from the application's sources by `node scripts/site-tokens.mjs`. Never edit it by hand: CI checks it.
 - `public/en/` is the English site, typed by hand. Any change to a French page goes to its English twin in the same pull request. Both use the same section ids, so the language link opens the section being read. Texts written by scripts are chosen from `<html lang>`.
 - `public/en/` is English all the way, pictures included: `public/img/` shows the app in French, `public/img/en/` the same pictures in English. A new picture is made in both.
+- The header and its menu are the same on every page: edit `scripts/site-header.mjs`, then run `node scripts/site-header.mjs`. A test checks it. A new guide goes in its `pages` list, in both languages.
 - `public/nouveautes.html` and `public/en/whats-new.html` get their version lists from `scripts/changelog.mjs`.
 - `/nouveautes` lists every version. `node scripts/changelog.mjs` writes the list from `src/changelog.json`, and CI checks it; only the text around the markers is typed by hand.
 - Links to other sites open in a new tab, so the visitor keeps this one. Download buttons stay in place.
