@@ -77,3 +77,22 @@ addEventListener('DOMContentLoaded', () => {
   addEventListener('resize', update);
   update();
 });
+
+// The menu opens by itself (a <details>). These are the ways out of it.
+addEventListener('DOMContentLoaded', () => {
+  const menu = document.querySelector('.menu');
+  if (!menu) return;
+  const summary = menu.querySelector('summary');
+  const close = () => { menu.open = false; };
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !menu.open) return;
+    close();
+    summary.focus();
+  });
+  document.addEventListener('click', (event) => {
+    if (!menu.contains(event.target) || event.target.closest('.drop a')) close();
+  });
+  menu.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) close();
+  });
+});
