@@ -38,6 +38,7 @@ const DRAWN_BY: Readonly<Record<string, string>> = {
   'Enregistrer & Copier': topBar,
   Épingler: topBar,
   Imprimer: topBar,
+  Partager: launcher,
   Dupliquer: topBar,
   'Copier le lot': launcher,
   'Tout vider': launcher,

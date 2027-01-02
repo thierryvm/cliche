@@ -391,6 +391,16 @@
   flex: 1 1 20rem;
 }
 
+.s-spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font-size: var(--size-caption);
+  color: var(--text-muted);
+}
+
 .s-batch-risk {
   padding-block: var(--space-2);
   font-size: var(--size-caption);

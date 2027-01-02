@@ -28,6 +28,7 @@ export type SharingTipId =
   | 'check-the-batch'
   | 'videos-show-all'
   | 'printing'
+  | 'share-window'
   | 'plain-files'
   | 'clipboard-history';
 
@@ -195,6 +196,15 @@ export const SHARING_TIPS: readonly SharingTip[] = [
     actionLabel: t('Le bon réflexe'),
     action: t('Relisez l’image avant de lancer l’impression, et récupérez vite vos feuilles sur une imprimante partagée.'),
     keywords: t('imprimante, papier, pdf, ctrl + p'),
+  },
+  {
+    id: 'share-window',
+    tag: t('Envoi'),
+    title: t('Partager : la dernière relecture est la vôtre'),
+    body: t('Avant d’ouvrir la fenêtre de Windows, « Partager » cherche les secrets encore lisibles. Il peut en manquer, et ne relit ni un GIF ni une vidéo. Cliché n’envoie rien lui-même : l’application que vous choisissez reçoit les images enregistrées, et les envoie selon ses propres règles.'),
+    actionLabel: t('Le bon réflexe'),
+    action: t('Choisissez l’application et la personne sans vous presser : une image envoyée ne se rattrape pas toujours.'),
+    keywords: t('whatsapp, discord, envoyer, partage, ctrl + e'),
   },
   {
     id: 'plain-files',

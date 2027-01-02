@@ -120,6 +120,8 @@ async function startCliche(exe) {
     invoke,
     newest,
     png,
+    /** What Cliché has written on its console so far. */
+    log: () => log.join(''),
     async stop() {
       writeFileSync(join(evidence, 'cliche.log'), log.join(''));
       await browser.close().catch(() => {});

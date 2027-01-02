@@ -43,6 +43,11 @@ description = "Copies multiple tray captures as CF_HDROP file paths to the Windo
 commands.allow = ["copy_tray_batch"]
 
 [[permission]]
+identifier = "allow-share-tray-items"
+description = "Opens the share window of Windows on tray captures; the person picks the application there."
+commands.allow = ["share_tray_items"]
+
+[[permission]]
 identifier = "allow-stitch-tray-items"
 description = "Stitches selected tray captures into a numbered contact sheet PNG."
 commands.allow = ["stitch_tray_items"]

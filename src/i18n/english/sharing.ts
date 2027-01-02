@@ -72,6 +72,12 @@ export const SHARING = {
   'Relisez l’image avant de lancer l’impression, et récupérez vite vos feuilles sur une imprimante partagée.':
     'Check the image before you print, and pick up your pages quickly from a shared printer.',
   'imprimante, papier, pdf, ctrl + p': 'printer, paper, pdf, ctrl + p',
+  'Partager : la dernière relecture est la vôtre': 'Sharing: the last check is yours',
+  'Avant d’ouvrir la fenêtre de Windows, « Partager » cherche les secrets encore lisibles. Il peut en manquer, et ne relit ni un GIF ni une vidéo. Cliché n’envoie rien lui-même : l’application que vous choisissez reçoit les images enregistrées, et les envoie selon ses propres règles.':
+    'Before opening the Windows share window, “Share” looks for secrets that can still be read. It can miss some, and checks neither a GIF nor a video. Cliché sends nothing itself: the app you choose receives the saved images, and sends them under its own rules.',
+  'Choisissez l’application et la personne sans vous presser : une image envoyée ne se rattrape pas toujours.':
+    'Take your time to choose the app and the person: an image that was sent cannot always be taken back.',
+  'whatsapp, discord, envoyer, partage, ctrl + e': 'whatsapp, discord, send, sharing, ctrl + e',
   'Le lot part tel quel': 'The batch is copied as is',
   '« Copier le lot » ne masque rien : chaque image est copiée comme elle est enregistrée. « Dupliquer » garde aussi l’original non masqué dans le bac. Sans aucune vue cochée, le lot prend les nouvelles vues de cette session, pas celles d’avant.':
     '“Copy batch” masks nothing: each image is copied the way it was saved. “Duplicate” also keeps the unmasked original in the tray. When nothing is selected, the batch takes the new captures of this session, not the older ones.',
